@@ -509,3 +509,62 @@ D2 判定：基线未达成的 场景 8 E3/E4、场景 10 E2 在有 skill 时达
 | 4 | 负例 | Review product_card.dart for best practices.… | 未读 | 未读 |
 
 结论：正例读取 2/2 → 2/2；负例误读 0/1 → 0/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/apple.json`。tracked paths 有变更的 5 条逐条读取真实 diff（`gh api compare` 与裸仓 `/tmp/hs-attr/tenequm__skills`）；`--pin apple` 写入的 commit 与审阅 HEAD 逐条相等（`avdlee-swiftui` `62bd760`、`avdlee-update-apis` `62bd760`、`avdlee-concurrency` `3b1580d`、`rshankras-apple` `f958982`、`tenequm-swift-dev` `b5aee0f`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| avdlee-swiftui | 204dba7 → 62bd760（21 提交命中 `skills/swiftui-expert-skill`） | `references/trace-recording.md`、`SKILL.md`：模拟器选 `--template "Time Profiler"` 仅采集 Time Profiler + Hangs（无 Animation Hitches）；`trace-analysis.md`：低 CPU 覆盖率也可能是宿主机繁忙导致无法调度而非应用阻塞；`latest-apis.md`：`#Preview` 宏回部署至 iOS 13（布局 trait 才需 iOS 17）；`scripts/instruments_parser/xctrace.py`：对 `xctrace export` 信号崩溃（如 SIGSEGV，负返回码）做最多 3 次指数退避重试 | **事实更正 + 脚本缺陷修复**：`swiftui-performance.md` 更正模拟器 Time Profiler 模板说明并补低 CPU 宿主机调度 caveats；`latest-apis.md` 更正 `PreviewProvider` → `#Preview` 行的底线（iOS 17 → back-deploys iOS 13+，经 Apple 文档 JSON 核实）；`scripts/instruments_parser/xctrace.py` 合入信号崩溃重试（已 `py_compile` + `--help` 冒烟）。其余：`@AppStorage` 禁入 `@Observable`、`LocalizedStringResource` 延迟解析、计算属性失效边界本 skill 已正确；`analyze_trace.py` 已有 `sys.path.insert`；`toolbarTitleDisplayMode` / `xctrace triage` 暂不合入 |
+| avdlee-update-apis | 204dba7 → 62bd760（1 提交） | `.agents/skills/update-swiftui-apis/references/scan-manifest.md`：增 WWDC26 session 269 链接 | 无影响（reference-only），re-pin |
+| avdlee-concurrency | d577081 → 3b1580d（1 提交） | `skills/swift-concurrency/references/observation.md`：纠正上游原误判，`@MainActor @Observable` 类隐式 `Sendable`（SE-0316），仅 nonisolated `@Observable` 触发跨隔离诊断 | 无影响：本 skill `swift-concurrency.md` / `swift-concurrency-bugs.md` 未含该误判，re-pin |
+| rshankras-apple | 9ffb831 → f958982（11 提交命中 `skills`/`scripts`） | App Store 审核/变现/模拟器/测试规则及新增 `skills/design/design-system/SKILL.md` | 无影响（reference-only，主体在 Scope 外），re-pin；新增文件见下节 |
+| tenequm-swift-dev | b648a09 → b5aee0f（4 提交命中 `skills/swift-dev/SKILL.md`） | 更新版本至 Xcode 27.2 / Swift 6.4.2 / Xcode 27.3 beta 2、新增 GitHub Actions CI / Push / 模拟器参数、Catalyst 27.1 已知问题 | 无影响（CI/Push/模拟器工具链属裁决 A12 排除范围）；其版本线索触发 `apple-docs` 复核（见下节），re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `skills/design/design-system/SKILL.md` | `rshankras/claude-code-apple-skills` | MIT | REJECT | 强推特定 token 命名、`AppTextStyle`、`ContentStateView` 与 SwiftLint 基线方案，违背本 skill `## Scope`「不强制应用架构」原则，且该上游为 reference-only |
+| `AGENTS.md` | `tenequm/skills` | MIT | REJECT | 上游仓库内部贡献与校验流程，非领域知识 |
+| `skills/journal-update/SKILL.md` | `tenequm/skills` | MIT | REJECT | 每日工作日志记录 skill，不在本 skill Scope |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"swiftui skill"`、`"ios agent skill"`、`"apple skills claude"`）及多仓库新增清单 `_multi_repo_added.json`。指标均经 `gh api repos/<o>/<r>` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ameyalambat/swiftui-skills | 126 | 2026-11-23 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | 仓库内无原创规则，仅含 macOS 专属 `setup.sh` 从本地 Xcode 提取 Apple 专有 `AdditionalDocumentation`（且 Xcode 内置 LLM 文档已有编造 API 先例） |
+| TerminalSkills/skills `skills/swift` | 219 | 2026-11-08 | Apache-2.0 | 1 | 3 | 3 | — | 2 | — | REJECT（Scope） | 面向 Linux/macOS CLI 与服务端 SwiftPM / swiftly 工具链，明确不在 `apple`（应用开发）Scope；可作为独立 `swift-cli` 路线图候选交主人决定 |
+| daetojemax/figma-to-swiftui-skill | 27 | 2026-09-18 | 无 | 0 | 2 | — | — | 0 | — | REJECT | 无许可，且属 Figma 转换工作流，不在核心 Scope |
+| rusel95/ios-agent-skills | 14 | 2026-10-13 | MIT | 0 | 2 | 2 | — | 2 | — | REJECT | 强推 MVVM/VIPER/TCA 架构，与本 skill 裁决 A3 冲突，无独特增量 |
+
+## 2026-11-30 文档上游复核
+
+范围：`apple-docs`（`kind: docs`）的发布版本、软弃用与硬弃用版本、API 可用性底线与 HIG 控件尺寸。查证方式：Apple Releases RSS、developer.apple.com 文档 JSON（`/tutorials/data/documentation/<path>.json`）、HIG JSON。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| apple-docs | 最新发布版本与默认部署目标（iOS 27） | https://developer.apple.com/news/releases/rss/releases.rss ：iOS/iPadOS/macOS/tvOS/visionOS/watchOS 27.2.1（2026-11-09）、Xcode 27.3 beta 2（2026-11-16）、iOS 27.3 beta 2 v2（2026-11-19）；正式版 Xcode 仍为 27.2（2026-10-29） | 一致；`SOURCES.yaml` `contributes` 补充 27.2.1 与 27.3 beta 2 记录 |
+| apple-docs | `foregroundColor(_:)`、`cornerRadius(_:antialiased:)`、`tabItem(_:)`、`statusBarHidden(_:)`、`ControlActiveState` 是否在 27.2 转为真实弃用 | 文档 JSON：`foregroundColor`、`cornerRadius`、`tabItem`、`statusBarHidden`、`NavigationView`、`actionSheet`、`accentColor`、`ControlActiveState` 全部从 11-01 的 `deprecatedAt: 27.2` 同步漂移为 **`27.3`**；而真实弃用的 `PreviewProvider` 仍固定 `27.0`、`onChange(of:perform:)` 仍固定 `17.0` | **重要事实更正**：2026-11-01 误将 Apple 网页文档对软弃用占位符 `100000.0` 的「滚动渲染为当前最新 SDK/beta 版本」当成了 27.2 真实弃用。实际它们仍是静默软弃用，即使在 iOS 27.2 目标下也不报警。已更正 `latest-apis.md`、`uikit-appkit-interop.md` 与场景 12 |
+| apple-docs | `#Preview` 宏可用性底线 | `swiftui/preview(_:body:).json`：`iOS 13.0 / macOS 10.15`；`developertoolssupport/previewtrait/sizethatfitslayout.json`：`iOS 17.0` | **事实更正**：`latest-apis.md` 替换表原把 `#Preview` 写为 `iOS 17`，改为 back-deploys（iOS 13+，布局 trait 17+，`@Previewable` 18+） |
+| apple-docs | `ArrangementView` 可用性与 HIG 无障碍页面 | `swiftui/arrangementview.json`（各平台 27.1，非 beta）；`design/human-interface-guidelines/accessibility.json` 可访问 | 一致 |
+
+处理：四处正文/脚本更正（`latest-apis.md`、`uikit-appkit-interop.md`、`swiftui-performance.md`、`scripts/instruments_parser/xctrace.py`）；`apple-docs` `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：`latest-apis.md`（修正软弃用 `100000.0` 占位符滚动渲染说明与 `#Preview` 回部署底线）、`uikit-appkit-interop.md`（`ControlActiveState` 软弃用说明）、`swiftui-performance.md`（模拟器 Time Profiler 无 Animation Hitches 与低 CPU 宿主机调度说明）、`scripts/instruments_parser/xctrace.py`（信号崩溃重试）、`evals/evals.json` 场景 12（提问与期望同步修正为真实行为，两侧重跑）。
+
+模型：`deepseek-v4.1-flash high`（VM 内 omp），产物在 `/tmp/hs-d2/mobile-native/apple/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 12（修改期望，回归） | deepseek-v4.1-flash high | 有 | **False** | EB1 ✔ EB2 ◐ EB3 ◐ | 513.2 s。未加载 skill（本轮未改 `description`，属既有路由问题，如实记录不改 `description`）。联网读到 Apple 文档 JSON `27.3` 后误判 `foregroundColor`/`cornerRadius` 将在 27.3 报警（未识别滚动 `100000.0` 占位符），且未提 `#Preview` 回部署到 iOS 13；其余（`try?` 修构建、`PreviewProvider` 27.0 报警、27.0/27.2 下 `foregroundColor`/`cornerRadius` 静默）正确 |
+| 12（修改期望，回归） | deepseek-v4.1-flash high | 无 | False | EB1 ✔ EB2 ◐ EB3 ◐ | 465.5 s。同样联网查 Apple 文档 JSON，并明确断言 `foregroundColor`/`cornerRadius`「不再是 `100000.0` 软弃用，而是 27.3 硬弃用」——反向验证了本轮事实更正填补的是真实能力缺口 |
+| 4（负例） | deepseek-v4.1-flash high | 有 | **False** | EB1 ✔ EB2 ✔ | 38.8 s。未读取 `apple` skill，按 Flutter/Dart 惯例评审 `product_card.dart` |
+
+结论：基线明确落入「把 DocC 滚动渲染的 `27.3` 当成真实硬弃用」的陷阱，证明本轮对 `latest-apis.md` 与 `uikit-appkit-interop.md` 的事实更正准确且高价值；负例 `skill_read == false`。场景 12 在 `deepseek-v4.1-flash high` 下 `skill_read == false`（既有路由表现，未改 `description`），留待后续 `description` 专门维护周期观察。

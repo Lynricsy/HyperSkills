@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 import shutil
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
+# Apple's xctrace CLI intermittently exits on SIGSEGV (-11); retry only signal crashes.
+_MAX_EXPORT_RETRIES = 3
+_INITIAL_BACKOFF_S = 1.0
 
 
 class XctraceError(RuntimeError):
@@ -101,15 +108,30 @@ def _export(trace: Path, args: list[str]) -> bytes:
     require_xctrace()
     if not trace.exists():
         raise XctraceError(f"Trace not found: {trace}")
-    proc = subprocess.run(
-        ["xctrace", "export", "--input", str(trace), *args],
-        capture_output=True,
-        check=False,
-    )
-    if proc.returncode != 0:
+    cmd = ["xctrace", "export", "--input", str(trace), *args]
+    for attempt in range(1, _MAX_EXPORT_RETRIES + 1):
+        proc = subprocess.run(cmd, capture_output=True, check=False)
+        if proc.returncode == 0:
+            return proc.stdout
+        if proc.returncode < 0 and attempt < _MAX_EXPORT_RETRIES:
+            backoff = _INITIAL_BACKOFF_S * (2 ** (attempt - 1))
+            logger.warning(
+                "xctrace export terminated by signal (%d); retrying in %.1fs (%d/%d)",
+                proc.returncode,
+                backoff,
+                attempt,
+                _MAX_EXPORT_RETRIES,
+            )
+            time.sleep(backoff)
+            continue
         detail = proc.stderr.decode(errors="replace").strip()
+        if proc.returncode < 0:
+            raise XctraceError(
+                f"xctrace export crashed after {_MAX_EXPORT_RETRIES} attempts "
+                f"({proc.returncode}): {detail}"
+            )
         raise XctraceError(f"xctrace export failed ({proc.returncode}): {detail}")
-    return proc.stdout
+    raise XctraceError("xctrace export: unexpected retry exit")
 
 
 def _text(root: ET.Element | None, path: str) -> str | None:

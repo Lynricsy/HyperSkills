@@ -1,8 +1,8 @@
 # Modern API index
 
 Verified against: iOS 26.6 SDK and the iOS 27 RC SDK. iOS 27 and Swift 6.4 have since
-shipped (September 2026); deprecation versions re-checked against the documentation for
-Xcode 27.2 (released 2026-10-29).
+shipped (September 2026); deprecation versions re-checked against Apple documentation on
+2026-11-30 (Xcode 27.2 / iOS 27.2.1 shipped; Xcode 27.3 beta 2 in beta).
 
 Read this before writing or reviewing any SwiftUI code. Model training data is dense with
 API shapes that still compile but are soft-deprecated, and this file is the fastest way to
@@ -12,13 +12,15 @@ A **soft-deprecated** API is marked deprecated in the SDK headers with a placeho
 deprecation version (`100000.0`). It compiles without a warning. That is why it survives in
 training data and why it needs a lookup table rather than a compiler.
 
-The 27.2 SDK turns several rows of the table below into real deprecations at version 27.2
-(`foregroundColor(_:)`, `cornerRadius(_:antialiased:)`, `tabItem(_:)`,
-`navigationBarTitle(_:)`), and `PreviewProvider` is deprecated at 27.0. Swift reports a
-deprecation only where the deployment target (or an enclosing `#available`) is at or above
-that version: at an iOS 27.0 target `PreviewProvider` already warns while the 27.2 rows
-still compile silently, and below 27 none of them warn. The table, not the compiler, stays
-the check.
+Note how Apple's web documentation renders that placeholder: `developer.apple.com` displays
+`100000.0` as whatever the current latest SDK/beta version is (27.2 in October 2026, 27.3
+once Xcode 27.3 beta shipped). Rows such as `foregroundColor(_:)`,
+`cornerRadius(_:antialiased:)`, `tabItem(_:)`, `NavigationView`, and `statusBarHidden(_:)`
+therefore remain silent soft-deprecations even at an iOS 27.2 target. By contrast,
+`PreviewProvider` carries a real fixed deprecation at `27.0` (just as single-parameter
+`onChange(of:perform:)` is deprecated at `17.0`), so Swift warns on `PreviewProvider` once
+the deployment target or an enclosing `#available` reaches iOS 27.0. The table, not the
+compiler, stays the check.
 
 ## Contents
 
@@ -72,7 +74,7 @@ Scope every observation to the code you were asked to touch.
 | `coordinateSpace(name:)` | `coordinateSpace(.named(…))` | iOS 17 |
 | `ObservableObject` + `@Published` | `@Observable` | iOS 17 |
 | `tabItem(_:)` | `Tab(_:systemImage:value:)` | iOS 18 |
-| `PreviewProvider` | `#Preview` macro | iOS 17 |
+| `PreviewProvider` | `#Preview` macro | back-deploys (iOS 13+, Xcode 15+; layout traits iOS 17+, `@Previewable` iOS 18+) |
 | manual `animatableData` that only forwards stored properties | `@Animatable` macro (keep a hand-written `animatableData` that clamps or normalises) | Xcode 26 SDK; the macro back-deploys to iOS 13 |
 | `toolbarBackground(_:for:)` given a `Visibility` | `toolbarBackgroundVisibility(_:for:)` (the `ShapeStyle` overload is not deprecated) | iOS 18 |
 | `Task.sleep(nanoseconds:)` | `Task.sleep(for:)` | iOS 16 |

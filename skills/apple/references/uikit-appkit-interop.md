@@ -120,7 +120,8 @@ prefer `ReadableDocument` / `WritableDocument` over `FileDocument` for new docum
   `CommandMenu` adds a whole top-level menu. Menu commands read state through
   `@FocusedValue`, which is why focused values exist.
 - `@Environment(\.appearsActive)` (macOS 10.15, iOS 18 — back-deployed, not a WWDC26 API)
-  dims inactive-window chrome. `ControlActiveState` is deprecated from the macOS 27.2 SDK.
+  dims inactive-window chrome. `ControlActiveState` is soft-deprecated (Apple's web
+  documentation renders its placeholder deprecation against the latest SDK version).
 - Mac control metrics are much smaller than iOS: the 44 pt iOS touch default does not
   apply, and copying it produces oversized chrome. The HIG's macOS default control size is
   28×28 pt, minimum 20×20 pt.

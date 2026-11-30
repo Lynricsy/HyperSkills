@@ -94,10 +94,10 @@ python3 scripts/record_trace.py --device "<name|udid>" --attach "<AppName>" \
 
 Template rule: the `SwiftUI` template (the default) only populates the SwiftUI lane on a
 **real device** — a physical iOS/iPadOS device or the host Mac. On the iOS Simulator the
-lane comes back empty; pass `--template "Time Profiler"` there, which still yields Time
-Profiler, Hangs, and Animation Hitches. Check `--list-devices`: `kind: simulators` means
-Time Profiler, `kind: devices` means the default is fine, `kind: devices offline` means ask
-the user to connect and unlock the device.
+lane comes back empty; pass `--template "Time Profiler"` there, which yields Time Profiler
+and Hangs (`hitches` and `swiftui` both report `available: false`). Check `--list-devices`:
+`kind: simulators` means Time Profiler, `kind: devices` means the default is fine,
+`kind: devices offline` means ask the user to connect and unlock the device.
 
 For agent-driven sessions where the user says "tell me when you're done", pass
 `--stop-file /tmp/stop-trace` and `touch` that path when they finish. The script sends
@@ -138,6 +138,10 @@ samples if main were running the whole time. Coverage is observed over expected.
 | < 25% | Main thread **blocked** — I/O, a lock, a synchronous XPC call, waiting on an actor | The listed `hot_symbols` are the moments main *was* running; look for the code that *starts* the blocking work and move it off the main actor |
 | 25–75% | Mixed compute and blocking | Report both; usually a body doing work plus intermittent I/O |
 | ≥ 75% | Main thread **CPU-bound** | `hot_symbols` point straight at the expensive code — hoist it out of bodies, cache it, or debounce the trigger |
+
+Low coverage is not proof of app blocking by itself: a main thread also shows low CPU when
+the host cannot schedule it (for example, the Simulator on a heavily loaded Mac). Re-record
+on a quiet machine or a physical device before blaming app code.
 
 System frames (`swift_`, `objc_`, `dyld`, `CA*`, `CF*`, `NS*`, `__open`) tell you *what* was
 happening; the user-code frame one level up is what to change.
