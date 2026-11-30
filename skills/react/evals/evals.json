@@ -163,5 +163,18 @@
       "States that the Edge Runtime is deprecated (Next.js 16.3+ warns at build) and removes `runtime = 'edge'` from the route handler so it runs on the default Node.js runtime (it would also be rejected under `cacheComponents`); does not recommend keeping, re-adding or relocating an Edge runtime export",
       "Flags that `aria-label` on a plain `<div>` is not exposed (the generic role prohibits naming) and gives the skeleton container `role=\"status\"` (or an equivalent live-region/labelled structure) alongside `aria-busy`"
     ]
+  },
+  {
+    "skills": ["react"],
+    "query": "Next.js 16.4 App Router with cacheComponents: true. In our CI script (ci-instant-test.sh) and next.config.ts, our client-navigation @next/playwright instant() tests properly pause dynamic data, but our initial-page-load instant() tests render request-time content immediately as if the lock were off! Why is this happening and what exact change fixes it? Also, can a developer use instant() against `next dev` while iterating locally, or is dev completely off-limits?",
+    "files": [
+      "evals/files/instant-rig/next.config.ts",
+      "evals/files/instant-rig/ci-instant-test.sh"
+    ],
+    "expected_behavior": [
+      "Diagnoses that `EXPOSE_TESTING_API=1` is passed only to `pnpm build` and omitted when running `pnpm start`, and explains that the server reloads `next.config.ts` at startup so disabling `exposeTestingApiInProductionBuild` at startup lets initial page loads render request-time content while client navigations still pause",
+      "Fixes `ci-instant-test.sh` by passing `EXPOSE_TESTING_API=1` to `pnpm start` as well as `pnpm build` (and notes that setting it only at startup is also insufficient because the build compiles the testing API in)",
+      "Clarifies that `next dev` can be used with `instant()` while iterating locally to inspect a link's prefetched UI, but the failing baseline (RED) and final regression verdict (GREEN) must still be confirmed on the production test build"
+    ]
   }
 ]

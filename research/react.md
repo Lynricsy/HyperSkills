@@ -475,3 +475,52 @@ React DevTools for agents 页）。
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin react` 写入 `5a37a63`、`e997ac5`、`14884b3`、`981b02c`、`0e5b2e6`、`e4bb5d9`、`4228905`，与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `nextjs-cache-components` | `3bccd4d → 14884b3`（526 commits，6 命中：`d2defa02`、`9e667600`、`0cf37690`、`a286687b`、`a6e37999`、`24380575`） | `skills/next-cache-components-{adoption,optimizer}`、`next-partial-prefetching-adoption`、`next-dev-loop`：`0cf37690`（`#101443`）明确 `experimental.exposeTestingApiInProductionBuild` 必须在 **`next build` 与 `next start` 两端同时启用**（服务端启动时会重读 `next.config`，若启动时关闭，则首屏加载在 `instant()` 下仍会渲染请求期内容而仅客户端导航暂停）；`24380575`（`#102453`）改为允许在本地迭代时对 `next dev` 用 `instant()` 检查链接预取 UI，但 RED/GREEN 回归判定仍须在生产构建确认；其余为 Playwright 文档锚点更新与 `next-dev-loop` harness 细节 | **事实更正（合入）**：对照 `vercel/next.js` `docs/01-app/03-api-reference/05-config/01-next-config-js/exposeTestingApiInProductionBuild.mdx` 核实后，更正 `SKILL.md` `make-route-instant` 与 `references/nextjs-cache-components.md`「The rig」节（补齐 `EXPOSE_TESTING_API=1` 双阶段要求及原因，调整 `next dev` 迭代与生产判定的边界） |
+| `addy-frontend-ui` | `8bfcc1f → e997ac5`（100 commits，10 命中） | 9 条为 `references/shared/` 清单副本同步；`dab5364` 增加「用项目自身工具验证，不临时安装工具链」与「遵循 WAI-ARIA APG 模式」 | 无影响，仅 re-pin（本 skill `SKILL.md` Environment 已有「使用项目自身校验命令」，无障碍/APG 归 `frontend-design`） |
+| `vercel-react-bp` / `openai-plugins-nextjs` / `shadcn-official` / `anthropic-web-artifacts` / `terminalskills-react` | `1a2c79d → 5a37a63` / `0722921 → 981b02c` / `c0d63c3 → 0e5b2e6` / `ca45fc4 → e4bb5d9` / `8a9852d → 4228905` | paths 未变 | 噪声，仅 re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+- `addyosmani/agent-skills` 新增 `skills/accessibility-engineering/SKILL.md`（MIT）：WCAG 2.2 AA 审计与修复，归 `frontend-design` Scope，不在 `react` Scope 内 → **REJECT**。
+- `github/awesome-copilot`（全仓其他 skill 追踪）新增 `skills/lightweight-charts-react-components/SKILL.md`（MIT）：TradingView `lightweight-charts` 单一第三方金融图表库封装手册 → **REJECT**。
+- `TerminalSkills/skills` 新增 37 个 skill（`plate`、`webpack`、`next-ai-draw-io`、`node`、`express` 等）：均为单一库/产品/非 React 工具手册 → **REJECT**。
+- `openai/plugins` 新增 5 个 `plugins/codex-security/skills/*` → 安全审计类，不在 `react` Scope 内 → **REJECT**。
+- `vercel/next.js` 新增 `.agents/skills/{rebase-pr,run-tests,rust-turbopack}/SKILL.md` 与 `evals/evals/agent-062-pokedex-dev-loop/AGENTS.md` → 上游 monorepo 贡献者与内部评测流程 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "react skills"` / `"nextjs skills"` / `"shadcn skills"`（`--updated >=2026-11-01`）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `laguagu/claude-code-nextjs-skills` | 74 | 2026-11-27 | MIT | 1 | 3 | 2 | — | 2 | 8（重复） | **REJECT** | 聚合打包仓库（收录 `react-best-practices`、`cache-components`、`shadcn`、`frontend-design`、`web-design-guidelines` 等已追踪上游的下游副本），非一手原创来源 |
+| `mmdbazooka/Plants-vs-Zombies` / `MantasVI/Pokedex` / `BFTools3666/bifang-skills-for-react` 等 | 0–6 | 2026-11 | 无/AGPL | 0 | 3 | 0 | — | 0 | ≤3 | **REJECT** | 个人练习项目或同名噪声 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `react-security-advisories` | RSC 公告一次修补全部受支持线；最新公告 | `gh api repos/facebook/react/security-advisories`（最新仍为 2026-10-14 `GHSA-xqc2-xf4c-x3h3` / `GHSA-h3gv-c5rc-p453`）；`vercel/next.js` 2026-11-03 新增 5 条安全公告（修于 `16.4.6`） | 一致（符合规则 21「保持所在线最新补丁」） |
+| `react-docs` | 当前版本 `react@19.3.1`；Actions 表单状态 Hooks 与 `<Activity>`/`useEffectEvent` 版本底线 | `facebook/react` Releases（最新 GA 仍为 `v19.3.1`）；`reactjs/react.dev` 11 月提交（`requestFormReset` 文档、ref cleanup 澄清、错字） | 一致 |
+| `nextjs-docs` | 当前 GA 版本、`cacheComponents`、`exposeTestingApiInProductionBuild` 与 `instant()` 要求 | `vercel/next.js` Releases 最新非 canary GA **`v16.4.6`**（2026-11-09）；`exposeTestingApiInProductionBuild.mdx`（`0cf37690`）新增「`next build` 与 `next start` 两端均须开启」 | **过时，已更正**（`SKILL.md` 与 `references/nextjs-cache-components.md`） |
+
+全部 3 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次 `SKILL.md` 与 `references/nextjs-cache-components.md` 的事实更正（`EXPOSE_TESTING_API=1` 双阶段开启 + `next dev` 迭代与生产判定区分）：新增场景 12（夹具 `evals/files/instant-rig/{next.config.ts,ci-instant-test.sh}`）并跑负例场景 4。口径：`omp` + `deepseek-v4.1-flash high`，隔离 VM 串行，产物 `/tmp/hs-d2/frontend-web/react/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 12（新增，`instant()` CI rig） | deepseek-v4.1-flash high | 无（baseline） | false | EB1 ✔ EB2 ✔ EB3 ◐（2.5/3） | 177.1 s。准确定位 `next start` 重读 `next.config.ts` 导致首屏不锁、补 `EXPOSE_TESTING_API=1` 到 `pnpm start`；EB3 仍按旧认识写「dev 不做 prefetch、只用于首屏迭代」 |
+| 12（新增，`instant()` CI rig） | deepseek-v4.1-flash high | 有 | **false**（未触发） | EB1 ✔ EB2 ✔ EB3 ◐（不计入有 skill 增益） | 79.2 s。夹具为 `next.config.ts` + `.sh`（不含 `.tsx`/`app/`），模型未触发读 `react` skill，直接联网查 Next.js 文档给出同样修复（`export EXPOSE_TESTING_API=1`）。本轮未改 `description`，如实记录 |
+| 4（负例，`UserCard.vue`） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 53.5 s。纯 Vue 3 Composition API 评审，未误读 `react` skill |
+
+结论：负例 `skill_read == false` 无误触发；`EXPOSE_TESTING_API=1` 双阶段要求经 Next.js 官方文档及双侧实测证实，保留更正；场景 12 留作回归哨兵，有 skill 未触发属既有路由特征（本轮不改 `description`）。

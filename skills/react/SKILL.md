@@ -4,7 +4,7 @@ description: "Develops React and Next.js App Router web applications, components
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -194,8 +194,9 @@ approximating the workflow. Full recipes: `references/nextjs-cache-components.md
 - [ ] Confirm the version floor and that `@next/playwright` matches the `next`
       release line.
 - [ ] Establish the rig: a production build (`next build && next start`, a
-      staging container, or a preview deploy) with the testing API exposed.
-      Never measure on `next dev` — it does not prefetch.
+      staging container, or a preview deploy) with the testing API exposed at
+      **both** build and server startup. Use `next dev` only while iterating,
+      never for the RED or GREEN verdict.
 - [ ] Baseline, unlocked: drive the real navigation as the test user and assert
       the shell marker renders. This proves the marker is reachable. Delete this
       scaffold before shipping.

@@ -4,7 +4,7 @@ Two jobs: turning `cacheComponents` on without drowning in blocking-route
 errors (adoption), and growing a route's static shell until its navigation is
 instant, with a test that keeps it that way (optimization).
 
-Verified against: Next.js 16.3, `@next/playwright` 16.3. Requires Next.js
+Verified against: Next.js 16.4, `@next/playwright` 16.4. Requires Next.js
 16.3+ with `cacheComponents: true`; below that, none of the verdicts here mean
 anything — upgrade with `npx @next/codemod@latest upgrade latest` first, then
 read the version upgrade guide for what the codemod does not cover.
@@ -156,19 +156,22 @@ Any production-like build that exposes the testing API: a local
 `next build && next start`, a CI or staging container, a preview deploy. The
 verdict comes from the build, not the platform. Two invariants:
 
-- **Never measure on `next dev`.** It does not prefetch and its lock is
-  unreliable for blocking routes, so a dev result is neither a valid RED nor a
-  valid GREEN.
-- **The build must expose the testing API**, or `instant()` silently no-ops and
-  the test passes vacuously. Wire the flag to a condition true for every
-  measured build and never true in production:
+- **Use `next dev` while iterating, never for RED/GREEN verdicts.** You can
+  inspect a link's prefetched UI on `next dev` with `instant()` while editing,
+  but always confirm RED and GREEN on the production test build.
+- **Enable the testing API at both `next build` and `next start`.** Without it
+  during `next build`, the API is not compiled in and `instant()` silently
+  no-ops (startup alone cannot add the client lock). Because `next start`
+  reloads `next.config`, omitting it at startup lets initial page loads render
+  request-time content during `instant()` while client navigations still pause.
+  Run both stages with the env var set (`EXPOSE_TESTING_API=1 pnpm build &&
+  EXPOSE_TESTING_API=1 pnpm start --port 3000`), never in real production:
 
 ```ts
 // next.config.ts
 export default {
   cacheComponents: true,
   experimental: {
-    // Use whatever your platform provides; record the choice with the rig.
     exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1',
   },
 }
@@ -176,11 +179,7 @@ export default {
 
 For a deployed or remote build, confirm the artifact contains the commit under
 test before trusting a verdict — a stale deploy reads as a false RED or GREEN.
-Record the rig once per repository (how it builds, how the testing API is
-exposed, how it runs, who the test user is) in a committed file, so later runs
-read it instead of rediscovering it.
-
----
+Record the rig once per repository in a committed file so later runs reuse it.
 
 ## The `instant()` guard
 
