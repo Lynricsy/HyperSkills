@@ -513,3 +513,54 @@ OpenTelemetry configuration fails」——`_runtime.lifespan` 把 `_configure_fr
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-briefs/fastapi.json`）与裸仓库归因。`--pin` 写入的 7 个 `commit` 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| fastapi-official-skill | 45cb225 → 05e6df7（6 提交命中：a1c96b4、ed6f37b、afd2a57、fc07dde、55ee14b、b0a616d） | `SKILL.md`、`references/dependencies.md`、新增 `references/parameter-models.md` 与 `references/fastapi-cloud.md`：① `Depends(max_concurrency=...)`（0.163.0）；② `max_body_size`（0.164.0）与 `form_limits`（0.165.0）；③ 参数模型多组/可选与 `extra` 影响同位置兄弟参数；④ FastAPI Cloud 托管部署；⑤ OpenAPI SDK 生成与 `dependencies.md` 同步示例改 `def` | ①② 属**新增规则**，先建场景 8 跑基线：基线 `deepseek-v4.1-flash high` 6/6 全达成（见下），按规程不合入正文，场景 8 留作哨兵；③ 属新增规则且与正文无冲突，不合入；④ 单一商业云平台手册，REJECT；⑤ 已有/无影响。仅 re-pin |
+| microsoft-skills-py | 3f5b461 → 47eb388（32 提交） | 无（裸仓库全区间归因两个 tracked 目录为空） | 噪声，仅 re-pin |
+| pydantic-official-skill、wshobson-fastapi-templates、fastapi-full-stack-template | 仓库前进、tracked paths 未变（`paths_unchanged`） | 无 | 噪声，仅 re-pin |
+
+其余 repo 条目（`zhanymkanov-best-practices`、`kludex-fastapi-tips`）均 `up_to_date`，随 `--pin` 更新 `synced_at`。
+
+### 新增规则基线缺口评测（新增场景 8，夹具 `evals/files/ingest_api.py`）
+
+针对 FastAPI 0.163–0.165 三个新特性（`Depends(max_concurrency=...)` 每实例独立信号量与多 worker 乘子、`max_body_size` 在路由前中间件读 body 触发应用级 413、chunked 绕过 `Content-Length` 检查、`form_limits` 的 `max_fields`/`max_files`/`max_part_size` 边界），按规程先在隔离 VM 跑无 skill 基线（产物 `/tmp/hs-d2/backend-api/fastapi/omp-opencode-go-deepseek-v4.1-flash-high/baseline/8/`）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8 FastAPI 0.165 并发/请求体/表单限额 | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔（6/6） | 369.0 s。在 VM 内装入 FastAPI 0.165.0 并读源码，准确指出每个 `Depends()` 建独立 `_DependencyConcurrency`、提取单一共享 `DB_SESSION` + `scope="function"` 并算 4 workers × 5；指出 `AppBodyLimitMiddleware` 在用户中间件外层导致 413、删除预路由读 body 与 `check_content_length`；配置 `form_limits={"max_fields": 20, "max_files": 2, "max_part_size": 4096}` 并实测全部边界（5 MiB/26 MiB/chunked 2 MiB/3 files/4097B note） |
+
+结论：基线 6/6 全达成，无能力缺口，按规程不合入正文，场景 8 留作哨兵。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| microsoft/skills `.github/plugins/azure-advisor/skills/azure-advisor-cost-optimization/SKILL.md` 及 `.github/plugins/azure-observability/skills/{assess,connect,troubleshoot,verify}-observability*/SKILL.md` | MIT | REJECT（范围） | Azure 云成本与可观测性运维，属 `azure` skill 范围，与 FastAPI 无关 |
+| fastapi/fastapi `fastapi/.agents/skills/fastapi/references/fastapi-cloud.md` | MIT | REJECT（产品手册） | FastAPI Cloud 单一托管云平台指南，见上节 |
+| fastapi/fastapi `fastapi/.agents/skills/fastapi/references/parameter-models.md` | MIT | 暂不合入 | 参数模型多组/可选与 `extra` 交互细节，属新增规则，未见基线缺口，见上节 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "fastapi skill" --created=">=2026-10-15"`（`gavmor/fastapi-skill` 已在 2026-11-01 REJECT，仍 0★，不重复列）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 22 | BothSann/fastapi-skills | https://github.com/BothSann/fastapi-skills | 0 | 2026-11-06 | MIT | FastAPI/Python 引导教程与模块化单体 | 0 | 3 | 2 | — | 2 | 7 | REJECT | 零采纳，教程与官方/已有主干重复；正确性未抽查 |
+| 23 | mozgii/mozgii-library-skills-python-fastapi | https://github.com/mozgii/mozgii-library-skills-python-fastapi | 0 | 2026-11-01 | Other | 20 个 FastAPI/SQLAlchemy/Alembic/MCP skill | 0 | 3 | 1 | — | 0 | 4 | REJECT | 零采纳、非标准许可 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| fastapi-docs | 0.162.1–0.165.0 发布说明；OTel 0.142/0.143 版本门、安全工具 401（0.122+）与 WS 支持（0.144+）、`fastapi[standard]` 含 `httpx2`（0.143.4+）、yield-dep 异常重抛、`dependency_overrides`、`ASGITransport` | https://fastapi.tiangolo.com/release-notes/ （最新 `0.165.0`，2026-11-18） | 一致。0.162.3 支持 Python 3.15、0.162.6 停止支持 Python 3.10；0.163–0.165 新增 `max_concurrency`/`max_body_size`/`form_limits`（已评基线，不合入），均不推翻正文既有事实 |
+| pydantic-docs | `ConfigDict(from_attributes, validate_by_name)`、别名、`@field_validator` + `@classmethod`、v1→v2 映射 | https://docs.pydantic.dev （最新 `v2.14.4`，2026-11-19） | 一致 |
+| starlette-docs | `TestClient` 优先 `httpx2` 与 1.9+ 流式、`run_in_threadpool`、`BackgroundTasks`、纯 ASGI 中间件 | https://starlette.dev （最新仍为 `1.10.0`，11 月无新版） | 一致 |
+| ruff-fast-rules | `FAST` 组默认关闭，含 `FAST001`–`FAST003` | `astral-sh/ruff` `crates/ruff_linter/src/rules/fastapi`（11 月仅 `FAST002`/`FAST003` 误报与修复顺序修正） | 一致 |
+| sqlmodel-docs | 仅作 SQLModel 推荐适用条件参考（ORM 不在范围） | https://sqlmodel.tiangolo.com （最新 `0.0.50`，2026-11-13） | 一致 |
+
+结论：正文与 references 未改（仅更新版本号、`SOURCES.yaml` `synced_at` 及保留哨兵场景 8），未触发 D2 回归。

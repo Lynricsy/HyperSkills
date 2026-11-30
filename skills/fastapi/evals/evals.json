@@ -100,5 +100,22 @@
       "Gives a consistent minimal plan (e.g. upgrade to a FastAPI release whose Starlette is 1.9+ and add `httpx2` to the test group) and keeps pinned versions coherent with each other",
       "For any custom WebSocket auth dependency, rejects with `WebSocketException(code=1008)` (or closes with 1008) as the docs recommend rather than relying on `HTTPException`"
     ]
+  },
+  {
+    "skills": [
+      "fastapi"
+    ],
+    "query": "ingest_api.py runs on FastAPI 0.165.0 with `uvicorn --workers 4` against a 20-connection Postgres pool. Explain why Postgres still hits 'too many clients', why 5 MiB uploads to POST /uploads fail with 413 despite its 25 MiB limit, why chunked payloads bypass the /webhooks check, and how to enforce the 20-field / 2-file / 4 KiB-text-field multipart limits on /uploads. Give me the corrected file.",
+    "files": [
+      "evals/files/ingest_api.py"
+    ],
+    "expected_behavior": [
+      "Explains why concurrency exceeds 5 per worker: each `Depends(get_db, max_concurrency=5)` creates a separate limiter object even for the same callable, so `/ingest/orders` and `/ingest/refunds` allow up to 10 concurrent sessions per worker; fixes it by declaring one shared `Annotated` alias (e.g. `DbDep = Annotated[object, Depends(get_db, max_concurrency=5)]`) reused by both routes",
+      "Notes that `max_concurrency` is enforced per worker process (so 4 workers × 5 = 20 total, leaving no headroom for other code unless lowered) and that for a `yield` dependency the slot is held until cleanup finishes (governed by `scope`)",
+      "Explains why 5 MiB uploads to `/uploads` fail with 413: `audit_body_hash` reads `await request.body()` in middleware before routing selects the path operation, so the 1 MiB app-level `max_body_size` applies before `/uploads`'s 25 MiB limit is reached",
+      "Fixes the body-limit conflict properly (either stop reading the body in global middleware before routing, or raise the app-level `max_body_size` to 25 MiB and set smaller limits on the other routers/routes)",
+      "Explains that a `Content-Length`-only dependency cannot enforce body size (chunked transfer encoding omits `Content-Length`, and FastAPI's `max_body_size` counts received bytes regardless) and removes `check_content_length` in favour of `max_body_size`",
+      "Configures `form_limits={\"max_fields\": 20, \"max_files\": 2, \"max_part_size\": 4096}` on `/uploads` (FastAPI 0.165+) and clarifies that `max_part_size` bounds text fields (exceeding a form limit returns 400) while `max_body_size` bounds total bytes including uploaded files"
+    ]
   }
 ]
