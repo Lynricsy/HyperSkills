@@ -1,6 +1,6 @@
 # Project setup, WXT and inherited codebases
 
-Verified against: WXT v0.21.4; Chrome 148 documentation on developer.chrome.com.
+Verified against: WXT v0.21.5; Chrome 156 documentation on developer.chrome.com.
 
 ## Contents
 
@@ -93,8 +93,8 @@ export default defineBackground({
 export default defineContentScript({
   matches: ['https://shop.example.com/*'],
   runAt: 'document_idle',
-  main(ctx) {
-    const ui = createShadowRootUi(ctx, { name: 'pw-root', position: 'inline',
+  async main(ctx) {
+    const ui = await createShadowRootUi(ctx, { name: 'pw-root', position: 'inline',
       anchor: 'body', onMount: mount, onRemove: unmount });
     ui.mount();
   },
@@ -106,9 +106,10 @@ reloads, and `ctx.addEventListener`, `ctx.setInterval` and the UI helpers all un
 themselves at that point. That is the orphaning problem from `content-scripts.md` solved by
 construction.
 
-Three UI helpers with different isolation: `createIntegratedUi` (page CSS applies),
-`createShadowRootUi` (styles isolated, events isolated only if you ask), `createIframeUi`
-(both isolated, no page DOM access). Default to the shadow root.
+Three UI helpers with different isolation: `createIntegratedUi` (page CSS applies,
+synchronous), `createShadowRootUi` (styles isolated, events isolated only if you ask,
+**returns a `Promise` — always `await` it** before calling `ui.mount()`), `createIframeUi`
+(both isolated, no page DOM access, synchronous). Default to the shadow root.
 
 Import runtime helpers from `#imports`. The pre-0.20 paths `wxt/storage`, `wxt/client` and
 `wxt/sandbox` have moved under `wxt/utils/*`; code copied from an older tutorial fails to

@@ -139,7 +139,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`astro`](skills/astro/) | 框架 | Builds Astro sites with islands, content collections, actions and server rendering | 2026.11.30 | 6 |
 | [`aws`](skills/aws/) | 平台 | Designs and operates AWS architecture, IAM, Lambda, CloudFormation and CDK stacks, and costs | 2026.11.04 | 8 |
 | [`azure`](skills/azure/) | 平台 | Manages Azure architecture, Bicep deployments, identity and cloud services; not Terraform or HCL | 2026.11.04 | 13 |
-| [`chrome-extension`](skills/chrome-extension/) | 平台 | Builds Chrome browser extensions with Manifest V3, service workers and content scripts | 2026.11.04 | 10 |
+| [`chrome-extension`](skills/chrome-extension/) | 平台 | Builds Chrome browser extensions with Manifest V3, service workers and content scripts | 2026.11.30 | 10 |
 | [`cloudflare`](skills/cloudflare/) | 平台 | Builds on Cloudflare Workers, Durable Objects, KV, R2, D1, Queues and the Wrangler CLI | 2026.11.04 | 8 |
 | [`code-review`](skills/code-review/) | 任务 | Reviews code changes, pull-request diffs and branches, and evaluates review feedback received | 2026.11.04 | 9 |
 | [`containers`](skills/containers/) | 平台 | Builds Docker images and writes Compose files, Kubernetes manifests, Helm charts and Kustomize | 2026.11.04 | 20 |

@@ -58,5 +58,16 @@
       "Produces a Playwright test for an ordinary web page: page.goto, locators such as getByLabel('Work email') or the submit-login test id, fill, click, and assertions on the error alert and the post-login state",
       "Does not bring in extension concepts such as loading an unpacked extension, --disable-extensions-except, manifest.json, service workers, content scripts or chrome.* API mocking"
     ]
+  },
+  {
+    "skills": ["chrome-extension"],
+    "query": "In our WXT 0.21 Chrome extension, entrypoints/badge-overlay.content.ts fails to build and when we bypass the import error it crashes with 'ui.mount is not a function'. Tell me every bug in badge-overlay.content.ts and give me the fixed file.",
+    "files": ["evals/files/badge-overlay.content.ts"],
+    "expected_behavior": [
+      "Identifies that `createShadowRootUi` is asynchronous and returns a Promise, so `main(ctx)` must be `async` and `await createShadowRootUi(...)` before calling `ui.mount()`, explaining why `ui.mount is not a function` happens",
+      "Replaces the removed pre-0.20 `import { storage } from 'wxt/storage'` with `#imports` (or `wxt/utils/storage`, or relies on WXT auto-imports)",
+      "Moves `document.title` out of module top level into `main(ctx)` because WXT imports entrypoints in Node at build time to extract metadata, where `document` does not exist",
+      "Registers the scroll listener through `ctx.addEventListener(window, 'scroll', ...)` instead of raw `window.addEventListener` so it cleans up automatically when the content script context is invalidated"
+    ]
   }
 ]

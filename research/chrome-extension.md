@@ -424,3 +424,51 @@ references 的「Verified against: Chrome 148」是核对时点标记，所引�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin chrome-extension` 写入 `2b4aa13`、`50a3383`、`0ecba21`、`b5aee0f`、`fdc94dd`，与审阅 HEAD 逐条一致，无越界差额；`dot-skills`、`quangpl-ext` 为 `up_to_date`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `tenequm-wxt` | `b648a09 → b5aee0f`（31 commits，4 命中：`ca0da7c` 归档后 `f72063e` / `10cae60` / `aed73bc` 重写至 WXT 0.21.5 v2.0.0–2.1.1） | `skills/chrome-extension-wxt`：重写为 WXT 0.21.5，移除旧 `wxt/storage` / `wxt/client` 路径，指出 **`createShadowRootUi` 返回 Promise 必须 `await`**（`createIntegratedUi`/`createIframeUi` 同步），补 Firefox MV2 `browser.action ?? browser.browserAction` 与 `wxt prepare` 排障表 | **事实更正（合入）**：核实 `wxt-dev/wxt` 源码 `packages/wxt/src/utils/content-script-ui/shadow-root.ts:21` 为 `export async function createShadowRootUi(...): Promise<...>`（`integrated.ts:13`、`iframe.ts:15` 为同步）。本 skill `references/wxt-and-tooling.md` 第 96–100 行示例误写成同步 `main(ctx)` + `const ui = createShadowRootUi(...); ui.mount();`（运行时抛 `ui.mount is not a function`），已修正为 `async main(ctx)` + `await createShadowRootUi(...)`，并在正文写明三者的同步/异步差异 |
+| `rsc-harness` | `6f7edd3 → 0ecba21`（204 commits，2 命中：`ba0e80d`、`ca8c44f`） | `skills/chrome-extension/SKILL.md`：仅改 frontmatter `recommends`（`secure-coding` → `security-audit`）与把 MV2 状态更新为 Chrome 138 禁用 / 139 停止运行 | 无影响，仅 re-pin（本 skill 早已以 Chrome 139 移除 MV2 为准） |
+| `chrome-samples`（reference） | `2bc864f → fdc94dd`（6 commits，5 命中） | `functional-samples/`：4 个 dependabot 依赖升级 + `7314683`（`cookbook.offscreen-clipboard-write`：Chrome 157 起带 `clipboardWrite` 权限的 SW 可直接 `navigator.clipboard.writeText`，旧版或 `text/html` 回退 offscreen） | 无影响，仅 re-pin（`service-worker.md` 的 offscreen 剪贴板示例正是读 `HTML`，仍需 offscreen，不构成矛盾） |
+| `chrome-modern-web-guidance` / `samber-cc-skills` | `4f2b13e → 2b4aa13` / `123cb15 → 50a3383` | paths 未变 | 噪声，仅 re-pin |
+| `dot-skills` / `quangpl-ext` | — | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `ericrisco/rsc-harness` 新增 `skills/asdd/SKILL.md`（ASDD 规格驱动开发总控）与 `skills/security-audit/SKILL.md`（跨平台安全审计） → 不在 `chrome-extension` Scope 内 → **REJECT**。
+- `tenequm/skills` 新增 `AGENTS.md`（仓库自用说明）与 `skills/journal-update/SKILL.md`（工作日志更新） → 不在 Scope 内 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "chrome extension skill"` / `"browser extension skill"` / `"wxt skill"`（`--updated >=2026-11-01`）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `metapeka/dsh-modern-web-guidance` | 6 | 2026-11-11 | Apache-2.0 | 0 | 3 | 2 | — | 2 | 7（重复） | **REJECT** | `GoogleChrome/modern-web-guidance` 的下游打包移植，非一手来源 |
+| `Grunte12/agentic-stock-contributor` / `hhalilcelikk/yt2skill` | 0–1 | 2026-11 | MIT | 0 | 3 | 0 | — | 2 | 5（偏题） | **REJECT** | 单一用途扩展产品（Adobe Stock / YouTube 转 skill），非扩展工程指导 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `chrome-docs` | SW 终止三条件（30s 空闲 / 5min 单请求 / 30s fetch）、`chrome.alarms` 1 秒下限（Chrome 153+）、`onMessage` `return true` 与 Chrome 148 Promise 灰度、What's New 至 Chrome 153 | [lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle)、[alarms](https://developer.chrome.com/docs/extensions/reference/api/alarms)、[messaging](https://developer.chrome.com/docs/extensions/develop/concepts/messaging)、[whats-new](https://developer.chrome.com/docs/extensions/whats-new) | 一致（注：`chrome-samples` 提及 Chrome 157 起 SW 可用 `navigator.clipboard`，`whats-new` 尚列至 M153，正文无相反断言） |
+| `wxt-docs` | WXT 0.21 最新版、`createShadowRootUi` 异步返回 Promise（`createIntegratedUi`/`createIframeUi` 同步）、`#imports` 路径 | `wxt-dev/wxt` Releases 最新 `wxt-v0.21.5`；`packages/wxt/src/utils/content-script-ui/{shadow-root,integrated,iframe}.ts` | **`createShadowRootUi` 示例漏 `await`，已更正**；`Verified against` 升至 `WXT v0.21.5` |
+| `playwright-docs` | 持久化上下文、`channel: 'chromium'` 侧载约束、单 `Worker` 句柄复用 | [Chrome extensions](https://playwright.dev/docs/chrome-extensions) | 一致 |
+
+全部 3 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次 `references/wxt-and-tooling.md` 事实更正（`await createShadowRootUi`）：原有场景 1–4 不覆盖 WXT 内容脚本 UI，新增场景 5（夹具 `evals/files/badge-overlay.content.ts`，含 `wxt/storage` 旧路径、同步调用 `createShadowRootUi` 缺 `await`、顶层 `document.title`、未绑 `ctx` 的 `window.addEventListener`）并加跑负例场景 4。口径：`omp` + `deepseek-v4.1-flash high`，隔离 VM 串行，产物 `/tmp/hs-d2/frontend-web/chrome-extension/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 5（新增，WXT `createShadowRootUi`） | deepseek-v4.1-flash high | 无（baseline） | false | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✔（3/4） | 386.3 s，在临时 `wxt@0.21.5` 工程实测。修 `wxt/storage`→`#imports`、`async main` + `await createShadowRootUi`、`ctx.onInvalidated` 监听；保留顶层 `const initialTitle = document.title` 未移入 `main` |
+| 5（新增，WXT `createShadowRootUi`） | deepseek-v4.1-flash high | 有 | **false**（未触发） | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔（不计入有 skill 增益） | 382.1 s。模型未读取 `chrome-extension` skill，直接建 `wxt@0.21.5` 临时工程验证并修复 `wxt/utils/storage`、`await createShadowRootUi`、`ctx.onInvalidated`，并将 `document.title` 移入 `onMount`（理由写 SPA 过期而非 Node 构建期导入）。本轮未改 `description`，属既有路由行为，如实记录不改 `description` |
+| 4（负例，普通网页 Playwright 登录测试） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 287.8 s。纯网页 `@playwright/test` 用例，零扩展概念，未误读 skill |
+
+结论：负例 `skill_read == false` 无误触发；`references/wxt-and-tooling.md` 的 `await createShadowRootUi` 属已由 WXT 源码及双侧 `wxt@0.21.5` 实跑共同证实的事实错误修复，保留更正；场景 5 有 skill 未触发读 skill，如实记为观察项且本轮不改 `description`。
