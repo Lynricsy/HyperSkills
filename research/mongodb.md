@@ -511,3 +511,44 @@ Queryable Encryption 的 prefix/suffix/substring 改为 9.0 GA、8.2/8.3 preview
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/mongodb.json`）。`mongodb-agent-skills`、`azure-documentdb-kit` 经 `gh api` 读真实 patch；`awesome-copilot` 与 `mongodb-server` 在裸仓库缓存归因为空。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| mongodb-agent-skills | 155bb9c → 967cbea（12 commits） | `d649b46` 为各 `SKILL.md` 新增 `metadata.labelText` 并升 `version` 至 `1.1.0`；`ff9a882` 为文档链接追加 `?utm_source=agent-skills` | 噪声，仅 re-pin |
+| azure-documentdb-kit | 1dd4bd5 → b19c56b（23 commits） | `skills/connection`、`skills/driver`（3 commits）：将 Azure DocumentDB 的连接串与驱动示例改为 `retryWrites: false` 并移除非 SRV 格式 | 无影响，仅 re-pin。这是 Azure DocumentDB（基于 PostgreSQL 线协议实现）与原生 MongoDB 的产品差异；原生 MongoDB 支持 `retryWrites: true` |
+| awesome-copilot | 5269f7e → 2824beb（489 commits） | 无（裸仓库归因为空） | 噪声，仅 re-pin |
+| mongodb-server | aedd8ca → 4f26396（972 commits） | 无（裸仓库归因为空） | 噪声，仅 re-pin |
+| edd-skill | 0211b09 | 无（up to date） | 无变更 |
+
+`--pin` 后逐条核对：5 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。正文无变动，未跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| mongodb/agent-skills `skills/mongodb/SKILL.md`（Apache-2.0） | REJECT | 上游子技能路由入口（引导 `npx skills add mongodb/agent-skills -s <name>` 或拉取官方文档），无新增 MongoDB 技术规则 |
+| mongodb/mongo `src/mongo/db/query/compiler/type_system/{AGENTS,CLAUDE}.md`（SSPL-1.0） | REJECT | MongoDB 服务端 C++ 编译器内部开发说明，面向内核贡献者，且 SSPL 不可合入 |
+| github/awesome-copilot 新增 33 个文件（MIT） | REJECT | 无 MongoDB 相关条目 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "mongodb" "skill" --updated=">=2026-11-01"`，核验 stars / pushed_at / license：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| Ashfaqbs/ai-coding-agent-toolkit | 27 | 2026-11-04 | MIT | 1 / 3 / 1 / — / 2 | 7 | REJECT | 跨 10+ 技术栈的通用规则集，MongoDB 部分浅层无增量 |
+| VivekShevale/eight-eye | 3 | 2026-11-20 | MIT | 0 / 3 / 1 / — / 2 | 6 | REJECT | 多后端框架合集（FastAPI/Flask/Django/Express/MongoDB/SQL/RAG），非 MongoDB 深度来源 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| mongodb-docs | 当前稳定版为 9.0 系列（8.3 / 8.0 / 7.0 为前序稳定版；正文以 8.0 为基准、9.0 门槛单独标注） | [Release Notes](https://www.mongodb.com/docs/manual/release-notes.md) | 一致 |
+| mongodb-docs | 每集合 64 索引上限；100 MB 阻塞阶段内存预算与 `allowDiskUseByDefault: true`（6.0+）；30 分钟会话超时覆盖 `noCursorTimeout()` | [Limits](https://www.mongodb.com/docs/manual/reference/limits.md) | 一致 |
+| mongodb-docs | `$rankFusion`（8.0+）、`$scoreFusion`（8.3+）、Queryable Encryption `prefix`/`suffix`/`substring`（9.0 GA） | [rankFusion](https://www.mongodb.com/docs/manual/reference/operator/aggregation/rankFusion.md)、[scoreFusion](https://www.mongodb.com/docs/manual/reference/operator/aggregation/scoreFusion.md)、[encrypt-and-query](https://www.mongodb.com/docs/manual/core/queryable-encryption/fundamentals/encrypt-and-query.md) | 一致 |
+
+全部事实一致，正文未改，`mongodb-docs` 的 `synced_at` 更新为 `2026-11-30`。

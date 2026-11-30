@@ -167,7 +167,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`media-processing`](skills/media-processing/) | 任务 | Processes existing video, audio and images with ffmpeg, libvips, sharp, ImageMagick or Pillow | 2026.11.04 | 24 |
 | [`ml-training`](skills/ml-training/) | 任务 | Fine-tunes and trains model weights with LoRA, QLoRA, SFT, DPO, distributed training and GPUs | 2026.11.04 | 9 |
 | [`model-serving`](skills/model-serving/) | 任务 | Tunes deployed LLM inference servers (vLLM, SGLang, TensorRT-LLM) for latency and throughput | 2026.11.04 | 11 |
-| [`mongodb`](skills/mongodb/) | 框架 | Designs and tunes MongoDB document models, aggregation pipelines, indexes and sharding | 2026.11.04 | 6 |
+| [`mongodb`](skills/mongodb/) | 框架 | Designs and tunes MongoDB document models, aggregation pipelines, indexes and sharding | 2026.11.30 | 6 |
 | [`nodejs-backend`](skills/nodejs-backend/) | 框架 | Guides Node.js backend services built on Fastify, NestJS, Hono or Express | 2026.11.04 | 13 |
 | [`observability`](skills/observability/) | 任务 | Instruments production systems with OpenTelemetry traces, metrics, logs, SLOs and alerts | 2026.11.04 | 15 |
 | [`office`](skills/office/) | 任务 | Creates, edits and converts local Word, PowerPoint, Excel and PDF files; not Google Docs or Sheets | 2026.11.04 | 19 |
