@@ -396,3 +396,45 @@ Stars / 推送 / 许可为 2026-11-01 `gh api repos/<o>/<r>` 值。评分同上�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/flutter.json`。tracked paths 有变更的 3 条逐条读取真实 diff（`gh api compare` 与裸仓 `/tmp/hs-attr/Jeffallan__claude-skills`）；`--pin flutter` 写入 commit 与审阅 HEAD 逐条一致（`flutter-official` `ff6d472`、`dart-official` `f84b168`、`evanca-rules` `ced864a`、`jeffallan-flutter` `f0bd7ca`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| flutter-official | 1bd8f2c → ff6d472（7 提交） | 无（paths_unchanged） | 噪声，re-pin |
+| dart-official | bf984f3 → f84b168（3 提交命中 `skills`） | `dart-use-path-package` 澄清 `p.canonicalize` 纯词法不解符号链接、物理比较用 `resolveSymbolicLinksSync()`；`dart-use-pattern-matching` 补多点文件名列表模式示例；其余两处代码片段 typo 修复 | 无影响：本 skill `dart-language.md` 未误称 `p.canonicalize` 解析符号链接；示例不作为强制新增规则，re-pin |
+| evanca-rules | f170aab → ced864a（2 提交命中 `skills`） | Firebase skills 更新（Scope 外）；Riverpod 规则改禁 `StateProvider`（本 skill Core rule 2 已覆盖）；固定 eMudhra CA 安全补丁版本（Dart ≥ 3.13.7 / Flutter ≥ 3.47.8，GHSA-frr6-h895-5pxp） | 无影响：Firebase 不在 Scope，Riverpod 已覆盖，正文不硬编码补丁版本号，re-pin |
+| jeffallan-flutter | 078a25c → f0bd7ca（1 提交 `c9bb2629` 命中） | `skills/flutter-expert/references/performance.md` 整体迁移至 `plugin/skills/flutter-expert/references/performance.md`（0 增 0 删，迁移后无新提交） | 路径更新：将 `SOURCES.yaml` `paths` 更新为 `plugin/skills/flutter-expert/references/performance.md` 并 re-pin；正文无变更 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `plugin/skills/firebase-expert/SKILL.md` | `Jeffallan/claude-skills` | MIT | REJECT | Firebase 明确不在 `flutter` `## Scope`（vendor SDK） |
+| `plugin/skills/flask-expert/SKILL.md` | `Jeffallan/claude-skills` | MIT | REJECT | Python/Flask，不在本 skill Scope |
+| `plugin/skills/nuxt-expert/SKILL.md` | `Jeffallan/claude-skills` | MIT | REJECT | Vue/Nuxt，不在本 skill Scope |
+| `plugin/skills/ticket-guard/SKILL.md` | `Jeffallan/claude-skills` | MIT | REJECT | 工单/项目管理流程，不在本 skill Scope |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"flutter agent skill"`），并与既有候选表去重（`ducafecat/skills` 已在 2026-11-01 拒收）。指标经 `gh api` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| dhruvanbhalara/skills | 30 | 2026-11-29 | MIT | 0 | 3 | 2 | — | 2 | 7 | REJECT | 聚合转载官方 `dart-lang/skills` 与 `flutter/agent-plugins`（两者均已直接追踪），无独立增量 |
+| tayormi/flutter-map | 91 | 2026-08-10 | 无 | 1 | 2 | 1 | — | 0 | 4 | REJECT | 无许可，且为可视化导航图生成工具而非开发规则 |
+| WAJDA9/flutter-agent-skills | 2 | 2026-11-04 | MIT | 0 | 3 | 1 | — | 2 | 6 | REJECT | 2 star 个人 Copilot 规则集，无独特增量 |
+
+## 2026-11-30 文档上游复核
+
+范围：`flutter-docs`（`kind: docs`）的 platform channels、Pigeon 与国际化（`.arb` / `flutter: generate: true` 生成到源码而非合成包）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| flutter-docs | Platform channel 架构、`MethodChannel`/`EventChannel` 与 Pigeon `@HostApi`/`@FlutterApi` 工作流（`dart run pigeon --input`） | https://docs.flutter.dev/platform-integration/platform-channels | 一致 |
+| flutter-docs | 国际化配置（`flutter_localizations` + `.arb` + `flutter: generate: true`，自 Flutter 3.32 起生成到源码目录替代合成包） | https://docs.flutter.dev/ui/accessibility-and-internationalization/internationalization | 一致 |
+
+处理：正文无改动，`flutter-docs` `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。

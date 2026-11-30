@@ -1,5 +1,5 @@
 skill: flutter
-version: "2026.11.04"
+version: "2026.11.30"
 upstreams:
   - id: flutter-official
     kind: repo
@@ -7,10 +7,10 @@ upstreams:
     url: https://github.com/flutter/agent-plugins
     paths: [skills, rules]
     ref: main
-    commit: 1bd8f2caa144c11b9153706c8de5f6d3e074b799
+    commit: ff6d472ee66dbed566c4500edee460c94fde0a02
     license: BSD-3-Clause
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Task-shaped workflows and checklists, layered architecture baseline, responsive layout and layout-error decoding, widget/integration testing, declarative routing with native deep-link configuration, localization, JSON serialization and http usage."
     notes: "Vendor-maintained and generated from docs.flutter.dev; its localization skill still documents the synthetic-package option, which has since been removed from flutter_tools, and was corrected against the current official docs and tool."
   - id: dart-official
@@ -19,10 +19,10 @@ upstreams:
     url: https://github.com/dart-lang/skills
     paths: [skills]
     ref: main
-    commit: bf984f3ef223dd85e92036f934bbcb6bf301e4ce
+    commit: f84b16872b5d186f4e877511b49b93c204a1c4ef
     license: BSD-3-Clause
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Dart 3 language surface (pattern matching, primary constructors, fast-fail parsing instead of silent if-case filtering), package:path idioms for cross-platform file paths, analyzer configuration and dart fix, runtime error triage, test mocks and coverage, ffigen and FFI asset setup."
   - id: evanca-rules
     kind: repo
@@ -30,10 +30,10 @@ upstreams:
     url: https://github.com/evanca/flutter-ai-rules
     paths: [skills]
     ref: main
-    commit: f170aabcae6db4d2fe0cb5d43f232943b422fa3d
+    commit: ced864ab5189956dbf719a84011c24d860092116
     license: MIT
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "State-management backbone (Riverpod, Bloc, Provider/ChangeNotifier), feature-first folder policy, test validity rules, mocktail and patrol usage, common Flutter error catalogue."
   - id: sgruhier-flutter
     kind: repo
@@ -52,19 +52,19 @@ upstreams:
     commit: 94676974694b3bb112da2426b91ed15d7ded46f7
     license: MIT
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Riverpod 3 correctness (legacy provider list, provider selection table, autoDispose/family discipline), sealed state with value equality, go_router and auto_route patterns, numbered widget rules, and formatting only the changed files rather than the whole tree."
     notes: "LICENSE file is MIT; the GitHub API reports NOASSERTION because of a trailing attribution note. Only the flutter/dart subset was used; the inherited generic workflow skills were not."
   - id: jeffallan-flutter
     kind: repo
     repo: Jeffallan/claude-skills
     url: https://github.com/Jeffallan/claude-skills
-    paths: [skills/flutter-expert/references/performance.md]
+    paths: [plugin/skills/flutter-expert/references/performance.md]
     ref: main
-    commit: 078a25cc5bfd8011459be7b91d004e900c1d02d3
+    commit: f0bd7caf859d265bcb7399a491f7ebdf87d7fc5c
     license: MIT
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Performance checklist seed: const widgets, selective watching, RepaintBoundary, image cache sizing, compute for heavy work, frame budget."
     notes: "Only references/performance.md was used. Its Riverpod examples use StateNotifierProvider, which is legacy in Riverpod 3 and was deliberately not adopted."
   - id: harish-flutter-tester
@@ -76,13 +76,13 @@ upstreams:
     commit: 1a97288d16a00d21e8bccd1f832c964ec829d1c0
     license: MIT
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Layered testing patterns, Riverpod provider testing with fresh containers and dependency overrides, widget testing depth (keys, deterministic surface size, pump vs pumpAndSettle)."
   - id: flutter-docs
     kind: docs
     url: https://docs.flutter.dev/platform-integration/platform-channels
     license: CC-BY-4.0
     relation: merged
-    synced_at: "2026-11-01"
+    synced_at: "2026-11-30"
     contributes: "Platform channel architecture, standard codec type mapping, threading and background-isolate rules, Pigeon workflow; and the current internationalization setup that supersedes the synthetic-package pattern (generated into source since Flutter 3.32, per the flutter-generate-i10n-source breaking-change page)."
     notes: "docs.flutter.dev prose is CC BY 4.0; all wording here is original, only the technical facts are taken. The internationalization page's option table still lists synthetic-package as defaulting to true; flutter_tools on the stable branch rejects synthetic-package: true as a removed feature, and that tool behaviour is what the skill states."
