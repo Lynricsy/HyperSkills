@@ -541,3 +541,64 @@ unchanged 的 full-stack-cargo / full-stack-unsafe 前移到 b8a6af7）。十四
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/rust.json`：`github-rust` 一条 `behind`（489 commits，diff too large to attribute to paths）；`full-stack-cargo`、`full-stack-unsafe` 为 `up_to_date`。在裸仓库缓存 `/tmp/hs-attr/github__awesome-copilot` 对完整区间 `5269f7e..2824beb` 运行 `git log --oneline -- instructions/rust.instructions.md`（空）与 `git diff --stat`（空），两端 `git rev-parse <commit>:<path>` 同为 blob `75ac0e4fe0cf70c5ce2dac505074ceae19f0cf91`；未使用日期过滤。`--pin` 写入的 commit 与审阅 HEAD 逐条一致（`2824beb`、`b8a6af7`、`b8a6af7`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| github-rust | 5269f7e → 2824beb（489 commits） | 无：`instructions/rust.instructions.md` 区间内 0 提交，两端 blob 同为 `75ac0e4` | 未变更，仅 re-pin |
+| full-stack-cargo | b8a6af7（up to date） | 无 | 未变更 |
+| full-stack-unsafe | b8a6af7（up to date） | 无 | 未变更 |
+
+## 2026-11-30 上游新增内容评估
+
+`github/awesome-copilot` 区间新增 33 个 skill/agent/instruction 文件，均不涉及 Rust（Adobe、New Relic、Spring Boot、SAP、Bulma、Godot GDScript、Power Apps、Supabase 等）。跨仓库新增文件（`/tmp/hs-briefs/_multi_repo_added.json`）中涉及 Rust 的 3 项已逐一核验：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| laurigates/claude-plugins `rust-plugin/skills/cargo-dist/SKILL.md`（60 stars，pushed 2026-11-30） | MIT | REJECT（范围） | 围绕单一发行工具 `dist`（原 `cargo-dist`）与 `release-please` / Homebrew tap 的发布配置指南，不在本 skill 的语言/Cargo 契约 Scope 内 |
+| laurigates/claude-plugins `rust-plugin/skills/rust-installable-cli/SKILL.md`（60 stars，pushed 2026-11-30） | MIT | REJECT（范围） | 针对可安装 CLI 的内嵌配置、`clap 4.6` 参数形态与用户目录布局配方，属单一应用形态与框架 API，超出本 skill Scope |
+| existential-birds/beagle `skills/rust-best-practices/SKILL.md`（从原 `plugins/beagle-rust/` 迁移至 `skills/`，81 stars，pushed 2026-11-30） | Apache-2.0 | 待定（Scope / 冲突） | 原 2026-09-12 裁决的两处硬错误（`Vec::new` 总分配、`if let` 守卫在 `then` 内释放）已在新版 `references/coding-idioms.md` 修复；但 Gates 仍要求 `cargo clippy --all-targets --all-features -- -D warnings`，与本 skill `references/cargo-and-verification.md` 不盲目开 `--all-features` 冲突，且主体（Edition 2024 习惯用法、Clippy/文档/API 风格目录）属风格与教程扩展，未扩 Scope |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`rust skill` created>=2026-11-01、`rust agent skills` updated>=2026-11-01、`SKILL.md rust` updated>=2026-11-01），并复查前期高星/已 REJECT 候选。元数据均通过 `gh api` 核实。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | rewrite-rs/skills `skills/rust/{async-rust,unsafe-rust,ownership-not-clone}/SKILL.md` 及 `skills/misc/rust-ffi/SKILL.md` | 32 | 2026-11-21T13:33:02Z | BSD-3-Clause | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE（暂不合入） | 抽查 `async-rust`（异步不会自动并发、缩小跨 `.await` 状态、库不内嵌 `Runtime::block_on`）、`unsafe-rust`（5 类 unsafe 操作、`// SAFETY:` 与 `# Safety`）、`rust-ffi`（薄翻译层、`#[repr(transparent)]`、`#[unsafe(no_mangle)]`、`catch_unwind`）均准确；但核心契约与本 skill 高度重叠，未证明新基线缺口，其 `skills/porting/port-from-*` 属跨语言迁移 Scope 外主题（记入路线图候选） |
+| 21 | eugeneb50/rusty-skills | 0 | 2026-11-19T05:23:19Z | MIT | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 0 stars 新建社区仓库，无明显增量 |
+| 22 | Ikziriv/rustq-skills | 0 | 2026-11-16T06:51:39Z | MIT | 0 | 3 | — | — | 2 | — | REJECT（低信号/范围） | 0 stars，主打 Rust + WebAssembly 全局技能包 |
+| 23 | gianni-rg/rust-skills | 0 | 2026-11-04T21:07:18Z | Apache-2.0 | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 0 stars 社区规则集合 |
+
+已 REJECT/待定候选复查：`apollographql/skills`（139 stars，pushed 2026-11-28）的 `chapter_09.md` 仍保留 `&mut T`「No, not Send」与 `Cell<T>` 仅限 Copy 两处硬错误，维持 REJECT；`morganlinton/BeautifulRust`（2181 stars，pushed 2026-11-08，MIT）仍为风格/API 指南合成，维持待定 Scope 交主人决定。
+
+## 2026-11-30 文档上游复核
+
+范围：14 条 `kind: docs` 条目的 `contributes` 与正文/references 引用的事实、版本与限制。当前稳定版 Rust 文档已更新至 **Rust 1.100.1**；Tokio 最新仍为 **1.54.1**（与 1.53.1 条目逐条事实一致）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| tokio-select | 默认随机首轮、`biased;`；`read_exact`/`write_all` 不取消安全；`Mutex::lock` 等取消丢队列位置 | https://docs.rs/tokio/1.53.1/tokio/macro.select.html | 一致（1.54.1 同文） |
+| tokio-sender | `send` 失选丢消息、建议 `reserve`；取消 `reserve` 丢排队位置；`Permit` 归还容量 | https://docs.rs/tokio/1.53.1/tokio/sync/mpsc/struct.Sender.html | 一致（1.54.1 同文） |
+| tokio-tasks | 丢弃 `JoinHandle` 分离任务；`&mut JoinHandle` 取消安全；`JoinError`；`abort` | https://docs.rs/tokio/1.53.1/tokio/task/struct.JoinHandle.html | 一致（1.54.1 同文） |
+| tokio-blocking | 已开始阻塞任务不能 abort；`shutdown_timeout` 只停止等待；长期任务用专用线程 | https://docs.rs/tokio/1.53.1/tokio/task/fn.spawn_blocking.html | 一致（1.54.1 同文） |
+| tokio-mutex | 守卫可跨 `.await`；纯数据优先阻塞锁；不中毒；FIFO | https://docs.rs/tokio/1.53.1/tokio/sync/struct.Mutex.html | 一致（1.54.1 同文） |
+| rust-sync | `T: Sync ⇔ &T: Send`；`&mut T`/`Arc`/`Mutex` 的 Send/Sync 条件；`Cell<T>: !Sync` | https://doc.rust-lang.org/std/marker/trait.Sync.html | 一致（1.100.1）；`notes` 更新为 1.100.1 |
+| rust-result | `#[must_use]`；`?` 传播 | https://doc.rust-lang.org/std/result/index.html | 一致（1.100.1） |
+| rust-raw-slice | 零长度亦须非空对齐；单一分配；已初始化；≤ `isize::MAX` | https://doc.rust-lang.org/std/slice/fn.from_raw_parts.html | 一致（1.100.1） |
+| rust-ub | 列表非穷尽、无形式化模型；`bool` 仅 0/1；`str` 有效性同 `[u8]`；数据竞争 | https://doc.rust-lang.org/reference/behavior-considered-undefined.html | 一致（1.100.1） |
+| rust-ffi-unwind | 非 unwind ABI 上 Rust panic abort、外来异常为 UB；`C-unwind`；`catch_unwind` 限制 | https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding | 一致（1.100.1） |
+| rust-edition-unsafe | `unsafe_op_in_unsafe_fn` 在 Edition 2024 默认 warn；Edition 2024 自 1.85.0 | https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html | 一致（1.100.1） |
+| cargo-features | 特性可加；并集统一；`default-features = false` 限制；`dep:`/`?/` 自 1.60 | https://doc.rust-lang.org/cargo/reference/features.html | 一致（1.100.1） |
+| cargo-resolver | resolver 2 需 1.51+；resolver 3 需 1.84+、`fallback` 默认行为 | https://doc.rust-lang.org/cargo/reference/resolver.html | 一致（1.100.1） |
+| cargo-workspaces | 虚拟工作区须显式 resolver；`default-members`；成员 `[profile.*]` 被忽略；继承 1.64+、`workspace.lints` 1.74+ | https://doc.rust-lang.org/cargo/reference/workspaces.html | 一致（1.100.1） |
+
+结论：14 条全部一致，无过时项、无正文更正；14 个条目 `synced_at` 改为 `2026-11-30`，`rust-sync` 的 `notes` 同步记录 1.100.1。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。

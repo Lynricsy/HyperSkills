@@ -177,7 +177,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`react`](skills/react/) | 框架 | Develops React and Next.js App Router web applications, components and server rendering | 2026.11.04 | 10 |
 | [`react-native`](skills/react-native/) | 平台 | Develops React Native and Expo mobile apps, navigation and native integrations | 2026.11.04 | 7 |
 | [`redis`](skills/redis/) | 框架 | Designs and operates Redis data structures, keys and TTLs, caching, locks, streams and clusters | 2026.11.04 | 7 |
-| [`rust`](skills/rust/) | 框架 | Guides Rust code across ownership, async cancellation, unsafe/FFI and Cargo features | 2026.11.04 | 17 |
+| [`rust`](skills/rust/) | 框架 | Guides Rust code across ownership, async cancellation, unsafe/FFI and Cargo features | 2026.11.30 | 17 |
 | [`security-review`](skills/security-review/) | 任务 | Audits source code for security vulnerabilities, access-control flaws and trust-boundary risks | 2026.11.04 | 20 |
 | [`skill-authoring`](skills/skill-authoring/) | 元技能 | Authors, reviews and evaluates Agent Skills and their SKILL.md files | 2026.11.04 | 18 |
 | [`solidity-web3`](skills/solidity-web3/) | 框架 | Writes and audits Solidity EVM smart contracts defensively with Foundry and Slither | 2026.11.04 | 20 |
