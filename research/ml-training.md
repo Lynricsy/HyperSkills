@@ -405,3 +405,47 @@ nvidia-skills、pytorch-docs 报告为 too large 但完整区间归因为空（�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin ml-training` 写入 9 条仓库上游 commit。3 条在快照与 `--pin` 之间前进，均已用 `gh api compare` 逐一归因：
+- `pytorch-docs` 越界 1 提交（`26b9b97..d08ee14`）：仅 `test/test_torch.py`，未命中 tracked paths。
+- `vllm-docs` 越界 10 提交（`fae75f4..154fdf9`）：未命中 `docs/configuration/{conserving_memory,optimization}.md` 与 `docs/usage/metrics.md`。
+- `trl-docs` 越界 3 提交（`8282124..528202e`）：命中 `docs/source/reducing_memory_usage.md`，补充 `pad_to_multiple_of="auto"`（H100/B200 SDPA 默认对齐 128 以缓解 cuDNN 主机内存随不同序列长度增长，`pytorch/pytorch#202607`）与生成侧 `TORCH_CUDNN_SDPA_DEPRIORITIZED=1` 规避方案；属特定硬件/驱动 bug 规避，暂不合入正文。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `nvidia-skills` | `2534061 → de63a5c`（229 commits） | 裸仓库归因为空（4 个 `nemo-mbridge-*` 路径 `hit_commits: []`） | 未变更，仅 re-pin |
+| `hf-skills` | `25910b3 → aafb3ad`（5 commits） | `5291c2b` 更新 `skills/hf-mem/SKILL.md`（推理显存 CLI 输出字段说明）；`aafb3ad` 弃用并移除 `skills/huggingface-llm-trainer` 与 `skills/huggingface-community-evals`（`trl-training` 与 `hf-mem` 保留） | 元数据更新：`hf-mem` CLI 输出变化不影响本 skill 自有 `vram_ledger.py`；保留旧路径以维持已合入内容的署名，并在 `SOURCES.yaml` `notes` 记明移除提交 `aafb3ad` |
+| `pytorch-docs` | `1f4d2d5 → d08ee14`（1,657 commits） | `42cde06` 在 `randomness.md` 补充 CUDA 稀疏-稠密矩阵乘确定性算子列表（ROCm 除外） | 噪声（本 skill 未列举单个稀疏算子），仅 re-pin |
+| `trl-docs` | `a03b8fe → 528202e`（393 commits） | `3c08faa`（#8114）`reducing_memory_usage.md` 改用 `activation_checkpointing` / `activation_checkpointing_kwargs`（`transformers >= 5.23` 新增，旧名 `gradient_checkpointing*` 保留为弃用别名直至 v6；`trl v1.19.0` `SFTConfig` 文档仍标 `gradient_checkpointing`）；`7a2e66a` 将 `grpo_trainer.md` 示例由 `accelerate launch` 改 `torchrun`；`d115286` 新增 `udpo` 损失；`b2686bf` 适配 vLLM 0.34（server 示例显式加 `--gpu-memory-utilization 0.9`）；越界段补 `pad_to_multiple_of="auto"` 与 `TORCH_CUDNN_SDPA_DEPRIORITIZED=1` | 观察/噪声：`api-versions.md` 明确钉住 `transformers 5.17.0 / trl 1.13.0` 且 `gradient_checkpointing*` 在全部 5.x 仍可用，记为 transformers v6 重点盯防项；正文不含 `accelerate launch` / `udpo`，仅 re-pin |
+| `vllm-docs` | `e0d00e4 → 154fdf9`（2,199 commits） | `3b95523`（#67071）记录 CUDA/ROCm 下可扩展 KV 缓存使 `gpu_memory_utilization` 默认值变为 `1.0`（其余平台与回退路径仍 `0.92`）；其余为 SM100 稀疏索引器、多模态 `allow_embeds: False`、Qwen2-VL 视频 hint、`fastokens >= 0.3.6` | 越界至 `model-serving`：本 skill 已将 vLLM 服务参数移交 `model-serving`（`serving-handoff.md` 不涉及 `gpu_memory_utilization`），该事实更正在 `model-serving` 处理，本 skill 仅 re-pin |
+| `deepspeed-docs` | `ba0d63c → c542319`（140 commits） | `4ae4d1d`（#8954）在 `docs/_tutorials/zero.md` 补 5 行说明：复用导出目录会非原子地替换旧转换权重 | 噪声（本 skill 仅取 ZeRO 1/2/3 切分与 offload 语义），仅 re-pin |
+| `peft-docs` | `03412af → 7276f64`（70 commits，`reference`） | `f482b81`（#4087）调整 `layers_to_transform` 与字符串 `target_modules` 的校验位置 | 噪声（不影响 `r`、`lora_alpha`、`target_modules`、`use_rslora`、`use_dora`），仅 re-pin |
+| `orchestra-ai-research` / `lm-eval-harness` | `773a529` / `d6de816` | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `NVIDIA/skills`（Apache-2.0 / CC-BY-4.0）新增 220+ 个 skill：
+  - `skills/convert-hf-to-te/SKILL.md`：将 Hugging Face PyTorch 模型替换为 NVIDIA Transformer Engine 模块，属单一厂商加速库移植手册 → **REJECT**。
+  - `skills/modelopt-quant-recipe-search/SKILL.md`、`skills/modelopt-day0-release/SKILL.md`：NVIDIA ModelOpt 专属 PTQ 配方搜索与发布流程，依赖 ModelOpt/NEL 内部技能链 → **REJECT**。
+  - `skills/nemo-gym-{analyzing-results,reward-profiling,run-and-babysit-eval}/SKILL.md`：NeMo Gym（`gym eval` CLI）专属 RL 环境评测工具链 → **REJECT**。
+  - `plugins/nvidia-nvflare/*`（9 个）：联邦学习（NVFlare）流程，超出当前 Scope 且属单一框架 → **REJECT**（若未来需要联邦学习可另议 Scope）。
+  - `plugins/nvidia-tao-toolkit/*`（83 个）、`plugins/nvidia-doca-plugin/*`（53 个）、`skills/{bioir,bionemo,nvalchemi,nv-reason-pathwsi,ising,newton,isaac,kumo,sdm-tabular,fastgen,vss,nim,triton,trtllm,cccl,compileiq,cuda-python,cudf,cudnn,cuml,nsight,nvat,daqiri,nixl}-*`：均属 Scope 明确排除的传统 CV/表格/科学/生物信息/网络/推理服务/单一产品手册 → **REJECT**。
+- `vllm-project/vllm`（Apache-2.0）新增 `.agents/skills/{add-cli-arg,review-vllm-security}/SKILL.md`、`csrc/AGENTS.md` 等：仓库内部贡献者指南 → **REJECT**。
+- `TerminalSkills/skills`（其他 skill 追踪，Apache-2.0）新增 `skills/llamafactory/SKILL.md`：单一框架（LLaMA-Factory v0.9.5）YAML 配置与 CLI 手册，正文也注明“未在 GPU 上实跑”，与本 skill 框架无关定位不符 → **REJECT**。
+- `github/awesome-copilot`（其他 skill 追踪，MIT）新增 `skills/embedding-anisotropy-check/SKILL.md`：面向已保存 `.npy` 向量做去中心化余弦下限检验；属表示几何分析小工具，不在本 skill 微调/对齐/分布式训练核心流程内 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"fine-tuning OR lora OR trl OR pytorch skill"`、`"ml training skills"`、`--topic agent-skills`，及 `huggingface` / `pytorch` / `unslothai` / `axolotl-ai-cloud` / `verl-project` / `deepspeedai` / `Lightning-AI` 官方组织，`--updated >=2026-11-01`）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `huggingface/pwc-cli` | 222 | 2026-11-27 | NONE | 3 | 3 | 1 | — | 0 | 7 | **REJECT** | Papers with Code 查询 CLI/MCP/Skill，属论文检索而非模型训练工程 |
+
+注：上述官方训练框架组织区间内未发布新的通用训练 skill 仓库；`huggingface/skills` 已在追踪。
+
+## 2026-11-30 文档上游复核
+
+本 skill `SOURCES.yaml` 无 `kind: docs` 上游（全部为 `kind: repo`）；正文未改动，无需 D2 回归。
