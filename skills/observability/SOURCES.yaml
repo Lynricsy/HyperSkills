@@ -134,7 +134,7 @@ upstreams:
     url: https://github.com/open-telemetry/opentelemetry-collector-contrib
     paths: [processor, receiver, exporter, connector, extension]
     ref: main
-    commit: 688ec7f5b724855f36422ea7edb0b108b4ef3460
+    commit: cff997069671586766d815fd27130df197ef1f39
     license: Apache-2.0
     relation: merged
     synced_at: "2026-11-30"

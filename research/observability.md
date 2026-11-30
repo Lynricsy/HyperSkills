@@ -644,6 +644,12 @@ Node SDK 的 trace 完整但延迟，`billing-cron` 用 `requests.post` 发一�
 | rampstack-monitoring | 9b90db2 → 9d281db | 跟踪路径无变化 | 噪声，re-pin |
 | grafana-skills / o11y-dev-otel / getsentry-sdk-skills | 未移动 | — | 无动作 |
 
+### 收尾复检的当日增量（主代理）
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| otel-collector-contrib | 688ec7f → cff9970 | `receiver/kafkareceiver/*`（#53707）与 `exporter/kafkaexporter/*`（#53616）内部指标单位核对 | 无影响：本 skill 不涉及 Kafka receiver/exporter 内部指标，只 re-pin |
+
 ## 2026-11-30 上游新增内容评估
 
 | 候选 | 结论 | 理由 |
