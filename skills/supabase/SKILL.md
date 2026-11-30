@@ -4,7 +4,7 @@ description: "Builds Supabase apps with Auth, RLS policies, Storage, Realtime, E
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -102,16 +102,17 @@ Not covered:
 21. Match `verify_jwt` to the caller. Anything without a user JWT — a webhook, cron, `pg_net`,
     another function — is rejected at the gate while `verify_jwt = true`, and once it is `false`
     the handler is solely responsible for authenticating the caller.
-22. Edge Function limits are 256 MB of memory, roughly 2 s of CPU time per request, a wall clock
+22. Edge Function limits are 256 MB of memory, roughly 2 s of CPU time per worker, a wall clock
     ceiling that depends on the plan, and a 150 s idle timeout. CPU time is usually what you hit
     first, and it is routinely misdiagnosed as a network timeout.
 23. In a declarative project, `supabase/schemas/*.sql` is the source of truth and the migration
     generator never reads the live database. Generate with the command for the project's diff
-    engine: `supabase db schema declarative sync` on pg-delta (`[experimental.pgdelta] enabled =
-    true`, which a current `supabase init` writes), `supabase db diff -f` on legacy migra — on
-    pg-delta, `db diff` ignores the schema files and diffs the live database instead. A change made
-    in Studio or the SQL editor is invisible to the generator, reported as "No schema changes
-    found", and silently dropped on the next reset.
+    engine: `supabase db schema declarative sync` on pg-delta (the default in CLI v3, or when
+    `experimental.pgdelta.enabled = true`), `supabase db diff -f` on legacy migra (opted into via
+    `experimental.pgdelta.enabled = false` or `--use-migra`) — on pg-delta, `db diff` ignores the
+    schema files and diffs the live database instead. A change made in Studio or the SQL editor is
+    invisible to the generator, reported as "No schema changes found", and silently dropped on the
+    next reset.
 24. Read every generated migration before applying it. No engine captures DML, and legacy migra
     also misses view grants and `security_invoker`, `alter policy`, column privileges and comments
     — and a generated down migration takes data with it.
@@ -210,8 +211,10 @@ Not covered:
 - [ ] Apply locally with `migration up`, or `db reset` when the local database already drifted, and
       regenerate types.
 - [ ] `supabase db advisors`, then commit the schema file and the migration together.
-- [ ] Deploy with `migration list` → `db push --dry-run` → `db push`. Never `db reset --linked` or
-      `db push --include-seed` against production.
+- [ ] Deploy with `migration list --remote` → `db push --remote --dry-run` → `db push --remote`
+      (add `--yes` in CI on CLI v3, where bare `db push` targets the local stack; CLI v2 used
+      `--linked`). Never `db reset --remote` / `--linked` or `db push --include-seed` against
+      production.
 - [ ] **Gate — the change replays from scratch:** `supabase db reset` reproduces the intended
       schema from migrations plus seed, `migration list` shows local and remote agreeing, and the
       regenerated types type-check against the application.

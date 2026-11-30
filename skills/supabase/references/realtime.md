@@ -156,4 +156,4 @@ Presence is authorized by the same `realtime.messages` policies, matching on
   a long-lived token keeps its access until the connection drops.
 - Public Realtime connections are capped at 24 hours unless upgraded to user-level authentication.
 
-<!-- sources: supabase-docs, quinto-realtime, supabase-official-skill -->
+<!-- sources: supabase-docs, supabase-official-skill -->

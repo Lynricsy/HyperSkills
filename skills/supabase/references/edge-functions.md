@@ -1,6 +1,6 @@
 # Supabase Edge Functions
 
-Verified against: Supabase CLI 2.117, `@supabase/server` 1.x, Deno runtime.
+Verified against: Supabase CLI 3.4, `@supabase/server` 1.x, Deno runtime.
 
 ## Contents
 
@@ -144,7 +144,7 @@ up newly added headers instead of breaking on them.
 | Limit | Value |
 |---|---|
 | Memory | 256 MB |
-| **CPU time per request** | ~2 s |
+| **CPU time per worker** | ~2 s |
 | Wall clock | 150 s on the free plan, 400 s on paid plans |
 | Request idle timeout | 150 s — no response by then returns 504 |
 
@@ -208,4 +208,4 @@ URL is `https://<project-ref>.supabase.co/functions/v1/<name>`.
 
 </details>
 
-<!-- sources: supabase-docs, supabase-server-sdk, supabase-official-skill, quinto-realtime -->
+<!-- sources: supabase-docs, supabase-server-sdk, supabase-official-skill -->

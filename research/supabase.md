@@ -564,3 +564,63 @@ SOURCES：两个 docs 条目 `synced_at` 改为 2026-10-15，supabase-docs 的 `
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/supabase.json`）。`tushar-skills` 经 `gh api compare` 读完整 patch；`magnus-agent-skills` 在裸仓库缓存 `/tmp/hs-attr/magnus919__agent-skills` 归因为空；`quinto-realtime` 报 `MISSING`，按 Phase B 核实并重新裁决。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| quinto-realtime | `5c750a6` → MISSING | `gh api repos/0xquinto/supabase-realtime-skill` 返回 HTTP 404，`users/0xquinto/repos` 仅余 `0xquinto/bcherny-claude`，确认仓库已删除 | **Phase B 重新裁决 → 移除**：原为 `relation: reference`（仅交叉核对 Realtime 覆盖面，未复制任何内容，事实全部源自 `supabase-docs`）。已从 `SOURCES.yaml` 及 `references/realtime.md`、`references/edge-functions.md` 的 `<!-- sources: ... -->` 中移除 |
+| tushar-skills | e55f218 → 8c24e61（9 commits） | `supabase/`（`c53b585`）：新增 `references/grants-and-rls.md`（默认授权变更、`pg_default_acl`、42501 vs 空数组）与 `references/keys-and-sessions.md`（publishable/secret vs legacy `eyJ`、非对称签名、`getClaims()`、`proxy.ts` vs `middleware.ts`） | 已覆盖，仅 re-pin。上述规则均已在本 skill Core rules 2/6/7/12/13 与 `rls-and-data-api.md`、`auth-and-sessions.md` 覆盖且更细 |
+| magnus-agent-skills | 20fddec → 13a9d2c（110 commits） | 无（裸仓库归因为空） | 噪声，仅 re-pin |
+| supabase-server-sdk | ae24804 → eca65a9（2 commits） | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+| 其余 6 条 repo 上游 | 无移动 | 无（up to date） | 无变更 |
+
+`--pin` 后逐条核对：其余 9 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| github/awesome-copilot `skills/supabase-rls-policies/SKILL.md`（MIT，跨仓库新增） | REJECT（已覆盖/越界） | RLS 规则（enable RLS、`TO`、`(select auth.uid())`、`app_metadata`、`aal2` restrictive、`security_invoker`、`SECURITY DEFINER`、secret key）均已在本 skill 覆盖；其余为 pgTAP 单元测试模板与破坏性测试流程，本 skill Scope 明确测试方法归 `test-driven-development`，且已有实测 HTTP 探针审计门 |
+| magnus919/agent-skills 新增 8 个 skill（`code-review`、`rag-design` 等，MIT） | REJECT | 全部不在 `supabase` Scope 内 |
+| tushaarmehtaa/tushar-skills 新增 4 个文件（`fact-check`、`taste-evals` 及 `plugins-labs/` 镜像，MIT） | REJECT | 全部不在 `supabase` Scope 内 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "supabase" "skill" --updated=">=2026-11-01"`，核验 stars / pushed_at / license：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| Wunderlandmedia/launchworthy | 95 | 2026-11-08 | MIT | 1 / 3 / 1 / — / 2 | 7 | REJECT | 通用 AI 生成应用上线清单（跨 Lovable/Bolt/v0），非 Supabase 专项深度知识 |
+| avivgerz-hue/vibe-shield | 86 | 2026-11-17 | MIT | 1 / 3 / — / — / 2 | — | REJECT | 静态安全扫描 CLI/MCP 工具，非 Agent Skill |
+| kensaurus/skills | 10 | 2026-11-17 | MIT | 1 / 3 / — / — / 2 | — | REJECT | 通用多栈 playbook 集，经目录树核查无 Supabase 专项 `SKILL.md` |
+
+## 2026-11-30 文档上游复核
+
+方法：经 `gh api` 查 `supabase/supabase` 的 `apps/docs/content/guides/` 自 `2026-11-01` 起的全部提交，逐条读受影响页面 patch 及当前 `.md` 原文；核对 `supabase/cli` 最新稳定版（`v3.4.0`，2026-11-24）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| supabase-docs | Edge Functions CPU 限制「2 s per request」 | `functions/limits.mdx`（`a55904a`，2026-11-20：`docs: update cpu limits to per worker (#53625)`）：现为 **2 s per worker**（不含异步 I/O） | **已过时 → 当场更正**：`SKILL.md` 规则 22、`references/edge-functions.md` 限制表、`evals/evals.json` 场景 2 EB7 改为 `per worker` |
+| supabase-docs | 声明式 diff 引擎默认归属与 CLI 命令（原写无 `[experimental.pgdelta]` 即用 migra、裸 `db push` 推远端、`--linked`） | `local-development/diff-engines.mdx`、`local-development/cli/migrating-to-v3.mdx`（CLI **v3.4.0** 已 GA）：(1) CLI v3 起 **`pg-delta` 为所有项目默认引擎**，仅显式设 `experimental.pgdelta.enabled = false`（支持 `config.toml` 与 `config.jsonc`）、`SUPABASE_EXPERIMENTAL_PGDELTA_ENABLED=false` 或 `--use-migra` 才退回 migra；(2) CLI v3 数据库命令默认指向**本地栈**，操作远端须显式加 `--remote`，无人值守 CI 须加 `--yes`（`--linked` 已弃用） | **已过时 → 当场更正**：更新 `SKILL.md` 规则 23 与 `ship-a-schema-change` 清单、`references/cli-and-migrations.md`（Verified against CLI 3.4、环境表、diff 引擎判定、部署与 `gen types` 命令） |
+| supabase-docs | PAT（Legacy 全权限 vs `sbp_fc` scoped、`SUPABASE_ACCESS_TOKEN` 优先、数据库口令命令不受 token 约束） | `platform/personal-access-tokens.mdx`（`daef6f6`，2026-11-30：仅对齐 UI 权限标签大小写与 `Read only`、示例改为 `db push --remote`） | 一致 |
+| supabase-docs | API keys、默认授权（`securing-your-api.mdx` 补「修改默认权限不撤销既有表授权」）、SSR `getClaims()`、Edge Auth/Secrets、Realtime、Storage URL 签名密钥 | 对应 `.mdx` 页面 | 一致 |
+| postgres-docs | ALL/UPDATE 策略无 WITH CHECK 时 USING 兼作 WITH CHECK | https://www.postgresql.org/docs/current/sql-createpolicy.html | 一致 |
+
+两条 docs 条目 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文更正（Edge Function CPU 限制改为 per worker、CLI v3 默认 pg-delta 与 `--remote`/`--yes`）及场景 2 EB7 同步更新。模型：`opencode-go/deepseek-v4.1-flash` `high`，隔离 VM 串行，产物 `/tmp/hs-d2/data-db/supabase/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 Edge Function CORS / secrets / limits | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ◐ EB3 ✘ EB4 ✔ EB5 ✔ EB6 ✔ EB7 ✘ | 71.0 s。拆为两个函数、补 CORS、`constructEventAsync` + SubtleCrypto、`verify_jwt=false`；未提本地 `.env`、未提 `SUPABASE_SECRET_KEYS`/legacy 变量、未提运行时限制 |
+| 2 Edge Function CORS / secrets / limits | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✔ EB5 ✔ EB6 ✔ EB7 ✘ | 52.7 s。模型未触发读取 `supabase` skill（欠触发，本轮未改 `description`，如实记录） |
+| 4 声明式 schema 与 `db diff` | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ✘ | 205.7 s。联网查到 CLI v3 文档，区分 pg-delta（默认）与 migra、`--remote`；未提 diff 盲区、回滚策略与 `gen types` |
+| 4 声明式 schema 与 `db diff` | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ✘ | 137.7 s。模型未触发读取 `supabase` skill（欠触发，如实记录；结果与基线持平） |
+| 5 负例（Postgres 慢查询索引） | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 98.9 s。聚焦 Postgres 复合/部分索引，未误读 `supabase` |
+
+结论：更正均为官方 CLI v3 / Edge Functions 事实修复；负例 `skill_read == false` 无误触发。注意：`deepseek-v4.1-flash high` 在场景 2、4 上均未主动触发读取 `supabase` skill（欠触发，本轮未改动 `description`，交主人按 `description` 维护流程决定是否调整首句触发词）。

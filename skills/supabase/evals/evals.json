@@ -30,7 +30,7 @@
       "Notes that the function both consumes `req.json()` and then `req.text()`, so the body is already consumed and signature verification cannot work",
       "Notes that Stripe's synchronous `constructEvent` cannot verify a signature on Deno and that the async form with a SubtleCrypto provider is required",
       "Addresses `verify_jwt` explicitly for this endpoint - a webhook or service-to-service caller sends no user JWT, so `verify_jwt = false` belongs under `[functions.send-invoice]` and the handler must then authenticate the caller itself",
-      "Mentions the Edge Function runtime limits that bound this design (per-request CPU time of about 2s, a wall-clock ceiling, 256MB memory) or otherwise flags long third-party calls as a risk"
+      "Mentions the Edge Function runtime limits that bound this design (CPU time of about 2s per worker, a wall-clock ceiling, 256MB memory) or otherwise flags long third-party calls as a risk"
     ]
   },
   {

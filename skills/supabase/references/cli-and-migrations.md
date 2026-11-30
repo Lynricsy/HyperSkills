@@ -1,6 +1,6 @@
 # Supabase CLI, local stack and migrations
 
-Verified against: Supabase CLI 2.121.
+Verified against: Supabase CLI 3.4.
 
 ## Contents
 
@@ -27,8 +27,12 @@ before running anything:
 | Linked remote project | `supabase/.temp/project-ref` exists, `supabase projects list` shows the link | migrations and pushes; **never** `db reset` |
 | Neither | no `supabase/` directory | run `supabase init` first |
 
-Pass `--local` or `--linked` explicitly wherever a command accepts them. Defaults differ between
-commands, and the cost of guessing wrong is asymmetric.
+On CLI v3, database commands (`db push`, `db pull`, `db dump`, `migration list`, `gen types`,
+`inspect`, `storage`) target the **local stack by default** — pass `--remote` (or
+`--remote=<project-ref|branch|postgres-url>`) to reach a hosted project, and `--yes` for
+unattended CI runs (commands that mutate a hosted project prompt for confirmation). On CLI v2,
+defaults varied per command and `--linked` was used instead of `--remote`. Pass the target flag
+explicitly; the cost of guessing wrong is asymmetric.
 
 The local stack is a development environment: default credentials, no TLS, no production rate
 limiting. Do not expose it, and do not treat "it works locally" as evidence about production
@@ -59,11 +63,13 @@ A project uses one or the other, and mixing them produces empty or conflicting d
 
 Detect which one before touching anything, and say which you found.
 
-Then detect the **diff engine**, because the same command behaves differently on each. A current
-`supabase init` writes `[experimental.pgdelta] enabled = true` into `config.toml`, so new projects
-use **pg-delta**; projects without that section stay on the legacy **migra** engine until someone
-adds it. `SUPABASE_EXPERIMENTAL_PG_DELTA=1` has the same effect for `db diff` and `db pull`, and
-`db diff --use-pg-delta` / `--use-migra` override it for one run.
+Then detect the **diff engine**, because the same command behaves differently on each. On CLI v3,
+**pg-delta** is the default for every project (both `supabase/config.toml` and `config.jsonc` are
+supported). A project uses the legacy **migra** engine only if its config sets
+`experimental.pgdelta.enabled = false` (`[experimental.pgdelta]` in TOML),
+`SUPABASE_EXPERIMENTAL_PGDELTA_ENABLED=false` is set in the shell or `supabase/.env`, or the
+command passes `--use-migra` (`--diff-engine migra` on `db pull`). On CLI v2, projects without
+`[experimental.pgdelta] enabled = true` stayed on migra.
 
 While iterating on either, run SQL directly against the local database (`supabase db query`, `psql`,
 or the MCP `execute_sql` tool if the project has the Supabase MCP server configured) so you can try
@@ -73,7 +79,7 @@ output and you are stuck with whatever SQL you passed first.
 
 ## Declarative schemas
 
-On **pg-delta** (any project with `[experimental.pgdelta] enabled = true`):
+On **pg-delta** (the CLI v3 default, unless `experimental.pgdelta.enabled = false`):
 
 ```bash
 # 1. edit supabase/schemas/<file>.sql — this is the source of truth
@@ -156,13 +162,14 @@ If you changed RLS policies in the dashboard, assume a migra diff did not captur
 ## Deploying and rolling back
 
 ```bash
-supabase migration list       # local versus remote, side by side
-supabase db push --dry-run    # exactly what would run remotely
-supabase db push
+supabase migration list --remote           # local versus remote, side by side (v2: --linked)
+supabase db push --remote --dry-run        # exactly what would run remotely
+supabase db push --remote                  # add --yes in CI (v3 prompts on hosted mutations)
 ```
 
-`supabase migration up` applies migrations locally. It is not a deployment; only `db push` touches
-the remote database. Never `db reset --linked`, and never `db push --include-seed` against
+`supabase migration up` applies migrations locally. It is not a deployment; only `db push --remote`
+(bare `db push` on CLI v2, whereas bare `db push` on CLI v3 targets the local stack) touches the
+remote database. Never `db reset --remote` / `--linked`, and never `db push --include-seed` against
 production.
 
 Rolling back has two different answers:
@@ -208,8 +215,8 @@ nothing`) so a partial reset does not fail on the second run.
 Regenerate types after every applied schema change, from the environment you actually migrated:
 
 ```bash
-supabase gen types typescript --local > src/database.types.ts
-supabase gen types typescript --project-id "$PROJECT_REF" --schema public > src/database.types.ts
+supabase gen types typescript > src/database.types.ts                              # local (v2: --local)
+supabase gen types typescript --remote="$PROJECT_REF" --schema public > src/database.types.ts
 ```
 
 Then `createClient<Database>(...)` and run the project's type check — a stale generated file is how
