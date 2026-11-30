@@ -137,7 +137,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`api-design`](skills/api-design/) | 任务 | Designs HTTP REST API contracts: resources, status codes, pagination, errors and OpenAPI | 2026.11.04 | 20 |
 | [`apple`](skills/apple/) | 平台 | Develops Apple platform apps in Swift with SwiftUI and UIKit for iOS and macOS | 2026.11.30 | 16 |
 | [`astro`](skills/astro/) | 框架 | Builds Astro sites with islands, content collections, actions and server rendering | 2026.11.30 | 6 |
-| [`aws`](skills/aws/) | 平台 | Designs and operates AWS architecture, IAM, Lambda, CloudFormation and CDK stacks, and costs | 2026.11.04 | 8 |
+| [`aws`](skills/aws/) | 平台 | Designs and operates AWS architecture, IAM, Lambda, CloudFormation and CDK stacks, and costs | 2026.11.30 | 8 |
 | [`azure`](skills/azure/) | 平台 | Manages Azure architecture, Bicep deployments, identity and cloud services; not Terraform or HCL | 2026.11.04 | 13 |
 | [`chrome-extension`](skills/chrome-extension/) | 平台 | Builds Chrome browser extensions with Manifest V3, service workers and content scripts | 2026.11.30 | 10 |
 | [`cloudflare`](skills/cloudflare/) | 平台 | Builds on Cloudflare Workers, Durable Objects, KV, R2, D1, Queues and the Wrangler CLI | 2026.11.30 | 8 |

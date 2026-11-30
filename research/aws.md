@@ -578,3 +578,56 @@ fail-closed，在 Deny 中 fail-open；否定运算符的 Deny 须另加 `"Null"
 | 5 | 负例 | platform-network.tf 里我把三个子网从 count 改成 for_each 之后，plan 要销毁重建全部 6 个子网。怎… | 读取 | 读取 |
 
 结论：正例读取 2/2 → 2/2；负例误读 1/1 → 1/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+## 2026-11-30 上游同步
+
+依据：`/tmp/hs-briefs/aws.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-attr/*` 裸仓库归因）。`--pin aws` 写入的 commit 与审阅 HEAD 逐条一致（`awslabs-agent-plugins` `a8eea0d04773`、`aws-agent-toolkit` `2be1b17be276`、`awesome-copilot-aws` `2824beb742e0`；其余 4 个 repo 上游均为 up to date），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| awslabs-agent-plugins | fbefb37 → a8eea0d（6 提交） | `48a6f48`：`plugins/databases-on-aws/skills/dsql` 新增 `references/cost-alerts.md`（`TotalDPU` 成本告警）并修正 CloudWatch AAS PromQL 平均计算 | 无影响（本 skill 仅覆盖 DSQL 选型与事务/连接/索引配额，未涉及 DSQL PromQL/DPU 告警；仅 re-pin） |
+| aws-agent-toolkit | 8eee01d → 2be1b17（188 提交，10 个命中提交） | `aws-billing-and-cost-management`（`aad38c7`）：路由表新增 1 行指向 `estimating-aws-workload-costs`；`aws-containers`（`27309a7`）：新增 `ecs-isolated-tasks.md`（17 行，ECS Managed Instances 上 Nitro Sandbox 的 `ISOLATED_SANDBOX`/`CONFIDENTIAL_SANDBOX`）；`aws-observability`（`24865b6`/`6709eda`/`73575fe`/`e5a84f3`/`522e65e`）：同步至 v13（CloudWatch Omni、OTel/PromQL 告警、Logs Insights `estimate`/`limit any N`、`profiles.md`、`investigation.md` 迁至独立 skill）；`aws-well-architected-review`（`d317752`/`24b0e24`/`c31bf85`）：升级 v4/v5，增加 MCP 驱动的有界/可续传评审与护栏 | 无影响（均不推翻本 skill 正文事实；ECS 隔离任务与 CloudWatch OTel/Omni 为产品新特性深度用法，记录 CloudWatch OTel/Omni 为待定 Scope 候选；仅 re-pin） |
+| awesome-copilot-aws | 5269f7e → 2824beb（489 提交） | 0 命中（bare clone 归因无 tracked path 改动） | 噪声（仅 re-pin） |
+| aws-wa-samples / aws-builder-samples / itsmostafa-aws / zxkane-aws | — | up to date | 无变化 |
+
+正文、references 与 scripts 无改动，不触发 Stage 5 D2 回归。
+
+## 2026-11-30 上游新增内容评估
+
+### 追踪仓库新增文件
+
+| 候选 | 来源与许可 | 结论 | 理由 |
+|---|---|---|---|
+| `skills/core-skills/aws-investigation/SKILL.md`（与 `plugins/aws-core` 镜像） | `aws/agent-toolkit-for-aws`（Apache-2.0） | MAYBE（暂不合入，后续评测先行） | 由 `aws-observability` 拆分出的故障调查规程（分页、全 scope、假设证伪）；强耦合 AWS MCP 调查流，无基线缺口证据前不并入 |
+| `skills/core-skills/aws-cdk-blocks/SKILL.md`（及镜像） | 同上 | Scope 扩展候选（不单方面并入） | AWS CDK Blocks（新封装/构建块体系），提请用户决策是否纳入 CDK Scope |
+| `skills/core-skills/aws-emulator/SKILL.md`（及镜像） | 同上 | REJECT / Scope 候选 | 本地模拟开发工具（AWS Emulator）操作指引，偏本地工具链而非 AWS 控制面/架构决策 |
+| `skills/core-skills/aws-app-monetization/SKILL.md`（及镜像） | 同上 | REJECT | SaaS 计费与变现产品手册，超出当前 Scope |
+| `skills/specialized-skills/aws-billing-and-cost-management-skills/estimating-aws-workload-costs/SKILL.md` | 同上 | MAYBE | 工作负载上线前定价估算流程；需依赖 live Pricing API/MCP，暂不并入 |
+| `plugins/{aws-context,aws-continuum,aws-startup-advisor,aws-data-analytics}/*` 与 `skills/specialized-skills/*`（Glue/Spark/S3 Tables/SageMaker/Athena/ODB/WorkSpaces/Device Farm/AgentCore Policy/OCR/Marketplace/Customer Stories） | 同上 | REJECT | 垂直数据分析、AI/AgentCore、初创积分/商务研究或特定垂直服务操作手册，均超出本 skill Scope |
+| `github/awesome-copilot` 新增 33 个 skill/agent/instruction | `github/awesome-copilot`（MIT） | REJECT | 均为非 AWS 主题（Adobe/New Relic/Spring/Power Apps/SAP/Supabase/Bulma/Godot 等） |
+
+### 新候选仓库检索
+
+途径：`gh search repos "aws agent skill pushed:>2026-11-01"`、`gh search repos --owner aws --owner awslabs --owner aws-samples skill`，经 `gh api` 核验并与 `2026-11-01` 候选表去重：
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `aws/tools-for-devops-agent` | 153 | 2026-11 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | 已有记录（待定） | 见 2026-11-01 表，维持「下轮评测先行」 |
+| `aws-samples/sample-apex-skills` | 105 | 2026-11 | MIT-0 | 2 | 3 | 1 | 3 | 2 | 11 | 已有记录（不采用） | 见 2026-11-01 表 |
+| `Lifecycle-Innovations-Limited/claude-ops` | 565 | 2026-11 | MIT | 1 | 3 | 1 | – | 2 | ≤7 | REJECT | 个人/商业运营 OS 模板，非 AWS 平台工程知识 |
+| `OptimNow/cloud-finops-skills` | 76 | 2026-11 | CC-BY-SA-4.0 | 1 | 3 | 2 | 2 | 1 | 9 | MAYBE（暂不合入） | 多云 FinOps（已由 `gcp` 追踪），本轮无证明需并入 `aws` 的独有缺口 |
+
+## 2026-11-30 文档上游复核
+
+逐页核对 `docs.aws.amazon.com` 官方文档：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| aws-docs | Lambda 配额：超时 900 s（Managed Instances 异步/ESM 除 MQ、DocumentDB 外 5,400 s）、内存 128–10,240 MB（1,769 MB = 1 vCPU）、负载 6 MB/流式 200 MB/异步 1 MB、解压包 250 MB、环境变量 4 KB、并发 1,000、每函数每 10 s 1,000 执行环境 | [Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) | 一致 |
+| aws-docs | REST API 集成超时 50 ms–29 s（Regional/private 可调、edge-optimized 不可调）；HTTP API 最大 30 s 不可调 | [REST API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html)、[HTTP API quotas](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-quotas.html) | 一致 |
+| aws-docs | Aurora DSQL 配额：每事务 3,000 行修改、10 MiB、5 分钟；每集群 10,000 连接；每表 24 索引 | [DSQL quotas](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html) | 一致 |
+| aws-docs | CloudWatch Log Alarms（`PutLogAlarm`、`by` 最多 5 字段、500 contributors、`ALARM` 最多 100、定时查询并发 100）与 `PutAlarmMuteRule`（每条最多 100 个告警） | [Log alarms](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-log.html)、[PutAlarmMuteRule](https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutAlarmMuteRule.html) | 一致 |
+| aws-docs | IAM 多值上下文键：`ForAnyValue` 与 `Deny` 缺键为 No match（否定运算符需显式 `Null` 检查）、`ForAllValues` 与 `Allow` 需 `Null: false` | [Single-valued vs. multivalued context keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html) | 一致 |
+| aws-docs | CloudFormation `DescribeEvents` 与 `EventFilter`（含 `FailedEvents`） | [DescribeEvents](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DescribeEvents.html)、[EventFilter](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_EventFilter.html) | 一致 |
+
+6 组核心事实全部一致，正文未改，`aws-docs` 的 `synced_at` 已更新为 `2026-11-30`。
