@@ -736,3 +736,42 @@ kajisho 逐项：
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin media-processing` 写入 13 条仓库上游 commit。仅 `kajisho-ffmpeg` 越界 2 提交（`74a4f0d..6337b6e`：`7486eed` 调整其自有封装脚本 `audio.py`/`fit.py`/`loudness.py` 的 `--help` 措辞、`6337b6e` 升版 4.37.2），经 `gh api compare` 核实无正文影响；其余 12 条均与审阅 HEAD 一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `kajisho-ffmpeg` | `1ce2c18 → 6337b6e`（619 commits） | v4.1x → v4.37.2：集中在其 42 个 Python 封装脚本（`audio.py` EQ/pan/gain-envelope、`fit.py` crop-path、`render.py` 预览、`loudness.py` 分频测量等）、`SKILL.md` 封装工具路由表与 `docs/contract.md` JSON 契约 | 噪声（封装库 CLI 接口演进；本 skill 仅取裸命令交付门与陷阱清单，正文无影响），仅 re-pin |
+| `vertex-genmedia-av` | `0ed98d5 → 4fd418d`（90 commits） | `59bdd67` / `52c6998` 在 `genmedia-video-editor/SKILL.md` 新增 Gemini Omni 1.2 默认视频生成段；ffmpeg 装配段未改 | 越界至 `generative-media`：本 skill 仅取 ffmpeg 确定性装配部分，正文无影响，仅 re-pin |
+| `n0an-ffmpeg` | `aec7706 → 452914a`（1 commit） | `452914a` 仅调整 `ffmpeg/SKILL.md` description 与 1 行 Scope 路由（将实际渲染转交 `ffmpeg-skill`） | 噪声（上游路由说明），仅 re-pin |
+| `terminalskills-{ffmpeg,imagemagick,sharp}` | `8a9852d → 4228905`（6 commits） | paths 未变更 | 未变更，仅 re-pin |
+| `media-os-ffmpeg` / `maxazure-video` / `dabrlin-ffmpeg` / `sakydev-ffmpeg` / `cutcraft` / `einverne-imagemagick` / `dcloud-ffmpeg` | — | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `kajisho5/ffmpeg-skill`（MIT）新增 `.claude/skills/{edge-probe,first-try-probe,review-page-ui,sibling-sweep}/SKILL.md`（上游仓库自用的边界值/首试探测与网页评审 QA 技能）及 `skills/ffmpeg-skill/SKILL.md`（根 `SKILL.md` 的市场目录副本） → **REJECT**（上游自用流程 / 已追踪路径副本）。
+- `TerminalSkills/skills`（Apache-2.0）新增 37 个文件（含 `jellyfin` 媒体服运维、`supervision` CV 检测标注、`llamafactory` 等），均非确定性音视频/图像命令行处理 → **REJECT**。
+- `secondsky/claude-skills`（全仓其他 skill 追踪）新增 `clefcut-cloudflare-remotion-video` / `clefcut-cloudflare-video`：单一商业产品 / Remotion 教程，不在本 skill 范围内 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"ffmpeg OR libvips OR imagemagick OR sharp skill"`、`"ffmpeg OR video processing" --topic agent-skills`，`--updated >=2026-11-01`）。
+
+本周期未检出符合权威度与活跃度门槛的新候选仓库。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `ffmpeg-filters-docs` | `loudnorm` 动态路径 192 kHz 上采样与显式 `aresample`、`scale` `force_original_aspect_ratio`、滤镜参数语义 | https://ffmpeg.org/ffmpeg-filters.html（HTTP 200） | 一致 |
+| `ffmpeg-formats-docs` | `hls_time`、`hls_playlist_type` 与 `delete_segments` 互斥、`hls_segment_type fmp4`、`dash` 与 `-movflags +faststart` | https://ffmpeg.org/ffmpeg-formats.html（HTTP 200） | 一致 |
+| `ffmpeg-h264-docs` / `ffmpeg-av1-docs` / `ffmpeg-vp9-docs` / `ffmpeg-seeking-docs` | H.264 CRF 与预设耗时；`libsvtav1` 默认 CRF 35；`libvpx-vp9` 恒定质量 `-crf N -b:v 0`；输入侧 `-ss` 帧精确与流复制关键帧边界 | https://trac.ffmpeg.org/wiki/Encode/{H.264,AV1,VP9}、Seeking | 一致 |
+| `sharp-docs` | 默认去除全部元数据并转 sRGB、`keepMetadata`/`withMetadata`、`autoOrient` | https://sharp.pixelplumbing.com/api-output（HTTP 200；最新 `v0.35.6`） | 一致 |
+| `imagemagick-docs` | `magick` v7 入口、`^` 几何后缀、`-extent`、`-auto-orient`、`-strip` | https://imagemagick.org/command-line-options/（HTTP 200；最新 `7.1.2-36`） | 一致 |
+| `libvips-docs` | `vips thumbnail` 缩小加载、`smartcrop`、顺序访问 | https://www.libvips.org/API/current/（HTTP 200；最新 `v8.18.8`） | 一致 |
+| `pillow-docs` | `ImageOps.exif_transpose`、`Image.draft`、`Image.thumbnail` 原地缩放 | https://pillow.readthedocs.io/en/stable/（HTTP 200；最新 `13.0.0`，发布说明确认上述 API 未变动） | 一致 |
+| `ebu-r128` | LUFS / LRA / dBTP 定义、−23.0 LUFS 与真峰值门限 | https://tech.ebu.ch/publications/r128（R 128 标准定义未变） | 一致 |
+
+全部 11 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文未改动，无需 D2 回归。
