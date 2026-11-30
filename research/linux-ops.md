@@ -360,3 +360,44 @@ refresh」），`skills/rsync/SKILL.md` 无提交判噪声。用裸仓库缓存 
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据 `/tmp/hs-briefs/linux-ops.json` 与 `gh api repos/restic/restic/commits/edd3654` 实读 diff：
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| terminal-systemd | 8a9852d → 4228905（6 提交） | tracked paths 未变 | 噪声，只 re-pin |
+| terminal-ssh | 8a9852d → 4228905（6 提交） | tracked paths 未变 | 噪声，只 re-pin |
+| terminal-rsync | 8a9852d → 4228905（6 提交） | tracked paths 未变 | 噪声，只 re-pin |
+| restic-docs | dd09b6b → 1207388（97 提交） | `doc/045_working_with_repos.rst`（edd3654）：新增 `restic cache` 本地缓存清理命令说明 | 无影响（未涉及 `check` / `--read-data` / `restore` 语义），只 re-pin |
+
+`--pin` 后逐条核对：写入 commit 与审阅 HEAD 完全一致，无越界差额。正文无改动，不跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| `TerminalSkills/skills` `skills/netdata`（Apache-2.0） | REJECT | 单一主机监控工具安装与 API 使用指南，属遥测/单产品手册，超出主机边界 Scope |
+| `TerminalSkills/skills` `skills/rclone`（Apache-2.0） | REJECT | 云对象存储跨端同步工具用法，不属于裸机/VPS 主机备份恢复边界 |
+| `TerminalSkills/skills` 其余 35 个新增应用/框架 skill（`3x-ui`、`dockurr-windows`、`express`、`node`、`nvm`、`jellyfin`、`memos`、`scrapy` 等） | REJECT | 均属应用框架、自托管软件或代理工具，不在 `linux-ops` Scope 内 |
+| `laurigates/claude-plugins` `linux-plugin/skills/linux-battery-drain`（跨仓检查） | REJECT | 笔记本电源/电池耗电排查，不在服务器/VPS 主机运维 Scope 内 |
+
+新候选仓库检索：`gh search repos "linux skills pushed:>2026-11-01"` 与 `"systemd skill pushed:>2026-11-01"` 未发现高星权威 Linux 主机运维 skill 仓库（相关条目如 `scriptsmay/cloud-skills` 2★、`eshanized/SysWright` 1★、`luminoso/luks-tpm2-uki-skill` 1★、`farghees/claude-rc-vps-setup` 1★ 均为 1–2★ 个人合集或单场景封装，综合评分 ≤6，均 REJECT）。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| systemd-exec | `CapabilityBoundingSet=`、`NoNewPrivileges=`、`AmbientCapabilities=`、`BindPaths=`/`BindReadOnlyPaths=`、`PrivateMounts=`、`LimitNOFILE` 软限制与 `select(2)` | https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html（systemd 262；GitHub 最新稳定发布 v262.2，2026-11-05） | 一致 |
+| systemd-service | `Type=exec`/`notify`/`notify-reload`、`ExecReload`、`Restart`、`OOMPolicy=continue` | https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html（systemd 262） | 一致 |
+| systemctl-manual | `daemon-reload` vs `reload`、`enable`/`disable` 不隐式 start/stop、`cat`（磁盘）vs `show`（运行态） | https://www.freedesktop.org/software/systemd/man/latest/systemctl.html（systemd 262） | 一致 |
+| linux-unlink | 末链接删除但仍有进程打开时对象存续至最后 fd 关闭 | https://man7.org/linux/man-pages/man2/unlink.2.html（man-pages 6.19） | 一致 |
+| linux-path | 祖先目录 search 权限与进程根/私有挂载命名空间路径解析 | https://man7.org/linux/man-pages/man7/path_resolution.7.html（man-pages 6.19） | 一致 |
+| openssh-sshd | `-t` 语法/密钥校验、`-T -C` Match 有效配置输出、`-p` 与 `ListenAddress` 端口覆盖 | https://man.openbsd.org/sshd（页面日期 2026-09-02） | 一致 |
+| nft-manual | `-c/--check` 只解析不应用、`inet` 族覆盖双栈、ruleset 序列化 | https://netfilter.org/projects/nftables/manpage.html | 一致 |
+| nginx-tls | SNI 握手先于 HTTP 请求选择证书与完整证书链下发 | https://nginx.org/en/docs/http/configuring_https_servers.html | 一致 |
+| rsync-manual | `-a` 不含 `-H`/`-A`/`-X`、尾斜杠、`--dry-run`、`--numeric-ids`、`rsync://` 不加密 | https://download.samba.org/pub/rsync/rsync.1（GitHub 最新稳定发布 v3.5.2，2026-11-03，仅修复 CVE 与新增进程优先级控制） | 一致 |
+
+9 条 `kind: docs` 条目 `synced_at` 已更新为 `2026-11-30`，版本号更新为 `2026.11.30`。

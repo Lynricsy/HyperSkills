@@ -2,9 +2,9 @@
 
 This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
-- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 8a9852d489f274538be9bf1c9121aeb403750b1c — paths: skills/systemd/SKILL.md — Contributes the service lifecycle and unit-hardening organization, rewritten in SKILL.md and references/service-privileges-and-limits.md with explicit activation and recovery gates.
-- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 8a9852d489f274538be9bf1c9121aeb403750b1c — paths: skills/ssh/SKILL.md — Contributes SSH identity, port, jump-path and forwarding distinctions rewritten in references/network-and-remote-changes.md.
-- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 8a9852d489f274538be9bf1c9121aeb403750b1c — paths: skills/rsync/SKILL.md — Contributes trailing-slash and deletion-preview guidance rewritten in references/backup-and-restore.md with metadata and consistent-cutover constraints.
+- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 42289059901710441bfa8081c08c3a9f36b93f9c — paths: skills/systemd/SKILL.md — Contributes the service lifecycle and unit-hardening organization, rewritten in SKILL.md and references/service-privileges-and-limits.md with explicit activation and recovery gates.
+- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 42289059901710441bfa8081c08c3a9f36b93f9c — paths: skills/ssh/SKILL.md — Contributes SSH identity, port, jump-path and forwarding distinctions rewritten in references/network-and-remote-changes.md.
+- TerminalSkills/skills (Apache-2.0) — https://github.com/TerminalSkills/skills @ 42289059901710441bfa8081c08c3a9f36b93f9c — paths: skills/rsync/SKILL.md — Contributes trailing-slash and deletion-preview guidance rewritten in references/backup-and-restore.md with metadata and consistent-cutover constraints.
 
 Reference-only sources (no content copied):
 
