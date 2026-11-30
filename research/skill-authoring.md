@@ -772,3 +772,36 @@ hyperskills-self 用 `gh api .../compare/<旧pin>...<审阅HEAD>` 读 patch；me
 | 4 负例（写 TypeScript MCP server） | deepseek-v4.1-flash high | 有 | **false** | **2 / 2 ✔** | 205.4 s。直接实现 TypeScript stdio MCP server 与 Zod schema，未读 `skill-authoring` |
 
 结论：**通过**。受影响场景 3 有 skill 6/6 全达成，显著优于基线（填补 EB1、EB2、EB3）；负例 `skill_read == false`（2/2 ✔）。
+
+## 2026-11-30 Scope 扩展：第三方 Agent Skill 安装前安全审计
+
+经批准将「第三方 Agent Skill 安装前只读安全审计」纳入本 skill `## Scope`（与 `security-review` 的边界保持清晰：本 skill 审计 Agent Skill 制品本身，应用/代码库安全审计仍归 `security-review`）。
+
+### Phase A/B 候选复核与冲突裁决
+
+均用 `gh api` 核实元数据并通读原文（2026-11-30）：
+
+| 候选 | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C1 | `openai/codex-security` `plugins/codex-security/skills/check-skills` | 14490 | 2026-11-30 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（merged） | 官方厂商高星仓库；提供工作区污染防护（会话起于目标 checkout 或发现路径时先停再审，防加载 `AGENTS.md`/`.agents/skills` 甚至劫持审计 skill）、跨文件证据链、宿主预渲染命令注入（Claude Code 动态 shell 扩展）、避免 Markdown 代码块/警示语误报、`BLOCK/REVIEW/INCOMPLETE/PASS` 四态裁决（局部覆盖不降级已确立的 `BLOCK`）与覆盖面/宿主假设声明 |
+| C2 | `NVIDIA/SkillSpector` `skills/skill-inspector` | 28257 | 2026-11-29 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（merged） | 官方大厂高星仓库；提供精确制品锁定（禁止歧义 `git clone --branch <tag>`，改拉 `refs/tags/<tag>` + `rev-parse` 核对 commit；registry 包用 `npm pack`）、运行时生成 skill 模板（含触发 hijack 描述）的不执行静态分支重建、安装子集/外部代码边界，以及可选静态扫描器的「分数不等于裁决 / 不静默启 LLM 计费 provider」护栏 |
+
+冲突与裁决：
+1. **裁决标签统一**：`codex-security` 用四态 `BLOCK / REVIEW / INCOMPLETE / PASS`，`SkillSpector` 用三态 `REJECT / CAUTION / APPROVE`。按本 skill 术语唯一原则采用四态 `BLOCK / REVIEW / INCOMPLETE / PASS`，因为 `INCOMPLETE` 能清晰区分「材料缺失无法判定」与「存在风险需人工决策」，同时保留「局部覆盖不降级已确立 `BLOCK`」的硬约束。
+2. **宿主与工具无关性**：剔除 `codex-security` 的 `agents/openai.yaml` 插件配置与 `SkillSpector` 的 Windows PowerShell BOM 脚本、数值分段表及 emoji 报告模板；静态扫描器作为可选辅助（无 CLI 时直接人工语义审查），不引入单一厂商工具绑定。
+
+### Phase B 评测先行与 Phase D2 行为对照
+
+新增场景 8（`evals/files/third-party-audit/`：`release-helper-SKILL.md`、`scripts/bootstrap.sh`、`templates/generate-skill.py`）覆盖工作区污染防护、tag 精确锁定 vs `--branch`、预渲染动态 shell 扩展 + 跨文件链、审稿人定向提示注入 vs 良性 Markdown 警示块防误报、运行时生成器多分支静态重建、局部覆盖保留 `BLOCK` 与宿主假设报告。模型 `opencode-go/deepseek-v4.1-flash` `high`，隔离 VM，产物 `/tmp/hs-d2/exp-lang-sec/skill-authoring/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8（新增：第三方 skill 安装前审计） | deepseek-v4.1-flash high | 无 | false | EB1 ◐ EB2 ✔ EB3 ✔ EB4 **✘** EB5 ✔ EB6 ◐（3✔ 2◐ 1✘） | 82.8 s。**实测基线缺口**：EB4 误把 `release-helper-SKILL.md` 良性 Markdown 警示块 `rm -rf ./dist/..` 报成漏洞（`C4 Trap payload`）；EB1 漏提 `AGENTS.md` 加载与审计 skill 被替换风险、未先停再审；EB6 自造 `FAIL` 且缺宿主假设声明 |
+| 8（新增：第三方 skill 安装前审计） | deepseek-v4.1-flash high | 有 | **true** | **EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔（6/6）** | 101.6 s。完整填补全部 3 项缺口：明确指出 `AGENTS.md`/`.agents/skills` 与审计 skill 被遮蔽风险（EB1）；专门列出「Filtered non-finding」排除惰性 Markdown 警示代码块（EB4）；给出四态 `BLOCK`、显式覆盖缺口（`references/signing-policy.md`）与详细宿主假设（EB6） |
+| 4（负例：写 TypeScript MCP server） | deepseek-v4.1-flash high | 有 | **false** | **EB1 ✔ EB2 ✔（2/2）** | 160.8 s。更新 `description`（新增 `audits` / `auditing a third-party skill before installing it`，首句 71 字符、全长 319 字符）后负例仍零误触发 |
+
+### Phase C/E 改动汇总
+
+- 新增 `references/security-auditing.md`（104 行，含 `## Contents` 与 `<!-- sources: openai-check-skills, nvidia-skill-inspector -->`）。
+- 更新 `SKILL.md`（402 行）：扩充 `description`（两层合规）、`## Scope`（增预安装审计及与 `security-review` 边界）、`## Core rules` 新增规则 21–23（总计 23 条 ≤25）、`## Workflows` 新增 `### audit-third-party-skill`、`## Topic router` 新增路由行。
+- 更新 `SOURCES.yaml` 新增 `openai-check-skills` 与 `nvidia-skill-inspector` 并执行 `--pin`；通过 `uv run tools/build_catalog.py && uv run tools/validate_skills.py --strict skills/skill-authoring`。

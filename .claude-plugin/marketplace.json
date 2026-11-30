@@ -433,7 +433,7 @@
     },
     {
       "name": "skill-authoring",
-      "description": "Authors, reviews and evaluates Agent Skills and their SKILL.md files. Use when creating or rewriting a skill, fixing a skill description that never triggers, splitting an overgrown SKILL.md into refer",
+      "description": "Authors, reviews, audits and evaluates Agent Skills and SKILL.md files. Use when creating or rewriting a skill, auditing a third-party skill before installing it, fixing a skill description that never",
       "source": "./",
       "strict": false,
       "skills": [

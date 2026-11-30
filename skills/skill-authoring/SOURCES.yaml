@@ -119,7 +119,7 @@ upstreams:
     url: https://github.com/Lynricsy/HyperSkills
     paths: [docs/skill-standard.md, docs/workflow.md, tools]
     ref: main
-    commit: d5cad572b85bbe2b7ab4e2979df5c69a06965afc
+    commit: ddf4457135e490f8fdcce90cfa4f5fb5cedc6d00
     license: MIT
     relation: merged
     synced_at: "2026-11-30"
@@ -154,7 +154,7 @@ upstreams:
     url: https://github.com/melodic-software/claude-code-plugins
     paths: [plugins/harness-ops/skills/audit-skill-visibility]
     ref: main
-    commit: b859767a64eba8ca5d8c7afcb91a826672f5dfb8
+    commit: 1c5be660bfefe5ca8e3d5f05f221ab13a60cf14c
     license: MIT
     relation: reference
     synced_at: "2026-11-30"
@@ -182,9 +182,33 @@ upstreams:
     url: https://github.com/can1357/oh-my-pi
     paths: [packages/coding-agent/src/extensibility/skill-descriptions.ts, packages/coding-agent/src/prompts/skills/compress-description.md]
     ref: main
-    commit: 213e0bcde81baca5d0a64fe85ecbfadf9d76568c
+    commit: fd3ff7cd266ebb4d2b25608db221e733fa05daa6
     license: MIT
     relation: merged
     synced_at: "2026-11-30"
     contributes: "How omp 18.16.0 renders the skill listing: descriptions over 100 characters become a preview of the first sentence (if it ends within 99 characters and is at least 40 long) or a word-boundary cut, until a smol model compresses them into a one-line hint (12-word target, 160-character limit) cached in skill-descriptions.db; the evidence for a self-contained first sentence."
     notes: "Behaviour read from the source at the pinned commit (package version 18.16.0); no code copied."
+  - id: openai-check-skills
+    kind: repo
+    repo: openai/codex-security
+    url: https://github.com/openai/codex-security
+    paths: [plugins/codex-security/skills/check-skills]
+    ref: main
+    commit: 4370dd37a527d2a14845a4bb4aed180d6a3497c6
+    license: Apache-2.0
+    relation: merged
+    synced_at: "2026-11-30"
+    contributes: "Read-only pre-install security auditing of third-party Agent Skills: trusted-workspace contamination guard (stopping before inspection when inside the target checkout or discovery paths), cross-file evidence chains, host-specific pre-render execution checks, context-aware filtering of plain Markdown code fences and quoted warnings, the four-state BLOCK/REVIEW/INCOMPLETE/PASS verdict rubric that preserves confirmed findings under partial coverage, and explicit coverage and host-assumption reporting."
+    notes: "Root LICENSE verified Apache-2.0 via GitHub API; Codex-specific plugin config (agents/openai.yaml) was not ported."
+  - id: nvidia-skill-inspector
+    kind: repo
+    repo: NVIDIA/SkillSpector
+    url: https://github.com/NVIDIA/SkillSpector
+    paths: [skills/skill-inspector]
+    ref: main
+    commit: aadffa3c4284877924df1b63e559ec3e8318281c
+    license: Apache-2.0
+    relation: merged
+    synced_at: "2026-11-30"
+    contributes: "Exact-artefact pinning for pre-install reviews (fetching refs/tags/<tag> with rev-parse commit verification instead of ambiguous git clone --branch <tag>, plus npm pack for registry tarballs), static branch-by-branch reconstruction of runtime-generated skill templates without executing generators, installed-subset and external-code scope boundaries, trigger-hijacking checks, and score-is-not-verdict / no-silent-LLM-provider guardrails when optional static scanners are present."
+    notes: "Root LICENSE verified Apache-2.0 via GitHub API. Vendor-specific SkillSpector CLI invocation details (PowerShell BOM workarounds, numeric score bands, emoji report template) were kept optional or omitted to preserve host-agnostic authoring; verdict labels unified on the four-state BLOCK/REVIEW/INCOMPLETE/PASS rubric."
