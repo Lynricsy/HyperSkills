@@ -181,7 +181,7 @@
     },
     {
       "name": "gcp",
-      "description": "Manages Google Cloud architecture, IAM, gcloud, Cloud Run, GKE clusters and managed services. Use when writing or reviewing gcloud commands, auditing project IAM or service accounts, setting up Worklo",
+      "description": "Manages Google Cloud (GCP) architecture, IAM, gcloud, Compute Engine VMs, Cloud Run and GKE. Use when writing or reviewing gcloud commands, creating or troubleshooting Compute Engine VMs or reservatio",
       "source": "./",
       "strict": false,
       "skills": [

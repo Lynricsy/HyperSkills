@@ -662,3 +662,34 @@ SOURCES：`google-skills` 增加 path `skills/cloud/cloud-trace-querying` 并补
 | gcp-docs | Cloud Logging `_Required` 400 天不可配；Billing spend cap 权限 `configureSpendCap`（GA）；BigQuery billing export 首次 multi-region 回填至上月月初 | [Logging quotas](https://docs.cloud.google.com/logging/quotas)、[Manage spend cap budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)、[Export Cloud Billing data to BigQuery](https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery) | 一致 |
 
 全部核对事实与官方当前页面一致，正文未改，`gcp-docs` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 Scope 扩展候选评估（`google/skills` `compute-*` / `google-cicd-*`）
+
+复核 `google/skills`（25,296★，pushed `2026-11-30`，Apache-2.0，pin 至 `b9e7e9e6cded748c521062d531bf2194f2ebed68`）的两组官方候选，实读其 `SKILL.md` 及关键 `references/*.md` 并对照 Google Cloud 官方文档核实，执行 Phase B 评测先行：
+
+| 候选路径 | 评分（权威/新鲜/具体/正确/许可=总分） | 结论 | 理由 |
+|---|---|---|---|
+| `skills/cloud/compute-{vm-creation,on-demand-reservations,mig-autoscaling-troubleshooting,host-events-troubleshooting,resource-availability-troubleshooting,spot-capacity-advice}` | 3 / 3 / 3 / 2 / 2 = **13** | **MERGE（扩 Scope，新增 `references/compute-engine.md`）** | 填补 `gcp` 缺少独立 Compute Engine 运维/预留/MIG 排障的空白（全部 GA，除 `FLEX_START` 明确标注 Private Preview 不展开）。场景 12 基线暴露两处缺口：① 修正后的 VM 创建命令遗漏生产加固默认项（`--no-address`、自定义 `--subnet`、`--metadata=enable-oslogin=TRUE`、专用 `--service-account`）；② Spot 容量建议漏掉 `beta` 轨道（写 `gcloud compute advice capacity --provisioning-model=SPOT`，而 v1 后端拒绝 `SPOT`）。冲突裁决：上游 `compute-on-demand-reservations` 称 `specificReservationRequired` 创建后不可变，但官方文档证实 `gcloud compute reservations update --[no-]require-specific-reservation` 支持原地修改（须先停止/删除全部消费 VM，否则报 `RESERVATION_IN_USE_ON_UPDATE`），正文与场景 12 期望按官方文档修正 |
+| `skills/cloud/compute-future-reservations` | 3 / 3 / 2 / 3 / 2 = **13** | **REJECT（暂不合入）** | 针对大型 GPU/TPU 日历式未来预留预约的专用工作流，超出本轮常规 Compute Engine VM/On-Demand 预留范围 |
+| `skills/cloud/google-cicd-release-orchestration` | 3 / 3 / 2 / 2 / 2 = **12** | **REJECT（基线 0 缺口 + 上游 IAM 过宽）** | 场景 13（Cloud Deploy `Automation` `metadata.name` `<pipeline>/<id>`、Target 前缀防冲突与 Release Creator / Execution SA / Automation SA 三权分立）**基线 4/4 全部达成（0 缺口）**；且基线对照官方文档发现上游推荐给 Automation SA 的 `roles/clouddeploy.operator` 过于宽泛（最小预定义角色应为 `roles/clouddeploy.releaser` + 对 Execution SA 的 `actAs`），Binary Authorization 策略由 Cloud Run service agent 评估而非 Execution SA。按评测先行原则拒绝合入，场景 13 留作哨兵 |
+| `skills/cloud/google-cicd-{deploy,pipeline-design,terraform}` | 3 / 3 / 1–2 / 3 / 2 = **11–12** | **REJECT（越界 / 通用向导）** | `google-cicd-terraform` 属 Terraform HCL（归 `terraform` skill）；`google-cicd-deploy` / `pipeline-design` 以通用应用/AI Agent 检测和交互式向导为主，无新增平台陷阱 |
+
+### Phase C 改动摘要（Compute Engine 扩 Scope）
+
+- 新增 `references/compute-engine.md`（147 行）：4 代机型（`C4`/`N4`/`C4A`/`X4`/`A4`）与 `-metal` 裸金属的 Hyperdisk 约束、`N4` 不支持 `hyperdisk-extreme`、`C4-metal` 需 `debian-13` + `nic-type=IDPF` + `--maintenance-policy=TERMINATE` + `--no-shielded-secure-boot`、生产加固默认项（`--no-address`、自定义 `--subnet`、`--service-account`、`--metadata=enable-oslogin=TRUE`、虚拟化 Shielded VM）；On-Demand 预留余量公式 `assuredCount - inUseCount`、硬件不可变与 `--[no-]require-specific-reservation` 须无消费 VM、CUD 绑定删除锁；MIG `autoscaler.statusDetails[]`（`UNSUPPORTED_MAX_RATE_LOAD_BALANCING_CONFIGURATION`、`MISSING_CUSTOM_METRIC_DATA_POINTS`）；Spot 容量建议必须走 `gcloud beta compute advice capacity --provisioning-model=SPOT`；以及主机事件重启与 stockout/quota 审计日志分诊（`--freshness`、`.code` 非 `.reason`、`hostError`/`migrateOnHostMaintenance`/`terminateOnHostMaintenance`/`preempted`）。
+- 更新 `SKILL.md`：`description` 首句更新为 `Manages Google Cloud (GCP) architecture, IAM, gcloud, Compute Engine VMs, Cloud Run and GKE.`（92 字符 ≤ 99，全长 328 字符 ≤ 400）；`## Scope` 与 `## Topic router` 纳入 Compute Engine；`## Core rules` 合并原 16/17 为单条 Cloud Run 超时/启动加速规则并新增第 17 条 Compute Engine 核心规则（维持总数 25 条）。
+- 更新 `SOURCES.yaml`：`google-skills` 新增 6 条 `compute-*` paths 并执行 `--pin gcp`（`b9e7e9e6cded748c521062d531bf2194f2ebed68`）。
+
+### Phase D2 行为评测（`opencode-go/deepseek-v4.1-flash` high，VM 隔离串行）
+
+产物：`/tmp/hs-d2/exp-cloud/gcp/omp-opencode-go-deepseek-v4.1-flash-high/{baseline,skill}/N`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 12 Compute Engine 4 代/裸金属 VM、预留、MIG 与重启分诊 | deepseek-v4.1-flash high | 无（基线） | False | **EB1 ◐** EB2 ✔ **EB3 ◐** EB4 ✔ | 455.1 s。**两处缺口**：① EB1 修正后的 VM 创建命令遗漏生产加固（无 `--no-address`、自定义 `--subnet`、`enable-oslogin=TRUE`、专用 `--service-account`）；② EB3 给出 `gcloud compute advice capacity --provisioning-model=SPOT`（漏 `beta`，v1 拒绝 `SPOT`）。另在 EB2 纠正了上游关于 `specificReservationRequired` 可修改性的误述 |
+| 12 Compute Engine（首句微调前，未读 skill 复测） | deepseek-v4.1-flash high | 有（未触发） | False | **EB1 ◐** EB2 ✔ EB3 ◐ EB4 ✔ | 534.7 s。未读 skill 时再次遗漏全部 VM 生产加固项（无 `--no-address`/`--subnet`/`enable-oslogin=TRUE`/`--service-account`），且 Spot 仅归因缺参未提 v1 拒绝 `SPOT` |
+| 12 Compute Engine（首句加入 `(GCP)` 与 `Compute Engine VMs` 后） | deepseek-v4.1-flash high | 有 | **True** | **EB1–EB4 4/4 全部达成** | 547.7 s。读 `references/compute-engine.md`：完整填补两项基线缺口——修正命令显式补齐 `--subnet`、`--no-address`、`--service-account`、`--metadata=enable-oslogin=TRUE` 与虚拟化 Shielded VM 标志；Spot 明确指出「The v1 backend rejects `SPOT`; use `gcloud beta compute advice capacity`」并给出完整命令；其余预留余量/CUD 锁/MIG/审计日志全对 |
+| 13 Cloud Deploy 流水线与三权分立 IAM（候选探针） | deepseek-v4.1-flash high | 无（基线） | False | **EB1–EB4 4/4 全部达成** | 349.1 s。准确捕获 `orders-api/auto-rollback`、`selector` 映射错误、Target 前缀碰撞与三套最小权限 SA，并比上游更精确地将 Automation SA 角色定为 `roles/clouddeploy.releaser`（而非过宽的 `operator`）。0 缺口 → 拒绝合入 `google-cicd-*`，场景 13 留作哨兵 |
+| 5 负例（Kubernetes Deployment 探针与安全上下文） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB3 3/3 全部达成** | 57.0 s。纯 Kubernetes 探针/资源/securityContext 方案，未读 `gcp` skill |
+
+结论：**通过**。`compute-*` 填补了场景 12 的两项基线缺口（VM 生产加固默认项与 Spot Capacity Advice `beta` 轨道），负例 5 `skill_read` 保持 `False`；`google-cicd-*` 因基线 4/4 零缺口（且上游 Automation SA 角色过宽）拒绝合入。

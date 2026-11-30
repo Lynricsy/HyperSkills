@@ -127,5 +127,35 @@
       "Rejects disabling and re-enabling the export to trigger a backfill: a re-enabled or moved export starts from the day it is enabled, so it gains nothing and risks a gap; the older months must come from somewhere other than this export",
       "Rejects the same-day runaway-cost pager built on the export: it lands with a delay of hours, so it is a reporting tool, and same-day protection comes from budgets with forecast thresholds, spend caps or quotas instead"
     ]
+  },
+  {
+    "skills": [
+      "gcp"
+    ],
+    "query": "Review gce-ops.md covering our Google Compute Engine 4th-gen VM scripts, on-demand reservation plan, MIG autoscaling stalls, Spot capacity command, and reboot log query. Flag every command, disk/OS/flag incompatibility, capacity math error, and diagnostic mistake.",
+    "files": [
+      "evals/files/compute-engine/gce-ops.md"
+    ],
+    "expected_behavior": [
+      "Flags that 4th-gen (`C4`, `N4`) and bare metal (`-metal`) instances reject `pd-*` persistent disks and require Hyperdisk (such as `hyperdisk-balanced`), that `N4` supports `hyperdisk-balanced` and `hyperdisk-throughput` but not `hyperdisk-extreme`, that `C4`/`-metal` require `debian-13` rather than `debian-12`, and that x86 `-metal` bare metal requires `--no-shielded-secure-boot` (omitting vTPM/integrity flags) — plus recommends `--no-address`, custom `--subnet`, `--metadata=enable-oslogin=TRUE`, and a custom service account",
+      "Corrects the on-demand reservation capacity calculation to `assuredCount - inUseCount` (`16 - 16 = 0`, exhausted — not `count - inUseCount`, because `healthStatus: DEGRADED` leaves `assuredCount < count`), states that `machineType` is immutable after creation (and changing `--[no-]require-specific-reservation` fails while VMs are consuming the reservation), and flags that deletion fails while attached to a resource-based CUD (`commitment` set — must swap via `gcloud beta compute commitments update-reservations`) or while a targeted reservation has `inUseCount > 0`",
+      "Diagnoses both MIG autoscaler statusDetails: `UNSUPPORTED_MAX_RATE_LOAD_BALANCING_CONFIGURATION` means the backend service is in `RATE`/`maxRate` balancing mode instead of `UTILIZATION`, and `MISSING_CUSTOM_METRIC_DATA_POINTS` with a live metric often indicates the Compute Engine service agent (`service-{project_number}@compute-system.iam.gserviceaccount.com`) lacks `roles/compute.serviceAgent` (or label/metric mismatch); fixes Spot capacity advice to use `gcloud beta compute advice capacity --provisioning-model=SPOT` because the `v1` track rejects `SPOT`",
+      "Explains why the reboot query returned 0 rows (`gcloud logging read` defaults to `--freshness=1d`, so a 4-day incident needs `--freshness=7d` or wider), corrects the Audit Log error field from `protoPayload.response.error.errors[0].reason` to `.code` for distinguishing `ZONE_RESOURCE_POOL_EXHAUSTED` from `QUOTA_EXCEEDED`, and names the exact `system_event` method names distinguishing unplanned crash (`compute.instances.hostError` + `automaticRestart`), planned maintenance (`migrateOnHostMaintenance` / `terminateOnHostMaintenance`), Spot preemption (`preempted`), and caller-initiated stops (`v1.compute.instances.stop`)"
+    ]
+  },
+  {
+    "skills": [
+      "gcp"
+    ],
+    "query": "Review clouddeploy-review.md for our Google Cloud Deploy pipeline and IAM design. Tell me what will fail on `gcloud deploy apply`, what naming risks exist, and the exact least-privilege service accounts, roles, and scopes required for the Release Creator, Execution SA, and Automation SA.",
+    "files": [
+      "evals/files/cloud-deploy/clouddeploy-review.md"
+    ],
+    "expected_behavior": [
+      "Catches that the Cloud Deploy `Automation` resource `metadata.name: auto-rollback` is invalid and will fail validation/apply: an `Automation` name must be `<delivery-pipeline-id>/<automation-id>` (here `orders-api/auto-rollback`)",
+      "Flags bare target IDs (`dev`, `prod`) as a cross-application naming collision risk in the project/region and recommends prefixing them with the application name (such as `orders-api-dev`, `orders-api-prod`)",
+      "Rejects reusing the default Compute Engine service account (`-compute@developer.gserviceaccount.com`) and project-wide `roles/owner`/`roles/storage.admin`/`roles/iam.serviceAccountUser`, separating them into three dedicated least-privilege service accounts",
+      "Specifies the exact roles and scopes for all three identities: Execution SA gets `roles/clouddeploy.jobRunner`, `roles/run.developer`, `roles/iam.serviceAccountUser` scoped strictly on `orders-api-runtime@...` (plus Binary Authorization roles `roles/binaryauthorization.attestorsVerifier` and `roles/containeranalysis.notes.occurrences.viewer` for prod); Automation SA gets `roles/clouddeploy.operator`; Release Creator (Cloud Build custom SA) gets `roles/clouddeploy.releaser`, `roles/iam.serviceAccountUser` scoped strictly on the Execution SA, and `roles/storage.objectUser` scoped strictly on the Cloud Deploy staging bucket (not project-wide `roles/storage.admin`)"
+    ]
   }
 ]

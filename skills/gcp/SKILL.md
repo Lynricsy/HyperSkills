@@ -1,6 +1,6 @@
 ---
 name: gcp
-description: "Manages Google Cloud architecture, IAM, gcloud, Cloud Run, GKE clusters and managed services. Use when writing or reviewing gcloud commands, auditing project IAM or service accounts, setting up Workload Identity Federation, deploying or debugging Cloud Run, creating a GKE cluster, or explaining a Google Cloud bill."
+description: "Manages Google Cloud (GCP) architecture, IAM, gcloud, Compute Engine VMs, Cloud Run and GKE. Use when writing or reviewing gcloud commands, creating or troubleshooting Compute Engine VMs or reservations, auditing project IAM or service accounts, deploying Cloud Run, creating a GKE cluster, or explaining a Google Cloud bill."
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
@@ -15,7 +15,8 @@ metadata:
 Covers the Google Cloud control plane and the architecture decisions that sit on top of it:
 the `gcloud` CLI and its defaults, the resource hierarchy and organization policy, IAM
 (predefined and custom roles, conditions, deny policies, service accounts, Workload Identity
-Federation), Cloud Run, the GKE cluster and node-pool control plane, Cloud SQL and the choice
+Federation), Compute Engine VMs, reservations, managed instance groups and host-event triage,
+Cloud Run, the GKE cluster and node-pool control plane, Cloud SQL and the choice
 between managed data services, Cloud Storage, Cloud Logging, Cloud Monitoring and Cloud Trace
 as products, cost and quota management, and Well-Architected reviews against Google's
 Architecture Framework.
@@ -96,11 +97,16 @@ Paths below are relative to this skill's directory.
 15. `--min-instances`/`--max-instances` are set immutably on each Cloud Run revision, so
     changing them deploys a new revision; `--min`/`--max` are service-level and change without
     a deploy (gcloud 584.0.0) `[verified]`. Use the service-level pair for capacity changes.
-16. Cloud Run's request timeout defaults to 300 s and maxes at 3600 s `[official]`. A request
-    cut off at exactly five minutes with no application log is this default.
-17. Startup CPU boost is enabled by default on new Cloud Run services (gcloud 584.0.0)
-    `[verified]`. An explicit `startup-cpu-boost: "false"` in a service is an opt-out to
-    remove, not a feature to discover.
+16. Cloud Run's request timeout defaults to 300 s (max 3600 s), and startup CPU boost is enabled
+    by default on new services (`startup-cpu-boost: "false"` is an opt-out to remove) `[official]`
+    `[verified]`. A request cut off at five minutes with no application log is the timeout default.
+17. Compute Engine 4th-gen (`C4`/`N4`/`C4A`/`X4`/`A4`) and `-metal` VMs reject `pd-*` disks
+    (require Hyperdisk; `-metal` also needs `debian-13`, `nic-type=IDPF`,
+    `--maintenance-policy=TERMINATE`, and `--no-shielded-secure-boot`), hardened VMs require
+    `--no-address`, custom `--subnet`, `--metadata=enable-oslogin=TRUE` and a custom
+    `--service-account`, on-demand reservation headroom is `assuredCount - inUseCount`, and Spot
+    capacity advice requires `gcloud beta compute advice capacity --provisioning-model=SPOT`
+    (`references/compute-engine.md`) `[official]`.
 18. Ship a Cloud Run change as `deploy --no-traffic --tag=<tag>`, verify on the tag URL, then
     `services update-traffic --to-tags=<tag>=10`. A service whose traffic block is
     `latestRevision: true` at 100% sends every deploy straight to production.
@@ -194,6 +200,7 @@ propagation and alert design are the `observability` skill's subject.
 | Organization, folders, projects, org policy, labels vs tags, Shared VPC | designing a landing zone; enforcing a guardrail; a project-level accident | `references/resource-hierarchy.md` |
 | Roles, conditions, deny policies, service accounts, Workload Identity Federation | auditing or changing access; diagnosing a 403 | `references/iam.md` |
 | Cloud Run revisions, concurrency, scaling, timeouts, traffic, jobs, VPC egress | deploying, tuning or rolling back a service; cold starts | `references/cloud-run.md` |
+| Compute Engine 4th-gen/bare-metal VM creation and hardening, on-demand reservations (`assuredCount - inUseCount`), MIG autoscaling stalls, Spot capacity advice (`gcloud beta`), host-event reboot and stockout triage | creating or hardening VMs, inspecting reservations, diagnosing MIG scaling or unexpected VM reboots | `references/compute-engine.md` |
 | GKE clusters, node pools, channels, upgrades and stalled upgrades, VPC-native, Workload Identity for GKE | creating or operating a cluster; an upgrade that will not finish, or an IP-exhaustion question | `references/gke-control-plane.md` |
 | Cloud SQL settings, editions, HA, backups, connectivity; choosing between managed data services | standing up or reviewing a database; picking Spanner vs Cloud SQL vs Firestore | `references/data-services.md` |
 | Buckets, storage classes, lifecycle, soft delete, access, 403/404 triage | a storage bill, a lifecycle policy, or an access failure | `references/cloud-storage.md` |
