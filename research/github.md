@@ -528,3 +528,55 @@ octocat 的 GHSA 两份规则与锁文件更正合成新增场景 7（`evals/fil
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/github.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 14 个仓库上游写入的 `commit` 与审阅 HEAD 逐条一致，无越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| awesome-copilot | 5269f7e → 2824beb | 裸仓归因命中 1 提交（`9fd4597`）：`skills/dependabot` 澄清 `[dependabot skip]` 会解除他人提交后的 rebase 停止并在下次 rebase 强推丢弃这些提交 | 无影响，re-pin：本 skill 的 Dependabot 节不涉及 `[dependabot skip]` 命令，无事实冲突 |
+| zizmor | 2658f19 → 15caca4 | `docs/usage.md`（`4860f72`/`b7e587b` 将 workflow lockfiles 从 public preview 更新为 2026-10-28 GA；`0e931de` v1.32.0 远端 root-aware 收集）、`docs/audits.md`（`f39d2ce` 新增 v1.33.0 `dangerous-checkout` 审计检测 `allow-unsafe-pr-checkout: true`；`134d9c6` 推荐 `gh release download`；`ba9d040` pre-commit unpinned-uses）、`README.md`（赞助商） | 无影响，re-pin：本 skill 已于 2026-11-01 记录 workflow lockfiles GA（2026-10-28），且 Core rule 4 已明确把 `allow-unsafe-pr-checkout: true` 自身视为发现；正文不依赖特定 zizmor 审计名列表 |
+| scrutineer | 428a654 → 83116f8 | 裸仓归因 0 命中 | 噪声，re-pin |
+| coderabbit-skills | 778c35a → f0c27e8 | `skills/autofix` 命中 1 提交（`3d88faf`）：识别多种 CodeRabbit `<summary>` 标题文案 | 噪声，re-pin：CodeRabbit 专属评论解析逻辑未合入本 skill |
+| gh-pr-reviews | 793d866 → d2c1c76 | `skills/triage-pr-reviews` 命中 1 提交（`0adf04a`）：人工评论修复后默认建议简短回复 `Fixed in <commit hash>.` | 无影响，re-pin：本 skill `respond-to-review` 已规定在线程内回复并引用已推送提交 |
+| gh-cli | 9490d20 → aec3808 | `pkg/cmd/pr`（`5c3c5fc`）与 `pkg/cmd/run`（`8a46b4e` 等 7 提交）：向 agent 提示 `gh event listen`、修复 `gh run view` 长行日志截断 | 无影响，re-pin：本机已装 `gh 2.102.1` 尚无 `gh event` 子命令（`unknown command "event"`），待正式发布并实测后再评估 |
+| scorecard | 2ef237f → 4c48271 | `docs/checks.md` 命中 2 提交（`bc3bfbb`/`1b19105`）：修复失效文档链接与 lychee 检查 | 噪声，re-pin |
+| secure-repo | 6214b16 → f16799f | `remediation/workflow` 命中 6 提交（`e009e81` 等）：按需跳过对 immutable GitHub release 标签的 SHA pin | 无影响，re-pin（AGPL-3.0 reference-only）：本 skill 优先推荐 `actions.lock` 与全长 SHA pin，不复制任何内容 |
+| getsentry-skills / oz-for-oss / citadel | 分别前移 | 跟踪路径无变化 | 噪声，re-pin |
+| octocat / openai-skills / starter-workflows | 未移动 | — | 无动作 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| github/awesome-copilot `skills/diagnose-ci-gate/SKILL.md`（MIT） | REJECT（不扩 paths） | 范围部分重合（用 `gh pr checks`、`gh run view --log-failed` 定位失败日志与首条报错），本 skill `ship-a-pull-request` / `actions-efficiency.md` 与 `debugging` 已覆盖相关检查与两次失败熔断；其余为通用排错分类表，无明确平台缺口 |
+| github/awesome-copilot `skills/scout-issue/SKILL.md`（MIT） | REJECT（不扩 paths） | 交互式 `/scout-issue` 开源新手找 issue 流程，偏贡献者引导而非仓库维护/triage；不纳入 |
+| coderabbitai/skills 新增 5 文件（`coderabbit-config/secure/setup`、`packaging/mcp/skills/*`，MIT） | REJECT | 单一商业产品（CodeRabbit）配置与 MCP 安装手册 |
+| cli/cli `.github/skills/*` 新增 4 文件（`ghmock`、`writing-evals`、`running-evals`、`bug-agent-readiness`，MIT） | REJECT | 上游自用开发/评测流程 |
+| alpha-omega-security/scrutineer `audit-mobile` / `audit-unsafe-rust`（MIT） | REJECT | 范围不符（移动/Rust 安全审计） |
+| getsentry/skills `browse-local-sentry`（Apache-2.0） | REJECT | 范围不符（Sentry 本地产品） |
+| ossf/scorecard `AGENTS.md`（Apache-2.0） | REJECT | 上游仓库自用代理说明 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"github actions skill SKILL.md"`、`"github pr triage skill"`、`"gh cli skill"`、`"github-actions skill"`、`"zizmor"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| zizmorcore/zizmor-action | 182 | 2026-11-30 | MIT | 范围 1 | REJECT：运行 zizmor 的 Action 封装，核心审计与用法已在 `zizmorcore/zizmor` 追踪 |
+| saizul/github-actions-skills | 0 | 2026-11-29 | MIT | ≤6 | REJECT：0 星新仓库，主题（security/OIDC/SHA pin/Dependabot/效率）已被现有官方与高权威上游完整覆盖 |
+| luxass/gh-zizmor / curlewlabs-com/ci-baseline / Runzivo/rzv-ci-plb | 1 | 2026-11-04~28 | MIT / Apache-2.0 | ≤5 | REJECT：极低星个人封装/样例 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| github-docs | Workflow dependency lockfiles（`.github/workflows/actions.lock` 锁定直接与传递依赖、不覆盖可复用 workflow `jobs.<id>.uses` 须全长 SHA pin、被调用方依赖由其所在仓库 lockfile 管理） | `docs.github.com` workflow dependency lockfiles | 准确，无需改动 |
+| github-docs | `cache-mode`（`read`/`write`/`write-only`/`none`，workflow/job 级，`pull_request_target` 默认 read-only，显式 `write`/`write-only` 触发风险警告并重开缓存投毒，覆盖向下传递至可复用 workflow） | `docs.github.com` / `github.blog` cache-mode 文档 | 准确，无需改动 |
+| github-docs | `actions/checkout` 在 `pull_request_target`/`workflow_run` 默认拦截 fork PR 代码，需显式 `allow-unsafe-pr-checkout: true` 才绕过；漏洞发生在执行代码步骤而非 checkout 本身 | `docs.github.com` `securely-using-pull_request_target` 与 changelog | 准确，无需改动 |
+| github-docs | Immutable releases（发布后锁定 tag 与资产，推荐先 draft 上传资产再发布）；关闭关键字仅对默认分支 PR 生效 | `docs.github.com` immutable releases 与 linking PR to issue | 准确，无需改动 |
+| github-docs | Rulesets 聚合无优先级、最严格规则胜出；CODEOWNERS 末条匹配优先生效 | `docs.github.com` about rulesets 与 about code owners | 准确，无需改动 |
+
+已将 `SOURCES.yaml` 中 `github-docs` 的 `synced_at` 更新为 `2026-11-30`。正文与 references 未改动，无需 D2 回归。

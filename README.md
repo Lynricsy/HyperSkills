@@ -154,7 +154,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`gcp`](skills/gcp/) | 平台 | Manages Google Cloud architecture, IAM, gcloud, Cloud Run, GKE clusters and managed services | 2026.11.30 | 7 |
 | [`generative-media`](skills/generative-media/) | 任务 | Integrates AI image, video, speech, music generation and speech-to-text model APIs | 2026.11.04 | 14 |
 | [`git-workflow`](skills/git-workflow/) | 任务 | Manages local Git branches, worktrees, commits, merges, conflicts and history recovery | 2026.11.30 | 13 |
-| [`github`](skills/github/) | 平台 | Manages GitHub pull requests, issues, Actions workflows, releases and repository settings | 2026.11.04 | 15 |
+| [`github`](skills/github/) | 平台 | Manages GitHub pull requests, issues, Actions workflows, releases and repository settings | 2026.11.30 | 15 |
 | [`go`](skills/go/) | 框架 | Guides Go development: idioms, goroutines, modules, go test and pprof profiling | 2026.11.30 | 14 |
 | [`godot`](skills/godot/) | 平台 | Guides Godot 4 game development in GDScript: scenes, nodes, signals and export builds | 2026.11.04 | 11 |
 | [`graphql`](skills/graphql/) | 框架 | Designs GraphQL schemas, operations, resolvers, federation and query cost controls | 2026.11.30 | 12 |
