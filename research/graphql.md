@@ -526,3 +526,46 @@ graphql-hive-tooling 用 `gh api repos/<o>/<r>/compare/<pinned>...<head>` 取 pa
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-briefs/graphql.json`）与裸仓库归因。`--pin` 写入的 9 个 `commit` 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| graphql-js | 805fadd → 32e9bf1（1 提交命中：cec14c9） | `src/execution/execute.ts`、`src/type/directives.ts`：仅为 JSDoc `@example` 补 TypeScript 类型标注与 `assert` | 噪声：参考实现语义不变（当前最新 `v17.1.0`），仅 re-pin |
+| pothos | a27f068 → a45f264（1 提交命中：a6a08f0） | `packages/core/src/index.ts` 新增 `export { extendFieldBuilder, type FieldOptionsMapper }`；`plugin-relay/src/index.ts` 未变 | 噪声：Pothos 4 默认可空性未变，仅 re-pin |
+| graphql-hive-tooling（reference） | 37179b5 → 7f2f4d7（9 提交命中） | `packages/commands/diff` 发版 7.0.2 → 7.0.10；`6a147fc` 在无 AST 的 schema 对比中跳过指令用法对比并通过 `onWarning` 打印警告 | 噪声：`npx @graphql-inspector/cli diff <old> <new>` 命令形态与破坏性退出码语义不变，仅 re-pin |
+| apollo-skills-graphql、graphql-yoga、apollo-server-defaults、wshobson-graphql | 仓库前进、tracked paths 未变（`paths_unchanged`） | 无 | 噪声，仅 re-pin |
+
+其余 repo 条目（`dataloader`、`skillmedev-graphql-schema`）均 `up_to_date`，随 `--pin` 更新 `synced_at`。
+
+## 2026-11-30 上游新增内容评估
+
+所有追踪仓库在旧 pin..新 HEAD 区间内无新增 skill 类文件（`/tmp/hs-briefs/graphql.json` `tracked_repos_added_files` 为空，且 `apollographql/skills` compare 确认无新增文件）。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`graphql skill`、`graphql SKILL.md`，限 2026-10-15 之后创建；`apollo graphql agent skill`）与 `graphql/graphql.github.io` 2026-11-24 博客《Agent Skills for GraphQL》（文中推荐的公开集合即已追踪的 `apollographql/skills`，139★，MIT）。区间内未发现新的独立高信号 GraphQL skill 仓库。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| graphql-org-learn | 默认可空、errors-as-data 分类、游标分页、需求控制、内省与提示屏蔽、授权、缓存、federation、客户端健壮性 | `graphql/graphql.github.io` 11 月提交（含 11-12 GraphQL over HTTP 发布公告、11-13 September2026 规范公告、11-09 `17ac2e6` 澄清变量不要求命名操作、11-24 Agent Skills 博客） | 一致。本 skill `references/operations.md` 本就没有「变量需要命名操作」的错误说法；GraphQL over HTTP 公告确认 persisted documents 仍在标准化中（PR #264），与正文一致 |
+| graphql-spec | 当前版次、执行错误与非空传播、`[T!]` 列表传播、`@oneOf`、`@defer`/`@stream` 状态 | `graphql/graphql-spec` 2026-11-12 发布 **`September2026` 版次**（`spec.graphql.org/September2026/`），新增空选择集、指令上的指令、`@oneOf` 可满足性校验；`@defer`/`@stream` 仍不在本版次；错误传播语义不变 | **更正版次号**：4 个 reference（`schema-design.md`、`operations.md`、`errors.md`、`evolution.md`）的 `Verified against:` 行及 `SOURCES.yaml` `graphql-spec` 由 `September 2025 edition` 升为 `September 2026 edition` |
+| relay-connections | Connection / Edge / PageInfo 形状与 `first`/`after`、`last`/`before` | `facebook/relay` `website/docs/guides/graphql-server-specification.md`（11 月无提交） | 一致 |
+
+当前实现版本核对：`graphql-js` `v17.1.0`、`graphql-yoga` `6.1.1`、`@apollo/server` `5.5.2`、`@pothos/plugin-prisma` `4.17.4`（均仍在正文声明的 17 / 6 / 5 / 4 大版本内）。三个 docs 条目 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次 4 个 reference `Verified against:` 版次号更正（`September 2025 edition` → `September 2026 edition`）。模型：`deepseek-v4.1-flash high`（隔离 VM 内 omp），产物 `/tmp/hs-d2/backend-api/graphql/omp-opencode-go-deepseek-v4.1-flash-high/`。选场景 1（核心规范语义：非空错误传播与列表传播，两侧）+ 场景 5（负例，REST/OpenAPI）。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 nullability 与错误传播 | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ◐ EB5 ✔ EB6 ✔ | 217.0 s。路由未加载 `graphql` skill（既有路由现象，`description` 未动，如实记录，本轮不改 `description`）。保留了 `viewer: Viewer!` 与 `feed: [Post!]!` 并在 resolver 里加 try/catch |
+| 1 nullability 与错误传播 | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔ | 55.6 s。6/6 全达成 |
+| 5 REST/OpenAPI（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 90.1 s。纯 REST/OpenAPI 3.1.0 + RFC 9457 `application/problem+json`，零 GraphQL 术语，`skill_read == false` |
+
+结论：本次仅更新 4 处版次号未改规则正文；负例 `skill_read == false` 通过；场景 1 在 `deepseek-v4.1-flash high` 上出现路由未触发，已如实记录，不改动 `description`。
