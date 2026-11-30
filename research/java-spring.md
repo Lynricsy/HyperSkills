@@ -462,3 +462,24 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 结论：场景 2（`skill_read=True`）准确吸收 4.2.0 GA 更新并优于基线（10✔2◐ vs 9✔3◐），无回退；场景 3 出现一次路由未触发（`skill_read=False`），因未修改 `description` 如实留档；负例场景 4 准确不触发（`skill_read=False`，3/3 ✔）。
 
+## 2026-11-30 Scope 扩展候选专项评估：可观测性 / JVM 诊断 / 供应链 / 应急响应
+
+对 4 项待定/扩 Scope 候选用 `gh api` 核实元数据并通读 `SKILL.md` 及核心 `references/*.md`（2026-11-30），结合与 `observability`、`security-review` 的边界及 Phase B 评测先行基线做最终裁决：
+
+| 候选 | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E1 | `github/awesome-copilot` `skills/spring-observability` | 41682 | 2026-11-30 | MIT | 2 | 3 | 3 | 3 | 2 | 13 | REJECT（基线无缺口） | 高质量 Spring Boot 3/4 可观测性指南，其最尖锐的 Boot 3.4+/4.x 陷阱（`StructuredLoggingJsonMembersCustomizer` 在 ApplicationContext 之前初始化导致 `@Bean` 静默失效、Kafka `template`/`listener` `observation-enabled` 默认 `false`、`@Observed` 需 `spring-boot-starter-aspectj`、Actuator `access.default=none`/`heapdump.access=none`、`MeterRegistryCustomizer` 包迁移、OTLP 端点属性迁移）经 Phase B 基线实测 5/5 全部达成，无缺口；其余与本 skill 现有 `references/observability.md` 重叠 |
+| E2 | `rrezartprebreza/spring-boot-skills` `skills/spring-boot-4/jvm-diagnostics` | 371 | 2026-11-17 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | REJECT（基线无缺口/边界） | 聚焦 JVM 现场诊断护栏（禁 `jcmd 0` 通配全部 JVM、`GC.heap_dump` 停顿与内存密钥不能靠改文件名脱敏、不未经审批重启开 NMT、单次 `Thread.print` 不足以判死锁且虚拟线程需 `Thread.dump_to_file`、区分 Java 堆与原生 RSS）；经 Phase B 基线实测全部达成（甚至更细地指出 `/tmp` tmpfs OOM 风险、`NMT summary` vs `detail` 开销及 Java 25 `synchronized` 去固定变化），无缺口；通用运行时排障边界亦贴近 `observability`/`debugging` |
+| E3 | `rrezartprebreza/spring-boot-skills` `skills/spring-boot-4/java-supply-chain-security` | 371 | 2026-11-17 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（重叠/边界） | 主体为通用 SBOM/CI 供应链流程（归 `security-review` `references/dependencies-and-supply-chain.md` 与 `github`）；唯一 Spring 专属要点（优先升 Boot BOM 而非单点覆盖依赖版本）已在本 skill Core rule 2 覆盖 |
+| E4 | `rrezartprebreza/spring-boot-skills` `skills/spring-boot-4/spring-incident-response` | 371 | 2026-11-17 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（Scope 边界外） | 主体为通用 NIST 安全事件响应流程（UTC 时间线、不把可伪造头/IP 当已认证主体、留存原件、经审批再隔离/轮换、日志视为不可信输入），不依赖 Spring Boot 框架特性，应守住与 `security-review` / 通用 SRE 的边界 |
+
+### Phase B 评测先行基线实测
+
+围绕 `spring-observability` 与 `jvm-diagnostics` 最具 Spring Boot 4.2 + Java 25 特色的 4 张排障工单（ECS `StructuredLoggingJsonMembersCustomizer` `@Bean` 静默失效、Kafka 追踪断开 + `@Observed` 无效 + Boot 4 OTLP 属性变更、Actuator `access` 模型 + `MeterRegistryCustomizer` 包迁移、容器堆平 RSS 涨的 `jcmd 0` / `heap_dump` / NMT 重启 / 虚拟线程 `Thread.print` 误区）构造临时场景 8，在隔离 VM 中以 `opencode-go/deepseek-v4.1-flash` `high` 跑无 skill 基线（产物 `/tmp/hs-d2/exp-lang-sec/java-spring/omp-opencode-go-deepseek-v4.1-flash-high/baseline/8/answer.md`，456.8 s）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8（临时：Boot 4.2 可观测性与 JVM 诊断四工单） | deepseek-v4.1-flash high | 无 | false | **EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔（5/5）** | 456.8 s。5 项全中：指出日志早于 ApplicationContext 初始化须改 `logging.structured.json.customizer` 或 `META-INF/spring.factories`（EB1）；同时给出 Kafka 双端 `observation-enabled=true`、`spring-boot-starter-aspectj` + `management.observations.annotations.enabled=true`、`management.opentelemetry.tracing.export.otlp.endpoint` 及 4.2 公共端点（EB2）；给出 `access.default=none` / `max-permitted=read-only` / `heapdump.access=none` 与 `org.springframework.boot.micrometer.metrics.autoconfigure.MeterRegistryCustomizer`（EB3）；准确指出 `jcmd 0` 打全部 JVM、`GC.heap_dump` 停顿且含密钥改文件名无用、堆转储不直接解原生 RSS（EB4）；拒绝未经审批重启开 `NMT=detail`、要求多采样并用 `Thread.dump_to_file` 查虚拟线程（EB5） |
+
+**裁决：4 项候选均不合入**。最具价值的 Boot 4.2 可观测性与 JVM 诊断陷阱在目标模型基线上 5/5 无缺口，供应链与安全事故响应则与既有规则及 `security-review` 边界重叠。临时场景已回退，正文、references 与 `SOURCES.yaml` 不改动。
+
