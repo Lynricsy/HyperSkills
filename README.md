@@ -145,7 +145,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`containers`](skills/containers/) | 平台 | Builds Docker images and writes Compose files, Kubernetes manifests, Helm charts and Kustomize | 2026.11.04 | 20 |
 | [`cpp`](skills/cpp/) | 框架 | Guides C++17/20/23 code: ownership and lifetimes, concurrency, CMake targets and ABI | 2026.11.30 | 10 |
 | [`csharp-dotnet`](skills/csharp-dotnet/) | 框架 | Guides C# and .NET apps: ASP.NET Core, Blazor, .NET MAUI, EF Core, MSBuild and NuGet | 2026.11.04 | 10 |
-| [`data-analysis`](skills/data-analysis/) | 任务 | Analyzes tabular data from CSV, Parquet or dataframes with pandas, Polars and DuckDB | 2026.11.04 | 14 |
+| [`data-analysis`](skills/data-analysis/) | 任务 | Analyzes tabular data from CSV, Parquet or dataframes with pandas, Polars and DuckDB | 2026.11.30 | 14 |
 | [`debugging`](skills/debugging/) | 任务 | Diagnoses and fixes software bugs, test failures, regressions, flaky tests and slowdowns | 2026.11.04 | 5 |
 | [`elasticsearch`](skills/elasticsearch/) | 框架 | Designs and tunes Elasticsearch mappings, analyzers, Query DSL, ES|QL, relevance and indexes | 2026.11.30 | 9 |
 | [`fastapi`](skills/fastapi/) | 框架 | Guides Python FastAPI services with Pydantic v2, dependency injection and async handlers | 2026.11.04 | 12 |

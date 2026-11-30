@@ -497,3 +497,51 @@ blobless 归因确有 2 个提交命中 paths。用其裸仓库缓存 `/tmp/hs-a
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/data-analysis.json`）。`polars-official` 经 `gh api compare` 读完整 patch 并审阅其新增的 `references/memory.md`；其余三条均为 `repo moved, tracked paths unchanged`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| polars-official | b102cc9 → 7d58a5d（1 commit，#20） | `skills/polars/SKILL.md`、`skills/polars/references/lazy-api.md`：新增 Polars Nanook（原 Polars Cloud/On-Prem 分布式平台与 `pl.Config.enable_monitoring()`）、指向新 `references/memory.md`（`POLARS_OOC_*` 溢出预算、不可流式算子与物理图回退节点、`LazyFrame.profile()` 在 2.0 已移除）、Polars 2.2 SQL | 无事实冲突 / 不合入，仅 re-pin。Nanook 属商业分布式平台，明确在 Scope 之外；Polars SQL 上轮已拒；本 skill `references/polars.md` 从未提及 `LazyFrame.profile()`，且关于流式回退、内存非硬上限与 `show_graph(plan_stage="physical", engine="streaming")` 的陈述完全准确。`POLARS_OOC_*` 属新增调优参数，未证明基线缺口不合入 |
+| duckdb-official / anthropic-data / kdense-eda | 7feda8e→44dfbbb / 2574e29→5e504ae / 5f2bc03→c21d13b | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+
+`--pin` 后逐条核对：4 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。正文无变动，未跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| polars-inc/skills `skills/polars/references/nanook.md`（MIT，追踪仓库内新增 reference） | REJECT（越界） | Polars Nanook（原 Polars Cloud / On-Prem）分布式集群与云端监控配置，Scope 明确不覆盖分布式平台与专有云产品 |
+| polars-inc/skills `skills/polars/references/memory.md`（MIT，追踪仓库内新增 reference） | 不合入（备忘） | Polars 2.x 内存溢出预算环境变量（`POLARS_OOC_*`）与物理图回退节点；与现有 `references/polars.md` 无冲突，属新增调优细节，若后续需要深入 OOC 调优可先建评测验证基线缺口 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "polars" "agent" "skill"` / `"duckdb" "agent" "skill"` / `"data analysis" "agent skill"`（`--updated=">=2026-11-01"`），核验 stars / pushed_at / license：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| jaakla/openmapstack-skills | 81 | 2026-11-25 | MIT | 2 / 3 / 3 / — / 2 | 10 | REJECT（越界 → **roadmap 候选**） | 面向 GIS/地理空间分析（OSM、Overture、STAC、DuckDB、PostGIS、QGIS、MapLibre），属空间数据专用领域，超出 `data-analysis` Scope；建议记入 `docs/roadmap.md` 供主人评估是否单设 GIS skill |
+| LuynoxRD/lakehouse-agent-skills | 4 | 2026-11-30 | MIT | 1 / 3 / 2 / — / 2 | 8 | REJECT（越界/无增量） | 主体为 BI 看板视觉/布局/配色，DuckDB 与诚实披露规则与本 skill 重叠且社区星数低 |
+| datisthq/fairspec | 3 | 2026-11-17 | MIT | 1 / 3 / — / — / 2 | — | REJECT | FAIR 数据交换规范与 CLI，非本地表格数据分析方法 |
+| klausries/excelinator | 0 | 2026-11-29 | Apache-2.0 | 0 / 3 / — / — / 2 | — | REJECT | Excel 转 Polars 工具，0★ |
+
+## 2026-11-30 文档上游复核
+
+核对最新稳定版：pandas **3.1.1**（2026-11-04）、Polars **2.2.0**（2026-11-24）、DuckDB **2.0.1**（2026-11-20）、SciPy **1.18.1**（文档 v1.18.0 Manual）。逐一抓取全部 10 条 `kind: docs` 官方页面核对正文引用的参数默认值与语义：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| pandas-csv | `keep_default_na=True`、`on_bad_lines='error'`、按列 `na_values`、`na_filter=False`、`low_memory` 语义 | https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html（v3.1.1） | 一致 |
+| pandas-merge | `validate`（`many_to_one`/`m:1`，`many_to_many`/`m:m` 不校验）、null 键匹配语义 | https://pandas.pydata.org/docs/reference/api/pandas.merge.html（v3.1.1） | 一致 |
+| pandas-time | `tz_localize` / `tz_convert`、`ambiguous`/`nonexistent` | https://pandas.pydata.org/docs/user_guide/timeseries.html（v3.1.1） | 一致 |
+| polars-streaming | 2.x 惰性 `collect()` 默认流式引擎、不支持算子回退内存引擎、`show_graph(plan_stage="physical", engine="streaming")`（页面新增指向 Polars Nanook 监控一节） | https://docs.pola.rs/user-guide/concepts/streaming/ | 一致 |
+| polars-map-batches | `predicate_pushdown=False`、`streamable=False`、`validate_output_schema=True` | https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.map_batches.html（v2.2.0） | 一致 |
+| polars-join | `validate='m:m'`、`nulls_equal=False`（1.24 起替换 `join_nulls`） | https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.join.html（v2.2.0） | 一致 |
+| duckdb-csv | `nullstr`、`force_not_null`、`all_varchar`、`store_rejects`、`union_by_name` | https://duckdb.org/docs/current/data/csv/overview | 一致 |
+| duckdb-aggregates | `DISTINCT`、NULL 覆盖与空组返回、`ORDER BY` 顺序敏感聚合 | https://duckdb.org/docs/current/sql/functions/aggregates | 一致 |
+| duckdb-workloads | 溢出落盘前提、阻塞算子限制、`EXPLAIN` vs `EXPLAIN ANALYZE` | https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads | 一致 |
+| scipy-ttest | `equal_var`（Welch）、`nan_policy`、`confidence_interval` | https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html（v1.18.0） | 一致 |
+
+10 条全部一致，正文未改，全部 `kind: docs` 条目 `synced_at` 更新为 `2026-11-30`。
