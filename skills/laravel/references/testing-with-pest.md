@@ -82,7 +82,9 @@ Prefer a framework fake over a mock — a fake keeps the real code path:
 
 Specifics that cause silent wrong results:
 
-- Create each fake **inside** the test that needs it, not in `beforeEach()`.
+- Create each fake **inside** the test that needs it, not in a file-level `beforeEach()` or
+  `setUp()` — apart from the suite-wide safety fakes in `Pest.php` or the base `TestCase::setUp()`
+  (see [Speed](#speed) below).
 - Pass class names to `Event::fake()` and `Queue::fake()`. A bare fake swallows every dispatch,
   including ones you did not expect — use it only when the test also asserts `assertNothingPushed()`.
 - Create factory records **before** `Event::fake()`. Factories rely on model events (a `creating`

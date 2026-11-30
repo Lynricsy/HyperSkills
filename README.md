@@ -161,7 +161,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`harmonyos`](skills/harmonyos/) | 平台 | Develops HarmonyOS NEXT apps with ArkTS, ArkUI and DevEco tooling | 2026.11.30 | 12 |
 | [`html-deck`](skills/html-deck/) | 任务 | Creates browser HTML slide decks; do not load for editable PowerPoint files or responsive sites | 2026.11.04 | 20 |
 | [`java-spring`](skills/java-spring/) | 框架 | Guides Java and Kotlin Spring Boot services: web, Spring Data JPA, Security and builds | 2026.11.04 | 8 |
-| [`laravel`](skills/laravel/) | 框架 | Guides Laravel PHP applications: Eloquent, queues, Blade, Livewire, Pennant and Pest | 2026.11.04 | 9 |
+| [`laravel`](skills/laravel/) | 框架 | Guides Laravel PHP applications: Eloquent, queues, Blade, Livewire, Pennant and Pest | 2026.11.30 | 9 |
 | [`linux-ops`](skills/linux-ops/) | 平台 | Operates Linux servers: systemd services, permissions, disks, networking, firewalls and restores | 2026.11.30 | 13 |
 | [`mcp-server`](skills/mcp-server/) | 任务 | Designs and builds your own MCP servers: tools, transports, auth; not using or installing others' | 2026.11.04 | 9 |
 | [`media-processing`](skills/media-processing/) | 任务 | Processes existing video, audio and images with ffmpeg, libvips, sharp, ImageMagick or Pillow | 2026.11.04 | 24 |

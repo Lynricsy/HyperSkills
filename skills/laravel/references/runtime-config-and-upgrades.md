@@ -134,6 +134,7 @@ The changes that actually break applications:
 | `QueueBusy::$connection` → `$connectionName` | Update listeners |
 | `Container::call` honours nullable class defaults | Method injection that relied on receiving an instance now receives `null` |
 | Instantiating a model while it is booting throws `LogicException` | Move the work out of `boot()` / `boot*()` trait hooks |
+| Global scope removal inside a nested `where` closure (`withoutGlobalScope`, `withoutGlobalScopes`, `onlyTrashed`) now removes the scope from the entire query | Previously silently ignored on the outer query; remove it from the nested closure or move it onto the outer builder explicitly |
 | Model collections restore eager-loaded relations on deserialisation | Check queued jobs whose payload size or post-deserialisation state assumed otherwise |
 | Custom `Str` factories reset between tests | Set them per test or in a setup hook |
 | Domain routes now match before non-domain routes | Review overlap between catch-all subdomain routes and normal routes |

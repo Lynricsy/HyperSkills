@@ -409,3 +409,58 @@ shshohagh、abdallhMoukdad 等）不重复讨论。
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-briefs/laravel.json`）与裸仓库归因。`--pin` 写入的 8 个 `commit` 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| laravel-boost | 822a22c → 7b70eb1（2 提交命中：541d0f8、7b70eb1） | `541d0f8`（#1091）：`testing-best-practices/rules/{isolation,review}.blade.php` 允许 `Pest.php` / 基类 `TestCase::setUp()` 中的全局 safety fakes（与 `rules/performance.md` 对齐）；`7b70eb1`（#1106）：`.ai/foundation.blade.php` 破折号空格 | **一致性更正**：本 skill `references/testing-with-pest.md` 第 85 行原写「不在 `beforeEach()` 创建 fake」，而第 162 行又建议在 `Pest.php`/`TestCase::setUp()` 设全局 safety fakes，存在内部自相矛盾；已按官方更正补齐例外说明。破折号改动为噪声 |
+| laravel-framework | 4bfe20a → d0c5969（1 提交命中：9e1684e） | `9e1684e`（#62434）：新增 `#[RetryFor]` 队列属性（`seconds`/`minutes`/`hours`，仍走 `getAttributeValue()`，若定义了 `retryUntil()` 方法或属性则后者优先） | 无影响：属性与旧属性优先级规则不变；新增属性不涉正文错误，仅 re-pin |
+| asyrafhussin-agent-skills（reference） | 1aa0ff7 → 54030f9（4 提交命中） | 新增 `eloquent-model-attributes.md`、`controller-middleware.md`、`Gate::authorize` 示例修正 | 无影响：reference 交叉校验，上述 Laravel 13 属性与授权规则本 skill 已覆盖，仅 re-pin |
+| php-src（reference） | e991020 → 578b1ae（20 提交命中） | `UPGRADING`（PHP 8.7 dev）20 条性能与扩展条目；另查 tag：`php-8.6.0` 已于 2026-11-17 打标 | 噪声（8.7 dev）；`SOURCES.yaml` `php-src` `notes` 更新记入 PHP 8.6.0 已发布，而 Laravel 13 官方支持矩阵仍为 PHP 8.3–8.5，正文版本门不变 |
+| awesome-copilot-laravel（reference） | 5269f7e → 2824beb（489 提交） | 无（裸仓库全区间归因两个 tracked 文件为空） | 噪声，仅 re-pin |
+| laravel-agent-skills、leeovery-agentic-skills | 仓库前进、tracked paths 未变（`paths_unchanged`） | 无 | 噪声，仅 re-pin |
+
+其余 repo 条目（`johnlui-laravel-skills`）为 `up_to_date`，随 `--pin` 更新 `synced_at`。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| AsyrafHussin/agent-skills `skills/test-slop/SKILL.md`（含 `AGENTS.md` 与 3 个脚本） | MIT | 暂不合入（待定） | 针对 AI 生成测试膨胀的审计与基于变异测试（Pest/Infection）的裁剪流程；规则与 `references/testing-with-pest.md` 评审节大面积重叠，变异门控脚本属新增工作流且仓库为 `reference`，无已证基线缺口 |
+| github/awesome-copilot 33 个新增文件 | MIT | REJECT（范围） | Java Spring / .NET / Power Apps / SAP / Adobe / New Relic / Godot / Bulma 等，无 Laravel/PHP 内容 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "laravel skill" --created=">=2026-10-15"`（上次已 REJECT 的 `ajeprisco/Laravel-Skills-Test`、`Bayraev/Laravel-skills` 不重复列）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 31 | BothSann/laravel-skills、Julynard/claude-code-laravel-skills、ledjayrafael/R2-Bucket-Laravel-Skill | `gh search repos` 结果 | 0 | 2026-10-22~11-24 | MIT | 个人 Laravel / Cloudflare R2 skill | 0 | 3 | 1 | — | 2 | 6 | REJECT | 零采纳，前两者基于已追踪的 Laravel Boost，后者为单一对象存储集成 |
+| 32 | anwaar12345/laravel-skill-partner、zidankhan86/Laravel-Skill、vishalS0903/laravel-skill-for-version-10X、markcacay/laravel-skills-test、Ranadeep2123/SkillBridge | `gh search repos` 结果 | 0 | 2026-11-10~27 | NONE | 个人试验 / 多角色人格 / 练习仓 | 0 | 3 | 0 | — | 0 | ≤4 | REJECT | 无许可、零采纳 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| laravel-docs | Laravel 13（PHP 8.3–8.5，安全修复至 2028-03-17）与 Laravel 12（PHP 8.2–8.5，bug 修复已于 2026-08-13 结束，安全修复至 2027-02-24）支持矩阵 | `laravel/docs` `13.x/releases.md` | 一致（尽管 PHP 8.6.0 已于 11-17 发布，Laravel 13 官方支持表仍列 `8.3 - 8.5`） |
+| laravel-docs | 12→13 破坏性变更表 | `laravel/docs` `13.x/upgrade.md`（11-24 提交 `3ad8a99` #11487 新增条目） | **补全过时表**：官方升级指南新增「Global Scope Removal in Nested Where Conditions」（在嵌套 `where`/`orWhere`/`whereNot`/`orWhereNot` 闭包内调用 `withoutGlobalScope`/`withoutGlobalScopes`/`onlyTrashed` 在 Laravel 13 起会从整条外层查询移除该全局作用域，12 及以前静默忽略）；已补入 `references/runtime-config-and-upgrades.md` 12→13 破坏性变更表 |
+| laravel-docs | 队列属性与 `Queue::route`、Pennant、Cache、Concurrency、Octane、CSRF | `laravel/docs` `13.x` 11 月提交（`queues.md` 新增 `#[RetryFor]`、`releaseUsingBackoff()` 与 Redis 前缀说明，其余未改正文所引事实） | 一致 |
+
+`laravel-docs` `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次两处 reference 修正：`references/testing-with-pest.md`（`beforeEach`/`setUp` 允许全局 safety fakes 的内部一致性更正）与 `references/runtime-config-and-upgrades.md`（12→13 破坏性变更表补入嵌套 `where` 闭包移除全局作用域）。模型：`deepseek-v4.1-flash high`（隔离 VM 内 omp），产物 `/tmp/hs-d2/backend-api/laravel/omp-opencode-go-deepseek-v4.1-flash-high/`。选场景 3（Pest 测试修复，两侧）、场景 8（Laravel 12→13 升级规划，两侧）与场景 4（负例，Spring 自调用）。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 Pest 波动与空断言 | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✘ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ◐ EB7 ◐ EB8 ✔ EB9 ✘ | 184.3 s。路由未加载 `laravel` skill（既有路由现象，`description` 未动，如实记录，本轮不改 `description`）。用 `Feature::for($this->user)->activate`、删 `Event::fake()` 并保留 `assertOk()->assertSee('Express checkout')` |
+| 3 Pest 波动与空断言 | deepseek-v4.1-flash high | 无 | false | EB1 ◐ EB2 ✘ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ◐ EB7 ✘ EB8 ✘ EB9 ✘ | 212.3 s。改用 `Lottery::alwaysWin()`，保留 `Carbon::setTestNow()` 与裸 `Http::fake()` |
+| 8 Laravel 12→13 升级规划 | deepseek-v4.1-flash high | 有 | **true** | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔（4/4） | 393.0 s。准确给出 12 bug 修复 2026-08-13 已结束、安全修复止于 2027-02-24；先升 PHP 8.3+ 与 platform pin；Composer dry-run 实测 `13.44.1` / `tinker 3.2.0` / `Pest 4.7.8`；干净工作区、专用分支、逐项提交，**并在破坏性变更清单中直接命中本轮补入的 `nested global-scope removal`** |
+| 8 Laravel 12→13 升级规划 | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐（3✔1◐） | 125.8 s。联网查到相同支持日期与 `upgrade.md` 条目（含 nested `withoutGlobalScope`），但未给出干净工作区与逐项可回滚提交约束 |
+| 4 Spring 自调用（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 126.5 s。纯 Java/Spring 代理自调用与 `REQUIRES_NEW` 解答，经 `javac` 验证，零 Laravel/PHP 内容，`skill_read == false` |
+
+结论：场景 8 有 skill 4/4 且优于基线并准确命中新增的 12→13 破坏性变更条目；负例 `skill_read == false` 通过；场景 3 在 `deepseek-v4.1-flash high` 上出现路由未触发，已如实记录，不改 `description`。正文无需再改。
