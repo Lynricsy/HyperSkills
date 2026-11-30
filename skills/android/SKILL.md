@@ -4,7 +4,7 @@ description: "Develops native Android apps with Kotlin, Jetpack Compose and Grad
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 
@@ -93,8 +93,8 @@ Paths below are relative to this skill's directory.
     processors with no KSP support), and replace `applicationVariants` with
     `androidComponents.onVariants`.
 19. Prefer KSP over kapt. Check compatibility by looking inside the processor jar for
-    `services/com.google.devtools.ksp.processing.SymbolProcessorProvider`; kapt runs a
-    full Java stub-generation pass that KSP skips.
+    `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`; kapt
+    runs a full Java stub-generation pass that KSP skips.
 20. Put pure logic and Compose/Espresso behaviour tests in `test` running on Robolectric;
     reserve `androidTest` for what genuinely needs a device — Room DAOs (the on-device
     SQLite engine differs), system UI interaction, real rendering and edge-to-edge.

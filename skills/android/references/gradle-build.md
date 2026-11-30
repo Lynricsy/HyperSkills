@@ -142,8 +142,8 @@ kapt runs a full Java stub-generation pass before the Kotlin compiler; KSP reads
 Kotlin AST directly and is roughly twice as fast on annotation-heavy modules.
 
 Decide per processor, mechanically: unzip the processor jar and look for
-`services/com.google.devtools.ksp.processing.SymbolProcessorProvider`. Present means KSP
-is supported; absent means it is not. The jar is under
+`META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`. Present
+means KSP is supported; absent means it is not. The jar is under
 `~/.gradle/caches/modules-2/files-2.1/<group>/<artifact>/`.
 
 Room supports KSP from 2.3.0-beta02; Hilt and Dagger support it in current releases.

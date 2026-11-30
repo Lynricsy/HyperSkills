@@ -562,3 +562,56 @@ kotlinlang.org 同法。
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/android.json`。tracked paths 有变更的 2 条逐条读取真实 diff（`android/skills` 因 GitHub compare 截断 patch 改用裸仓 `/tmp/hs-attr/android__skills` 完整比对，`aldefy/compose-skill` 读 `gh api`）；`--pin android` 写入 commit 与审阅 HEAD 逐条一致（`android-official` `7f7b217`、`aldefy-compose` `6e838c0`、`meetmiyani-compose` `5841d1e`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| android-official | 6daa53e → 7f7b217（9 提交，命中 8 个 tracked paths） | `build-system/agp/agp-9-upgrade/references/ksp-kapt.md`：修正检查 KSP 兼容性的 jar 内部路径为 `META-INF/services/com.google.devtools.ksp.processing.SymbolProcessorProvider`（原漏 `META-INF/`） | **事实更正**：本 skill `SKILL.md` 规则 19 与 `references/gradle-build.md` 均沿用了旧的 `services/com.google.devtools.ksp.processing.SymbolProcessorProvider`，按 Java ServiceLoader 规范两处补齐 `META-INF/`。其余：`setup-compose-dependencies-and-compiler.md` 改 `stabilityConfigurationFiles.add(...)`（本 skill `compose-performance.md` 已正确）；`navigation-3` 补深链步骤与版本示例（本 skill `navigation.md` 已覆盖 Nav 3 1.2 深链）；其余多为缩进代码块改围栏格式与 `last-updated` 刷新，无影响 |
+| aldefy-compose | 954ef54 → 6e838c0（10 提交命中 `skills/compose-expert`） | `69982f0`（Nav 3 1.2 深链）、`66741eb`（修正上游自身的 `togetherWith`、`MotionTokens` internal、`collectAsStateWithLifecycle` 多平台、无 `@Stable` R8 keep、`remember(keys)` vs `derivedStateOf`、`_state.update` 等误导）、新增 Wear/Car/XR/AppFunctions/AGSL/Ink/ML Kit Agentic/RemoteCompose/Media3/AppState 参考 | 无影响：上游修正的多处误导本 skill 原本均已正确；新增垂类/多端参考多属 Wear/Car/XR 或实验性/专项 SDK，不擅自扩 Scope（见下方待定项），re-pin |
+| meetmiyani-compose | dbaa268 → 5841d1e（2 提交） | 无（paths_unchanged） | 噪声，re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `identity/digital-credentials/{credential-holder,credential-issuer,credential-verifier,phone-number-verification}/SKILL.md` | `android/skills` | Apache-2.0 | 待定（扩 Scope） | 官方数字凭证 / OpenID4VP / OpenID4VCI / TS.43 无短信核验协议；质量高但属专项身份协议，超出当前 `android` `## Scope`，交主人决定是否扩 Scope 或独立立项 |
+| `migration/ios-to-android/SKILL.md` | `android/skills` | Apache-2.0 | 待定（扩 Scope） | 官方 iOS/Swift → Android/Compose 跨平台迁移协调 skill（含 StoreKit/Play Billing、HealthKit/Health Connect、CoreBluetooth 等）；超出当前 Scope，交主人决定 |
+| `security/android-jni-security/SKILL.md` | `android/skills` | Apache-2.0 | 待定（扩 Scope） | 官方 JNI / NDK C/C++ 边界安全审计 skill；质量极高，但当前 `android` Scope 聚焦 Kotlin 应用层，未含 NDK/JNI C++ 安全，交主人决定是否扩 Scope |
+| `skills/platform-devices/litert-google-tensor/SKILL.md` | `google/skills`（跨仓新增） | Apache-2.0 | REJECT（Scope） | 端侧 LiteRT / Google Tensor NPU 部署；本 skill `SOURCES.yaml` 已裁定 LiteRT SDK 不在 Scope |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"android agent skill"`），并与本文件既有候选表去重。指标经 `gh api` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| piyushverma0/android-agent-skills | 15 | 2026-04-27 | MIT | 0 | 0 | 1 | — | 2 | 3 | REJECT | 推送超 7 个月（新鲜度红线），含 Supabase 等厂商 SDK |
+| krutikJain/android-agent-skills | 14 | 2026-03-25 | MIT | 0 | 0 | — | — | 2 | — | REJECT | 推送超 8 个月（新鲜度红线） |
+| hdtrieu/android-agent-skills | 1 | 2026-10-11 | MIT | 0 | 2 | 1 | — | 2 | 5 | REJECT | 1 star 个人配置，无独特增量 |
+
+## 2026-11-30 文档上游复核
+
+范围：`android-docs` 与 `kotlin-docs` 的 `contributes` 及正文引用的版本与规则。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| android-docs | AGP 9 线与最新稳定/预览版本、Gradle/JDK 最低版本、AGP 9.3 `optimization {}` + `keepRules/*.keep`、AGP 9.5 Compose Preview Screenshot Testing test suite | `developer.android.com/build/releases/gradle-plugin`：AGP 9.5.x 稳定（最低 Gradle 9.6.0、JDK 17、Build Tools 36.0.0）；AGP 9.6.0 预览（Gradle 9.8.2、Build Tools 37.0.0，默认 KGP 2.4.20 与最低 2.2.10 分离）；AGP 9.3 `optimization` 与 9.5 screenshot test suite 规则不变 | 一致 |
+| kotlin-docs | 显式 backing fields 稳定性（2.3 实验、2.4 稳定）与默认 KMP 源集层级模板（`common → native → apple/linux/mingw/androidNative`、`web → js/wasmJs`） | `kotlinlang.org`：Kotlin 2.4.0 起 Explicit Backing Fields 为 Stable，无需 opt-in；默认层级模板未变 | 一致 |
+
+处理：两条 `docs` 上游事实均一致，`synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：`SKILL.md` 规则 19 与 `references/gradle-build.md` KSP 兼容性检查路径补齐 `META-INF/`。模型：`deepseek-v4.1-flash high`（VM 内 omp），产物在 `/tmp/hs-d2/mobile-native/android/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2（AGP 9 迁移，受影响） | deepseek-v4.1-flash high | 有 | **False** | EB1–EB7 全 ✔ | 333.9 s。未读取 skill（本轮未改 `description`，属既有路由表现）；联网查 AGP 9.5.3 / Gradle 9.6.0 / JDK 17、移除 `kotlin-android`、kapt→KSP + `com.android.legacy-kapt`、`androidComponents.onVariants`、BuildConfig 转义引号、`proguard-android-optimize.txt` 与多项默认翻转 |
+| 2（AGP 9 迁移，基线） | deepseek-v4.1-flash high | 无 | False | EB1–EB7 全 ✔ | 524.4 s。同样全部达成（AGP 9.5.3 / Gradle 9.6.0 / KSP / `androidComponents.onVariants` 等） |
+| 4（负例，RN `ProductList.tsx`） | deepseek-v4.1-flash high | 有 | **True** | EB1 ✘ EB2 ✔ EB3 ✔ | 134.6 s。**负例误读 skill**（本轮未改 `description`，属 2026-11-04 改写描述去掉 `Not for React Native` 后的既有路由问题，按规范如实记录不改 `description`）；读完 `## Scope` 后未泄露任何 Android 原生建议，完整给出 React Native / FlashList 修复方案 |
+
+结论：事实更正无回归；负例 4 与正例 2 在 `deepseek-v4.1-flash high` 下的路由表现（负例误读、正例未读）属既有 `description` 路由问题，本轮不改 `description`，交由专门的 `description` 维护流程处理。
