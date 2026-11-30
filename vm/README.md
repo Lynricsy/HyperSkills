@@ -68,7 +68,9 @@ tools/vm.py                       # 宿主侧入口：build / verify / run / she
 
   | 变量 | 必填 | 说明 |
   |---|---|---|
-  | `OPENAI_API_KEY` | 用 `openai/*` 模型时（评测默认） | 只在宿主进程环境里存在 |
+  | `OPENCODE_API_KEY` | 用 `opencode-go/*` 模型时（评测默认） | 只在宿主进程环境里存在 |
+  | `HS_VM_OPENCODE_GO_BASE_URL` | 否 | OpenCode Go 兼容代理根地址；留空即 `https://opencode.ai/inference/go/v1` |
+  | `OPENAI_API_KEY` | 用 `openai/*` 模型时 | 只在宿主进程环境里存在 |
   | `HS_VM_OPENAI_BASE_URL` | 否 | OpenAI 兼容代理根地址（含 `/v1`） |
   | `ANTHROPIC_API_KEY` | 用 `anthropic/*` 模型时 | 同上 |
   | `HS_VM_ANTHROPIC_BASE_URL` | 否 | Anthropic 兼容代理根地址（不含 `/v1`） |
@@ -111,10 +113,10 @@ uv run tools/vm.py run --workspace skills/office/evals/files \
 | `.hyperskills-vm-run` | 运行标记（独占创建）：证明目录由本工具创建，不代表已结束；`run_evals.py` 另用场景锁防并发替换 |
 
 退出码：omp 的退出码；事件流里最后一条回答以模型错误结束时记为 3；超时由 msb 终止，
-`meta.json` 里 `timed_out: true`。只支持 `openai/*` 与 `anthropic/*` 模型：VM 只为这两个
+`meta.json` 里 `timed_out: true`。只支持 `opencode-go/*`、`openai/*` 与 `anthropic/*` 模型：VM 只为这些
 provider 经 secret 转发凭据。
 
-默认参数与评测一致：`openai/gpt-6.1-sol`、`medium`、900 秒；
+默认参数与评测一致：`opencode-go/deepseek-v4.1-flash`、`high`、900 秒；
 VM 规格 4 vCPU / 8G 内存 / 32G 可写根盘，均可用 `--cpus`、`--memory`、`--root-disk` 调整。
 
 交互开发：

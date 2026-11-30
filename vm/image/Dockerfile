@@ -45,7 +45,7 @@ RUN --mount=type=bind,source=provision,target=/provision \
 
 # 5. 评测 agent：omp。升级频繁，单独成层放在工具链之后，改版本号不触发重装工具。
 USER root
-ARG OMP_VERSION=18.8.7
+ARG OMP_VERSION=19.3.0
 RUN --mount=type=bind,source=provision,target=/provision \
     bash /provision/50-omp.sh
 

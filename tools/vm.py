@@ -59,6 +59,11 @@ PROVIDERS = {
     "anthropic": Provider(
         "ANTHROPIC_API_KEY", "HS_VM_ANTHROPIC_BASE_URL", "https://api.anthropic.com"
     ),
+    "opencode-go": Provider(
+        "OPENCODE_API_KEY",
+        "HS_VM_OPENCODE_GO_BASE_URL",
+        "https://opencode.ai/inference/go/v1",
+    ),
 }
 # VM 内 omp 的 smol 角色（镜像 config.yml 的 `modelRoles.smol: workbuddy/deepseek-v4.1-flash`）。
 # omp 每次挂载 skill 都会用 smol 把描述压成路由提示；smol 解析不到时按内置优先级表回落到
@@ -78,9 +83,9 @@ SMOL_MODEL = {
     "thinking": {"mode": "effort", "efforts": ["low", "high", "max"], "defaultLevel": "high"},
     "compat": {"supportsReasoningEffort": True, "maxTokensField": "max_tokens"},
 }
-# 评测模型由维护者指定为 GPT-6.1 Sol、medium 思考；基线与有 skill 同一配置才可比。
-DEFAULT_MODEL = "openai/gpt-6.1-sol"
-DEFAULT_THINKING = "medium"
+# 评测模型由维护者指定为 opencode-go/deepseek-v4.1-flash、high 思考；基线与有 skill 同一配置才可比。
+DEFAULT_MODEL = "opencode-go/deepseek-v4.1-flash"
+DEFAULT_THINKING = "high"
 THINKING_LEVELS = ("off", "minimal", "low", "medium", "high", "xhigh", "max", "auto")
 DEFAULT_OUT_ROOT = Path("/tmp/hs-vm-runs")
 # 每次运行输出目录里的文件名；run_evals.py 复用同一套布局。

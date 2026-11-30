@@ -292,7 +292,7 @@ def main() -> int:
     parser.add_argument(
         "--model",
         default=DEFAULT_MODEL,
-        help=f"model selector, openai/* or anthropic/* (default: {DEFAULT_MODEL})",
+        help=f"model selector, e.g. opencode-go/*, openai/*, or anthropic/* (default: {DEFAULT_MODEL})",
     )
     parser.add_argument(
         "--thinking",
