@@ -535,3 +535,42 @@ D1场景没有读取cloudflare skill正文，而是查询Cloudflare文档并读�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/sqlite.json`）。`moollm-sqlite` 在裸仓库缓存 `/tmp/hs-attr/SimHacker__moollm` 归因为空；`terminalskills-sqlite` 为 `repo moved, tracked paths unchanged`；其余两条 up to date。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| terminalskills-sqlite | 8a9852d → 4228905（6 commits） | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+| moollm-sqlite | 59e5336 → 6a8e6a4（52 commits） | 无（裸仓库归因为空） | 噪声，仅 re-pin |
+| openfang-sqlite / harness-sqlite | acf2587 / caa0c9b | 无（up to date） | 无变更 |
+
+`--pin` 后逐条核对：4 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。正文无变动，未跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| SimHacker/moollm `skills/no-ai-slop/ste80-humanizer/{AGENTS,SKILL}.md`（MIT） | REJECT | 写作风格去 AI 味工具，不在 `sqlite` Scope 内 |
+| TerminalSkills/skills 新增 37 个 skill（`falkordb`、`marimo`、`express`、`node`、`swift` 等，Apache-2.0） | REJECT | 全部不在 `sqlite` Scope 内 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "sqlite" "skill" --updated=">=2026-11-01"`，返回的活跃仓库（`liyupi/yupi-hot-monitor`、`level09/enferno`、`xcosmosbox/Cairn`、`Dicklesworthstone/meta_skill`、`MetcalfSolutions/Satori`、`richarvey/OmniMem`）均为使用 SQLite 作为存储后端的应用/工具，非面向 SQLite 数据库工程的 Agent Skill。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| （无新候选） | — | — | — | — | — |
+
+## 2026-11-30 文档上游复核
+
+当前官方版本仍为 SQLite **3.54.1**（[releaselog/current](https://www.sqlite.org/releaselog/current.html)，2026-10-16）。逐页抓取全部 18 个 sqlite.org 页面的 `last updated` 页脚日期：自 `2026-11-01` 以来仅 `pragma.html`（2026-11-18）与 `lang_altertable.html`（2026-11-18）有刷新，逐段重读确认正文引用的事实均未变更。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| sqlite-pragma | `foreign_keys` 事务内 no-op、`wal_checkpoint`（含 `NOOP`）、`optimize` 自动分析上限、`busy_timeout` 替换 busy handler | https://www.sqlite.org/pragma.html（2026-11-18） | 一致 |
+| sqlite-alter | 3.53.0 起 `ALTER COLUMN SET/DROP NOT NULL` 与 `CHECK ADD/DROP CONSTRAINT` 语法及语义 | https://www.sqlite.org/lang_altertable.html（2026-11-18） | 一致 |
+| 其余 16 条 sqlite.org 页面 | 上次复核表所列事实 | 13 页最后更新均早于 `2026-11-01`，3 页无页脚（`busy_handler`/`datatype3`/`expridx`）核对无变 | 一致 |
+
+全部 18 条 `kind: docs` 条目的 `synced_at` 更新为 `2026-11-30`。
