@@ -4,7 +4,7 @@ description: "Writes and audits Solidity EVM smart contracts defensively with Fo
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -47,10 +47,12 @@ CI runners belong to `containers`, `github` and the cloud skills.
 2. **Use 0.8.34+ if any contract or dependency touches transient storage.**
    `TransientStorageClearingHelperCollision` (high severity, introduced 0.8.28, fixed 0.8.34) can
    leave one of storage or transient storage uncleared — which silently disarms a transient
-   reentrancy guard. Pin new work to 0.8.38 (released 2026-10-22): it fixes
-   `YulOptimizerKnowledgeBaseStaleBookkeeping` (low), which `bugs_by_version.json` added to
-   0.8.19–0.8.37 on 2026-10-13, after 0.8.37 had shipped with an empty entry. 0.8.38's entry is
-   empty today; re-read the bug list when you pin and before each release, not once.
+   reentrancy guard. Pin new work to 0.8.39 (released 2026-11-19): it fixes
+   `OverlappingRecursiveStorageStructCopyCorruption` and its via-IR counterpart (medium,
+   affecting up through 0.8.38) on top of 0.8.38's `YulOptimizerKnowledgeBaseStaleBookkeeping`
+   fix; 0.8.39's sole entry (`ABIDecodeStaticArrayMemoryAliasing`, very low) affects only legacy
+   ABI coder v1 without via-IR. Both 0.8.37 and 0.8.38 shipped with empty lists that later gained
+   entries — re-read `bugs_by_version.json` when you pin and before each release, not once.
 3. **Order every state-changing function checks, effects, interactions.** With the external call
    before the balance write, a re-entering recipient drained a fixture vault from 10 ETH to 0 in
    one transaction. `[verified]`

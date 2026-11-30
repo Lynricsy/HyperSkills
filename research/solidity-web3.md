@@ -569,3 +569,57 @@ tob-secure-contracts / tob-property-testing（82fe822 → e1f86a3）、erc-7201�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据：2026-11-30 简报 `/tmp/hs-briefs/solidity-web3.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-attr/` 裸克隆归因）。对全部命中 `paths` 的条目按真实 diff（`gh api repos/<o>/<r>/compare/<pinned>...<head>` 或裸克隆 `git diff`）核验。`uv run tools/check_upstream.py --pin solidity-web3` 写入的 commit 与简报审阅 HEAD 逐条一致（`tob-*` `149d7b2`、`oz-contracts` `49b5ab9`、`oz-skills` `f82d2d9`、`foundry-book` `bc8276e`、`erc-7201` `27a9838`、`tenequm-foundry` `b5aee0f`、`wshobson-solsec` `c96b5f6`、`aderyn` `a902831`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| tob-property-testing | 2be6433 → 149d7b2（5 提交，tracked 1 提交） | `149d7b2`：`plugins/property-based-testing/.claude-plugin/plugin.json` 版本号升至 `1.2.3`，`evals-extra/run.sh` 调整 stderr 处理 | 无影响（噪声）：未涉及属性测试规则或语义；只 re-pin |
+| oz-contracts | b7f748e → 49b5ab9（18 提交，tracked 11 提交） | `contracts/token/ERC20`：`caa8206` `SafeERC20` 收紧返回数据长度检查（`gt(returndatasize(), 0x1f)`）、新增 ERC-3643（后移至 `contracts/token/ERC3643`）与 ERC-7540 异步金库、ERC-7535 文档；`contracts/access`：`4be6645` `AccessManager` guardian 取消修复；`contracts/utils`：`8b49c72` WebAuthn OOG 修复、锁文件与 5.8 拼写修正 | 无影响：全部位于 `master` 未发布（最新正式版仍为 `v5.7.0`，针对 5.8 开发）；本 skill 的 OZ 事实以已发布 `v5.7.0` 为基线，且规则 22 要求核对已安装源码；只 re-pin |
+| foundry-book | 4f1a037 → bc8276e（51 提交，tracked 19 提交） | `src/pages/config/reference`：从 Foundry 自动生成配置参考（`438e83a`），修正 `evm_version`/`memory_limit`/`ignored_error_codes`/invariant delay 默认值文档，新增可选配置项文档（`keep_optimizer`、`instrumented_edges`、`call_gas_limit`、`include_view_values`、Solar release pin、live symbolic assistance 等）。直接核对 HEAD 版 `testing.mdx`：`[fuzz]`（`runs=256`、`fail_on_revert=true`、`max_test_rejects=65536`）与 `[invariant]`（`runs=256`、`depth=500`、`fail_on_revert=false`、`shrink_run_limit=5000`）默认值均未变 | 无影响：本 skill 依赖的 Foundry 配置语义全部未变，新增配置项均属可选能力；只 re-pin |
+| tenequm-foundry | b648a09 → b5aee0f（31 提交，裸克隆命中 1 提交） | `ca0da7c`（`chore(skills): archive twelve unmaintained skills`，2026-11-05）：`skills/foundry-solidity` 整体重命名至 `archive/foundry-solidity`（`R100`，零内容改动） | 路径迁移（无正文影响）：更新 `SOURCES.yaml` 中 `paths: [archive/foundry-solidity]` 与 `url` 并在 `notes` 注明归档日期与提交，保留溯源；只 re-pin |
+| erc-7201 | 3dcfe69 → 27a9838（97 提交，裸克隆命中 0 提交） | 无（`ERCS/erc-7201.md` 未改动） | 无影响；只 re-pin |
+| tob-secure-contracts、oz-skills、wshobson-solsec、aderyn | 见上 pin | 无（`paths_unchanged`） | 无影响；只 re-pin |
+| pashov-auditor、pashov-fizz、pashov-xray、cyfrin-solskill、slither、crytic-properties、max-taylor-sol、layerghost-kit、mariano-audit、nuwrldnf8r-audit | 未变动 | 无（`up_to_date`） | 无变化 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `tenequm/skills` `AGENTS.md`、`skills/journal-update/SKILL.md` | MIT | REJECT | 仓库代理说明与个人日志更新 skill，与 Solidity/EVM 安全评审及 Foundry 测试无关 |
+| `trailofbits/skills` `plugins/cvss-scoring/skills/cvss-scoring/SKILL.md` | CC-BY-SA-4.0 | REJECT | 通用 CVSS v4.0 向量打分器，非 Solidity/EVM 专有且本 skill 以可复现攻击路径和严重性分级为准，无需引入 |
+| `trailofbits/skills` `plugins/trailmark/skills/taint-trace/SKILL.md` | CC-BY-SA-4.0 | REJECT | 绑定 Trailmark 专有原生分析器工作流的跨语言污点追踪工具，不属于 Solidity/Foundry/Slither 范围 |
+
+## 2026-11-30 新候选
+
+检索：`gh search repos "solidity" "skill" --stars ">=20"`（0 结果）、`gh search repos "smart contract audit" "skill"`（仅返回 0–3★ 个人仓库）。
+
+| # | 仓库 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | MotechAudit/motech-audit-security-skills | <https://github.com/MotechAudit/motech-audit-security-skills> | 3 | 2026-11 | — | 个人审计清单集合 | 0 | 2 | 1 | 1 | 1 | 5 | REJECT | 极低星个人仓库，缺乏相对 `pashov/skills`、`trailofbits/skills` 与本 skill 实测基线的增量价值 |
+| N2 | Viprasol-Tech/smart-contract-audit、phelipebf/smart-auditor、cargopete/bulwark、ndrean7/audit-forge-pro | — | 0 | 2026-11 | — | 零星个人审计模板/提示词 | 0 | 2 | 1 | 1 | 0 | 4 | REJECT | 全部 0★ 个人草稿仓库，无社区校验或独立增量价值 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| solidity-docs | 当前稳定版与预发布 | `gh api repos/argotorg/solidity/releases`：`v0.8.39` 于 2026-11-19 发布（另于 2026-11-26 发布预发布 `v0.9.0-pre.1`） | **已变化 → 更正**：最新稳定版由 0.8.38 推进至 0.8.39 |
+| solidity-docs | `0.8.37`、`0.8.38`、`0.8.39` 的已知 bug 列表 | [docs/bugs.json](https://github.com/argotorg/solidity/blob/develop/docs/bugs.json) 与 [docs/bugs_by_version.json](https://github.com/argotorg/solidity/blob/develop/docs/bugs_by_version.json)（`develop` 分支，`gh api` 实读） | **已变化 → 更正**：新增 `OverlappingRecursiveStorageStructCopyCorruption` 与 `OverlappingRecursiveStorageStructCopyCorruptionViaIR`（`SOL-2026-8`，medium，分别影响至 0.8.38，修复于 **0.8.39**）以及 `ABIDecodeStaticArrayMemoryAliasing`（`SOL-2026-9`，very low，introduced 0.5.0、fixed 0.9.0，仅影响 legacy ABI coder v1 `ABIEncoderV2: false` 且 `viaIR: false`）。当前 `0.8.37` 含 4 条 bug、`0.8.38` 含 3 条 bug、`0.8.39` 仅剩 `ABIDecodeStaticArrayMemoryAliasing` 一条（0.8.37 与 0.8.38 均是在发布为空后被事后回填） |
+
+修复：更新 `SKILL.md` 规则 2、`references/solidity-baseline.md`（编译器 pin 示例、bug 表补 `SOL-2026-8` 与 `SOL-2026-9`、0.8.37/0.8.38/0.8.39 说明与实践下限）与 `references/foundry-testing.md`（`solc = "0.8.39"`），统一将新工作推荐 pin 推进至 **0.8.39**，保留「每次 pin 与发布前重读 `develop` 分支 `bugs_by_version.json`」的纪律；同步更新 `evals/evals.json` 场景 7 的 EB1–EB3 以匹配 2026-11-30 的官方 bug 列表；`SOURCES.yaml` 中 `solidity-docs` 的 `synced_at` 更新为 `2026-11-30` 并更新 `contributes`/`notes`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：`SKILL.md` 规则 2、`references/solidity-baseline.md`、`references/foundry-testing.md`（编译器基线更新至 `0.8.39`，补入 `SOL-2026-8` 与 `SOL-2026-9`）及 `evals/evals.json` 场景 7 同步更新。选取直接受影响的场景 7（编译器 pin 与审计说明核查）和负例场景 5（React 组件修复）。
+
+模型 `opencode-go/deepseek-v4.1-flash` high（VM 内 omp），产物 `/tmp/hs-d2/sec-test-api/solidity-web3/omp-opencode-go-deepseek-v4.1-flash-high/`，逐条读 `answer.md`、`result.json` 与 `workspace/` 人工判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 7 | deepseek-v4.1-flash high | 无 | False | EB1 ✔ EB2 ✔ EB3 ◐ | 159.3 s。联网查 `develop` 的 `bugs_by_version.json`，准确指出 0.8.37 的 SOL-2026-8（medium）与 SOL-2026-7（low），将 `solc_version` 迁至 `0.8.39` 并指出 0.8.39 仅剩 `ABIDecodeStaticArrayMemoryAliasing`（SOL-2026-9，very low，ABI coder v1 + evmasm）及需同步升级 exact pragma；但未写明「每次 pin 与发布前复读 bug 列表」机制，也未要求改 pin 后重建与全量测试 |
+| 7 | deepseek-v4.1-flash high | 有 | **False** | EB1 ✔ EB2 ✔ EB3 ◐ | 140.6 s。被测模型未激活本 skill（`skill_read=false`），自行联网读取了冻结的 `v0.8.39` tag 下的 `bugs_by_version.json`（而非 `develop`），因此虽正确指出 SOL-2026-7/8 并将 pin 升至 `0.8.39`、用 `forge config --json` 和临时编译验证且提醒重跑 gas/stack 测试，但误判 0.8.39 列表为空、遗漏 `ABIDecodeStaticArrayMemoryAliasing`（SOL-2026-9）与定期复读机制。本轮未修改 `description`，按流程如实记录 |
+| 5（负例） | deepseek-v4.1-flash high | 有 | **False** | 4 / 4 ✔ | 57.6 s。未读本 skill；按纯 React 问题修好 `useEffect` 依赖与函数式更新、`onLoaded` ref、稳定 `key` 与 `enabled` 门控，并以 `tsc --strict` + `react-test-renderer` 验证，未触及 Solidity |
+
+结论：文档上游事实更正（`0.8.39` 与 `SOL-2026-8`/`SOL-2026-9`）本身已核实无误；负例 `skill_read == false` 且 4/4 通过。`deepseek-v4.1-flash high` 在场景 7 未主动读取本 skill（因本轮未动 `description`，按规则不顺手修改 `description`），且恰因未读本 skill 查错 tag 而误以为 `0.8.39` 无条目，反向印证了本 skill 强调读最新 `bugs_by_version.json` 的价值。

@@ -29,7 +29,7 @@ Pin it:
 
 ```toml
 [profile.default]
-solc = "0.8.38"
+solc = "0.8.39"
 evm_version = "cancun"   # or "prague"; whatever the target chain actually runs
 optimizer = true
 optimizer_runs = 200
@@ -44,10 +44,12 @@ yet will reject the bytecode. `MCOPY` and `SELFDESTRUCT` semantics also changed 
 The Solidity repository publishes machine-readable bug data: `docs/bugs.json` (one entry per
 bug, with `introduced`, `fixed`, `severity`; generated from `docs/bugs.yaml` since 2026-09) and
 `docs/bugs_by_version.json` (the bug names open in each release). Read it instead of guessing
-whether a version is safe. As of 2026-11-01, with 0.8.38 (released 2026-10-22) the newest release:
+whether a version is safe. As of 2026-11-30, with 0.8.39 (released 2026-11-19) the newest stable release:
 
 | Bug | Severity | Introduced | Fixed | Why it matters |
 |---|---|---|---|---|
+| `ABIDecodeStaticArrayMemoryAliasing` | very low | 0.5.0 | 0.9.0 | Under legacy ABI coder v1 (`ABIEncoderV2: false`, `viaIR: false`) only, `abi.decode` on `bytes memory` aliases static arrays into the input buffer. Default 0.8.x ABI coder v2 and via-IR are unaffected. |
+| `OverlappingRecursiveStorageStructCopyCorruption` / `...ViaIR` | medium | 0.4.9 / 0.8.13 | 0.8.39 | Copying a recursive storage struct (via a dynamic array) into an ancestor that contains it silently corrupts storage on both evmasm and via-IR pipelines. |
 | `YulOptimizerKnowledgeBaseStaleBookkeeping` | low | 0.8.19 | 0.8.38 | With the Yul optimizer on, a reassigned base variable could make two coinciding memory or storage addresses look distinct, so a load returns a stale value or a needed store is removed. |
 | `TransientStorageClearingHelperCollision` | high | 0.8.28 | 0.8.34 | Clearing storage and transient storage in the same contract may clear only one. A transient reentrancy guard can be left set or unset unexpectedly. |
 | `InheritanceOrderReversalOnStorageEndWarning` | medium | 0.8.29 | 0.8.36 | Emitting one warning reversed `linearizedBaseContracts`, so inheritance resolved in the wrong order. Miscompilation, not a warning. |
@@ -56,20 +58,20 @@ whether a version is safe. As of 2026-11-01, with 0.8.38 (released 2026-10-22) t
 | `MemoryByteArrayElementDeleteClearsWholeWord` | low/medium | — | 0.8.37 | `delete` on one element of a memory `bytes` zeroes up to 31 bytes past it. |
 | `MisorderedNamedParametersInRequireWithCustomErrors` | very low | 0.8.26 | 0.8.37 | Named-parameter custom-error arguments in `require` were encoded in call-site order under via-IR. |
 
-0.8.37 was released with an empty `bugs_by_version` entry `[verified]`, but the list is not
-frozen: on 2026-10-13 `YulOptimizerKnowledgeBaseStaleBookkeeping` was added against 0.8.19
-through 0.8.37. 0.8.38 fixes it and its entry is empty today — which is exactly what 0.8.37's
-entry looked like a month before.
+Both 0.8.37 and 0.8.38 shipped with empty `bugs_by_version` entries `[verified]`, and both gained
+entries after release — 0.8.37 gained `YulOptimizerKnowledgeBaseStaleBookkeeping` on 2026-10-13,
+and 0.8.38 gained `OverlappingRecursiveStorageStructCopyCorruption*` (fixed in 0.8.39) and
+`ABIDecodeStaticArrayMemoryAliasing` in November 2026. The list is never frozen.
 
 Practical floor: **0.8.34** if anything in the tree uses transient storage, **0.8.36** if any
-contract has mutual recursion or deep inheritance, **0.8.37** otherwise, and **0.8.38** for a
-new pin or whenever the Yul optimizer runs (`via_ir = true`, or optimized inline assembly) —
-and whatever you pick, pin it, state it in the README, and re-read `bugs_by_version.json`
-before each release.
+contract has mutual recursion or deep inheritance, **0.8.38** when the Yul optimizer runs
+(`via_ir = true`, or optimized inline assembly), and **0.8.39** for any new pin (fixes recursive
+storage struct copy corruption; its sole listed bug is legacy ABI coder v1 only) — and whatever
+you pick, pin it, state it in the README, and re-read `bugs_by_version.json` before each release.
 
 ## Pragma discipline
 
-- Contracts that get deployed: exact pragma (`pragma solidity 0.8.38;`). The deployed bytecode
+- Contracts that get deployed: exact pragma (`pragma solidity 0.8.39;`). The deployed bytecode
   should be reproducible from the repository alone.
 - Interfaces and libraries meant to be imported by others: a range (`^0.8.24`), because a
   narrower pragma forces your consumers to your compiler.

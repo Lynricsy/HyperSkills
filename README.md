@@ -180,7 +180,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`rust`](skills/rust/) | 框架 | Guides Rust code across ownership, async cancellation, unsafe/FFI and Cargo features | 2026.11.30 | 17 |
 | [`security-review`](skills/security-review/) | 任务 | Audits source code for security vulnerabilities, access-control flaws and trust-boundary risks | 2026.11.30 | 20 |
 | [`skill-authoring`](skills/skill-authoring/) | 元技能 | Authors, reviews and evaluates Agent Skills and their SKILL.md files | 2026.11.30 | 18 |
-| [`solidity-web3`](skills/solidity-web3/) | 框架 | Writes and audits Solidity EVM smart contracts defensively with Foundry and Slither | 2026.11.04 | 20 |
+| [`solidity-web3`](skills/solidity-web3/) | 框架 | Writes and audits Solidity EVM smart contracts defensively with Foundry and Slither | 2026.11.30 | 20 |
 | [`sqlite`](skills/sqlite/) | 框架 | Designs and operates embedded SQLite database files, transactions, WAL, migrations and backups | 2026.11.30 | 22 |
 | [`supabase`](skills/supabase/) | 框架 | Builds Supabase apps with Auth, RLS policies, Storage, Realtime, Edge Functions and the CLI | 2026.11.30 | 11 |
 | [`svelte`](skills/svelte/) | 框架 | Develops Svelte 5 and SvelteKit applications with runes, routing and server data flows | 2026.11.30 | 11 |
