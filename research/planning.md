@@ -496,3 +496,41 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行。指标用 `g
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/planning.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 8 个仓库上游写入的 `commit` 与审阅 HEAD 逐条一致，无越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| obra-brainstorming | 2ce8aa1 → 22f0b46 | `skills/brainstorming/SKILL.md`（v7.0.2）：微调一次一问对话规则（不重开已定决策、无开放项时首条即给简短设计请批、先问开放式「为什么」） | 无影响，re-pin：一次一问对话形态已在 2026-10-15 裁决不采纳（本 skill 维持 grilling 一轮编号提问），不问代码已答事实已由 Core rule 4 覆盖 |
+| obra-executing | 2ce8aa1 → 22f0b46 | `executing-plans`/`subagent-driven-development` 辅助脚本调整（`task-start`/`task-done`/`sdd-repo`/`sdd-workspace`/`task-brief`/`review-package`） | 噪声，re-pin：本 skill 不收上游派发与工作区脚本 |
+| addy-planning | 8bfcc1f → e997ac5 | `planning-and-task-breakdown` 新增 `Source spec:` 头行与 `references/shared/definition-of-done.md` 副本同步；`spec-driven-development` 新增 V1 版本标记、`Out of Scope (Deferred)`、增量 delta spec 与 `spec/` 目录约定 | 无影响，re-pin：本 skill 计划头已有 `Requirements:`、`## Non-goals` 与 Core rule 20（修订而非重写），无事实冲突 |
+| speckit-docs | 7370e59 → f201054 | `a227e38`（#5230）将三个跟踪文档全部移入 `docs/how-to/`，`f74bdb8`（#5299）将 `spec-persistence.md` 改名为 `persisting-specs.md` 并新增第 4 种交付后持久化模型（constitution-only）与交付/持久化分离说明 | **路径迁移已更新，正文无影响**：`SOURCES.yaml` `paths` 更新为 `docs/how-to/persisting-specs.md`、`docs/how-to/complex-features.md`、`docs/how-to/evolving-specs.md` 并补记 notes；本 skill 取用的「需求作契约优先 + 发现落近处须回流对齐」语义未变，re-pin |
+| copilot-plan | 5269f7e → 2824beb | 裸仓归因 0 命中 | 噪声，re-pin |
+| obra-writing-plans / mattpocock-spec | 分别前移 | 跟踪路径无变化 | 噪声，re-pin |
+| neolab-sdd | 23e2428 | 未移动 | 无动作 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| github/awesome-copilot `skills/intent-drift/SKILL.md`（MIT） | REJECT（不扩 paths） | 用 `git status --short --untracked-files=all` 与逐 hunk 检查工作树相对原请求的偏离；与本 skill `track` 工作流、`references/scope-creep.md` 及 `code-review` Spec 轴重合，属新增流程且无已证基线缺口 |
+| github/awesome-copilot `skills/ponder/SKILL.md`（MIT） | REJECT | 强依赖外部 `ponder` CLI 与 `.ponder/tmp/` OCA 引擎，非通用规划知识 |
+| github/awesome-copilot 其余新增 31 文件（MIT） | REJECT | 范围不符（产品/生态专属） |
+| addyosmani/agent-skills `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | 范围不符（前端无障碍工程） |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"spec-driven development skill"`、`"planning skill SKILL.md"` 及跨组发现的 `spec-kitty/spec-kitty`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| spec-kitty/spec-kitty | 1749 | 2026-11-30 | MIT | 权威 2 新鲜 3 具体 2 正确 2 许可 2 = 11（范围 1） | REJECT：绑定自有 CLI/目录治理体系（`.kittify`、`kitty-specs`、`kitty-ops`），类似 `spec-kit` 命令行外壳，不可移植为通用规划正文；列为 SDD 生态观察项 |
+| Klerith/fernando-skills（`skills/engineering/{spec,spec-impl}`） | 422 | 2026-11-11 | MIT | 权威 1 新鲜 3 具体 2 正确 2 许可 2 = 10 | REJECT：个人教学 SDD 技能包，内容已被 `obra`/`addy`/`spec-kit`/`mattpocock` 覆盖，无增量知识 |
+| josevdr95new/opencode-team / mariano-aguero/spec-driven-development-skill / emersonmendes/sdd | 9–25 | 2026-11-05~24 | MIT | ≤7 | REJECT：低星个人 SDD 模板与多代理编排，无增量价值 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
