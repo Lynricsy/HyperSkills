@@ -188,7 +188,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`technical-writing`](skills/technical-writing/) | 任务 | Writes and audits READMEs, guides, reference docs, changelogs; not site builders, profile READMEs | 2026.11.04 | 20 |
 | [`terraform`](skills/terraform/) | 框架 | Writes and refactors Terraform and OpenTofu HCL: modules, state, providers and tests | 2026.11.04 | 11 |
 | [`test-driven-development`](skills/test-driven-development/) | 任务 | Drives features and bug fixes test-first and reviews tests; not CI, build or test-runner config | 2026.11.04 | 7 |
-| [`typescript`](skills/typescript/) | 框架 | Designs TypeScript types, fixes type errors and configures tsconfig builds; not React components | 2026.11.04 | 9 |
+| [`typescript`](skills/typescript/) | 框架 | Designs TypeScript types, fixes type errors and configures tsconfig builds; not React components | 2026.11.30 | 9 |
 | [`unity`](skills/unity/) | 平台 | Guides Unity 6 game development in C#: MonoBehaviours, serialization, URP and builds | 2026.11.04 | 7 |
 | [`unreal`](skills/unreal/) | 平台 | Guides Unreal Engine 5 gameplay in C++ and Blueprints: reflection, actors and replication | 2026.11.04 | 10 |
 | [`vue`](skills/vue/) | 框架 | Develops Vue 3 and Nuxt web applications with the Composition API, Pinia and Vue Router | 2026.11.04 | 10 |

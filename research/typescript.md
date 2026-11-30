@@ -446,3 +446,55 @@ jeffallan `078a25c`，均相等，无越界差额。
 | 5 | 负例 | ProjectList.tsx recomputes the filtered and sorted list on every paren… | 未读 | 未读 |
 
 结论：正例读取 2/2 → 2/2；负例误读 0/1 → 0/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/typescript.json`：2 条大跨度 `behind`（`awesome-copilot-ts-tests`、`jeffallan-ts-pro`），2 条 `paths_unchanged`（`mattpocock-codebase-design`、`shipshitdev-ts-refactor`），2 条 `up_to_date`（`mcollina-ts-magician`、`paldom-node-ts`）。全部 `behind` 均在裸仓库缓存实读真实 diff 后裁决；`--pin` 写入的 6 个 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| jeffallan-ts-pro（reference） | 078a25c → f0bd7ca（322 commits） | `c9bb2629` 将 `skills/typescript-pro` 迁至 `plugin/skills/typescript-pro`；目录内容仅 `SKILL.md` 1 行措辞微调（去掉 `Annotated`），`references/configuration.md` 仍为 5.x 配置 | 更新 `SOURCES.yaml` 的 `url`/`paths` 至 `plugin/skills/typescript-pro`，正文不变，re-pin |
+| awesome-copilot-ts-tests（reference） | 5269f7e → 2824beb（489 commits） | 无：`skills/javascript-typescript-jest/SKILL.md`、`instructions/nodejs-javascript-vitest.instructions.md` 区间 0 变更 | 未变更，仅 re-pin |
+| mattpocock-codebase-design | 4ae2317 → 255351f（17 commits） | 无 | 未变更，仅 re-pin |
+| shipshitdev-ts-refactor | 87703ef → e11e323（6 commits） | 无 | 未变更，仅 re-pin |
+| mcollina-ts-magician / paldom-node-ts | up to date | 无 | 未变更 |
+
+## 2026-11-30 上游新增内容评估
+
+检查本 skill 追踪的移动仓库及跨仓库（`_multi_repo_added.json`）区间新增文件：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| shipshitdev/skills `skills/performances/SKILL.md` | NONE | REJECT（范围） | 通用性能优化编排（DB 压测、OTel、宽日志、JSONB 列提升等），非 TypeScript 类型系统或工具链规则 |
+| shipshitdev/skills `skills/verify/SKILL.md` | NONE | REJECT（范围） | 通用 verify-debug-fix 循环编排，属 `debugging`/`test-driven-development` 范畴 |
+| shipshitdev/skills `CLAUDE.md` | NONE | REJECT（上游自用流程） | 仓库自用代理说明 |
+| Jeffallan/claude-skills `plugin/skills/{firebase-expert,flask-expert,nuxt-expert,ticket-guard}/SKILL.md` | MIT | REJECT（范围） | 分别为 Firebase、Flask、Nuxt 框架与工单检查，非通用 TypeScript 语言规则 |
+| melodic-software/claude-code-plugins `plugins/javascript-format/skills/setup/SKILL.md`（跨仓库） | MIT | REJECT（上游自用流程） | Claude 插件专用 git hook 安装器 |
+
+`github/awesome-copilot` 新增的 33 个文件均不涉及核心 TypeScript 语言或 `tsconfig`。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`typescript skill` created>=2026-11-01、`typescript agent skills` updated>=2026-11-01、`tsconfig skill` updated>=2026-11-01）。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N4 | nhooey/typescript-skills | 0 | 2026-11-27T16:04:50Z | NONE | 0 | 3 | — | — | 0 | — | REJECT（低信号/无许可） | 0 stars 无许可个人 Nix flake 集合 |
+| N5 | GianZapata/gian-agent-skills | 0 | 2026-11-27T20:30:32Z | Apache-2.0 | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 0 stars 个人多栈技能集 |
+
+## 2026-11-30 文档上游复核
+
+范围：3 条 `kind: docs` 条目 + `microsoft/TypeScript` releases 核查：最新稳定版仍为 **v7.0.2**（2026-08-20；v7.1-beta 于 2026-10-20 发布，尚未转正；6.x 最新为 v6.0.3）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| ts-handbook | `moduleResolution`、`verbatimModuleSyntax`、`rootDir`、`types` 等编译器选项定义 | https://www.typescriptlang.org/tsconfig/ | 一致 |
+| ts-release-notes | TS 6.0 变更默认值与 `dom.iterable` 折入 `dom`、`stableTypeOrdering`/`libReplacement`；TS 7.0 硬错误集合、`--checkers`/`--builders`/`--singleThreaded`、`@typescript/typescript6`；尚无 7.1 正式版 | https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/（及 6.0 公告、releases API） | 一致（稳定版仍为 7.0.2） |
+| vitest-docs | `--typecheck` 开关、`expectTypeOf`、`*.test-d.*`、`vue-tsc`、`ignoreSourceErrors` | https://vitest.dev/guide/testing-types | 一致 |
+
+结论：3 条全部一致，无过时项、无正文更正；3 个条目 `synced_at` 改为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
