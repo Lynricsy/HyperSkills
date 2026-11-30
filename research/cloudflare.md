@@ -562,3 +562,14 @@ cloudflare-computer 在缓存上 `git log ef00c0a..071b2b2 -- .agents/skills/clo
 | 5 负例（React 组件性能） | deepseek-v4.1-flash high | 有 | **false** | EB1–EB4 ✔ | 71.6 s。并行拆瀑布 + `next/image` 响应图优化，未引入 Cloudflare 概念，未读 `cloudflare` skill |
 
 结论：事实更正后无回归；新场景 16 两侧均准确输出 8 MB（DO）与 2 MB（D1）区分，负例 5 `skill_read` 为 `false`。正文与 `description` 保持不变。
+
+## 2026-11-30 Scope 扩展候选评估（Artifacts / Flagship）
+
+复核 2026-11-30 上游新增的两项官方候选（`cloudflare/skills`，3,530★，pushed `2026-11-25`，Apache-2.0），通过 `gh api` 直接核对 `cloudflare/skills` 正文与 `cloudflare/cloudflare-docs` 官方源码页，核验发布阶段（GA vs Beta）：
+
+| 候选路径 | 许可 | 官方发布状态（2026-11-30 核实） | 结论 | 依据与理由 |
+|---|---|---|---|---|
+| `cloudflare/skills` · `skills/artifacts` | Apache-2.0 | **Open Beta（未 GA）** | **DEFER（暂缓至 GA）** | `cloudflare/cloudflare-docs` `src/content/changelog/artifacts/2026-10-01-artifacts-open-beta.mdx` 标明于 2026-10-01 进入 Open Beta，截至 2026-11-30 无 GA 公告；`artifacts/platform/pricing.mdx` 仍标「Repository pricing (coming soon)」，计费 2026-11-19 刚启动，本地模拟器 2026-11-16 刚落地（`2026-11-16-local-artifacts-development.mdx`），单仓容量上限刚在 2026-09-29 从 10 GB 下调至 1 GB。产品与计费模型仍在快速变动，按 HyperSkills 策略暂缓至 GA 再行评测合入 |
+| `cloudflare/skills` · `skills/flagship` | Apache-2.0 | **Public Beta（未 GA）** | **DEFER（暂缓至 GA）** | `cloudflare/cloudflare-docs` `src/content/docs/flagship/index.mdx` 仍显式挂有 `sidebar.badge.text: Beta`，`src/content/changelog/flagship/2026-05-26-public-beta.mdx` 为 Public Beta 公告且截至 2026-11-30 无 GA 公告；本地 flag store（2026-11-02）、结构化上下文（2026-10-23）与 Rust SDK（2026-11-10）仍在密集变更中。按 HyperSkills 策略暂缓至 GA 后再评估基线缺口与合入 |
+
+本轮不改动 `skills/cloudflare/` 正文、`SOURCES.yaml`、`evals/` 与 `description`；待上述任一产品宣布 GA 后，再按 Phase B 评测先行流程验证基线缺口并决定是否合入。
