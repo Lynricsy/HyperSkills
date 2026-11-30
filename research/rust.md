@@ -599,6 +599,25 @@ unchanged 的 full-stack-cargo / full-stack-unsafe 前移到 b8a6af7）。十四
 
 结论：14 条全部一致，无过时项、无正文更正；14 个条目 `synced_at` 改为 `2026-11-30`，`rust-sync` 的 `notes` 同步记录 1.100.1。
 
+## 2026-11-30 Scope 扩展候选专项评估：`existential-birds/beagle` 与 `morganlinton/BeautifulRust`
+
+针对两项待定候选做 `gh api` 复核、通读源码（`SKILL.md` 及核心 `references/*.md`）与 Phase B 评测先行基线检验（未改动正文）：
+
+| 候选 | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| E1 | `existential-birds/beagle` `skills/rust-best-practices` | 91 | 2026-11-26 | Apache-2.0 | 1 | 3 | 3 | 3 | 2 | 12 | REJECT（基线无缺口/冲突） | 旧硬错误（`Vec::new`、`if let` 守卫）已修，覆盖 Edition 2024 RPIT `+ use<...>`、`if let` 临时作用域、`[target.'cfg(feature = ...)'.dependencies]` 静默忽略、`[workspace.lints]` `priority = -1`、Drop 守卫 `let _ =` 等陷阱；但基线实测已全部掌握，且其门禁强制 `cargo clippy --all-targets --all-features -- -D warnings` 与本 skill `references/cargo-and-verification.md` 立场冲突 |
+| E2 | `morganlinton/BeautifulRust` `skills/rust-best-practices` | 2184 | 2026-11-08 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（基线无缺口/范围/冲突） | 合成五份 Rust 风格/API 指南；可提取的非常识陷阱（禁 `#![deny(warnings)]`、`#[expect]`、自定义 `Ord` 与派生 `PartialEq`/`Eq` 契约一致、`let _ =` 立即 drop、workspace `path` 缺 `version` 无法发布）在基线实测中几乎无缺口；其余主体为命名/派生/模块布局教程，与本 skill 排除教程与风格目录的 Scope 及反盲目 `--all-features` 立场冲突 |
+
+### Phase B 评测先行基线实测
+
+围绕两候选最具信号价值的 6 项 Edition 2024 / 守卫 / Trait 契约 / Lint 配置 / Cargo 陷阱构造临时场景 5（`edition2024_review.rs` + `edition2024_Cargo.toml`），在隔离 VM 中以 `opencode-go/deepseek-v4.1-flash` `high` 跑无 skill 基线（产物 `/tmp/hs-d2/exp-lang-sec/rust/omp-opencode-go-deepseek-v4.1-flash-high/baseline/5/answer.md`，203.2 s）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 5（临时：Edition 2024 / Trait / Lint / Cargo 评审） | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ◐ EB6 ✔（5✔ 1◐，无实质缺口） | 203.2 s。基线全部准确识别并现场用 `rustc 1.100 --edition 2024` 实证：RPIT 默认捕获所有生命周期需 `+ use<'a>`（EB1）；Edition 2024 `if let` 仅在 `else` 前释放而在 `then` 内仍跨 `.await` 持锁致 `!Send`，须提前 `let` 提取（EB2）；`let _ = BusyGuard(...)` 立即 drop 须改 `let _guard`（EB3）；手动 `Ord` 与派生 `PartialEq`/`Eq` 冲突（EB4）；删库内 `#![deny(warnings)]`、补 `pedantic = { level = "warn", priority = -1 }` 并删过时 `#[allow]`（EB5 仅因直接删掉过时属性未提 `#[expect]`）；`[target.'cfg(feature = ...)'.dependencies]` 无效改 `optional = true` + `dep:`、`path` 缺 `version` 无法 `cargo publish`（EB6） |
+
+**裁决：两项候选均不合入**。在目标模型上无实质基线缺口，合入只会用风格目录稀释本 skill 的契约边界密度，并与既有反盲目 `--all-features` 规则相左。临时评测与夹具已清理，正文、references 与 `SOURCES.yaml` 不改动。
+
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
