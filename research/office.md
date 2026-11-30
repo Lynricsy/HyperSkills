@@ -580,3 +580,41 @@ openai/skills、SlideSpeak、ourarash 本就 up to date）。十条 docs 为 man
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin office` 写入 9 条仓库上游 commit，全部与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-{docx,pptx,xlsx,pdf}` | `ca45fc4 → e4bb5d9`（3 commits，`reference`） | `2c5958e`（2026-11-06，#2146）将四份 Office skill 改授 **Apache-2.0** 许可（已逐一读取四个目录的 `LICENSE.txt` 原文核实）；`1780c5e` / `e4bb5d9` 更新其自有辅助脚本（`soffice.py`、`validate.py`、`recalc.py`、`apply_theme.js`、`slide_text.py`、`zipfile` 解包与 `zip -y`）及 `FORMS.md`/`REFERENCE.md` 改名 | 许可元数据更新，零复制：严格维持 `relation: reference`（未复制任何文字、脚本或数据），仅将 `SOURCES.yaml` `license` 由 `Proprietary` 更新为 `Apache-2.0` 并在 `notes` 记录 `#2146` 变更；后续是否评估合入交由主人拍板 |
+| `copilot-md-to-docx` | `5269f7e → 2824beb`（489 commits） | 裸仓库归因为空（`hit_commits: []`） | 未变更，仅 re-pin |
+| `open-design-pptx` | `12d970e → 556ccc5`（54 commits，`reference`） | 裸仓库归因为空（`hit_commits: []`） | 未变更，仅 re-pin |
+| `openai-pdf` / `slidespeak-design` / `ourarash-md-docx` | `49f948f` / `5e87d8a` / `4456f82` | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `github/awesome-copilot`（MIT）新增 33 个文件（含 `skills/adobe-illustrator-integrations`、`skills/flowstudio-power-apps-*`、`instructions/legal-review-triggers` 等）：均不涉及本地 `.docx`/`.pptx`/`.xlsx`/`.pdf` 制作、编辑与转换 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"docx OR pptx OR xlsx OR pdf skill"`、`"office OR document OR spreadsheet" --topic agent-skills`，`--updated >=2026-11-01`）。
+
+本周期未检出新的本地 Office / PDF 高信号 skill 仓库。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `docx-js-docs` | Document / Section / Paragraph / Run / Table / ImageRun API 与 9.13+ 行为 | https://docx.js.org/（HTTP 200；最新 `9.16.2`，修复同进程文档 ID 确定性，不影响既有规则） | 一致 |
+| `pptxgenjs-docs` | Masters、Text、Tables、Charts、Images、Notes 与 6 位 hex 颜色规则 | https://gitbrent.github.io/PptxGenJS/docs/usage-pres-options/（HTTP 200；最新 `v4.0.1` 未变） | 一致 |
+| `openpyxl-docs` | 公式、data_only、合并单元格、数字格式、图表、keep_vba、只读/只写模式 | https://openpyxl.readthedocs.io/en/stable/（HTTP 200） | 一致 |
+| `python-openxml-docs` | python-docx / python-pptx 对象模型与库回读门 | https://python-docx.readthedocs.io/en/latest/（HTTP 200） | 一致 |
+| `pypdf-docs` | `PdfReader`/`PdfWriter`、`append`、`clone_from`、旋转/元数据/加密、`update_page_form_field_values(auto_regenerate=False, flatten=True)` | https://pypdf.readthedocs.io/en/stable/（HTTP 200；最新 **`7.2.0`**，已核对 7.0.0–7.2.0 发布说明：仅移除 Python 3.9 / cryptography<43 与旧弃用项，正文所涉 API 与表单行为均未变动） | 一致 |
+| `pdfplumber-docs` | 位置文本提取与表格策略/容差配置 | https://github.com/jsvine/pdfplumber（最新 `v0.11.11`） | 一致 |
+| `reportlab-docs` | Canvas / Platypus 坐标原点、Paragraph 标记、字体注册 | https://docs.reportlab.com/（HTTP 200） | 一致 |
+| `pandoc-docs` | 读取 docx、`--track-changes=all|accept|reject`、`--reference-doc` 与 custom-style div | https://pandoc.org/MANUAL.html（HTTP 200；最新 `3.14`，上述选项未变） | 一致 |
+| `libreoffice-docs` | `--headless --convert-to`、加载重算与私有用户配置目录参数 | https://help.libreoffice.org/（HTTP 200） | 一致 |
+| `ecma-376` | OOXML `w:ins`/`w:del`/`w:delText`/批注/Content Types/Relationships 语义 | https://ecma-international.org/publications-and-standards/standards/ecma-376/（HTTP 200） | 一致 |
+
+全部 10 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文、参考文件与脚本无改动，无需 D2 回归。
