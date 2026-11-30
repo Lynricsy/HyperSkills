@@ -40,13 +40,15 @@ re-downloading templates is the usual cause.
 | `export_path` | Default output; the CLI's path argument overrides it |
 | `dedicated_server` | Adds the `dedicated_server` feature tag and strips visual resources |
 | `export_filter` | `all_resources`, `resources` (only those used), `customized` |
-| `include_filter` | Comma-separated globs for **non-resource** files (`*.json,*.txt`) |
+| `include_filter` | Comma-separated globs for **non-resource** files (`*.txt,*.cfg`) |
 | `exclude_filter` | Globs to drop |
 | `custom_features` | Extra feature tags queryable with `OS.has_feature` |
 | `binary_format/embed_pck` | Single-file output instead of binary plus `.pck` |
 
-Non-resource files are the recurring omission: a `.json` data file or a `.txt` licence is
-not a Godot resource, so it is absent from the pack unless `include_filter` names it. The
+Non-resource files are the recurring omission: a `.txt` licence or unrecognised data file
+is not a Godot resource, so it is absent from the pack unless `include_filter` names it
+(`.json` is a `Resource` via `ResourceFormatLoaderJSON` and exports by default; `.csv` is
+imported as a translation unless its import mode is set to *Keep File*). `[verified]` The
 game then works in the editor and fails at runtime on a missing file.
 
 Keep presets in version control. They are the build definition, and a preset that exists

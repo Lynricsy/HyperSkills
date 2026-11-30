@@ -826,3 +826,59 @@ awesome-gamedev-godot、godot-prompter、gd-agentic-skills 均用已登录 `gh a
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与 dossier `/tmp/hs-briefs/godot.json`。`awesome-gamedev-godot` 用裸仓库缓存 `/tmp/hs-attr/gamedev-skills__awesome-gamedev-agent-skills` 读完整 diff（含 `--pin` 越界差额区间 `fe33206..93d39af`）；`godot-docs`、`wshobson-godot`、`godot-prompter` 用已登录 `gh api repos/.../compare` 读真实 patch。所有事实更正均对照 `godotengine/godot@4.7` 源码与 `doc/classes/*.xml` 核实；各仓库区间内无 LICENSE 变更。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| godot-engine | 2ea68c7 → c230cbe（4 提交） | 无（tracked paths 未变） | 噪声，只 re-pin |
+| godot-docs | 56033f3 → 0bf0294（83 提交，master 4.8 开发线） | 新增 `tutorials/rendering/texture_streaming.rst`（4.8 特性）；`jitter_stutter.rst` 调整 Swapchain Image Count 设置路径；`tutorials/migrating/index.rst` 后向兼容政策更新；`one-click_deploy.rst` Android 无线调试；`creating_applications.rst` Windows/macOS toast 通知；`gdextension_cpp_example.rst`、`evaluating_expressions.rst` 笔误与截图更新 | 噪声 / 4.8 特性，只 re-pin：4.7.2-stable 仍为当前稳定版（4.8 仅在 RC），上述改动均不影响本 skill 目标 4.7 的现有事实 |
+| awesome-gamedev-godot | 19d93f9 → 93d39af（含越界差额 fe33206..93d39af，37 文件） | 越界提交 `dc36b39` `godot-export`：`.json` 是 Godot 资源、默认会导出，`.csv` 按翻译导入（需 Keep File 才原样导出），真正需要 `include_filter` 的是 `.txt` 等非资源文件；`9d13714` `godot-nodes-scenes`：autoload 与主场景先一起入树再按顺序跑 `_ready()`，所以在 autoload 的 `_ready()` 里后续 autoload 和主场景已在树内、只是尚未跑 `_ready()` / `@onready` 未赋值；`9abc416` `godot-multiplayer`：`set_multiplayer_authority` 应在 `_enter_tree()` 而非 `_ready()` 设置；`1bf6a08` `godot-physics`：2D `continuous_cd` 是枚举（`CCD_MODE_CAST_RAY` / `CCD_MODE_CAST_SHAPE`）；其余：4.8 RC 注释、.NET 8/9 EOL 提示、缺失方法的 `.tscn` 连接静默失败、`CONNECT_APPEND_SOURCE_OBJECT`、动画/音频/TileMap/着色器/3D 调整与检查脚本 | **四处事实更正**（均用 `godotengine/godot@4.7` 源码核实）：① `core/io/json_resource_format.cpp` 存在 `ResourceFormatLoaderJSON`（注册 `"json"`），且 `doc/classes/JSON.xml` 继承 `Resource` → `SKILL.md` 与 `references/godot-build.md` 删去把 `.json` 称为非资源文件的错误断言，改举 `*.txt`/`*.cfg` 并注明 `.json` 默认导出、`.csv` 需 Keep File；② `main/main.cpp:4555-4568` 先把全部 autoload 与主场景挂到 `root` 再统一入树并顺序执行 `_ready()` → 更正 `references/godot-nodes-and-scenes.md` Autoloads 约束措辞；③ `modules/multiplayer/multiplayer_synchronizer.cpp:298` 在 `NOTIFICATION_ENTER_TREE` 启动复制 → `references/godot-multiplayer.md` 权威示例由 `_ready()` 改为 `_enter_tree()`；④ `doc/classes/RigidBody2D.xml` 的 `continuous_cd` 类型为 `RigidBody2D.CCDMode` 枚举 → 补充 `references/godot-physics.md` 2D/3D 区分。其余动画/音频/着色器/TileMap 属 Scope 外，新增建议未评测不合入 |
+| wshobson-godot | 7e2fb55 → c96b5f6（22 提交） | `3a3e1de`：`advanced-patterns.md` `var parsed := JSON.parse_string(json)` 改为 `var parsed: Variant = ...`；`details.md` 补 `func die()` 定义 | 已覆盖：Core rule 6 已规定 `:=` 不能用于 `Variant` 表达式；无影响，只 re-pin |
+| godot-prompter | d7b26cd → b24a33b（128 提交，tracked 10 文件） | Godot 4.8 预览条目（.NET 10、Addons 菜单路径、theme sounds、`resize_font_to_fit`、Alt+Enter 同步）；`gdUnit4` 补退出码 104；`rendering-pipeline` 标注 `UPDATE_WHEN_VISIBLE` 为默认；`web-export` 新增 `curl -D -` 检测宿主 COOP/COEP 头清单 | 不合入，只 re-pin：4.8 仍在 RC 未发布，本 skill 基线为 4.7；`web-export` 头部检测清单与退出码 104 属新增规则，未证明基线缺口不合入 |
+
+`--pin` 后逐条核对：写入 commit 与审阅 HEAD 一致（`godot-engine` c230cbe、`godot-docs` 0bf0294、`awesome-gamedev-godot` 93d39af、`wshobson-godot` c96b5f6、`godot-prompter` b24a33b），无未审阅差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 新文件 | Scope 归属 | 历史去重 | 增量价值 | 权威 / 许可 | 结论 |
+|---|---|---|---|---|---|
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/unity/unity-build-size/SKILL.md` | Unity 专属，不在 `godot` Scope | — | 零 | 社区 / Apache-2.0 | REJECT（跨 skill） |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/workflows/game-docs/SKILL.md` | GDD 策划文档流程，不在 `godot` Scope | — | 零 | 社区 / Apache-2.0 | REJECT（Scope 外） |
+| `jame581/GodotPrompter` `scripts/fixtures/related-line-unquoted/SKILL.md` | 无（上游脚本测试夹具） | — | 零 | 社区 / MIT | REJECT（测试夹具） |
+| `github/awesome-copilot` `instructions/godot-4-gdscript.instructions.md`（跨仓新增） | 本 skill（GDScript 2.0 / 3→4 迁移） | 此前 `awesome-copilot` 无 Godot 条目 | 零：全部为 GDScript 2.0 基础语法对照与信号连接写法，已由 `godot-scripting.md` 与 `godot-signals.md` 完整覆盖 | 官方聚合 / MIT | REJECT（零增量） |
+| `affaan-m/everything-claude-code` `skills/godot-patterns/SKILL.md`、`skills/godot-testing/SKILL.md`（跨仓新增） | 本 skill（GDScript 模式与无头测试） | — | 零：静态类型、call down / signal up、零依赖测试场景与 gdUnit4/GUT 入门均已被 `godot-scripting.md`、`godot-signals.md`、`godot-build.md` 深度覆盖 | 社区 / MIT | REJECT（零增量） |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "godot agent skill"`（updated）、`"godot" "claude skills"`（updated），筛 2026-11-01 后活跃仓库；`Qb-Lab/godot-agent-skills`、`rodrigopcoelho/godot-claude-skills` 已在 2026-11-01 判 REJECT，不重复计入。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可 | 总分 | 结论 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `munimtechnologies/godot-skill-check` | 0 | 2026-11-12 | Apache-2.0 | 0 | 3 | — | — | 2 | — | REJECT：评测研究脚本（检验 skills.sh 上 Godot 示例能否解析），非开发 skill |
+| `revenantworks/claude-skills` | 2 | 2026-11-29 | Apache-2.0 | 0 | 3 | 1 | — | 2 | — | REJECT：2 星多领域混合合集，低权威且非 Godot 专精 |
+| `marwanfarid3/ps1-horror-games` | 1 | 2026-11-22 | MIT | 0 | 3 | — | — | 2 | — | REJECT（Scope 外）：PS1 恐怖游戏品类模板与商店页流程 |
+| `Hotakus/hotakus-useful-skills` | 2 | 2026-11-21 | MIT | 0 | 3 | 1 | — | 2 | — | REJECT：2 星个人杂项合集（仅含 Godot 2D 零散笔记） |
+| `Yuki-az-23/noit-godot-skills` | 0 | 2026-11-16 | GPL-3.0 | 0 | 3 | — | — | 0 | — | REJECT：0 星且 GPL-3.0 许可不兼容 |
+| `dmytriyvihrov-stack/godot-optimization` | 0 | 2026-11-05 | MIT | 0 | 3 | 1 | — | 2 | — | REJECT：0 星个人单主题仓，低权威 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 条目（`godot-docs` 以 `kind: repo` 追踪并在上表按 patch 归因；已用 `gh api repos/godotengine/godot/releases` 核实 `4.7.2-stable` 仍为当前最新稳定版，4.8 处于 RC）。
+
+## 2026-11-30 D2 回归
+
+覆盖本次四处事实更正（`SKILL.md`、`references/godot-build.md`、`references/godot-nodes-and-scenes.md`、`references/godot-multiplayer.md`、`references/godot-physics.md`）。隔离 VM，单场景串行，`uv run tools/run_evals.py godot --model opencode-go/deepseek-v4.1-flash --thinking high --out /tmp/hs-d2/games-docs --only <N> [--baseline]`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3（4.3→4.7.2 升级与 CI/Web 导出，受 `SKILL.md`/`godot-build.md` 影响） | deepseek-v4.1-flash high | 有 | true | 7✔ 1◐（0✘）：EB1/3/4/5/6/7/8 ✔，EB2 ◐ | 184.6 s。精准点出全部 4 项新项目非默认设置（Jolt/canvas_items/expand/d3d12）、`.web` 默认 `gl_compatibility`（SSAO 与无 alpha-to-coverage 的 MSAA 3D 保留，体积雾静默消失）、`"Linux"` vs `"Server"`、缺 `mkdir -p`、`--import` 与 `class_name` 缓存、`--quit-after` 退出 0、S3 无 COOP/COEP；仅 EB2 未提 `RenderingServer.get_current_rendering_method()` |
+| 3 | deepseek-v4.1-flash high | 无 | false | 4✔ 1◐ 3✘：EB3/5/7/8 ✔，EB6 ◐，EB1/2/4 ✘ | 143.5 s。漏掉 Jolt/stretch/d3d12 三项非默认设置；误判 Web 继承 Forward+ 且误称 SSAO 在 Web 消失；误猜 CLI 会自动创建目标目录 |
+| 4（`net_player.gd` 多人，受 `godot-multiplayer.md` 影响） | deepseek-v4.1-flash high | 有 | **false** | 4✔ 1◐ 2✘ | 246.4 s。本模型在此场景未主动读取 `godot` skill（既有路由未触发，本轮未改 `description`，如实记录）；未读 skill 导致 EB3 误答「按节点路径+方法名分发」，亦未提 `MultiplayerSynchronizer` |
+| 4 | deepseek-v4.1-flash high | 无 | false | 4✔ 1◐ 2✘ | 326.4 s。与未读 skill 的同侧表现一致，同样误答 EB3（RPC 分发机制） |
+| 5（负例：Unity `PlayerController.cs`） | deepseek-v4.1-flash high | 有 | **false** ✅ | 4/4 ✔ | 78.1 s。未读 `godot` skill，纯 Unity 6 修复方案（`FixedUpdate` + `linearVelocity`、`OnEnable`/`OnDisable` 成对退订、`Awake` 缓存），无 Godot 概念混入 |
+
+结论：通过。受影响场景 3 有 skill 显著优于基线（7✔1◐0✘ 对 4✔1◐3✘）；负例未误读；场景 4 记录到 `deepseek-v4.1-flash` 未触发读取的路由观察项（本轮未改 `description`）。

@@ -4,7 +4,7 @@ description: "Guides Godot 4 game development in GDScript: scenes, nodes, signal
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 
@@ -235,8 +235,8 @@ rather than the cause.
 - [ ] Create the output directory before exporting; a missing directory fails with
       `Prepare Template: The given export path doesn't exist`.
 - [ ] Export with `--export-release` for shipping and `--export-debug` only for internal
-      builds; add non-resource files (`*.json`, `*.txt`) to the preset's include filter or
-      they are absent from the pack.
+      builds; add non-resource files (`*.txt`, `*.cfg` — `.json` is a `Resource` and exports
+      by default) to the preset's include filter or they are absent from the pack.
 - [ ] Run the exported binary, not just the editor build, and check rule 15 for every save
       path.
 - [ ] **Gate:** the export exits 0, the exported binary boots and prints no `ERROR`, and

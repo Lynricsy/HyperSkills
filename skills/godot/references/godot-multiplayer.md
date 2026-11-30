@@ -62,7 +62,9 @@ The spawner names the avatar after the owning peer, and every peer computes the 
 answer from the name:
 
 ```gdscript
-func _ready() -> void:
+func _enter_tree() -> void:
+    # Set in _enter_tree(), not _ready(): MultiplayerSynchronizer starts replicating on
+    # NOTIFICATION_ENTER_TREE and MultiplayerSpawner applies spawn state before _ready().
     set_multiplayer_authority(name.to_int())     # name was set by the spawner
 
 func _physics_process(_delta: float) -> void:

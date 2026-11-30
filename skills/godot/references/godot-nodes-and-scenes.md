@@ -165,8 +165,12 @@ func add_score(points: int) -> void:
     score_changed.emit(score)
 ```
 
-Two constraints. An autoload cannot depend on the main scene existing, and it cannot
-depend on an autoload listed below it. And an autoload is global mutable state: use them
+Two constraints. Autoloads and the main scene are all added to `root` and enter the tree
+together before `_ready()` runs in list order — so in an autoload's `_ready()`, later
+autoloads and the main scene are already in the tree (`get_tree().current_scene` is set),
+but their `_ready()` has not run yet and their `@onready` variables are still unassigned
+(`[verified]`; defer work that needs them with `call_deferred()` or
+`await get_tree().process_frame`). And an autoload is global mutable state: use them
 for genuinely process-wide services (persistent game state, audio bus routing, scene
 transitions, an event bus), not as a shortcut to avoid passing a reference. Every
 autoload is also a node that survives scene changes, so anything it connects to a level's

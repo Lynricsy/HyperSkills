@@ -239,7 +239,9 @@ across the screen. Per-branch control is `Node.physics_interpolation_mode`.
 
 A fast body passes through thin geometry because the solver only sees discrete positions.
 Options, in order of preference: make the wall thicker; enable continuous collision
-detection on the `RigidBody` (`continuous_cd`); raise the tick rate; or replace the body
+detection on the `RigidBody` (`continuous_cd = true` in 3D; in 2D it is the
+`RigidBody2D.CCDMode` enum: `CCD_MODE_CAST_RAY` or `CCD_MODE_CAST_SHAPE`, `[verified]`);
+raise the tick rate; or replace the body
 with a raycast-driven projectile that queries the swept segment each tick. Bullets are
 almost always better as raycasts than as `RigidBody` instances.
 
