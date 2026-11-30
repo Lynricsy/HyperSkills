@@ -45,8 +45,11 @@ native shapes, and both are approximations of the browser deck:
   `clip-path` stay pictures; a slide it cannot rebuild falls back to a picture on
   its own; `::before`/`::after` decorations in flow are dropped (code-block line
   numbers among them); fonts are named, not embedded, and text may wrap
-  differently in PowerPoint. The export prints what it dropped and which fonts
-  the recipient needs — read that output.
+  differently in PowerPoint. Both `pptx` and `pptx-editable` default to
+  `--with-clicks` (one slide per click step), `--per-slide` is not supported
+  with `pptx-editable`, and the browser `/export` UI outputs image-based PPTX
+  only — use the CLI for `pptx-editable` [official]. The export prints what it
+  dropped and which fonts the recipient needs — read that output.
 - Marp `--pptx --pptx-editable` is experimental, needs LibreOffice Impress next
   to the browser, drops speaker notes, and may error or come out incomplete on a
   theme with complex styles.
@@ -125,13 +128,15 @@ batch note editing at `/notes-edit`, and `slidev build --without-notes` strips
 notes from a public build.
 
 **Export.** `slidev export` writes `./slides-export.pdf` and requires
-`playwright-chromium` installed inside the project — it is not bundled. Defaults
-to one page per slide with click animations disabled; `--with-clicks` gives one
-page per click step. Useful flags: `--range 1,6-8,10`, `--with-toc`, `--dark`,
-`--omit-background`, and for content that arrives late `--wait <ms>` or
-`--wait-until domcontentloaded|none` (the looser value returns before the page
-is complete, so re-check the output). A browser-driven exporter is also served
-at `http://localhost:<port>/export`.
+`playwright-chromium` installed inside the project — it is not bundled. PDF
+defaults to one page per slide with click animations disabled (`--with-clicks`
+gives one page per click step), while PPTX formats (`pptx`, `pptx-editable`)
+default to `--with-clicks` on [official]. Useful flags: `--range 1,6-8,10`,
+`--with-toc`, `--dark`, `--omit-background`, and for content that arrives late
+`--wait <ms>` or `--wait-until domcontentloaded|none` (the looser value returns
+before the page is complete, so re-check the output). A browser-driven exporter
+is also served at `http://localhost:<port>/export` (its PPTX output is
+image-based; use the CLI for `pptx-editable`).
 
 ### Marp
 

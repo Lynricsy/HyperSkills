@@ -432,3 +432,58 @@ event4u、oma-slide、playwright、carbon 用主代理的 blobless 裸仓库缓�
 | 5 | 负例 | 给我们产品官网做一个全屏分段滚动的首页：首屏一句主张配一张大图，往下四段功能介绍，最后一段留邮箱订阅。响应式，手机上也要好看。… | 未读 | 未读 |
 
 结论：正例读取 2/2 → 2/2；负例误读 0/2 → 0/2。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与 dossier `/tmp/hs-briefs/html-deck.json`。`event4u-html-deck`、`ohmyagent-oma-slide`、`playwright`、`open-design-deck-qa`、`carbon-grid` 用主代理裸仓库缓存跑 `git diff` 归因；`slidev`、`puppeteer` 用已登录 `gh api repos/.../compare` 读 patch（并核实 `carbon-grid` 与 `puppeteer` 的 `--pin` 越界差额区间均 0 命中 tracked paths）。各仓库区间内无 LICENSE 变更。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| slidev | a42aff2 → dd05e1d（v53.1.0 → v53.2.1，64 提交） | `skills/slidev` 提交 `5773178`（#2758）：`--with-clicks` 对 PPTX（含 `pptx` 与 `pptx-editable`）默认为 `true`；浏览器 `/export` UI 仅产出图片版 PPTX，须用 CLI 导出 `pptx-editable`；`--per-slide` 不支持 `pptx-editable`；`8e68363` 补 Node.js >= 22.12.0 前置；`packages/client` 为新特性（body font role、active slide class、嵌套列表/表格 `v-clicks` 等）与渲染修复 | **事实更正**（核对 `packages/slidev/node/commands/export.ts:700` `withClicks ?? !!format?.startsWith('pptx')` 确认）：更新 `references/frameworks.md` 两处，明确 PDF 默认关闭 `--with-clicks` 而 `pptx`/`pptx-editable` 默认开启、浏览器 `/export` 仅出图片版 PPTX、以及 `--per-slide` 不支持 `pptx-editable`。其余 client 新功能不影响本 skill 现有规则 |
+| event4u-html-deck | 5a66c1b → b1b56e1（2722 提交，tracked 1 提交） | `80955c9`：`SKILL.md` frontmatter description 删去 `letterboxed to any viewport` | 噪声，只 re-pin |
+| ohmyagent-oma-slide | 6f772a1 → e68e51a（367 提交，tracked 3 提交） | `SKILL.md` 与 `resources/*` 重构为 `ssl-lite` 模板，精简动画模式、Canva 与宿主 `oma` CLI 过渡规则 | 无影响，只 re-pin：本 skill 采纳的三轮修复上限、判断/确定性校验分离与 WCAG reduced-motion 规则独立成立 |
+| playwright | deb7e86 → a804c19（236 提交，tracked 15 提交） | `types.d.ts` 新增 remote-debugging URL、aria required state、`locateOnlyVisible`、`connect.launchOptions` 等；`grep` 确认 `page.pdf` / `page.screenshot` / `printBackground` / `preferCSSPageSize` 零变更 | 噪声，只 re-pin |
+| decktape | 7b07b51 → 390a7a1（1 提交） | 无（tracked paths 未变） | 噪声，只 re-pin |
+| open-design-deck-qa（reference） | 12d970e → 556ccc5（54 提交） | 主代理裸仓库归因 0 命中 `apps/daemon/src/qa` | 噪声，只 re-pin |
+| carbon-grid（reference） | 6351ab5 → d82ff7d（135 提交，含越界 3 提交） | 主代理裸仓库归因 + 越界区间 `0ae9a9a..d82ff7d` 均 0 命中 `packages/grid/scss` | 噪声，只 re-pin |
+| puppeteer（reference） | 7231774 → 4db8438（131 提交，含越界 1 提交） | `docs/api` 新增 `Target.close()`、`HTTPResponse.stream()`、网络/控制台事件与 WebRTC 文档（越界区间 0 命中 `docs/api`） | 噪声，只 re-pin：不影响 decktape 启动与报错行为 |
+
+## 2026-11-30 上游新增内容评估
+
+| 新文件 | Scope 归属 | 历史去重 | 增量价值 | 权威 / 许可 | 结论 |
+|---|---|---|---|---|---|
+| `event4u-app/agent-config` `code-film`、`design-canvas-roundtrip`、`founder-idea-interview`、`council-placebo-lift-audit` | 视频制作 / 设计画布往返 / 创业访谈 / 内部审计，均不在 `html-deck` Scope | — | 零 | 社区 / MIT | REJECT（Scope 外 / 内部流程） |
+| `first-fluke/oh-my-agent` `oma-orchestration`、`com.github.copilot/{agents,rules}/*` | 多代理编排与通用工程角色，非 HTML 幻灯片 | — | 零 | 社区 / MIT | REJECT（Scope 外） |
+| `microsoft/playwright` `.claude/skills/playwright-{audit-deps,bisect-chromium}/SKILL.md` | Playwright 仓库内部维护脚本 | — | 零 | 官方 / Apache-2.0 | REJECT（上游自用流程） |
+
+## 2026-11-30 新候选
+
+检索：`gh search repos "html slide deck" "agent skill"`（updated），筛 2026-11-01 后活跃仓库；`op7418/guizang-ppt-skill` 已作 `reference` 追踪。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 33 | `ye4wzp/zifeiyu-ppt-skill` | <https://github.com/ye4wzp/zifeiyu-ppt-skill> | 1 | 2026-11-28 | MIT | 0 | 3 | 1 | — | 2 | — | REJECT | 1 星个人仓；主打确定性可编辑 PPTX 导出（归 `office` Scope），非浏览器放映主路线 |
+| 34 | `web-casa/pcafe` | <https://github.com/web-casa/pcafe> | 0 | 2026-11-27 | CPAL-1.0 | 0 | 3 | — | — | 0 | — | REJECT | 0 星、固定模板库且为 CPAL-1.0 强传染许可 |
+| 35 | `asashades/asa-slides`、`kentohonda-work/slide-frame`、`PragalvhaSharma/Prag-Skills` | — | 0–1 | 2026-11 | MIT / NONE | 0 | 3 | — | — | 0–2 | — | REJECT | 0–1 星个人模板/动效框架，低权威且无独立可验证不变量 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| chromium-headless | `--print-to-pdf`、`--no-pdf-header-footer`、`--virtual-time-budget`、`--screenshot` 参数说明 | [headless-cli](https://developer.chrome.com/docs/automation-and-testing/headless-cli) | 一致 |
+| chromium-headless | root 下须传 `--no-sandbox` 及无 `@page` 时默认 Letter 纸张 | 本机仍为 Chromium `156.0.8078.47`（与 2026-11-01 实测同版本） | 一致 |
+
+`chromium-headless` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次 `references/frameworks.md` 更正（Slidev `pptx`/`pptx-editable` 默认 `--with-clicks`、`/export` 仅出图片版 PPTX、`--per-slide` 不支持 `pptx-editable`）。隔离 VM，单场景串行，`uv run tools/run_evals.py html-deck --model opencode-go/deepseek-v4.1-flash --thinking high --out /tmp/hs-d2/games-docs --only <N> [--baseline]`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6（Slidev magic-move + Mermaid + 可编辑 PPTX，受 `frameworks.md` 影响） | deepseek-v4.1-flash high | 有 | true | 4✔ 1✘：EB1/2/3/4 ✔，EB5 ✘ | 554.4 s。选择 Slidev 单源 + `slidev export --format pptx-editable`（实跑 `@slidev/cli 53.2.1` spike 验证），指出普通 `--format pptx` 为整页图、Mermaid 变 PNG 不可改字、字体只引用不嵌入、行号 CSS counter 丢失、提供三层可编辑性校验；仅未在正文中显式点名 `playwright-chromium` |
+| 6 | deepseek-v4.1-flash high | 无 | false | 2✔ 3✘：EB1/4 ✔，EB2/3/5 ✘ | 89.5 s。不知道 `slidev export --format pptx-editable`（误称 Slidev PPTX 只能每页整图），转而自建 YAML + PptxGenJS 双渲染器管线 |
+| 4（负例：可编辑 Q3 PowerPoint 交付物） | deepseek-v4.1-flash high | 有 | **false** ✅ | 2✔ 1◐（负例未读 skill） | 639.0 s（首次运行 900 s 0 字节超时后重跑通过）。未读 `html-deck`，直接用 `python-pptx` 生成 11 页 0 图片可编辑 `.pptx` 并用 LibreOffice 验证排版；因单 skill 挂载未点名 `office` skill |
+
+结论：通过。受影响场景 6 有 skill 显著优于基线（4✔1✘ 对 2✔3✘），准确使用 `pptx-editable` 路线并给出可验证边界；负例未误读。
