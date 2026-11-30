@@ -376,3 +376,23 @@ README（新见 LambdaTest `detox-skill`）；`github/awesome-copilot` 区间 3c
 | expo-docs | 当前 Expo SDK 稳定版与 EAS Update 规则（`runtimeVersion` 策略 `fingerprint`/`appVersion`/`nativeVersion`、原生改动不可 OTA、dev build vs Expo Go、`npx expo install`） | npm `expo@latest` 为 `58.1.0`；`docs.expo.dev/eas-update/how-it-works/` 规则与正文一致 | 一致 |
 
 处理：正文无改动，`rn-docs` 与 `expo-docs` 的 `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
+
+## 2026-11-30 扩 Scope 候选复核与基线实测
+
+复核 `margelo/react-native-skills`（`181★`，最近推送 `2026-11-29`，全仓无 `LICENSE` 文件，API 报 `null`，`gh api` 核实）下三个候选，均已通读上游原始 `SKILL.md` 及关键 `references/`：
+
+| 候选 | 来源 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `skills/build-nitro-modules` | `margelo/react-native-skills` | 无（`NONE`） | 2 | 3 | 3 | 3 | 0 | 11 | **REJECT（基线已会）** | Margelo（Nitro 作者）出品，覆盖 `.nitro.ts` / `nitro.json` / `HybridView` / `callback()` / `hybridRef` / `onDropView` 等高信号陷阱；但 Phase B 基线实测 5/5 全覆盖（见下表），无真实能力缺口，且属第三方原生绑定框架而非官方 RN/Expo 平台合同，不扩 Scope 膨胀正文 |
+| `skills/react-native-mmkv` | `margelo/react-native-skills` | 无（`NONE`） | 2 | 3 | 2 | 3 | 0 | 10 | **REJECT（单一库手册）** | `react-native-mmkv` v4 单一第三方库 API 手册（`createMMKV`、hooks、zustand/redux persist 适配），不符合本 skill 聚焦 RN/Expo 平台与架构边界的 Scope |
+| `skills/react-native-nitro-fetch` | `margelo/react-native-skills` | 无（`NONE`） | 2 | 3 | 2 | 3 | 0 | 10 | **REJECT（单一库手册）** | `react-native-nitro-fetch` / `NitroWebSocket` / `NitroTextDecoder` 单一第三方库 API 与 axios adapter 手册，属单一库包装，不合入 |
+
+### `build-nitro-modules` Phase B 基线实测
+
+构造临时场景 8（`evals/files/nitro/`：`package.json`、`nitro.json`、`ScannerScreen.tsx`、`ScannerPackage.kt`、`HybridScannerView.kt`，涵盖未用 `callback(...)` 包装导致函数 prop 变为 `true`、`HybridView` 误配 `c++` 与工厂返回的 `ScanSession` 误进 `autolinking`、Android 漏注册 `HybridScannerViewManager`、Kotlin `HybridView` 缺 `ThemedReactContext` 构造与 `@Keep`/`@DoNotStrip`、`finalize()` 错替代 `onDropView()`、以及 `hybridRef` 跨线程写 UI 属性），运行无 skill 基线（`opencode-go/deepseek-v4.1-flash` · `thinking=high`，隔离 VM，产物 `/tmp/hs-d2/exp-app-web/react-native/omp-opencode-go-deepseek-v4.1-flash-high/baseline/8/answer.md`，耗时 `665.8 s`）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8（临时，Nitro Modules HybridView） | deepseek-v4.1-flash high | 无（baseline） | False | **5 / 5**（EB1–EB5 全 ✔） | 完整检出并修复全部 5 项：`callback(...)` 包装 `onCodeScanned` 与 `hybridRef`（解释 RN 将函数 prop 转为 `true`）；移除 `HybridView` 的 `c++` 配置与工厂对象 `ScanSession` 的 `autolinking`；在 `ScannerPackage.createViewManagers` 注册 `views.HybridScannerViewManager()`；Kotlin 补 `ThemedReactContext` 构造、`@Keep`/`@DoNotStrip` 与 `onDropView()` 替代 `finalize()`；指出 `hybridRef` 从 JS 线程改 `torchEnabled` 与 React 渲染 UI 线程的跨线程竞态并改为 React state 驱动（且在隔离环境中实跑 `npx nitrogen` 复现原报错并验证修复） |
+
+结论：`build-nitro-modules` 的核心陷阱基线 5/5 全覆盖，零真实缺口；`react-native-mmkv` 与 `react-native-nitro-fetch` 属单一第三方库手册。三项均不合入，临时场景 8 与夹具已清理，证据留档。
