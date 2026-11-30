@@ -154,3 +154,45 @@ pin 后逐条核对：写入的 commit 均等于审阅时的 HEAD（`d94e841`、
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+区间内 2 条 `behind`（均因大跨度 diff 使用裸仓库缓存归因），其余 3 条仓库上游 `up_to_date`。复跑树对比确认：
+`git -C /tmp/hs-attr/withastro__astro diff --stat 10dae2f d5af08b -- .agents/skills/astro-developer .agents/skills/astro-code-review` 与
+`git -C /tmp/hs-attr/github__awesome-copilot diff --stat 5269f7e 2824beb -- instructions/astro.instructions.md` 均为空。
+`--pin astro` 写入的 commit 与审阅 HEAD 逐条相等（`d5af08b`、`2824beb`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `withastro-astro-skills` | `10dae2f → d5af08b`（127 commits） | 无（裸仓库归因与树对比均为空） | 未变更，仅 re-pin |
+| `awesome-copilot-astro` | `5269f7e → 2824beb`（489 commits） | 无（裸仓库归因与树对比均为空） | 未变更，仅 re-pin |
+| `gigio-astro-dev` / `delineas-astro-framework` / `incluud-astro-skills` | — | — | `up_to_date`（仅对齐 `synced_at`） |
+
+## 2026-11-30 上游新增内容评估
+
+- `withastro/astro`（`10dae2f..d5af08b`）：无新增 `SKILL.md` / `AGENTS.md` / `*.instructions.md` 等 skill 类文件。
+- `github/awesome-copilot`（`5269f7e..2824beb`）：新增 33 个 skill/agent/instruction 文件（Adobe、New Relic、SAP、Spring Boot 4、Power Apps、Supabase RLS、Bulma v1、Godot 4、Lightweight Charts React 等），全部不在 `astro` Scope 内 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "astro skill"` / `"astro agent skills"` / `"astro skills" --updated>=2026-11-01` / `"astro" --topic agent-skills`。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `ethanplusai/astro-conversion-kit` | 140 | 2026-10-31 | MIT | 1 | 3 | 2 | — | 2 | 8（偏题） | **REJECT** | WordPress/现网迁往静态 Astro 的 SEO/上线专向流水线，超出 Astro 框架工程通用 Scope |
+| `starwind-ui/starwind-ui` | 773 | 2026-11-29 | MIT | 1 | 3 | 1 | — | 2 | 7（偏题） | **REJECT** | 跨框架（Astro/React/Vue/Svelte）UI 组件库，非 Astro 框架工程 skill |
+| `Manish-Tamang/dittu` | 50 | 2026-11-23 | MIT | 1 | 3 | 1 | — | 2 | 7（偏题） | **REJECT** | 网页像素克隆转 Next.js/Astro 的专向 CLI/MCP 工具 |
+| `codebdy/waimao-site` | 14 | 2026-11-28 | MIT | 1 | 3 | 1 | — | 2 | 7（偏题） | **REJECT** | 单一行业（外贸多语言建站）模板 skill |
+| `TheAstroByte/astrobyte-agent-skills` / `astrona-io/astrona-skills` / `CNWU16/vedic-astro-skills` 等 | 0–1058 | 2026-11 | MIT/AGPL | 0 | 3 | 0 | — | 0–2 | ≤5 | **REJECT** | 同名噪声（占星/天文学或个人通用工具集，与 Astro Web 框架无关） |
+
+## 2026-11-30 文档上游复核
+
+核对来源：`withastro/astro@d5af08b`（`packages/astro/package.json`、`packages/astro/CHANGELOG.md` 7.4.5–7.4.13、GitHub Releases API）与 `withastro/docs`（2026-11-01 至 2026-11-30 提交记录）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `withastro-docs` | 当前版本基线 Astro 7.4 | GitHub Releases 最新 `astro@7.4.13`（2026-11-18）；7.4.5–7.4.13 全部为 Patch Changes，无新移除项或默认值变更 | 一致（7.4 基线仍准确） |
+| `withastro-docs` | Node.js 最低版本 `>=22.23.4` | `packages/astro/package.json`（7.4.13）`engines.node: ">=22.23.4"`；`install-and-setup.mdx` 仅于 `7f32508` 做文案格式修订 | 一致 |
+| `withastro-docs` | v7 升级指南（Rust 编译器、`compressHTML: 'jsx'`、`src/fetch.ts`、Sätteri、实验标志移除、`getContainerRenderer()` 弃用） | `withastro/docs` `upgrade-to/v7.mdx` 最后修改仍为 `4d90d25`（2026-08-24），11 月无变更 | 一致 |
+
+正文无改动，无需 D2 回归；`withastro-docs` `synced_at` 更新为 `2026-11-30`。
