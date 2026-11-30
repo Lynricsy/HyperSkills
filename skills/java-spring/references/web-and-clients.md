@@ -139,7 +139,7 @@ one-off client, but they are the Boot 3 pattern.
 ## RestClient and WebClient
 
 For imperative call sites without an interface, use `RestClient` (the synchronous successor to
-`RestTemplate`). Use `WebClient` only inside a reactive pipeline.
+`RestTemplate`, which Spring Framework 7.1 / Boot 4.2 deprecates for removal). Use `WebClient` only inside a reactive pipeline.
 
 Build clients from the injected builder so Boot's timeouts, observability and SSL bundles apply;
 `new RestTemplate()` or `WebClient.create()` bypasses all of it. Under Spring Framework 7's

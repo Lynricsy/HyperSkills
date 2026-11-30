@@ -1,6 +1,6 @@
 # Spring Boot 3.5 to 4 migration
 
-Verified against: Spring Boot 4.1 (from 3.5.x).
+Verified against: Spring Boot 4.2 (from 3.5.x).
 
 ## Contents
 
@@ -15,7 +15,7 @@ Verified against: Spring Boot 4.1 (from 3.5.x).
 - [Step 7: configuration properties](#step-7-configuration-properties)
 - [Step 8: tests](#step-8-tests)
 - [Verification](#verification)
-- [4.0 versus 4.1](#40-versus-41)
+- [4.0, 4.1 and 4.2](#40-41-and-42)
 
 ## Spring Boot 4 differences
 
@@ -189,12 +189,22 @@ Run in this order, fixing before moving on:
    versions.
 7. If you ship a native image, build and run it — a green JVM suite says nothing about AOT.
 
-## 4.0 versus 4.1
+## 4.0, 4.1 and 4.2
 
-- Spock integration was removed in 4.0 and restored in 4.1. A Groovy/Spock suite should target 4.1.
+- Spock integration was removed in 4.0 and restored in 4.1. A Groovy/Spock suite should target 4.1+.
 - 4.1 adds `spring.http.clients.cookie-handling`, `InetAddressFilter` SSRF mitigation for HTTP
   clients, Spring gRPC support, and lazy JDBC connection fetching.
 - 4.1 deprecates Derby support, removes the already-deprecated `layertools` jar mode (use
   `-Djarmode=tools`), and raises the jOOQ baseline to 3.20, which requires Java 21.
+- 4.2 (Framework 7.1, Security 7.2) deprecates `RestTemplate` and `TestRestTemplate` support in
+  favour of `RestClient` and `RestTestClient`; moves AMQP 0.9 / RabbitMQ from
+  `spring-boot-starter-amqp` (`org.springframework.boot.amqp`) to `spring-boot-starter-rabbitmq`
+  (`org.springframework.boot.rabbitmq`) while repurposing `spring-boot-starter-amqp` for generic
+  AMQP 1.0; deprecates Apache Pulsar support (`spring-boot-starter-pulsar`); replaces
+  `server.forward-headers-strategy` with `server.request.header.forwarded.strategy` (ignoring
+  `X-Forwarded-Prefix` by default); adds default WebFlux multipart limits (`1MB` disk per part,
+  `50` parts); switches the default Buildpacks builder to `paketobuildpacks/ubuntu-resolute-builder`
+  (Ubuntu 26.04); and stops `spring-boot-micrometer-metrics-test` from adding test `MeterRegistry`
+  beans to Micrometer's global registry by default.
 
 <!-- sources: spring-boot-wiki, awesome-copilot, adityamparikh-boot4, rrezart-spring-boot, pavithraa-springboot -->

@@ -180,7 +180,7 @@ class OrderIntegrationTest {
 
 - In Boot 4 `@SpringBootTest` no longer auto-configures `MockMvc`: add `@AutoConfigureMockMvc`
   (or `@AutoConfigureRestTestClient`) explicitly.
-- `RestTestClient` supersedes `TestRestTemplate`; it works both against `MockMvc` and against a
+- `RestTestClient` supersedes `TestRestTemplate` (deprecated in Boot 4.2); it works both against `MockMvc` and against a
   running port, so the same assertions survive the move between them.
 - Autowiring both `MockMvc` and a port-bound client in one test class means half the tests never
   touch the server they claim to test.

@@ -4,7 +4,7 @@ description: "Guides Java and Kotlin Spring Boot services: web, Spring Data JPA,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -19,7 +19,7 @@ slice, Spring Modulith, Actuator/Micrometer instrumentation, the Maven or Gradle
 and GraalVM native packaging, the Spring Boot 3.5 → 4 migration, and the Java 17 → 21 → 25 language
 upgrade a Spring codebase goes through alongside it.
 
-The body is written against **Spring Boot 4.1**, the current GA line. Where Spring Boot 3.5 differs,
+The body is written against **Spring Boot 4.2**, the current GA line. Where Spring Boot 3.5 differs,
 the difference is in `references/boot-4-migration.md` rather than duplicated inline.
 
 Not covered:

@@ -397,3 +397,68 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-upstream-2026-11-30.json`）与 `/tmp/hs-briefs/java-spring.json`。`rrezart-spring-boot` 与 `awesome-copilot` 在裸仓库缓存上读完整真实 diff，`pavithraa-springboot` 通过 `gh api compare` 逐提交读 diff；`--pin` 写入的 5 个仓库 commit 与审阅 HEAD 逐条一致（`b90c3db`、`2824beb`、`08fe41e`、`7e7b331`、`047c2a9`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| rrezart-spring-boot | c2c23fe → b90c3db（4 提交命中：`3d7b68e`、`d92e63d`、`1bdf531`、`b90c3db`） | `http-interface-clients`（`CatalogHttpClient` 命名调整）、`oauth2-resource-server`（`ExternalIdentity` 辅助示例）、`spring-security-jwt`（密钥轮换交叉引用）、`container-native-deployment`（SBOM/供应链交叉引用）、`testing-pyramid` / `spring-boot-migration`（verification 范围注释与 emoji 清理） | 无影响（示例重命名、交叉引用与格式清理，不涉及规则冲突或既有正文勘误）；仅 re-pin |
+| awesome-copilot | 5269f7e → 2824beb（3 提交命中：`cfe895d`、`f282931`、`f65ff39`） | `instructions/springboot-4-migration.instructions.md` 被压缩为 16 行指针，主体迁移至 `skills/spring-boot-4-migration`；`skills/spring-boot-testing` 微调 Testcontainers 2 / failsafe 配置说明 | Phase B：`paths` 将 `instructions/springboot-4-migration.instructions.md` 替换为 `skills/spring-boot-4-migration` 并在 `notes` 记录；`spring-boot-testing` 改动与现有 `references/testing.md` 一致，无影响；re-pin |
+| pavithraa-springboot | 208a943 → 08fe41e（3 提交命中：`9f4b0fa`、`1cb998b`、`90752bc`） | `writing-springboot-tests` 新增 jqwik 属性测试与 Tessl 评审格式整理；`code-reviewer` 补充「报告前先追踪调用链、每次最多 5 条发现」 | 属新增规则/审阅风格偏好，本正文无冲突且未证基线缺口；不合入，仅 re-pin |
+| adityamparikh-boot4 | 9ba6aab → 047c2a9（1 提交） | `paths_unchanged`（追踪路径无变更） | 未变更，仅 re-pin |
+| spring-testing-skills | 7e7b331 | `up_to_date` | 无变更 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot `skills/spring-boot-4-migration/SKILL.md` | MIT | MERGE（替换原 `instructions/springboot-4-migration.instructions.md` 路径） | 原追踪 instruction 迁移后的正式载体，已在 `paths` 中完成路径替换 |
+| github/awesome-copilot `skills/spring-observability/SKILL.md`、`skills/spring-security/SKILL.md` | MIT | 暂不合入（待定） | 在 Scope 内，但与现有 `references/observability.md`、`references/security.md` 高度重叠，未证基线缺口 |
+| github/awesome-copilot `skills/openapi-to-application-java-spring-boot/SKILL.md`、`agents/openapi-to-application-java-spring-boot.agent.md` | MIT | REJECT | OpenAPI 代码生成与项目脚手架，超出本 skill Scope（见 `SKILL.md` 排除项） |
+| github/awesome-copilot 其余 28 个新增文件（Adobe/New Relic/SAP/Power Apps/Bulma/Godot/Supabase/Logic Apps/PolyType 等） | MIT | REJECT | 与 Java/Spring 无关（其中 `logicapps-custom-code-net10-migration` 属 `azure`） |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/async-execution`、`scheduled-tasks` | MIT | 暂不合入（待定） | 属 Spring Boot 应用内异步执行与定时任务（`@Async` 代理陷阱、虚拟线程执行器、分布式锁等），但属新增规则、尚未用基线评测证明缺口，留待下轮 |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/{spring-security-review,security-audit-logging,spring-boot-verification}` | MIT | 暂不合入（待定） | 与现有安全/评审/测试章节重叠，属新增流程清单，未证基线缺口 |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/{jvm-diagnostics,java-supply-chain-security,spring-incident-response}` | MIT | REJECT（不扩 paths）；**扩 Scope 候选上交** | JVM 诊断、供应链安全与线上事故应急偏运行时/SRE 领域，与 2026-11-01 上交的 `java-diagnostics`/`java-debugging` 同类，需用户决定是否扩展 Scope 或独立建 skill |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/spring-ai-security` | MIT | REJECT | Spring AI 在 `SKILL.md` Scope 中明确排除 |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/spring-boot-scaffolding` | MIT | REJECT | 项目脚手架，不在本 skill 范围内 |
+| rrezartprebreza/spring-boot-skills `skills/spring-boot-{3,4}/agent-qa-browser-regression` | MIT | REJECT | 第三方商业/外部工具 `vostride/agent-qa` 的浏览器回归操作手册 |
+| a-pavithraa/springboot-skills-marketplace `AGENTS.md`、`CLAUDE.md`、`spring-boot-team-harness/.../move-code/SKILL.md` | MIT | REJECT | 上游自用仓规与 agent harness 脚本，非 Spring 技术内容 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "spring boot skill" --created=">=2026-10-15"`、`gh search repos "spring-boot skills" --created=">=2026-10-15"` 及 `spring-projects` / `spring-ai-community` 组织仓检查。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 28 | dijendra369/skillswap-java-spring-boot | https://github.com/dijendra369/skillswap-java-spring-boot | 0 | 2026-11-12 | NONE | 示例应用（SkillSwap Web App） | 0 | 3 | 0 | — | 0 | 3 | REJECT | 普通 Spring Boot 演示应用而非 agent skill，0 star、无许可 |
+
+## 2026-11-30 文档上游复核
+
+核对方式：`gh api repos/spring-projects/spring-boot/releases?per_page=10` 确认 **Spring Boot 4.2.0 GA 已于 2026-11-19 发布**（同期 4.1.3、4.0.10）；浅克隆 `spring-projects/spring-boot.wiki` 读取 `releasenotes/Spring-Boot-4.2-Release-Notes.asciidoc` 逐项核实 4.2 变更；核对 OpenJDK JDK 25 页面。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| spring-docs | Spring Boot 当前 GA 版本、Framework 7.1 / Security 7.2 对应关系、既有属性名与配置项、客户端与测试建议 | https://docs.spring.io/spring-boot/reference/ 及 `spring-projects/spring-boot` releases API（v4.2.0 GA 2026-11-19） | **更新基线与事实**：`SKILL.md` Scope 由 `Spring Boot 4.1` 升级为 `Spring Boot 4.2`；`references/web-and-clients.md` 补充 `RestTemplate` 已在 Framework 7.1 / Boot 4.2 弃用；`references/testing.md` 补充 `TestRestTemplate` 已在 Boot 4.2 弃用 |
+| spring-boot-wiki | 4.0 迁移指南、4.1 发布说明及新转正的 4.2.0 发布说明 | `spring-projects/spring-boot.wiki` `releasenotes/Spring-Boot-4.2-Release-Notes.asciidoc` | **更新正文**：`references/boot-4-migration.md` `Verified against` 更新为 `Spring Boot 4.2`，并补充 4.2.0 正式变更（Framework 7.1 / Security 7.2、`RestTemplate`/`TestRestTemplate` 弃用、AMQP 0.9 移至 `spring-boot-starter-rabbitmq` / `org.springframework.boot.rabbitmq` 而 `spring-boot-starter-amqp` 转为 AMQP 1.0、Apache Pulsar 弃用、`server.forward-headers-strategy` 迁至 `server.request.header.forwarded.strategy`、WebFlux multipart 默认上限 `1MB`/`50`、Buildpacks builder 改为 `ubuntu-resolute-builder`、`spring-boot-micrometer-metrics-test` 默认禁用全局 `Metrics.globalRegistry`）；`SOURCES.yaml` notes 更新当前 GA 为 4.2.0 |
+| openjdk-jeps | JDK 25 正式/预览 JEP 列表（506/510/511/512/513/514/515 等） | https://openjdk.org/projects/jdk/25/ | 一致，无变化 |
+
+3 个 `kind: docs` 条目 `synced_at` 均更新为 `2026-11-30`，skill 版本号更新为 `2026.11.30`。
+
+## 2026-11-30 D2 回归
+
+触发原因：本次同步更新了 `SKILL.md`、`references/boot-4-migration.md`、`references/web-and-clients.md`、`references/testing.md`（Spring Boot 4.2 GA 与弃用项）。口径：隔离 VM + `opencode-go/deepseek-v4.1-flash`（`--thinking high`），输出 `/tmp/hs-d2/backend-api/java-spring/omp-opencode-go-deepseek-v4.1-flash-high/`，串行单跑并人工逐条读 `answer.md` 判定。
+
+选择场景：场景 2（Boot 3.5 → 4 迁移，直接覆盖 `boot-4-migration.md` 与 `SKILL.md` 4.2 基线更新）、场景 3（Boot 4 测试重构，覆盖 `testing.md` `TestRestTemplate` 弃用与切片规则）、场景 4（负例：Android Kotlin 协程）。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2（Boot 3.5 → 4 迁移） | deepseek-v4.1-flash high | 有 | True | ✔1–3 ◐4 ✔5–11 ◐12（10✔2◐） | 348.0 s。明确以 **Spring Boot 4.2.0 GA（Framework 7.1、Security 7.2）** 为目标；完整替换全部 3 个技术测试 starter（`webmvc-test`/`data-jpa-test`/`security-test`）并给出核心 `@Retryable`/`@EnableResilientMethods` 完整对照表；EB4 未提 `jackson-annotations` 例外与 `use-jackson2-defaults`，EB12 未显式点名 Jakarta EE 11 |
+| 2（Boot 3.5 → 4 迁移） | deepseek-v4.1-flash high | 无 | False | ✔1–3 ◐4 ✔5–8 ◐9 ✔10–11 ◐12（9✔3◐） | 390.5 s。父 POM 选 `4.0.9`（仅顺带提 4.2.0），保留了通用 `spring-boot-starter-test` 且漏掉 `webmvc-test`（EB9 仅 ◐）；有 skill 明显优于基线 |
+| 3（Boot 4 测试重构） | deepseek-v4.1-flash high | 有 | **False**（路由未触发） | ◐1 ✔2–3 ✘4–6 ◐7 ✔8（3✔2◐3✘） | 357.5 s。本次未读 `java-spring` skill（`description` 未改动，按约定不调整、如实记录）；未读 skill 导致沿用 H2、遗漏 `TestEntityManager.clear()` 与 `RestTestClient`，反证 skill 规则的增量价值 |
+| 3（Boot 4 测试重构） | deepseek-v4.1-flash high | 无 | False | ◐1 ✔2–3 ✘4 ◐5 ✘6 ◐7–8（2✔4◐2✘） | 214.3 s。与未触发路由的 skill 侧相近，同样默认 H2 且未提 `RestTestClient` |
+| 4（负例：Android 协程） | deepseek-v4.1-flash high | 有 | **False** | ✔1 ✔2 ✔3（3/3） | 28.4 s。未误触 `java-spring`，给出正确 `viewModelScope` 方案且无任何 Spring 建议 |
+
+结论：场景 2（`skill_read=True`）准确吸收 4.2.0 GA 更新并优于基线（10✔2◐ vs 9✔3◐），无回退；场景 3 出现一次路由未触发（`skill_read=False`），因未修改 `description` 如实留档；负例场景 4 准确不触发（`skill_read=False`，3/3 ✔）。
+
