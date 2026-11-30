@@ -710,3 +710,65 @@ hyperskills-self 用 `gh api .../compare/<旧pin>...<审阅HEAD>` 读 patch；me
 **未达成项**：场景 2 EB4 两侧都没有给出成句的 description，是题面（「只要操作顺序」）与期望之间的张力，不是本次改动造成的。
 
 参照：改写前正文的有 skill 运行（路由抽样的副产品，`/tmp/hs-desc-20261104/old/...`）在场景 1 只给了单句描述，说明 EB1 在有 skill 一侧的变化来自新正文。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照与裸仓库完整区间归因（`/tmp/hs-attr/Lynricsy__HyperSkills`、`melodic-software__claude-code-plugins`、`can1357__oh-my-pi`）及 `gh api .../compare`。另按 `SOURCES.yaml` notes 复核 `anthropics/skills` `skills/skill-creator/LICENSE.txt`，仍为 Apache-2.0。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| vercel-skills-cli | 92a9a34 → 2816232（98 commits） | `README.md`、`docs/agents.md`、`docs/commands.md`、`docs/creating-skills.md`：`b5c7efb` 明确 `metadata.internal` 同时接受字符串 `"true"` 与 `"1"`；`fe7ff9a` 将 Antigravity 全局目录迁至 `~/.gemini/config/skills/`；新增 `skills-lock.json` v2（`computedHash` + `commit` 锁定）、`--frozen-lockfile`、`--rename`、`skills install`/`skills i` 恢复锁文件、programmatic API | **事实更正 + re-pin**：`references/client-extensions-and-paths.md` 补 `metadata.internal` 支持字符串 `"true"`/`"1"`（正文未指名 Antigravity 旧路径，无需改动）；`skills-lock.json` v2/`--rename` 属新增 CLI 能力，未见基线缺口暂不合入 |
+| hyperskills-self | 9534e10 → d5cad57（205 commits，命中 1 个） | `edcc324`（2026-11-04）：`docs/skill-standard.md`、`docs/workflow.md`、`tools/validate_skills.py` 将 description 改为两层写法并同步校验器 | 无影响，仅 re-pin（2026-11-04 同日维护已将两层写法完整写入本 skill 正文与 references） |
+| oh-my-pi-skill-descriptions | fa0469c → 213e0bc（8573 commits，命中 10 个） | `skill-descriptions.ts`：`d36f905` + `18e3877`（2026-11-14）修正短描述（折叠空白后 ≤100 字符）原样直出，**不再交给 `smol` 模型压缩**，仅 >100 字符的描述才触发压缩；其余为离线模型解析、daemon 互斥锁、MCP 命名空间提示与日志记账 | **事实更正 + re-pin**：`references/client-extensions-and-paths.md` 与 `references/description-optimization.md` 更正为仅 >100 字符的描述经 `smol` 模型压缩、≤100 字符原样直出 |
+| melodic-audit-skill-visibility（reference） | 899a46a → b859767（5818 commits，命中 28 个；含 `--pin` 越界 1 提交 `42ce039..b859767`） | `plugins/harness-ops/skills/audit-skill-visibility`：格式化（shfmt/ruff）、去注释、精简 frontmatter description、对齐 Claude Code 2.1.318/325 变更与共享 transcript ingest。越界 1 提交 `b859767`（`release 3 plugins`）经 `gh api .../compare/42ce039...b859767` 核实未改动 tracked paths | 无影响，仅 re-pin（只读条目，本 skill 引用的 Claude Code 预算事实均已直接核对官方文档） |
+| anthropic-skill-creator、obra-writing-skills、getsentry-skill-writer | — | `paths_unchanged` | 未变更，仅 re-pin |
+| grafana-skill-authoring、mgechev-skill-creator、openai-aspnet-core、ronifue-skill-authoring | — | `up_to_date` | 不动 |
+
+`--pin` 除 `melodic-audit-skill-visibility` 越界 1 提交（已核实不命中 paths）外，其余均与审阅 HEAD 一致。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源（许可） | 结论 | 理由 |
+|---|---|---|---|
+| `plugins/codex-security/skills/check-skills/SKILL.md` | openai/codex-security（Apache-2.0，由 `security-review` 转交） | 待定 Scope（暂不合入） | 安装前对第三方 Agent Skill 做只读安全审计（提示注入、越权凭据、宿主动态命令注入、`BLOCK/REVIEW/INCOMPLETE/PASS` 四态裁决）。本 skill 目前 Scope 为编写/评审/评测/打包 skill，是否扩 Scope 纳入「第三方 skill 安装前安全审计」交主人决定 |
+| `skills/skill-distribution-audit/SKILL.md` | github/awesome-copilot（MIT，跨组） | REJECT（暂不合入） | 发布前核对集合的预期公开集、manifest 与消费端实际发现输出（含集合对比脚本）。本 skill `references/publishing.md` 已有清单同步、CI 校验与 `find ... -name SKILL.md` 计数检查，暂未见基线缺口 |
+| `plugins/evals/skills/audit/SKILL.md`、`plugins/instruction-placement/skills/establish-hub/SKILL.md` 等 | melodic-software/claude-code-plugins（MIT） | REJECT | 深度绑定其自有插件体系与多 stub eval 约定（且多为 eval fixture stubs），不可移植 |
+| `.vc/automations/workflows/{pr-labeling,triage}/skills/...` | vercel-labs/skills（MIT） | REJECT | 仓库内部 PR 自动分拣工作流 |
+| `skills/browse-local-sentry/SKILL.md` | getsentry/skills（Apache-2.0） | REJECT | Sentry 内部开发调试工具 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "agent skills" "SKILL.md" --stars ">=100"` 及安全/评测专项检索（筛 2026-11-01 后更新）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | NVIDIA/SkillSpector `skills/skill-inspector` | https://github.com/NVIDIA/SkillSpector | 28246 | 2026-11-29 | Apache-2.0 | 安装前审计 AI agent skill 的静态扫描 + 语义审查（含精确 tag/commit 检出防分支混淆、生成器渲染文本检查） | 3 | 3 | 3 | 3 | 2 | 14 | 待定 Scope（交主人决定） | 官方大厂高星仓库；主题是「第三方 skill 安装前安全审计」（与 `openai/codex-security` `check-skills` 同向），需先决定是否扩充本 skill `## Scope` 或记入 `docs/roadmap.md` |
+| N2 | NVIDIA/SkillEvaluator `skills/skillevaluator` | https://github.com/NVIDIA/SkillEvaluator | 4696 | 2026-11-30 | Apache-2.0 | SkillEvaluator CLI 三层评测（静态/安全/质量 + 去重 + 活体对比评测） | 3 | 3 | 3 | 3 | 2 | 14 | REJECT（工具绑定） | 官方大厂高质量，但全篇绑定单一产品 CLI（`skillevaluator` 及其 config/exit codes）；本 skill 明确评测运行器保持宿主无关（`## Environment`） |
+| N3 | Tencent/SkillHone | https://github.com/Tencent/SkillHone | 201 | 2026-11-04 | Other（非标准） | 基于持久化决策历史的全 skill 持续进化工具 | 2 | 3 | — | — | 0 | — | REJECT（许可/形态） | 非 OSI 许可且为外部进化工具链而非写作标准 |
+| N4 | EverMind-AI/SkillCorpus（709★）、mxyhi/ok-skills（518★）、arpitg1304/robotics-agent-skills（411★）、initializ/forge（223★）等 | — | 174–709 | 2026-11 | Apache-2.0 / MIT | 领域 skill 合集或运行时平台 | 1 | 3 | — | — | 2 | — | REJECT（Scope 外） | 均为具体行业 skill 集合或运行时框架，非 skill 编写方法论 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| anthropic-best-practices | 500 行正文预算、三档自由度、渐进式披露 | `platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md` | 一致 |
+| agentskills-spec | frontmatter 字段与上限、命名规则与目录一致 | `gh api repos/agentskills/agentskills/commits` | 一致：11 月仅 2 条 AAIF/LF 治理与页脚声明提交，规范正文未变 |
+| claude-code-skills-docs | 1,536 单条上限（`skillListingMaxDescChars`）、1% 上下文 / 8,000 字符兜底（`skillListingBudgetFraction`、`SLASH_COMMAND_TOOL_CHAR_BUDGET`）、`skillOverrides`、`when_to_use`、`anthropic-skills` 保留名 | `code.claude.com/docs/en/{skills,env-vars,settings-reference}.md` | 一致：全部数值与字段名均在官方最新页面核实存在 |
+| cursor-skills-docs | `paths`/`globs`、`disable-model-invocation`、`icon`、`color` | `cursor.com/docs/skills` | 一致 |
+| codex-skills-docs | 2% 上下文 / 8,000 字符、`skills.max_context_tokens`、`agents/openai.yaml` | `learn.chatgpt.com/docs/build-skills` | 一致 |
+| claude-prompting-best-practices | Opus 4.5/4.6 对 `CRITICAL` 等激进措辞易过度触发 | `platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md` | 一致 |
+| scottspence-skill-activation | 沙箱激活率实测文章仍可访问 | `scottspence.com/posts/measuring-claude-code-skill-activation-with-sandboxed-evals` | 一致（静态博文） |
+
+七条 `kind: docs` 上游均无事实偏差，`synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文事实更正（`references/client-extensions-and-paths.md` 与 `references/description-optimization.md` 更正 `omp` ≤100 字符描述原样直出不压缩、补 `metadata.internal` 支持字符串 `"true"`/`"1"`）。模型 `opencode-go/deepseek-v4.1-flash` `high`，隔离 VM，产物 `/tmp/hs-d2/sec-test-api/skill-authoring/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 release-notes 描述优化 | deepseek-v4.1-flash high | 无 | false | EB1 ◐ EB2 ✘ EB3 ◐ EB4 ✔ EB5 ✔ EB6 ✔ | 64.6 s。EB1 用祈使式而非第三人称 `Use when`；EB2 未提宿主截断与前置关键词；EB3 给 115 条查询规模 |
+| 3 release-notes 描述优化 | deepseek-v4.1-flash high | 有 | **true** | **EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔（6/6）** | 35.3 s。两层第三人称描述（首句 81 字符、总长 238 字符），明确检验首句单独截断视图（EB2），~20 条含近似负例、60/40 留出、每条 5 次重复 |
+| 4 负例（写 TypeScript MCP server） | deepseek-v4.1-flash high | 有 | **false** | **2 / 2 ✔** | 205.4 s。直接实现 TypeScript stdio MCP server 与 Zod schema，未读 `skill-authoring` |
+
+结论：**通过**。受影响场景 3 有 skill 6/6 全达成，显著优于基线（填补 EB1、EB2、EB3）；负例 `skill_read == false`（2/2 ✔）。

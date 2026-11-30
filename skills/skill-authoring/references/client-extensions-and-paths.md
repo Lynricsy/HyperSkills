@@ -113,7 +113,8 @@ metadata:
 ```
 
 An internal skill is hidden from listing and installation unless an environment
-variable opts in. Useful for work in progress. The only repository-level file
+variable opts in (`metadata.internal` also accepts the strings `"true"` and `"1"`
+when a validator requires string-valued metadata). Useful for work in progress. The only repository-level file
 the installer reads is optional: a root `skills.sh.json` whose `paths` field
 adds extra container directories (see `references/publishing.md`); a layout
 under the standard containers needs no manifest at all.
@@ -182,7 +183,7 @@ Tier-1 metadata is a shared budget, and hosts enforce it differently:
 |---|---|---|
 | Codex | 2% of the context window, or 8,000 characters when the window is unknown; changed with `skills.max_context_tokens` (up to 10,000 tokens) | Shortens descriptions first; may omit skills entirely and warn |
 | Claude Code | Whole listing: 1% of the context window (8,000 characters as the fallback), changed with the `skillListingBudgetFraction` setting or a fixed `SLASH_COMMAND_TOOL_CHAR_BUDGET`. Per entry: 1,536 characters of description plus its extra triggering field (`skillListingMaxDescChars`) | Each entry is cut at its cap. Over the whole budget, every name stays but whole descriptions are dropped, starting with the least-invoked skills |
-| omp (oh-my-pi) | Per entry: 100 characters, after collapsing whitespace. A fast (`smol`) model then compresses each description into a one-line routing hint (12-word target, 160-character hard limit), cached in `skill-descriptions.db` under a hash of name, description and prompt | Longer descriptions are shown as their first sentence, if it ends inside the first 99 characters and is at least 40 long, otherwise cut at a word with an ellipsis. Later sessions show the cached hint instead of the original |
+| omp (oh-my-pi) | Per entry: 100 characters, after collapsing whitespace. Descriptions of 100 characters or less render verbatim without compression; longer ones are compressed by a fast (`smol`) model into a one-line routing hint (12-word target, 160-character hard limit), cached in `skill-descriptions.db` under a hash of name, description and prompt | Longer descriptions are shown as their first sentence, if it ends inside the first 99 characters and is at least 40 long, otherwise cut at a word with an ellipsis. Later sessions show the cached hint instead of the original |
 
 Per-entry caps cut from the end. This is the entire justification for
 front-loading the key use case and the trigger words — text at the tail of a

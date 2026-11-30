@@ -50,12 +50,12 @@ Detailed coverage and exclusions belong in `## Scope`.
 
 Hosts do not all show the whole description:
 
-- **omp** (oh-my-pi 18.16.0) renders a description of 100 characters or less
-  unchanged. A longer one is replaced by a preview: the first sentence, if it
+- **omp** (oh-my-pi) renders a description of 100 characters or less
+  verbatim without compression. A longer one is replaced by a preview: the first sentence, if it
   ends with a full stop, exclamation mark or question mark followed by a space
   inside the first 99 characters and is at least 40 characters long;
   otherwise a word-boundary cut with an ellipsis. A fast model later
-  compresses the full description into a one-line routing hint (a 12-word
+  compresses longer descriptions (>100 characters) into a one-line routing hint (a 12-word
   target, at most 160 characters), cached in `skill-descriptions.db` and used
   by later sessions instead of the original.
 - **Claude Code** cuts each entry at 1,536 characters and, when the whole
