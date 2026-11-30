@@ -184,7 +184,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`sqlite`](skills/sqlite/) | 框架 | Designs and operates embedded SQLite database files, transactions, WAL, migrations and backups | 2026.11.04 | 22 |
 | [`supabase`](skills/supabase/) | 框架 | Builds Supabase apps with Auth, RLS policies, Storage, Realtime, Edge Functions and the CLI | 2026.11.04 | 12 |
 | [`svelte`](skills/svelte/) | 框架 | Develops Svelte 5 and SvelteKit applications with runes, routing and server data flows | 2026.11.04 | 11 |
-| [`tauri`](skills/tauri/) | 平台 | Builds Tauri v2 desktop apps with Rust IPC, capabilities, plugins and packaging | 2026.11.04 | 6 |
+| [`tauri`](skills/tauri/) | 平台 | Builds Tauri v2 desktop apps with Rust IPC, capabilities, plugins and packaging | 2026.11.30 | 6 |
 | [`technical-writing`](skills/technical-writing/) | 任务 | Writes and audits READMEs, guides, reference docs, changelogs; not site builders, profile READMEs | 2026.11.04 | 20 |
 | [`terraform`](skills/terraform/) | 框架 | Writes and refactors Terraform and OpenTofu HCL: modules, state, providers and tests | 2026.11.04 | 11 |
 | [`test-driven-development`](skills/test-driven-development/) | 任务 | Drives features and bug fixes test-first and reviews tests; not CI, build or test-runner config | 2026.11.04 | 7 |

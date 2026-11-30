@@ -400,3 +400,47 @@ NSIS 在 MSI 已装更新版本时阻止降级、文件关联注册表路径加�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/tauri.json`：`epicenter-tauri` 一条 `behind`（4098 commits，diff too large，裸仓库归因命中 8 个提交），其余 4 条（`hairyf-tauri`、`nodnarbnitram-tauri-v2`、`pinkpixel-tauri`、`full-stack-skills-tauri`）均为 `up_to_date`。在裸仓库缓存 `/tmp/hs-attr/EpicenterHQ__epicenter` 实读完整路径 diff 后裁决；`--pin` 写入的 5 个 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| epicenter-tauri（reference，AGPL-3.0-or-later） | 7cc869b → f40bb3b（4098 commits，命中 8 commits） | `.agents/skills/tauri/SKILL.md`（+49/-8）、删除 `references/rust-command-errors.md`（合并 Epicenter 自用 `tauri-specta`/`bindings.gen.ts`/Whispering 约定，补充 `@tauri-apps/api/path` 异步与 `sep()`/`delimiter()` 同步提示） | 无影响，仅 re-pin：AGPL 仅作 reference，变更以项目自用约定为主，与本 skill 规则无冲突 |
+| hairyf-tauri / nodnarbnitram-tauri-v2 / pinkpixel-tauri / full-stack-skills-tauri | up to date | 无 | 未变更 |
+
+## 2026-11-30 上游新增内容评估
+
+`EpicenterHQ/epicenter` 区间新增 4 个 skill 文件（均为 AGPL-3.0-or-later）：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| EpicenterHQ/epicenter `.agents/skills/code-collapse/SKILL.md` | AGPL-3.0-or-later | REJECT（范围/许可） | 通用代码简化重构流程，非 Tauri 能力，且 AGPL 不得 merged |
+| EpicenterHQ/epicenter `.agents/skills/epicenter-actions/SKILL.md` | AGPL-3.0-or-later | REJECT（上游自用流程） | Epicenter 应用专用 action 拆分规范 |
+| EpicenterHQ/epicenter `.agents/skills/learn-from-corrections/SKILL.md` | AGPL-3.0-or-later | REJECT（范围/许可） | 元技能（从对话纠正中更新 skill），非 Tauri 能力 |
+| EpicenterHQ/epicenter `.agents/skills/skills-and-instructions/SKILL.md` | AGPL-3.0-or-later | REJECT（范围/许可） | 元技能（编写 skill/instructions），非 Tauri 能力 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`tauri skill` created>=2026-11-01、`tauri agent skills` updated>=2026-11-01）。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 26 | BFTools3666/bifang-skills-for-tauri | 0 | 2026-11-30T06:51:27Z | NONE | 0 | 3 | — | — | 0 | — | REJECT（低信号/无许可） | 0 stars 无许可新建仓库 |
+
+## 2026-11-30 文档上游复核
+
+`tauri-apps/tauri-docs`（`v2` 分支）自上次复核 `ec113a503f` 推进 51 个提交至 `a746ba005d`（2026-11-30）；`tauri-apps/tauri` 本体已于 2026-11-28 发布 **tauri-v2.13.0**（`tauri-cli-v2.13.0`）。经实读 `tauri-docs` 关键英文页面 diff 与 `crates/tauri/CHANGELOG.md`：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| tauri-docs | `calling-rust`、`state-management`、`sidecar`、`mocking`、`capabilities`、`http-headers`、`updater` 等页面区间改动仅为文档示例代码补齐 doctest 包装/`import`、`jsonc` 代码块标注、语法微调与多语种译文，技术语义均无变更 | https://v2.tauri.app（`tauri-apps/tauri-docs` `v2` @ `a746ba005d`） | 一致 |
+| tauri-docs | `tauri-v2.13.0` 新增 `app.trayIcon.iconIsTemplate`（弃用 `iconAsTemplate`）、`autosaveName`、`nativeIcon`、`showMenuOnRightClick` 与 `TrayIcon::show_menu`；经全目录 grep 确认本 skill 正文与 references 未引用 `iconAsTemplate` | `tauri-apps/tauri` `crates/tauri/CHANGELOG.md`（`tauri-v2.13.0`） | 无过时项 |
+
+结论：`tauri-docs` 核对一致，无过时项、无正文更正；`synced_at` 改为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
