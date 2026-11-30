@@ -279,3 +279,43 @@ components.md 拆分阈值改为 review 信号、Environment 的 Node 版本无�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin vue` 写入 `c58c556`、`0ecc25a`、`2824beb`，与审阅 HEAD 逐条一致，无越界差额。`vuejs-ai-skills` 与 `awesome-skills-code-review` 为 `up_to_date`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `antfu-skills` | `7de210b → 0ecc25a`（11 commits） | `skills/nuxt`：`f63e9ec`（sync to latest docs，仍面向 Nuxt 5.0.0-0 预发布，补 Rsbuild hooks、`addDevServerHandler` 变体、`useServerHooks` 等）；`d524ed2`（修 `useAsyncData` 动态 key 须用 getter、`getCachedData` 区分 `cause === 'refresh:manual' \| 'refresh:hook'`、修 Vite client build 示例与 `#my-module/config.mjs`） | 无影响，仅 re-pin（Nuxt 5 仍未发布；`useAsyncData` 动态 getter key 本 skill `references/nuxt.md` 第 92 行已有覆盖；`getCachedData` 自定义缓存失效属低频边缘用例） |
+| `onmax-nuxt-skills` | `525c01d → c58c556`（23 commits） | `skills/nuxt`、`skills/vue`：`2e74504` / `16f9097` 每周物化同步自 `antfu/skills`；`db72bd0` 仅改 `skills/vue/SKILL.md` description；`0fd22c8` 增 Lazy Hydration（3.5+ API 目录）、Vapor Mode（3.6 RC 实验特性）与 `useTemplateRef`/`useId`（本 skill 已有） | 无影响，仅 re-pin（与 `antfu-skills` 重复 / 实验特性 / 已覆盖） |
+| `awesome-copilot` | `5269f7e → 2824beb`（489 commits） | 无：`instructions/vue.instructions.md` 与 `skills/unit-test-vue-pinia` 裸仓库归因与树对比均为空 | 未变更，仅 re-pin |
+| `vuejs-ai-skills` / `awesome-skills-code-review` | — | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `Jeffallan/claude-skills`（全仓其他 skill 追踪，12,559★，MIT，2026-11-30）新增 `plugin/skills/nuxt-expert/SKILL.md`：落在本 skill 的 Nuxt Scope 内，质量良好（权威 1 / 新鲜 3 / 具体 3 / 正确 3 / 许可 2 = 12 分），但实读其 `SKILL.md` 与约束清单，核心规则（`app/` 目录、`useFetch`/`useAsyncData`/`$fetch` 选型、shallow `data`、`createError({ status, statusText })`、私有 `runtimeConfig`、hydration、`@nuxt/test-utils`）已全部由本 skill + 官方 `nuxt-docs`（更高权威）覆盖，其新增的 `nuxt/server` 服务端路由细则与部署预设超出本 skill「Nitro 服务端路由只覆盖 Vue 消费侧」边界 → **REJECT（无增量价值 / 已有更高权威来源）**。
+- `onmax/nuxt-skills` 新增 5 个第三方产品/模块 skill：`skills/eve/SKILL.md`（AI agent 框架）、`skills/nanime/SKILL.md`（Anime.js v4 Nuxt 包装模块）、`skills/nuxt-protokit/SKILL.md`（Y.js SaaS 原型工具）、`skills/selaras/SKILL.md`（`@sewadah/selaras` 组件库）、`skills/yapyak/SKILL.md`（i18n 编译器） → 全部为单一第三方库/产品手册，不在 Vue/Nuxt 核心工程 Scope 内 → **REJECT**。
+- `antfu/skills` 新增 `skills/antfu-upgrade-deps/SKILL.md`（通用 `taze` 升级依赖流程） → 不在 `vue` Scope 内 → **REJECT**。
+- `github/awesome-copilot` 新增 33 个文件 → 均与 Vue/Nuxt 无关 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "vue skills"` / `"nuxt skills"`（`--updated >=2026-11-01`）与 `"vue" --topic agent-skills`。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `vueuse/skills` (`skills/vueuse-functions`) | 410 | 2026-11-25 | MIT | 3 | 3 | 1 | 3 | 2 | 12 | **REJECT（既有口径）** | 官方 VueUse skill，仅含 `vueuse-functions` 逐函数 API 索引目录；与 2026-09-11 调研备注「放弃的方向：VueUse 函数目录是 API 目录而非陷阱集」一致 |
+| `KIMJINWOO4/vue-skills` | 28 | 2026-11-23 | MIT | 1 | 3 | 2 | — | 2 | 8（重复） | **REJECT** | 描述标明「synced from upstream」，实为上游聚合转发仓库，非一手原创来源 |
+| `kubai087/kubai-icons` / `YunYouJun/valaxy` / `AgnosticUI/agnosticui` / `starwind-ui/starwind-ui` | 773–1499 | 2026-11 | MIT/Apache/Other | 1 | 3 | 1 | — | 0–2 | ≤7 | **REJECT** | 单一图标/博客/组件库产品仓库，非 Vue/Nuxt 框架工程 skill |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vue-docs` | 当前 GA 仍为 Vue 3.5（3.6 仍为 RC）；Reactive Props Destructure、watcher 清理、v-memo、`shallowRef` 等 | `vuejs/core` Releases：最新 GA `v3.5.46`（2026-11-20），`v3.6.0-rc.17`（2026-11-27）仍预发布；`vuejs/docs` 11 月仅 4 提交（`Typing Component Slots` 等） | 一致 |
+| `nuxt-docs` | 当前 GA 版本、Node 最低要求、`useFetch` key/`deep`/`createUseFetch`/`createError`/`componentIslands` 默认值 | `nuxt/nuxt` Releases：最新 GA **`v4.7.0`**（2026-11-23，仍无 5.x 标签；Nitro v3 试用与 WebMCP 均标为实验特性）；`packages/nuxt/package.json` `engines.node` 仍为 `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`；`v4.6.3...v4.7.0` 文档 diff 无默认行为变更 | 一致（更新 `SOURCES.yaml` notes 至 4.7.0；Nuxt 5 遗留继续盯住） |
+| `pinia-docs` | Pinia 4.x 最新版本、ESM-only、`@vue/devtools-api` peer 依赖 | `vuejs/pinia` Releases：仍为 `v4.1.0`（2026-10-14） | 一致 |
+| `router-docs` | Vue Router 5.x 最新版本、守卫语义与无破坏性变更 | `vuejs/router` Releases：最新 `v5.5.3`（2026-11-26）；5.5 破坏性变更仅限 `experimental_createRouter`，`createRouter` 行为未变 | 一致 |
+| `vue-test-utils-docs` | Vue Test Utils 最新版本、`global.plugins` / `emitted()` / `setProps` / `flushPromises` | `vuejs/test-utils` Releases：最新 **`v2.6.0`**（2026-11-16），breaking change 为普通对象/数组 prop 改为浅响应（原地变更后再传同一对象给 `setProps` 不重渲染；传新对象仍正常，与正文写法一致） | 一致（更新 `SOURCES.yaml` notes 至 2.6.0） |
+
+正文无改动，无需 D2 回归；全部 5 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。
