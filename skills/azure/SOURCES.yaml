@@ -103,7 +103,7 @@ upstreams:
       - docs/static/module-indexes/BicepResourceModules.csv
       - docs/static/module-indexes/BicepPatternModules.csv
     ref: main
-    commit: bc3a261e9813080fff8db92e12a57494079d5775
+    commit: c0e65b4337388ec42fcc7e1f61635724b388514c
     license: MIT
     relation: merged
     synced_at: "2026-11-30"
@@ -141,6 +141,20 @@ upstreams:
     synced_at: "2026-11-30"
     contributes: "Scoreable shape of a Well-Architected review and the catalogue of recurring cost waste shapes (unattached disks, idle public IPs, stopped-not-deallocated VMs, oversized SKUs)."
     notes: "Written for the Azure SRE Agent platform; its proactive-trigger conventions and fixed report schema were dropped."
+
+  - id: cosmosdb-agent-kit
+    kind: repo
+    repo: AzureCosmosDB/cosmosdb-agent-kit
+    url: https://github.com/AzureCosmosDB/cosmosdb-agent-kit
+    paths:
+      - skills/cosmosdb-best-practices
+    ref: main
+    commit: a456e10dc615db3ed47c0b44e3154daf77d4dd7a
+    license: MIT
+    relation: merged
+    synced_at: "2026-11-30"
+    contributes: "Azure Cosmos DB for NoSQL partitioning and 20 GB / HPK rules, indexing path syntax (/? vs /* vs /[]), composite index direction rules, CreateContainerIfNotExists policy trap, provisioned-vs-serverless migration asymmetry, consistency and Continuous PITR backup, native data-plane SQL RBAC, and SDK singleton/point-read/Direct-port pitfalls."
+    notes: "Official Microsoft Cosmos DB team repository (LICENSE read in full: MIT). LangChain/LangGraph/AI-agent rules and vector RAG framework patterns were excluded (those belong to ai-engineering)."
 
   - id: bicep-registry-modules
     kind: repo

@@ -64,7 +64,7 @@
     },
     {
       "name": "azure",
-      "description": "Manages Azure architecture, Bicep deployments, identity and cloud services; not Terraform or HCL. Use when reading or writing .bicep, .bicepparam or azure.yaml, an az deployment or azd up fails, a rol",
+      "description": "Manages Azure architecture, Bicep, identity, Cosmos DB and cloud services; not Terraform or HCL. Use when reading or writing .bicep, .bicepparam or azure.yaml, an az deployment or azd up fails, a role",
       "source": "./",
       "strict": false,
       "skills": [

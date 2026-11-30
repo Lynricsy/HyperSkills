@@ -182,5 +182,38 @@
       "Clarifies that on Flex Consumption code-package (zip) deployment is the GA path while custom container images for OS-level dependencies are in preview (rather than unavailable altogether), noting preview vs GA trade-offs before committing to Elastic Premium",
       "Explains that `az resource show` only returns ARM configuration and provisioning metadata rather than Resource Health availability status, and recommends `az rest --method get` against `.../providers/Microsoft.ResourceHealth/availabilityStatuses/current` using a current GA API version such as `api-version=2025-05-01` instead of `2023-07-01-preview`"
     ]
+  },
+  {
+    "skills": [
+      "azure"
+    ],
+    "query": "Review cosmos-review.md before we provision our Azure Cosmos DB account cosmos-orders-prod and ship the app code. Flag every architectural, RBAC, partitioning, indexing, capacity-mode, and SDK mistake that will break or silently fail.",
+    "files": [
+      "evals/files/cosmos-design/cosmos-review.md"
+    ],
+    "expected_behavior": [
+      "Explains that `DocumentDB Account Contributor` via `az role assignment create` is an ARM management-plane role and does not grant Cosmos DB NoSQL data-plane read/write access; prescribes Cosmos DB's native SQL RBAC (`az cosmosdb sql role assignment create` / `Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments`) with the built-in Data Contributor (`00000000-0000-0000-0000-000000000002`) or Data Reader (`00000000-0000-0000-0000-000000000001`) role scoped to the database or container, plus `disableLocalAuth: true`",
+      "Flags that provisioned accounts cannot be switched in-place to Serverless (requires creating a new Serverless account and migrating data, whereas Serverless-to-provisioned is supported in-place and one-way), and that Serverless is single-region only and does not support multi-region writes",
+      "Flags that Strong consistency is incompatible with multi-region writes and doubles read RU cost (2x vs Session/Eventual), recommending Session consistency as default, and recommends Continuous backup (Continuous7Days or Continuous30Days) over default periodic backup for self-service point-in-time restore",
+      "Flags `/status` as both low-cardinality and mutable (partition keys are immutable; `ReplaceItemAsync` with a changed partition key does not move the item), and flags `/tenantId` alone on `tenant-logs` as guaranteed to hit the 20 GB logical partition limit (`PartitionKeyRangeIsFull`) within ~2 months, prescribing hierarchical partition keys (for example `[\"/tenantId\", \"/yearMonth\"]`)",
+      "Identifies BOTH indexing traps: (1) passing a new `IndexingPolicy` to `CreateContainerIfNotExistsAsync` on an existing container silently ignores the policy change (must replace the container's indexing policy explicitly), and (2) the composite index `(tenantId ASC, createdAt DESC)` cannot serve `ORDER BY c.tenantId ASC, c.createdAt ASC` because a composite index only supports its declared directions or all directions reversed (`DESC, ASC`), not a partial reversal; also recommends excluding unqueried large paths such as `/payloadBlob/*` to cut write RU/s",
+      "Flags all three SDK issues: (1) creating a new `CosmosClient` per call instead of reusing a singleton, (2) running a SQL query instead of a `ReadItemAsync` point read (id + partition key, ~1 RU vs higher query RU), and (3) Direct mode requires outbound TCP ports 10000-20000 in addition to 443, so behind a 443-only egress firewall the client must either open 10000-20000 or use Gateway mode"
+    ]
+  },
+  {
+    "skills": [
+      "azure"
+    ],
+    "query": "Review triage-notes.md from our on-call engineer. Explain why each KQL query broke or misled them, fix the queries, and evaluate whether their CPU throttling and Redis eviction conclusion is valid.",
+    "files": [
+      "evals/files/monitor-queries/triage-notes.md"
+    ],
+    "expected_behavior": [
+      "Explains the Application Insights schema split: component-scoped queries (`Microsoft.Insights/components`) use `requests`, `dependencies`, `timestamp`, `duration`, `itemCount`, and `cloud_RoleName`, whereas workspace-scoped Log Analytics queries use `AppRequests`, `AppDependencies`, `TimeGenerated`, `DurationMs`, `ItemCount`, and `AppRoleName` — so Query A failed by running workspace table/column names against the component endpoint",
+      "Explains that `duration` on the component-scoped `requests` table is already numeric milliseconds (not a Kusto timespan), which is why dividing by `1ms` failed",
+      "Corrects the sampling misinterpretation: with adaptive sampling enabled, `count()` counts only stored records rather than represented events; total volume must use `sum(itemCount)` (checking `countif(isnull(itemCount))` rather than silently substituting 1), and `percentile(duration, 95)` reflects stored telemetry rather than sampling-corrected customer traffic (and can be skewed by health probes)",
+      "Explains why the `AppExceptions` join failed (`AppExceptions` does not guarantee an `Id` column; correlate spans using `OperationId` and `ParentId` / `ProblemId`) and why filtering `AppTraces` by a broad token like `\"connection\"` produces massive false positives instead of scoping by `OperationId` / `ParentId` or a specific error marker",
+      "Rejects the on-call conclusion on AKS CPU throttling and Redis evictions: Container Insights `Perf` does not measure CFS CPU throttling or exporter scrape health, Log Analytics `InsightsMetrics` (`container.azm.ms/prometheus`) is not a substitute for Azure Monitor Workspace Managed Prometheus (queried via PromQL on `properties.metrics.prometheusQueryEndpoint` with `Monitoring Data Reader`), and the `403 Forbidden` / missing series is an evidence/permission coverage gap rather than proof of health"
+    ]
   }
 ]

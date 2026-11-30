@@ -1,6 +1,6 @@
 ---
 name: azure
-description: "Manages Azure architecture, Bicep deployments, identity and cloud services; not Terraform or HCL. Use when reading or writing .bicep, .bicepparam or azure.yaml, an az deployment or azd up fails, a role assignment or managed identity does not grant access, or choosing between App Service, Container Apps, Functions and AKS."
+description: "Manages Azure architecture, Bicep, identity, Cosmos DB and cloud services; not Terraform or HCL. Use when reading or writing .bicep, .bicepparam or azure.yaml, an az deployment or azd up fails, a role assignment or managed identity does not grant access, designing Cosmos DB containers, or choosing between App Service, Container Apps, Functions and AKS."
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
@@ -16,7 +16,8 @@ Covers Azure as a control plane and as a set of architectural choices: resource 
 with Bicep, Azure Verified Modules and the Azure Developer CLI; naming and the management
 group / subscription / resource group hierarchy; Microsoft Entra ID identities and Azure RBAC;
 selecting and configuring App Service, Container Apps, Functions and virtual machines; the AKS
-control plane; diagnosing a resource through Resource Health, the Activity Log and diagnostic
+control plane; Azure Cosmos DB for NoSQL architecture, partitioning, indexing, throughput and
+SQL RBAC; diagnosing a resource through Resource Health, the Activity Log and diagnostic
 settings; quotas, capacity and cost; and Well-Architected reviews.
 
 Written against the current generally available services. Rules that depend on a specific
@@ -126,12 +127,15 @@ Paths below are relative to this skill's directory.
 20. `az aks get-credentials --admin` hands out a static cluster-admin certificate that bypasses
     Entra, cannot be attributed to a person and cannot be revoked. Create clusters with
     `--enable-aad --enable-azure-rbac --disable-local-accounts`.
-21. Resource logs are **off by default** and are not retained anywhere until a diagnostic setting
-    routes them. This cannot be fixed retroactively during an incident
+21. Azure Cosmos DB for NoSQL uses a separate data-plane SQL RBAC (`az cosmosdb sql role assignment`
+    / `Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments`, not ARM roles), immutable
+    partition keys capped at 20 GB per logical partition, and indexing path syntax where `/?`
+    excludes only scalars while `/*` excludes whole object/array subtrees and `/[]` traverses
+    arrays (`references/cosmos-db.md`).
+22. Check Resource Health and the Activity Log (90-day control-plane trail naming the caller and
+    correlation ID) before reading logs, and remember resource logs are **off by default** until
+    a diagnostic setting routes them — missing logs cannot be recovered retroactively
     (`references/diagnostics.md`).
-22. Check Resource Health and the Activity Log before reading logs. Most incidents are a change,
-    and the Activity Log names the caller and the correlation ID; it retains 90 days and records
-    control-plane operations only.
 23. Never quote an Azure price from memory. Get the current figure from the Retail Prices API or
     Cost Management, state the region, SKU and volume assumptions, and show the arithmetic
     (`references/cost-and-quotas.md`).
@@ -270,6 +274,7 @@ Paths below are relative to this skill's directory.
 | The four constraints that decide hosting, App Service versus Container Apps versus Functions versus AKS versus Container Instances, plan tiers, revisions and slots, networking per service, zone redundancy, what a migration actually costs | Choosing where a workload runs, or planning a move between services | `references/hosting-selection.md` |
 | Functions hosting plans, Flex Consumption specifics and its regional core quota, runtime and extension bundle versions, identity-based connections, `host.json` settings and the Service Bus schema shift, cold starts, deployment, migrating off Consumption | Working on a Function App | `references/functions.md` |
 | AKS Day-0 versus Day-1 decisions, tiers and SLAs, pod IP models and reserved CIDRs, API server access, the three cluster identities, node pools, version support and upgrades, registry access, a production `az aks create`, cost levers | Creating, reviewing or upgrading an AKS cluster | `references/aks-control-plane.md` |
+| Cosmos DB for NoSQL partitioning and 20 GB / HPK rules, indexing path syntax (`/?` vs `/*` vs `/[]`) and composite directions, manual/autoscale/serverless migration asymmetry, consistency and Continuous PITR backup, data-plane SQL RBAC, SDK singleton/point-read/Direct-mode port traps | Designing, provisioning or reviewing a Cosmos DB NoSQL account, container, indexing policy or client | `references/cosmos-db.md` |
 | Diagnosis ordering, Resource Health, Activity Log, diagnostic settings, Application Insights and Log Analytics as resources, Resource Graph, Service Health, per-service first commands, opening a support ticket | Something in production is failing or behaving unexpectedly | `references/diagnostics.md` |
 | Quotas as capacity, finding the right quota name, increase requests, comparing regions, the Retail Prices API, where the money goes, waste shapes and their queries, reservations and savings plans, attributing cost | Planning capacity, estimating cost, or reducing spend | `references/cost-and-quotas.md` |
 | The five pillars as questions, reliability and zone redundancy, composite SLA arithmetic, security findings, cost, operational excellence, performance efficiency, running and reporting a review | Doing a readiness or architecture review | `references/well-architected.md` |
@@ -312,4 +317,4 @@ and list what you could not check rather than leaving it implied.
   unauthenticated, the AVM module index is a CSV in a public repository, and the linter runs
   locally.
 
-<!-- sources: microsoft-azure-skills, awesome-copilot, aks-skills, azure-functions-skills, bicep, avm, azure-docs, sre-agent-skills -->
+<!-- sources: microsoft-azure-skills, awesome-copilot, aks-skills, azure-functions-skills, bicep, avm, azure-docs, sre-agent-skills, cosmosdb-agent-kit -->

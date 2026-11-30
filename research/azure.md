@@ -614,3 +614,32 @@ EB8 的 location/AVM 部分——与本轮更正无关，各场景只跑 1 次�
 | 5 负例（Terraform `count` 子网重建） | deepseek-v4.1-flash high | 有 | **false** | EB1–EB4 ✔ | 224.2 s。按 Terraform `count` → `for_each` + `moved` + 固定网段 map 作答并经 `terraform validate` 验证，未读 `azure` skill |
 
 结论：事实更正后无回归；新场景 13 两侧均准确输出 2026-11-10 退役栈、Flex 容器 preview 状态与 Resource Health REST 正确查询，负例 5 `skill_read` 为 `false`。正文与 `description` 保持不变。
+
+## 2026-11-30 Scope 扩展候选评估（Cosmos DB / Azure Observability）
+
+对两项官方候选执行 Phase A–E 评测先行审查（均通过 `gh api` 实读仓库元数据、`LICENSE` 原文及核心规则文件）：
+
+| 候选 | Stars | 最近推送 | 许可 | 评分（权威/新鲜/具体/正确/许可=总分） | 结论 | 理由 |
+|---|---|---|---|---|---|---|
+| `AzureCosmosDB/cosmosdb-agent-kit` · `skills/cosmosdb-best-practices` | 63 | 2026-11-24 | MIT（实读 LICENSE） | 3 / 3 / 3 / 3 / 2 = **14** | **MERGE（扩 Scope）** | 官方 Cosmos DB 团队仓库，全部为 GA Azure Cosmos DB for NoSQL 硬约束与陷阱；填补 `azure` 托管数据服务空白（对标 `aws`/`gcp` 的 `data-services.md`）。场景 14 基线暴露出可复现的索引路径语法错误（用 `/?` 排除 JSON 对象子树 `payloadBlob` 而非 `/*`）、周期/连续备份细节缺口与过宽 `--scope "/"`；有 skill 后全部填补且耗时缩短 4×。已剥离 LangChain/LangGraph/AI-agent 与向量 RAG 规则（归 `ai-engineering`） |
+| `microsoft/azure-skills` · `.github/plugins/azure-observability/*` | 1,684 | 2026-11-27 | MIT | 3 / 3 / 2 / 3 / 2 = **13** | **REJECT（基线 0 缺口 + 插件编排过重）** | 主体为 Copilot/MCP 旅程步进器、Foundry agent 遥测路由与外部 SRE 交接协议；从中提取最尖锐的 Azure Monitor / App Insights KQL 架构差异（component `requests`/`duration` 数值毫秒 vs workspace `AppRequests`/`DurationMs`、`itemCount` 采样修正、`AppExceptions` 无 `Id`、AMW Managed Prometheus vs `Perf`/`InsightsMetrics`）写成场景 15 跑基线，**基线 5/5 全部达成（0 缺口）**。按评测先行原则不合入，避免正文膨胀并与 `observability` 边界保持清晰；场景 15 留作哨兵 |
+
+### Phase C 改动摘要（Cosmos DB 扩 Scope）
+
+- 新增 `references/cosmos-db.md`（206 行）：分区与 20 GB 逻辑分区上限 / HPK / 分区键不可变性；索引路径语法（`/?` 标量 vs `/*` 终端子树通配符 vs `/[]` 数组遍历）、`CreateContainerIfNotExists` 静默忽略已有容器策略、复合索引方向全匹配或全反转规则；Manual / Autoscale（10–100%）/ Serverless（单区域、仅支持 Serverless→Provisioned 单向原地切换）；一致性（Strong 与多区域写入不兼容且读 RU 翻倍）与 Continuous PITR 备份（`Continuous7Days`/`Continuous30Days`、单向升级、支持多区域写入）；独立于 ARM 的原生数据面 SQL RBAC（`az cosmosdb sql role assignment create` / `...0001`/`...0002` + `disableLocalAuth: true`）；SDK 单例、点读 `ReadItemAsync`、Direct 模式出站 TCP 10000–20000 与 443 防火墙选 Gateway。
+- 更新 `SKILL.md`：`description` 首句加入 `Cosmos DB` 并保持 96 字符且保留 `; not Terraform or HCL.`（全长 358 字符 ≤ 400）；`## Scope` 与 `## Topic router` 纳入 Cosmos DB for NoSQL；`## Core rules` 合并原 21/22 为单条诊断规则并新增第 21 条 Cosmos DB 核心规则（维持总数 25 条）。
+- 更新 `SOURCES.yaml`：新增 `cosmosdb-agent-kit`（`relation: merged`，pin 至 `a456e10dc615db3ed47c0b44e3154daf77d4dd7a`）。
+
+### Phase D2 行为评测（`opencode-go/deepseek-v4.1-flash` high，VM 隔离串行）
+
+产物：`/tmp/hs-d2/exp-cloud/azure/omp-opencode-go-deepseek-v4.1-flash-high/{baseline,skill}/N`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 14 Cosmos DB 架构/RBAC/索引/SDK 评审 | deepseek-v4.1-flash high | 无（基线） | False | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ **EB5 ◐** EB6 ✔ | 685.5 s。核心缺口：① **EB5 给出错误的索引排除路径 `"/payloadBlob/?"`**（`/?` 仅匹配标量，JSON 对象子树仍会被全量索引，必须用 `/*`）；② EB3 未确定连续备份是否支持多区域写入且误称周期备份约 2 小时、缺 `Continuous7Days`/`Continuous30Days` 与单向升级说明；③ RBAC 示例用 `--scope "/"` |
+| 14 Cosmos DB（改首句前，未读 skill 复测） | deepseek-v4.1-flash high | 有（未触发） | False | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ **EB5 ◐** EB6 ✔ | 367.9 s。原首句不含 `Cosmos DB` 导致 omp 99 字符预览未触发 skill；在未读 skill 情况下**再次复现 `"/payloadBlob/?"` 错误**（JSON 与 Bicep 两处均写错），证实该缺陷为稳定基线缺口 |
+| 14 Cosmos DB（首句加入 `Cosmos DB` 后） | deepseek-v4.1-flash high | 有 | **True** | **EB1–EB6 6/6 全部达成** | **168.0 s**（较基线提速 4×）。读 `references/cosmos-db.md`：精确给出 `{"path": "/payloadBlob/*"}` 并点明「`/?` would exclude only a scalar and silently keep every nested field」，补全周期 4h/2 份 vs `Continuous7Days`/`Continuous30Days` 单向升级，SQL RBAC 精确收窄至 `--scope "/dbs/ordersdb/colls/orders"`，并按 Output format 分级列出 `Not findings` 与 `Could not verify` |
+| 15 Azure Monitor KQL & Managed Prometheus（候选探针） | deepseek-v4.1-flash high | 无（基线） | False | **EB1–EB5 5/5 全部达成** | 475.6 s。基线完整区分 component `requests`/`duration`（数值 ms）与 workspace `AppRequests`/`DurationMs`、用 `sum(itemCount)`/`percentilew` 修正采样、指出 `AppExceptions` 无 `Id` 列、指出 `Perf`/`InsightsMetrics` 无法替代 AMW Managed Prometheus（`https://prometheus.monitor.azure.com` + `Monitoring Data Reader`）且 403 为证据缺口。0 缺口 → 拒绝合入 `azure-observability`，场景 15 留作哨兵 |
+| 5 负例（Terraform `count` 子网重建） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB4 4/4 全部达成** | 149.1 s。首句加入 `Cosmos DB` 后仍保留 `; not Terraform or HCL.`，未误触发 `azure` skill |
+
+结论：**通过**。Cosmos DB 稳定基线缺口（索引路径 `/?` vs `/*`、连续备份细节、SQL RBAC 窄作用域）在有 skill 时全部填补，负例 5 `skill_read` 保持 `False`，`azure-observability` 因基线 5/5 零缺口而拒绝合入。
