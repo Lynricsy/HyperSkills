@@ -4,7 +4,7 @@ description: "Develops HarmonyOS NEXT apps with ArkTS, ArkUI and DevEco tooling.
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 

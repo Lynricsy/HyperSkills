@@ -618,3 +618,37 @@ Stars / 推送 / 许可为 2026-11-01 `gh api repos/<o>/<r>` 值；聚合注册�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/harmonyos.json`。tracked paths 有变更的 2 条读取真实 diff（`gh api compare` 与裸仓 `/tmp/hs-attr/liasica__harmonyos-skills`）；`--pin harmonyos` 写入 commit 与审阅 HEAD 逐条一致（`midscene-harmony` `e683697`、`linhay-harmony-next` `da7a2f0`、`liasica-harmonyos` `f327f99`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| midscene-harmony | dec1d1c → e683697（1 提交） | 无（paths_unchanged） | 噪声，re-pin |
+| linhay-harmony-next | 0243a77 → da7a2f0（2 提交命中 `harmony-next`） | `harmony-next/scripts/check_packaging_docs.py`（DSH bundle 元数据）、`harmony-next/scripts/hvd_manager.py`（HVD 运行时 JSON 解析） | 无影响（reference-only，仅作者自用打包与模拟器脚本修复），re-pin |
+| liasica-harmonyos | e596a1f → f327f99（18 提交命中 `harmonyos`，2026-11-02 至 2026-11-28 文档镜像同步与抓图修复） | 同步华为官方文档镜像；核查 `overview-2601.md` / `deveco-studio-new-features-2601.md` / `deveco-studio-new-features-2600.md` / `sdk-version-percentage.md`：最新 Release 仍为 `26.0.0`（DevEco Studio 26.0.0.865、Hvigor 6.26.9），`26.0.1` 为 2026-11-10 发布的 Beta1（不可上架 AppGallery） | 无影响（reference-only，Release 配套表无变化），re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+区间内已追踪仓库无新增 skill 类文件（`tracked_repos_added_files: {}`）。
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"harmonyos skill"`），并与既有候选表去重（`xiaowu5255/harmonyos-skills`、`mellow235/harmonyos_skills` 均已在先前批次 REJECT）。指标经 `gh api` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| cyjhavedog/claude-code-harmonyos-skill | 1 | 2026-07-06 | MIT | 0 | 1 | 1 | — | 2 | 4 | REJECT | 1 star 个人规则，近 5 个月无更新，无独特增量 |
+
+## 2026-11-30 文档上游复核
+
+范围：`huawei-docs`（`kind: docs`、`relation: reference`）的 API 版本序、`26.0.0` 版本号格式变更、OS/API/DevEco/Hvigor 配套表与 `compatibleSdkVersion`/`targetSdkVersion`/`compileSdkVersion` 语义。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| huawei-docs | 最新 Release API 版本、HarmonyOS 7.0.0 对应 `26.0.0`、DevEco Studio `26.0.0.821 → 26.0.0.865`、Hvigor `6.26.4 → 6.26.9` 与设备占比 | `developer.huawei.com/consumer/cn/doc/harmonyos-releases/{overview-2601,deveco-studio-new-features-2600,deveco-studio-new-features-2601,sdk-version-percentage}`：最新 Release 仍为 `26.0.0`（26.0.0.865 / Hvigor 6.26.9；2026-11-15 设备占比 82.21%）；`26.0.1 Beta1`（2026-11-10，DevEco 26.0.1.290 / Hvigor 6.26.20）明确标注仅本地调测不可上架 | 一致（26.0.1 正式版发布后再更新 Release 表） |
+| huawei-docs | `compatibleSdkVersion`（最低 `4.0.0(10)`）/ `targetSdkVersion`（`4.0.0(10)~26.0.0`）/ `compileSdkVersion` / `modelVersion`（`26.0.0`） | `deveco-studio-new-features-2600` 兼容性配套表 | 一致 |
+
+处理：正文无改动，`huawei-docs` `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。

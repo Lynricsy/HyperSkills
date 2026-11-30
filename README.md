@@ -158,7 +158,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`go`](skills/go/) | 框架 | Guides Go development: idioms, goroutines, modules, go test and pprof profiling | 2026.11.30 | 14 |
 | [`godot`](skills/godot/) | 平台 | Guides Godot 4 game development in GDScript: scenes, nodes, signals and export builds | 2026.11.04 | 11 |
 | [`graphql`](skills/graphql/) | 框架 | Designs GraphQL schemas, operations, resolvers, federation and query cost controls | 2026.11.04 | 12 |
-| [`harmonyos`](skills/harmonyos/) | 平台 | Develops HarmonyOS NEXT apps with ArkTS, ArkUI and DevEco tooling | 2026.11.04 | 12 |
+| [`harmonyos`](skills/harmonyos/) | 平台 | Develops HarmonyOS NEXT apps with ArkTS, ArkUI and DevEco tooling | 2026.11.30 | 12 |
 | [`html-deck`](skills/html-deck/) | 任务 | Creates browser HTML slide decks; do not load for editable PowerPoint files or responsive sites | 2026.11.04 | 20 |
 | [`java-spring`](skills/java-spring/) | 框架 | Guides Java and Kotlin Spring Boot services: web, Spring Data JPA, Security and builds | 2026.11.04 | 8 |
 | [`laravel`](skills/laravel/) | 框架 | Guides Laravel PHP applications: Eloquent, queues, Blade, Livewire, Pennant and Pest | 2026.11.04 | 9 |
