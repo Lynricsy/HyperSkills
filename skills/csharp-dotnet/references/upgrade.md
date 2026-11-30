@@ -1,7 +1,6 @@
 # Upgrades
 
-Verified against: .NET 10 (LTS). .NET 11 is the next STS; the .NET 11 section covers changes
-documented while it was in preview and must be re-checked against the release notes at GA.
+Verified against: .NET 10 (LTS) and .NET 11 (STS, GA 2026-11-10).
 
 ## Contents
 
@@ -18,9 +17,9 @@ documented while it was in preview and must be re-checked against the release no
 
 | Channel | Type | State |
 |---|---|---|
-| .NET 10 | LTS | Active — the default target for new work |
-| .NET 11 | STS | The next release; C# 15 |
-| .NET 9, .NET 8 | STS / LTS | Maintenance, both ending shortly — plan the move off them |
+| .NET 11 | STS | Active (GA 2026-11-10, EOL 2028-11-14); C# 15 |
+| .NET 10 | LTS | Active (EOL 2028-11-14) — the default target for new work; C# 14 |
+| .NET 9, .NET 8 | STS / LTS | End-of-life (2026-11-10) — upgrade off them |
 
 Check the current state from `dotnet/core`'s `release-notes/releases-index.json` rather than
 assuming; support phases move.

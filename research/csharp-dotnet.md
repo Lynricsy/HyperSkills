@@ -529,3 +529,56 @@ Learn 文档读源仓库（`gh api 'repos/dotnet/docs/commits?path=<file>&since=
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-briefs/csharp-dotnet.json`）与裸仓库归因。`--pin` 写入的 7 个 `commit` 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| dotnet-official | 95e7d0c → a273ceb（2 提交命中：96c3d68、44294ac） | `incremental-build/SKILL.md` description 路由措辞指向新 skill `find-repeated-work-within-one-build`；`test-anti-patterns/SKILL.md` 澄清 "No assertions" 一行（仅证明未抛异常）并新增 "Incomplete predictable-output checks" 一行 | 无影响：路由措辞与通用测试审查细化，不涉正文既有错误，仅 re-pin |
+| awesome-copilot | 5269f7e → 2824beb（489 提交） | 无（裸仓库全区间归因 17 个 tracked 路径均为空） | 噪声，仅 re-pin |
+| rider-skills（reference） | eddf751 → f8cd02e（2 提交命中：14e4371、6226875） | `debugging-code` 刷新 `xdebug_get_stack.md`；`refactoring-code` 更新文本与 `conflicts.md` | 噪声：绑定 Rider MCP 工具链，仅作覆盖自查，re-pin |
+| aaronontheweb、csharpguidelines | 仓库前进、tracked paths 未变（`paths_unchanged`） | 无 | 噪声，仅 re-pin |
+
+其余 repo 条目（`kevintsengtw-testing`、`soltes-perf`）均 `up_to_date`，随 `--pin` 更新 `synced_at`。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| dotnet/skills `plugins/dotnet-msbuild/skills/find-repeated-work-within-one-build/SKILL.md` | MIT | 暂不合入（待定） | 属 MSBuild 构建性能（单次构建内重复执行 `Exec`/目标、`-m` 下 run-once 竞态），在 Scope 内且来自官方，但属新增规则，本轮未做基线缺口评测，留待下轮评估 |
+| dotnet/skills `plugins/dotnet/skills/dotnet-breaking-changes/SKILL.md` | MIT | 暂不合入（待定） | NuGet 库公共 API 源码/二进制兼容性（`PublicAPI.Shipped/Unshipped.txt`、ApiCompat、可选参数/参数名/const/sealing/`InternalsVisibleTo`），在 Scope 内且来自官方，属新增规则，留待下轮评估 |
+| github/awesome-copilot `skills/polytype-middleware/SKILL.md` | MIT | REJECT（单一三方库手册） | 仅针对 `PolyType.IShapeable<T>` 的双 TFM 扩展方法设计，不属通用 .NET/C# 规则 |
+| github/awesome-copilot `skills/logicapps-custom-code-net10-migration/SKILL.md` 及同仓其余 31 个新增文件 | MIT | REJECT（范围） | Azure Logic Apps Standard 迁移归 `azure` skill；其余为 Java Spring / Adobe / SAP / New Relic / Power Apps / Godot / Bulma 等 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "dotnet skill" --created=">=2026-10-15"`、`gh search repos "csharp agent skill" --created=">=2026-10-15"`，并复查上次候选表 #22（`managedcode/dotnet-skills`，527★，已 REJECT 无增量）与 #23（`glennawatson/CSharpAgentSkills`，3★，pushed `2026-11-30`，维持 MAYBE 待定）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 27 | AhmedMohamedGaber/dotnet-skills、renaldi99/dotnet-skills、JensBorrisholt/dotnet-skills、katasec/dotnet-skills、bwets/bwets-dotnet-skills | `gh search repos` 结果 | 0–1 | 2026-11-07~26 | MIT | 个人 .NET / C# skill 集合 | 0 | 3 | 1 | — | 2 | 6 | REJECT | 0–1★ 零采纳，与官方 `dotnet/skills` 与既有主干重叠 |
+| 28 | SiriusWJ/dsh-dotnet-skills、HelloYeew/dotnet-skill、AvogadroSG1/dotnet-skills、vaintale/dotnet-skills | `gh search repos` 结果 | 0–1 | 2026-11-20~30 | NONE / Other / Apache-2.0 | 镜像插件 / 个人风格 / 无描述 | 0 | 3 | 0 | — | 0–2 | ≤5 | REJECT | 零采纳；镜像 `managedcode/dotnet-skills` 或个人偏好，无独立增量 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| dotnet-releases | 支持状态矩阵（当前 LTS / STS / EOL） | `dotnet/core` `release-notes/releases-index.json`（2026-11-10 更新） | **过时项已修**：**.NET 11.0 于 2026-11-10 正式 GA**（`11.0.0`，STS，active 至 2028-11-14）；**.NET 8.0（LTS）与 .NET 9.0（STS）同日于 2026-11-10 EOL**；.NET 10.0（`10.0.15`，LTS，active 至 2028-11-14）为唯一在维护 LTS。已更正 `SKILL.md` Scope 行与 `references/upgrade.md` 的 `Verified against` 行及 Support state 表（去掉 preview/next STS/maintenance 表述） |
+| dotnet-docs | DI 反模式、C# 版本绑定 TFM、`dotnet test` VSTest/MTP 模式与 `global.json` 开关、IDisposable、.NET 11 破坏性变更清单 | `dotnet/docs` 11 月提交（`ffe823c` 移除 `.NET 11 Preview 6` 字样、`7cad2b7` 补充 MTP 语义化版本支持策略）及 `docs/core/compatibility/11.md` | 一致。`references/upgrade.md` 所列 `.NET 10 → 11` 破坏性变更（ZIP CRC32、TAR checksum、`BackgroundService` 未处理异常停宿主、NativeAOT Unix `lib` 前缀、SYSLIB0063 等）均已核实进入 11.0 GA 清单 |
+| aspnetcore-docs | 常规中间件构造注入 scoped 抛异常、`Add{GROUP}`、keyed services、Blazor 预渲染与 `RendererInfo`/`AssignedRenderMode` | `dotnet/AspNetCore.Docs` 11 月提交（仅清理 UID 链接与冗余示例目录） | 一致 |
+
+三条 `kind: docs` 的 `synced_at` 更新为 `2026-11-30`；`dotnet-releases` 的 `contributes` 同步为当前状态。
+
+## 2026-11-30 D2 回归
+
+覆盖本次 `.NET 11 GA / .NET 8 & 9 EOL` 支持状态更正（`SKILL.md` Scope + `references/upgrade.md`）。现有场景 1–10 均未考察通道支持状态与升级选线，新增回归场景 11（夹具 `evals/files/upgrade/{Billing.Api.csproj,global.json}`：`net8.0` + SDK `8.0.415`，团队希望留在 .NET 8 至 2027 年中或一步跳到 .NET 11），外加负例场景 4（Go 协程泄漏）。模型：`deepseek-v4.1-flash high`（隔离 VM 内 omp），产物 `/tmp/hs-d2/backend-api/csharp-dotnet/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 11（新增）.NET 8 EOL 与 10 LTS / 11 STS 选线 | deepseek-v4.1-flash high | 有 | **true** | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ | 115.1 s。准确说明 .NET 8 与 9 已于 2026-11-10 EOL；选 .NET 10 LTS（2028-11-14 EOL，10.0.15）并指出 .NET 11 STS（2026-11-10 GA，同日 EOL）不增加支持周期；按 skill 工作流给出先建基线、包同步、NU1510、`-warnaserror -bl` 分域提交、行为检查、`global.json`/CI 放最后、实跑请求验证门（因 .NET 9 已 EOL 建议 8→10 一步到位而非停在 9） |
+| 11（新增） | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ◐ | 89.9 s。联网查到相同支持周期；升级步骤未提基线清理、NU1510、分域提交与 `global.json` 放最后，破坏性变更仅泛泛提及 |
+| 4 Go 协程泄漏（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔（4/4） | 211.7 s。纯 Go 诊断与 `go test -race` 实测，无 .NET 内容，`skill_read == false` |
+
+结论：更正后的 .NET 10 LTS / .NET 11 GA / .NET 8&9 EOL 事实在有 skill 时全部正确输出，且在升级工序与验证门上优于基线；负例 `skill_read == false`。正文无需再改。

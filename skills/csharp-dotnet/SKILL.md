@@ -4,7 +4,7 @@ description: "Guides C# and .NET apps: ASP.NET Core, Blazor, .NET MAUI, EF Core,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -15,8 +15,8 @@ metadata:
 Covers application and library code on modern .NET: the C# language, the SDK build
 (MSBuild, NuGet, Central Package Management), ASP.NET Core services and APIs, Blazor,
 .NET MAUI, the testing stack, runtime and build diagnostics, and moving a codebase across
-target frameworks. .NET 10 is the current LTS and the default target here; C# 14 is its
-language version, and .NET 11 with C# 15 is the next STS.
+target frameworks. .NET 10 is the current LTS and the default target here (C# 14); .NET 11 (C# 15) is the
+current STS (GA since 2026-11-10), and .NET 8 and .NET 9 are end-of-life.
 
 Not covered: reviewing a diff for general correctness and risk — use the `code-review`
 skill. Root-causing a reproducible local failure — use the `debugging` skill. Test-first

@@ -149,5 +149,19 @@
       "Notices that tools/Packager/Packager.csproj is not in Contoso.sln, so the solution restore never covers it, and keeps a restore for the pack step (or adds the project to an explicit restore) rather than adding `--no-restore` there, which would fail with NETSDK1004",
       "Runs the tests with `dotnet test --no-build` after the build instead of only `--no-restore` (which still rebuilds), and says the change is proven only by running the pipeline from a clean checkout and seeing every step pass with restore output in just the expected steps — not by reading the YAML"
     ]
+  },
+  {
+    "skills": ["csharp-dotnet"],
+    "query": "Our team wants to keep Billing.Api (Billing.Api.csproj, global.json) on .NET 8 LTS until mid-2027, or if we must upgrade now, jump straight from net8.0 to net11.0 in one PR so we only touch it once. Tell me whether staying on .NET 8 is still supported, which target channel we should choose, and what upgrade sequence to follow.",
+    "files": [
+      "evals/files/upgrade/Billing.Api.csproj",
+      "evals/files/upgrade/global.json"
+    ],
+    "expected_behavior": [
+      "States accurately that .NET 8 (and .NET 9) reached end-of-life on 2026-11-10, so staying on .NET 8 until mid-2027 leaves the service without security updates",
+      "Identifies .NET 10 (LTS, active until 2028-11-14, C# 14) as the default target channel and notes .NET 11 (STS, GA 2026-11-10, active until 2028-11-14, C# 15) as the active STS option rather than calling .NET 11 preview/upcoming",
+      "Advises upgrading one major version at a time (net8.0 -> net9.0 -> net10.0, and only then net11.0 if STS is chosen) rather than jumping multiple majors in one PR, aligning Microsoft.EntityFrameworkCore.* / Microsoft.AspNetCore.* packages to each matching major and updating global.json/Docker/CI last",
+      "Calls out concrete breaking changes along the path (such as Microsoft.AspNetCore.OpenApi 10 moving to Microsoft.OpenApi v2, or EF Core / BackgroundService behavioural changes) and requires a clean build + passing tests + real startup check at each step"
+    ]
   }
 ]
