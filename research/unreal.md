@@ -451,3 +451,53 @@ dev.epicgames.com 当前仍服务 UE 5.8（各页 title「Unreal Engine 5.8 Docu
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与 dossier `/tmp/hs-briefs/unreal.json`。`gamedev-unreal` 用裸仓库缓存 `/tmp/hs-attr/gamedev-skills__awesome-gamedev-agent-skills` 读真实 patch（含 `--pin` 越界差额 `fe33206..93d39af`）；`kevinpbuckley-ue` 用已登录 `gh api repos/.../compare` 抽查真实 patch。各仓库区间内均无 LICENSE 变更。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| gamedev-unreal | 19d93f9 → 93d39af（含越界差额 fe33206..93d39af，`skills/unreal` 下 10 提交） | `57e1142` 描述 5.8.4 编辑器优先打开 `.slnx`；`41f6958` 标明 UE 5.9 蓝图脚本编辑 API 仅属 Preview；`9abb521` StateTree 排队编译在 5.8 为 opt-in；`5bba4f6` `SpawnSystemAttached` 两个重载；`4954e78` 文档链接锁定 `?application_version=5.8`；其余为描述缩短、路由器整理与版本注释 | 无影响，只 re-pin：均为上游文档链接固定与 5.9 Preview 边界标注，不涉及本 skill 现有陈述的任何事实错误；StateTree 属 AI 范畴（见待定 Scope 项） |
+| kevinpbuckley-ue | b22b11d → 4cc51e6（10 提交，`skills/core`） | 将全库 `engine-version` 由 `"5.8"` 迁至 `"5.9"` 并重映射源码头文件行号引用、添加 frontmatter `aliases`、更新 Python API / Sequencer / 打包备注，并新增 8 个 `skills/core/ue-*` 目录与 `skills/metahuman/ue-metahuman-runtime` | 无影响，只 re-pin：UE 5.9 目前仍为 Preview（非正式稳定版），源码行号映射本就不可在此复用（Epic 源码仓受限）；新增子主题见下节评估 |
+| benjaminastera-skills | 41354a0 → bd3908b（29 提交） | 无（tracked paths 未变） | 噪声，只 re-pin |
+
+`--pin` 后逐条核对：`gamedev-unreal`（93d39af，已完整审阅越界差额）、`kevinpbuckley-ue`（4cc51e6）、`benjaminastera-skills`（bd3908b）均已核对完毕。
+
+## 2026-11-30 上游新增内容评估
+
+| 新文件 | Scope 归属 | 历史去重 | 增量价值 | 权威 / 许可 | 结论 |
+|---|---|---|---|---|---|
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/unity/unity-build-size/SKILL.md`、`skills/workflows/game-docs/SKILL.md` | Unity 专属 / GDD 策划文档，均不在 `unreal` Scope | — | 零 | 社区 / Apache-2.0 | REJECT（跨 skill / Scope 外） |
+| `kevinpbuckley/unreal-engine-skills` `skills/core/ue-statetree/SKILL.md` | 不在本 skill `## Scope`（AI 行为树 / StateTree） | 与 2026-11-01 `unreal-behavior-trees` 同类 | StateTree AI 状态机结构 | 社区 / NONE | 待定（Scope）：与行为树合并作为「UE AI（BehaviorTree/StateTree）」扩 Scope 候选交主人决定 |
+| `kevinpbuckley/unreal-engine-skills` `skills/core/ue-ai-toolsets/SKILL.md`、`skills/core/ue-web-wasm-webgpu/SKILL.md` | UE 5.9 Preview 实验功能（AI Toolsets / WebAssembly+WebGPU） | — | 未发布实验功能 | 社区 / NONE | REJECT（Preview/实验特性） |
+| `kevinpbuckley/unreal-engine-skills` `skills/core/{ue-animation-authoring,ue-hair-and-grooms,ue-pie-python,ue-sequencer-python,ue-skin-weights}/SKILL.md`、`skills/metahuman/ue-metahuman-runtime/SKILL.md` | 动画制作 / Groom 毛发 / Sequencer 过场 / 蒙皮权重 / MetaHuman / Editor Python PIE 自动化，均不在本 skill `## Scope` | — | 美术管线、过场与编辑器 Python 自动化 | 社区 / NONE | REJECT（Scope 外；`ue-pie-python` 编辑器 Python 自动化记为可选 Scope 观察项） |
+
+## 2026-11-30 新候选
+
+检索：`gh search repos "unreal engine" "agent skill"`（updated）、`"unreal" "claude skills"`（updated），筛 2026-11-01 后活跃仓库。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N5 | `kevinpbuckley/Vibe3D` | <https://github.com/kevinpbuckley/Vibe3D> | 66 | 2026-11-20 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（Scope 外） | 聚焦 UE 5.8 Modeling Mode 的程序化 3D 建模 MCP 工具集与建模 skill，属 3D 美术资产建模而非玩法编程，不在本 skill Scope |
+| N6 | `chongdashu/unreal-5.9-skill` | <https://github.com/chongdashu/unreal-5.9-skill> | 18 | 2026-11-20 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（未发布版本/MCP 运维） | 面向尚未正式发布的 UE 5.9 Preview 且以内置 Unreal MCP server 运维经验为主，不符合稳定版基线要求 |
+| N7 | `dima-rdnv/claude-skills` | <https://github.com/dima-rdnv/claude-skills> | 4 | 2026-11-27 | MIT | 0 | 3 | — | — | 2 | — | REJECT（Scope 外） | Houdini / C4D / AE / Premiere / UE 视效与动画制作合集，非游戏工程 |
+| N8 | `edgegap/llm-agent-skills`、`Baylel-Games/unreal-{melee-combat,vfx}-skill`、`lmllajsal090/Unreal-Level-Design-Skill`、`Aceared0829/ue-project-setup-skill`、`ImadC9/unreal-mcp-playbook`、`Dola-AI/fab-publish-skill` | — | 0 | 2026-11 | MIT / Apache-2.0 | 0 | 3 | — | — | 2 | — | REJECT | 全部 0 星，分别为 SaaS 商业托管（Edgegap）、单一玩法/关卡/商店上架或个人配置脚本，无增量或 Scope 外 |
+
+## 2026-11-30 文档上游复核
+
+**版本变化提示**：`dev.epicgames.com` 默认文档页 title 已切换为 `Unreal Engine 5.9 Documentation`（UE 5.9 Preview 于 2026-11 发布）；生产稳定版仍为 **UE 5.8**（5.8.4 hotfix），可通过 `?application_version=5.8` 核对。本 skill 继续锚定稳定版 UE 5.8（待 5.9 正式版发布后再评估升级基线）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| epic-ue-docs | 稳定版为 UE 5.8（5.8.4），5.9 处于 Preview | Epic Developer Community（5.9 Preview Release Notes）及 `gamedev-unreal` 5.8.4 标注 | 一致（记为观察项：待 5.9 GA 后评估基线升级） |
+| epic-ue-docs | Nanite 只支持 Opaque/Masked、不支持 Morph Target/MSAA、场景实例上限 16 million | `nanite-virtualized-geometry-in-unreal-engine?application_version=5.8` | 一致 |
+| epic-ue-docs | Lumen 不支持 Static 光源、HWRT 100,000 实例更新成本 | `lumen-global-illumination-and-reflections-in-unreal-engine?application_version=5.8` | 一致 |
+| epic-ue-docs | Enhanced Input 映射上下文优先级、`TG_PostPhysics`/`TG_PrePhysics`、Live Coding Reinstancing、Automation vs Low-Level Tests 与 Smoke 测试 | 对应 `?application_version=5.8` 各官方页 | 一致 |
+
+`epic-ue-docs` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` / `references/` / `scripts/`）本轮无改动（仅版本号、pin 与调研记录），按规范无需重跑 D2。

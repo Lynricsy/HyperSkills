@@ -4,7 +4,7 @@ description: "Guides Unreal Engine 5 gameplay in C++ and Blueprints: reflection,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 
