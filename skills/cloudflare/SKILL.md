@@ -4,7 +4,7 @@ description: "Builds on Cloudflare Workers, Durable Objects, KV, R2, D1, Queues 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 
@@ -211,7 +211,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 - [ ] Eliminate on consistency first. Read-modify-write, counters, locks, leases and ordering
       rule out KV and R2 regardless of volume; they need a Durable Object.
 - [ ] Eliminate on quota second: KV value 25 MiB, D1 database 10 GB and one query at a time,
-      Durable Object 10 GB per object with key+value ≤ 2 MB, R2 object 5 TiB but 1 write per
+      Durable Object 10 GB per object with key+value ≤ 8 MB, R2 object 5 TiB but 1 write per
       second to the same key, Queues message 128 KB.
 - [ ] Pick the shard key before the product. "One Durable Object per team" and "one D1 per
       tenant" are the designs that scale; one global instance of either is the design that

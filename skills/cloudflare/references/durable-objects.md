@@ -200,7 +200,7 @@ object's CPU budget.
 - 10 GB storage per SQLite-backed object; past it, writes fail with
   `database or disk is full: SQLITE_FULL` while reads and `DELETE` keep working. Catch it and
   free space rather than letting it surface as a 500.
-- Key and value combined ≤ 2 MB; 2 MB per string/BLOB/row; 100 columns per table; 100 KB SQL
+- Key and value combined ≤ 8 MB; 8 MB per string/BLOB/row; 100 columns per table; 100 KB SQL
   statement; 100 bound parameters.
 - ~1,000 requests/second soft limit per object, then `overloaded`.
 - CPU 30 s per request by default, raisable to 5 minutes with `limits.cpu_ms`; wall time

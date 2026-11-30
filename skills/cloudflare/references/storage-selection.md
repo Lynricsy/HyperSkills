@@ -63,7 +63,7 @@ const plan = await env.CONFIG.get(`plan:${team}`, { type: "json", cacheTtl: 3600
 The only strongly consistent, atomically mutable store on the platform. One instance per id,
 single-threaded, storage co-located with compute.
 
-- 10 GB per object (SQLite backend), key+value ≤ 2 MB, 2 MB per row.
+- 10 GB per object (SQLite backend), key+value ≤ 8 MB, 8 MB per row.
 - ~1,000 requests/second per object, then `overloaded`. The shard key is the scaling decision.
 - Input/output gates make a `get`/mutate/`put` inside one method atomic with respect to other
   events on that object — no lock needed, as long as no external `await` sits between related

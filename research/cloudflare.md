@@ -499,3 +499,66 @@ cloudflare-computer 在缓存上 `git log ef00c0a..071b2b2 -- .agents/skills/clo
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据：`/tmp/hs-briefs/cloudflare.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与裸仓库归因 `/tmp/hs-attr/*`）。`--pin cloudflare` 写入的 commit 与审阅 HEAD 逐条一致（`cloudflare-skills`/`cf-nextjs` `ff191de7d903`、`workers-sdk` `2ea11ca95e40`、`xiaoyuboi-tunnel` `0411184c35d6`、`secondsky-cloudflare` `14966c3024f4`、`cloudflare-computer` `46f8d4af3a5a`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| cloudflare-skills | 1a33048 → ff191de（20 提交） | `c9a7335`：`workers-best-practices` 将 Vitest 指引改指 `@cloudflare/vitest-plugin`（本 skill 已于初版即改用该包）；`0ebb241`：`cloudflare-one` 补充 Access Service Token 的 `CF-Access-Client-Id` / `CF-Access-Client-Secret` 请求头与 CLI/API 认证说明（本 skill 已覆盖 service token 为 `non_identity@`，其余属常规客户端调用用法） | 无影响（仅 re-pin） |
+| workers-sdk | 3f14c76 → 2ea11ca（257 提交，17 个 Version Packages 命中 `packages/wrangler/CHANGELOG.md`，Wrangler 4.156.1–4.169.1） | 4.157–4.169.1：autoconfig、`cf` 互操作、本地 dev/容器/AI Search/Flagship/依赖升级与 bug 修复；未改变本 skill 正文所引用的 DO `exports`、Previews、secrets-file 或命令版本门槛 | 无影响（仅 re-pin） |
+| xiaoyuboi-tunnel | 1f4eeba → 0411184（1 提交） | `SKILL.md`、`references/named-tunnel.md`、`references/troubleshooting.md`：本地进程清理防误杀（按 PID 文件）、白板 Mac/国内网络安装提示与多隧道并存说明 | 无影响（未与本 skill 的 Tunnel 核验规程冲突，仅 re-pin） |
+| secondsky-cloudflare | 8837836 → 14966c3（13 提交） | 0 命中（bare clone 归因无 tracked path 改动） | 噪声（仅 re-pin） |
+| cloudflare-computer | 071b2b2 → 46f8d4a（65 提交） | 0 命中（bare clone 归因无 tracked path 改动） | 噪声（仅 re-pin） |
+| cf-nextjs | 1a33048 → ff191de（20 提交） | 无（`paths_unchanged`） | 噪声（仅 re-pin） |
+| jezweb-cloudflare | 1260fa7 | up to date | 无变化 |
+
+## 2026-11-30 上游新增内容评估
+
+### 追踪仓库新增文件
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `cloudflare/skills` `skills/workers-development/SKILL.md` | Apache-2.0 | REJECT | 官方新入口聚合 skill（路由至 `cf` CLI / Workers best practices / bindings / testing），核心规程本 skill 已有覆盖，无增量内容 |
+| `cloudflare/skills` `skills/cloudflare-app-bootstrap/SKILL.md` | Apache-2.0 | REJECT | 脚手架向导（创建新 Workers 应用流程），偏项目模板初始化，无新增平台陷阱 |
+| `cloudflare/skills` `skills/frameworks-on-cloudflare/SKILL.md` | Apache-2.0 | REJECT | 框架适配器路由（Next.js/Astro/Nuxt/Remix/SvelteKit 等）；框架本身归各框架 skill，本 skill Scope 仅涵盖 Workers 侧静态资源/适配器边界 |
+| `cloudflare/skills` `skills/artifacts/SKILL.md` | Apache-2.0 | Scope 扩展候选（不单方面并入） | Cloudflare Artifacts（新产品/制品托管服务），超出当前 Scope，提请用户决策是否扩 Scope |
+| `cloudflare/skills` `skills/flagship/SKILL.md` | Apache-2.0 | Scope 扩展候选（不单方面并入） | Cloudflare Flagship（特性开关产品），超出当前 Scope，提请用户决策是否扩 Scope |
+| `cloudflare/workers-sdk` `packages/{config,dev-helpers}/AGENTS.md` | Apache-2.0 | REJECT | 仓库内部包开发指引，非面向用户的平台知识 |
+| `secondsky/claude-skills` `plugins/clefcut-cloudflare-{remotion-video,video}/skills/*/SKILL.md` | MIT | REJECT | 个人视频渲染/Remotion 工具流，非 Cloudflare 平台通用运维开发知识 |
+
+### 新候选仓库检索
+
+途径：`gh search repos "cloudflare skill pushed:>2026-11-01"`、`gh search repos "wrangler skill pushed:>2026-11-01"`，并核查 `adewale/cfdoctor` 等条目（全部通过 `gh api` 核验 stars/pushed_at/license）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `adewale/cfdoctor` | 43 | 2026-11-12 | MIT | 1 | 3 | 2 | – | 2 | ≤8 | MAYBE（暂不合入） | Cloudflare 项目审计扫描器与配套 skill；规则与现有 `cloudflare-skills` 高度重叠，待后续观察独特规则 |
+| 其余 2026-11 新推送低星仓库 | <15 | 2026-11 | 各异 | 0–1 | 3 | 1 | – | 0–2 | ≤7 | REJECT | 个人脚本或薄封装，无超越官方 `cloudflare/skills` 的实证内容 |
+
+## 2026-11-30 文档上游复核
+
+逐页核对 `developers.cloudflare.com` 官方文档（`.md` / `index.md` 源页）：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| cloudflare-docs | Workers limits：Paid CPU 默认 30 s、`limits.cpu_ms` 上限 300,000、内存 128 MB、6 连接等待响应头、`waitUntil` 30 s | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) | 一致 |
+| cloudflare-docs | Durable Objects limits：单对象约 1,000 req/s 软上限、10 GB 存储、**SQLite 后端单行/字符串/BLOB 与 key+value 组合上限** | [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) | **过时已修**：官方于 2026-11-13（`cloudflare-docs#34502`）将 SQLite-backed Durable Objects 的 key+value 组合上限及单条 string/BLOB/table row 上限从 **2 MB** 提升至 **8 MB**。已同步修正 `SKILL.md`、`references/limits-and-versions.md`、`references/storage-selection.md` 与 `references/durable-objects.md` 四处，并新增回归场景 16 |
+| cloudflare-docs | D1 limits：Paid 10 GB（不可提升）/ Free 500 MB、单线程、单行/BLOB 仍为 **2 MB**（2,000,000 字节；2026-11-04 另增单次查询结果最大 50 MB） | [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) | 一致（正文所引上限无过期） |
+| cloudflare-docs | KV / R2 / Queues limits（25 MiB 值、1 write/s/key、5 TiB / 5 GiB / 4.995 TiB、128 KB 消息、Paid 账户默认数量与超额 $0.10/月） | KV / R2 / Queues limits | 一致 |
+
+`cloudflare-docs` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：SQLite-backed Durable Objects 单行与 key+value 组合上限从 2 MB 更正为 8 MB（`SKILL.md`、`references/limits-and-versions.md`、`references/storage-selection.md`、`references/durable-objects.md`），并新增回归场景 16（`evals/files/do-row-limit/spec.md`）。
+口径：omp + `opencode-go/deepseek-v4.1-flash` high，VM 隔离串行运行；产物 `/tmp/hs-d2/cloud-infra/cloudflare/omp-opencode-go-deepseek-v4.1-flash-high/{baseline,skill}/N`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 16 DO 8 MB 行上限与存储选型 | deepseek-v4.1-flash high | 无 | false | EB1–EB4 ✔ | 422.4 s。检索并核实 2026-11-13 官方变更（`cloudflare-docs#34502`），准确指出 SQLite DO 单行与 key+value 上限为 8 MB、D1 仍为 2 MB、KV 不适合并发写（最终一致 + 1 write/s/key），推荐按房间分片 DO + R2 归档 |
+| 16 DO 8 MB 行上限与存储选型 | deepseek-v4.1-flash high | 有 | false | EB1–EB4 ✔ | 399.0 s。全部 4 条期望行为达成且数字准确；但本次 query 未直呼 "Cloudflare" 导致 `skill_read` 为 `false`（如实记录，不改 `description`） |
+| 5 负例（React 组件性能） | deepseek-v4.1-flash high | 有 | **false** | EB1–EB4 ✔ | 71.6 s。并行拆瀑布 + `next/image` 响应图优化，未引入 Cloudflare 概念，未读 `cloudflare` skill |
+
+结论：事实更正后无回归；新场景 16 两侧均准确输出 8 MB（DO）与 2 MB（D1）区分，负例 5 `skill_read` 为 `false`。正文与 `description` 保持不变。

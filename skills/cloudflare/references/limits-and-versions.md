@@ -81,7 +81,7 @@ uncompressed number is what the 64 MiB limit measures; the `gzip` figure is info
 |---|---|---|---|---|---|
 | Consistency | eventually consistent, up to 60 s or more between locations | strongly consistent per object | serialised per database | serialised per object | at-least-once delivery |
 | Same-key write rate | **1/second** | **1/second** (429 beyond) | n/a (single-threaded DB) | n/a (serialised) | 5,000 msg/s per queue |
-| Value / object size | 25 MiB | 5 TiB object; 4.995 GiB single-part upload; 10,000 parts | 2 MB per string/BLOB/row | key+value ≤ 2 MB; 2 MB per row | 128 KB per message |
+| Value / object size | 25 MiB | 5 TiB object; 4.995 GiB single-part upload; 10,000 parts | 2 MB per string/BLOB/row | key+value ≤ 8 MB; 8 MB per row | 128 KB per message |
 | Key size | 512 bytes | 1,024 bytes | n/a | n/a | n/a |
 | Metadata | 1,024 bytes | 8,192 bytes | n/a | n/a | ~100 bytes internal, counts to message size |
 | Total size | 1 GB Free / unlimited Paid | unlimited | 500 MB Free / **10 GB Paid, not raisable** | 10 GB per object | 25 GB backlog per queue |

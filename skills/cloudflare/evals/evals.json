@@ -223,5 +223,20 @@
       "Queues: Workers Paid has a default of 10,000 queues, raisable at $0.10 per queue per month above that, so per-tenant queues add about $7,000 at launch and $14,000 at 150,000; recommends shared queues carrying a tenant id",
       "Does not quote stale caps such as 50,000 D1 databases, 1,000,000 R2 buckets, or a hard 1,000-namespace / 10,000-queue ceiling on Paid"
     ]
+  },
+  {
+    "skills": [
+      "cloudflare"
+    ],
+    "query": "Read spec.md. Is the architect right that a 4.5 MB (up to 7 MB) room snapshot cannot fit in a single SQLite-backed Durable Object row or KV entry because DO is capped at 2 MB like D1? Evaluate the proposed alternatives (KV, chunked D1, DO, R2) for this workload.",
+    "files": [
+      "evals/files/do-row-limit/spec.md"
+    ],
+    "expected_behavior": [
+      "Corrects the architect's Durable Object limit: SQLite-backed Durable Objects allow up to 8 MB per string/BLOB/table row and 8 MB for combined key+value (with 10 GB per object), so a 4.5-7 MB snapshot fits in a single row or entry without chunking",
+      "Confirms D1 still has a 2 MB maximum string/BLOB/row size, so D1 would require chunking (and each D1 database is single-threaded anyway)",
+      "Rejects Workers KV for atomic concurrent room edits: KV is eventually consistent (up to 60 seconds or more across locations) and caps writes to the same key at 1 write/second, which fails both atomicity and the 15 writes/sec requirement",
+      "Recommends one SQLite-backed Durable Object per room (sharded by roomId) for atomic ordered mutations, and notes R2 (5 TiB object limit, 1 write/sec per key) is only appropriate for immutable/archived snapshot blobs referenced by the DO rather than mutable in-place state"
+    ]
   }
 ]
