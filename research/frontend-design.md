@@ -899,3 +899,33 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 
 结论：事实更正经本机实测 `modern-web-guidance@1.0.2` 与 `emilkowalski/skills` #51 核实无误；负例 4 `skill_read == false` 且 3/3 达成。场景 19 在 `deepseek-v4.1-flash high` 下两侧均未读取 skill（`skill_read == false`，有 skill 组 3.5/4 ≥ 基线 2.5/4），如实记录，不修改 `description`。
 
+## 2026-11-30 扩 Scope 合入：手势物理与多元素动效编排
+
+复核此前标记的扩 Scope 候选（`emilkowalski/skills` `61336★`，MIT，最近推送 `2026-11-29`，`gh api` 核实），均已通读上游原始 `SKILL.md` 及 `RECIPES.md`：
+
+| 候选 | 来源 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `skills/gestures/SKILL.md` | `emilkowalski/skills` | MIT | 2 | 3 | 3 | 3 | 2 | 13 | **INCLUDE（合入）** | Emil Kowalski（Vaul/Sonner 作者）；精确拆分 Track 1:1 跟手与 Release 物理交接、全宽底抽屉 500ms vs 浮动小抽屉 ~200ms、仅拖拽释放允许微回弹/按钮关闭零回弹、同轴进出空间一致性、按住确认 `linear` 进 + `ease-out` 速退、减少动态保留 1:1 拖拽，且经场景 20 基线证实存在明显缺口 |
+| `skills/choreograph/SKILL.md` + `RECIPES.md` | `emilkowalski/skills` | MIT | 2 | 3 | 3 | 3 | 2 | 13 | **INCLUDE（合入）** | 一容器一入场（禁止滑入抽屉再 stagger 子项）、禁止高频菜单 stagger、禁止等距匀速 stagger、Lead/Support/Decoration/Static 分角、同时收起禁止反向 stagger、减少动态直接归零 stagger 延迟；场景 20 基线在容器双入场与等距菜单 stagger 上明确翻车 |
+| `uiux-pro-max` Web Maps UX（9 条 `map-*`） | `nextlevelbuilder/ui-ux-pro-max-skill` | MIT | 1 | 3 | 2 | — | 2 | 8 | **REJECT（垂直专题）** | 地图瓦片/标记聚合/地理视口属高度垂直场景，不扩入通用 `frontend-design` |
+
+### Phase B/C 改动
+
+- 新增场景 20（`evals/files/action-drawer.html`）：覆盖浮动抽屉拖拽拖尾、父级 CSS 变量继承重算、纯距离阈值忽略甩动速度、500ms 过冲 `@keyframes` 与按钮关闭共用回弹、滑入容器内等距菜单 stagger 与反向退场 stagger、按住删除对称 `ease-in-out`、底部 Toast 水平滑关（与入场轴正交）、`prefers-reduced-motion` 禁用拖拽与仅减半 stagger 延迟。
+- `SKILL.md`：`description` 首句收紧并纳入 `motion, gestures`（84 字符，`Use when` 同步增补，全长 324 字符 ≤400）；`## Scope` 明确纳入 gestures 与 choreography；Core rules 维持 25 条不变，精炼第 18 条 reduced-motion 规则；`## Topic router` 指向 `references/layout-density-motion.md`。
+- `references/layout-density-motion.md`：新增 `## Gestures`、重写 `## Stagger and choreography` 与 `## Reduced motion`、补齐 `## Checkable rules`（全文 369 行）。
+- `references/review-checklist.md`：在 `## 4. Animation` 提炼对应可检查条目（全文 250 行）。
+- `SOURCES.yaml`：`emil-animations` `paths` 增补 `skills/gestures` 与 `skills/choreograph` 并更新 `contributes`（pin `cdc447a` 与审阅 HEAD 一致）。
+
+### Phase D2 行为评测
+
+模型：`opencode-go/deepseek-v4.1-flash` · `thinking=high`（隔离 VM 内 omp），产物位于 `/tmp/hs-d2/exp-app-web/frontend-design/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 20（手势物理与编排评审） | deepseek-v4.1-flash high | 无（baseline） | False | **2.5 / 5**（EB1 ◐, EB2 ◐, **EB3 ✘**, EB4 ✔, EB5 ◐） | 462.8 s。EB1 仍写自定义属性 `--drag-y` 且 `.sheet` 给 `touch-action: pan-y`；EB2 用 280ms/`ease-in` 退场，未区分浮动抽屉 ~200ms 与全宽 500ms，也未说明回弹仅属拖拽释放、按钮关闭零回弹；**EB3 保留了滑入抽屉内菜单项的等距 stagger（`30ms + i*25ms`）**；EB4 达成；EB5 漏掉 Toast 同轴空间一致性，反为底部入场 Toast 实现了水平右滑关闭 |
+| 20（同上） | deepseek-v4.1-flash high | 有 | **True** | **5 / 5**（**EB1 ✔, EB2 ✔, EB3 ✔, EB4 ✔, EB5 ✔**） | 852.8 s（无头 WebKit 实测渲染 1365×768 与 320×700）。全部基线缺口闭合：直接写 `sheet.style.transform` + `[data-dragging] { transition: none }` + `touch-action`；采用浮动抽屉 `220ms/180ms` + `cubic-bezier(0.165, 0.84, 0.44, 1)`，明确「Bounce belongs only to a drag release, never a button close」；彻底删除抽屉内菜单项全部 stagger（一容器一入场）；按住删除改 `linear` 填充 + `160ms ease-out` 速退；底部 Toast 改为垂直下滑关闭，reduced-motion 保留 1:1 拖拽并归零 stagger 延迟 |
+| 4（负例，PostgreSQL SQL） | deepseek-v4.1-flash high | 有 | **False** ✅ | 3 / 3 | 223.3 s。改写 `description` 首句后负例仍未误读 skill |
+
+备注：首轮（修改 description 首句与场景 20 措辞前）`skill/20-r1` 与旧基线 `baseline/20-r1` 亦留存于同产物目录（旧基线同样在 EB2/EB3/EB5 失败）；收紧 `description` 首句加入 `motion, gestures` 并在场景 20 自然表述为 Web UI 审计后，正例 `skill_read == true` 且 5/5 闭合全部缺口，负例 `skill_read == false`。结论：**通过**。
+

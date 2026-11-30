@@ -10,8 +10,9 @@
 - [Easing](#easing)
 - [Duration](#duration)
 - [Physicality](#physicality)
+- [Gestures](#gestures)
 - [Interruptibility](#interruptibility)
-- [Stagger and orchestration](#stagger-and-orchestration)
+- [Stagger and choreography](#stagger-and-choreography)
 - [Reduced motion](#reduced-motion)
 - [Motion performance](#motion-performance)
 - [Pattern vocabulary](#pattern-vocabulary)
@@ -202,6 +203,33 @@ hold-to-confirm overlay can fill over two seconds and release in 200ms.
   tuning, a `filter: blur(2px)` during the transition blends them into one perceived change. Keep
   blur well under 20px; large blurs are expensive, especially in Safari.
 
+## Gestures
+
+A gesture has two distinct phases; mixing them is the main cause of drags that feel laggy or fake.
+
+- **Track phase (pointer down): strict 1:1 direct manipulation.** Disable CSS transitions and
+  springs while swiping (for example `[data-swiping] { transition: none; }`) and write `transform`
+  directly on the dragged element — never an inherited CSS custom property on a parent (which
+  recalculates styles across all descendants) and never framework state per `pointermove`. Rubber-band
+  past boundaries rather than stopping dead, and declare `touch-action` on the orthogonal axis
+  (`touch-action: pan-x` for a vertical drag, `pan-y` for a horizontal drag) so native scrolling does
+  not hijack the gesture.
+- **Release phase (pointer up): velocity-aware, interruptible hand-off.** Dismiss on **distance OR
+  velocity** (roughly 35-50% travel or a fast short flick) — distance-only checks make quick flicks
+  bounce back. Finish with a velocity-seeded spring or CSS transition, never `@keyframes` (keyframes
+  restart from zero and cannot be caught mid-close). Snap-back on an incomplete drag is fast.
+- **Edge-attached sheet vs floating drawer timing.** The 500ms iOS sheet curve
+  (`cubic-bezier(0.32, 0.72, 0, 1)`) only reads right on a full-width edge-attached sheet. Override a
+  compact floating drawer to ~200ms (`cubic-bezier(0.165, 0.84, 0.44, 1)`), and keep its backdrop,
+  height and content transitions in the same timing family so the drawer reads as one object.
+- **Bounce asymmetry.** Slight bounce (0.1-0.3, inversely scaled with element size) belongs **only**
+  at the end of a drag where physical force was applied. The exact same sheet closed by a button press
+  gets **zero** bounce.
+- **Spatial consistency.** An element dismisses along the axis it entered: a toast that slides up from
+  the bottom dismisses by swiping down, never sideways on an unrelated axis.
+- **Hold gestures are asymmetric.** Hold-to-confirm and hold-to-delete use `linear` while held
+  (easing lies about remaining time) and retract quickly with `ease-out` (~120-200ms) on early cancel.
+
 ## Interruptibility
 
 CSS **transitions** can be interrupted and retargeted mid-flight. CSS **keyframes** restart from
@@ -228,13 +256,28 @@ Rapid state changes must cancel and replace the prior micro-interaction, set the
 explicitly, and never depend on an animation-end event for correctness. And never block input while
 an animation plays.
 
-## Stagger and orchestration
+## Stagger and choreography
 
-- Stagger group entrances by 30-80ms per item. Longer feels sluggish, and a long stagger on a long
-  list is worse than no stagger.
-- Split the content into chunks and stagger those; animating one container is not orchestration.
-- Do not replay entrance animations on the first render of a returning view.
-- Stagger is decorative, so it never blocks interaction while it plays.
+Good multi-element choreography removes moving parts and runs the rest together; sequence only when
+order carries meaning (reading order, cause and effect, or physical arrival).
+
+- **One entrance per container.** When a panel, drawer or modal slides in, its items are already
+  present — never animate the container's entrance and also stagger its children.
+- **Never stagger high-frequency or keyboard-triggered UI.** Menus, dropdowns, command palettes, tabs
+  and repeated list rows appear together or without animation.
+- **No uniform stagger.** Giving every item the same `delay: i * step`, distance and duration moves
+  like a metronome instead of a wave. Cast elements into **Lead** (moves first, travels furthest),
+  **Support** (smaller, shorter follow), **Decoration** (fade only, no movement) and **Static** (no
+  motion), and shrink gaps or vary timing by role. Keep product UI groups within ~300ms total.
+- **Simultaneous, simpler exits.** Never reverse-stagger items out on close — once the user decides to
+  leave, everything exits together, faster than it entered, matching its entry axis.
+- **Direction matches the mental model.** Forward steps shift content left (new step enters from the
+  right) and back reverses; exits read the latest direction rather than mount-time state.
+- **Interruption and chaining.** Re-triggering stops in-flight animations before starting new ones
+  (never stack sequences), and idle attention loops wait for all reset animations to finish before
+  resuming.
+- Do not replay entrance animations on the first render of a returning view, and never block
+  interaction while a stagger plays.
 - Icon swaps cross-fade rather than toggle visibility: scale 0.25 to 1, opacity 0 to 1, blur 4px to
   0, with both icons in the DOM and one absolutely positioned.
 
@@ -243,9 +286,15 @@ an animation plays.
 `prefers-reduced-motion: reduce` means fewer and gentler, not none. Keep transitions that aid
 comprehension (opacity, color); remove movement and position change.
 
+- **Collapse choreography, do not just shorten it.** Drop stagger delays to `0` and remove movement so
+  the group fades in together instead of halving `transition-delay`.
+- **Keep 1:1 direct gesture tracking.** Tracking is produced directly by the user's pointer; reduce
+  only post-release momentum flings, bounce and surrounding decorative motion.
+
 ```css
 @media (prefers-reduced-motion: reduce) {
-  .panel { animation: fade 200ms ease; transform: none; }
+  .panel { transition: opacity 150ms ease; transform: none; }
+  .panel-item { transition-delay: 0ms; transform: none; }
 }
 /* Gate hover motion: touch devices fire a false hover on tap. */
 @media (hover: hover) and (pointer: fine) {
@@ -298,7 +347,13 @@ only for genuine scroll choreography, isolated in one leaf with cleanup.
 - `scale(0)` as an entrance start state.
 - Animation or transform with no `prefers-reduced-motion` variant.
 - Hover-only motion not gated behind `(hover: hover)`.
-- Keyframes used for a rapidly retriggered state change.
+- Keyframes used for a rapidly retriggered state change or a gesture-driven element.
+- Active CSS transition or spring left running during a pointer drag, or a distance-only dismiss check with no flick-velocity threshold.
+- Bounce applied to a button-triggered close, or a 500ms edge-sheet duration applied to a compact floating drawer.
+- Staggered children inside a sliding panel/drawer, uniform `i * step` stagger on high-frequency menus, or reverse-staggered exits.
+- Non-linear easing on a hold-to-confirm progress fill, or symmetric slow cancel retraction.
+- Dismiss gesture on an axis perpendicular to the element's entrance.
+- `prefers-reduced-motion: reduce` shortening stagger delays instead of collapsing them to `0`, or disabling 1:1 direct drag tracking.
 - Autoplaying motion over five seconds with no pause control.
 - Missing `overscroll-behavior: contain` in a modal, drawer or sheet.
 - Fixed or sticky chrome that can cover the focused element.

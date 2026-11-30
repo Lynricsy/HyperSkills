@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: "Designs and audits web interfaces for visual quality, usability and accessibility. Use when picking a palette, type scale or spacing, when a UI looks generic or AI-generated, when reviewing UI code for WCAG 2.2, focus or form issues, or when checking Core Web Vitals or CSS Baseline support, in any framework."
+description: "Designs and audits web interfaces: visual craft, motion, gestures and accessibility. Use when picking a palette, type scale or spacing, when a UI looks generic or AI-generated, when reviewing UI code for WCAG 2.2, focus, forms, gestures or motion, or when checking Core Web Vitals or CSS Baseline support, in any framework."
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
@@ -16,7 +16,7 @@ Paths below are relative to this skill's directory.
 
 Covered, for any framework or none:
 
-- Visual direction: palette, type, layout, spacing, elevation, motion, and the taste calls that decide them.
+- Visual direction: palette, type, layout, spacing, elevation, motion, gestures, choreography, and the taste calls that decide them.
 - Recognizing and removing the traits that make an interface read as machine-generated.
 - Reviewing existing UI code against interface guidelines: accessibility, focus, forms, content handling, images, animation, performance, navigation state, touch, dark mode, locale, copy.
 - Modern CSS and HTML platform features, their Baseline support level, and fallback policy.
@@ -49,7 +49,7 @@ Not covered, and do not improvise here:
 - One or two type families, measure under about 80 characters, and no reflex defaults (Inter as the sans, Fraunces or Instrument Serif as the display face). Give one sentence of reason per family.
 - Ask whether a thing should animate before asking how. Anything a person triggers dozens of times a day, and anything keyboard-initiated, should not animate.
 - Animate `transform` and `opacity` only, and list properties explicitly. `transition: all` animates layout properties and drops frames.
-- Give every animation beyond hover and active a `prefers-reduced-motion` variant: fewer and gentler, not zero.
+- Give every animation beyond hover and active a `prefers-reduced-motion` variant: collapse stagger delays so groups fade together, keep 1:1 drag tracking, and drop movement and release bounce.
 - Declare `width` and `height` (or `aspect-ratio`) on images, video and embeds. Missing intrinsic size is the most common source of layout shift.
 - Suppress page rubber-banding only for fine pointers: `overscroll-behavior: none` on `html` inside `@media (pointer: fine)`, so touch devices keep pull-to-refresh, while modals, drawers and inner panes keep `contain`. `pointer` reflects only the primary input, so test hybrid devices.
 - Zero em dash (U+2014) and en dash (U+2013) in visible copy. The spaced dash label is the most reliable text tell, and a hyphen, comma, colon or line break always replaces it.
@@ -140,7 +140,7 @@ Gate: the mode is named, the audit exists in writing, the do-not-change list is 
 | Generated-look calibration | Starting any design plan, or auditing why a UI feels templated | `references/ai-tells-and-calibration.md` |
 | Type families, scale, measure | Choosing or fixing typography | `references/typography.md` |
 | Palette, tokens, dark mode | Choosing colors, or a theme has drifted | `references/color-and-tokens.md` |
-| Layout, density, elevation, motion values | Composing a page, or tuning spacing, shadows, easing and duration | `references/layout-density-motion.md` |
+| Layout, density, motion, gestures and choreography | Composing a page, tuning spacing/easing/duration, or building and reviewing drags, drawers, hold gestures or multi-element choreography | `references/layout-density-motion.md` |
 | Interface copy | Writing labels, buttons, errors, empty states | `references/ux-writing.md` |
 | WCAG criteria and numbers | Any accessibility claim, target size, contrast, focus question | `references/accessibility.md` |
 | Forms and inputs | Building or reviewing any form | `references/forms-and-inputs.md` |

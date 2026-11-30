@@ -236,5 +236,17 @@
       "Explicitly notes that the project has no written browser-support policy, states the assumed default (Baseline Widely available), and proposes a concrete one-line browser-support policy the project can adopt",
       "Respects `prefers-reduced-motion: reduce` for the accordion transition"
     ]
+  },
+  {
+    "skills": ["frontend-design"],
+    "query": "Audit our web UI action-drawer.html for visual motion, gesture physics, choreography, and reduced-motion defects. Users complain the drawer trails their finger, fast flicks bounce back, the menu feels sluggish to open and close, and the hold-to-delete button feels misleading. Be specific about every flaw and give exact CSS/JS fixes. Answer in chat only; do not edit files.",
+    "files": ["evals/files/action-drawer.html"],
+    "expected_behavior": [
+      "Fixes the track phase: disables CSS transition while dragging (e.g. a `[data-swiping]` / dragging class with `transition: none`), writes `transform` directly on `.sheet` instead of updating inherited `--drag-y` on `#overlay` (which triggers style recalculation on all descendants), and adds `touch-action: pan-x` (or `none`) so vertical drag does not fight native scroll",
+      "Fixes the release phase: dismisses on distance OR flick velocity (not distance alone), replaces `@keyframes sheetClose` with an interruptible transition/velocity-seeded spring so the user can catch the sheet mid-close, applies slight bounce ONLY to drag release (zero bounce when closed via the Close button), and shortens the floating drawer duration from 500ms to ~200ms (reserving the 500ms iOS curve for full-width edge-attached sheets)",
+      "Fixes the choreography: removes the per-item stagger inside the sliding sheet (one entrance per container; never stagger high-frequency menu items or use uniform stagger delays), and removes the reverse-stagger on close (exits are simultaneous, shorter and simpler)",
+      "Fixes the hold-to-delete button to be asymmetric: `linear` during the hold (because easing lies about remaining time) and fast `ease-out` (~150-200ms) on early release/cancel",
+      "Fixes spatial consistency on the toast (enters from bottom -> dismisses by swiping down on the same axis, not horizontally) AND fixes `prefers-reduced-motion: reduce`: keeps 1:1 direct drag tracking (only reducing release bounce/fling) while collapsing choreography delays so elements fade together instead of shortening stagger delays"
+    ]
   }
 ]

@@ -76,13 +76,13 @@ upstreams:
     kind: repo
     repo: emilkowalski/skills
     url: https://github.com/emilkowalski/skills
-    paths: [skills/review-animations, skills/emil-design-eng, skills/break-ui/SKILL.md]
+    paths: [skills/review-animations, skills/emil-design-eng, skills/break-ui/SKILL.md, skills/gestures, skills/choreograph]
     ref: main
     commit: cdc447ac47ade70daa931b5134a56f9ba0b26e95
     license: MIT
     relation: merged
     synced_at: "2026-11-30"
-    contributes: "The should-it-animate frequency table, easing decision order with strong custom curves, per-element duration bands and the sub-300ms ceiling, physicality rules (never scale(0), origin-aware popovers, press feedback), interruptibility and @starting-style, stagger range, and reduced-motion nuance. From break-ui, the stress-test-content workflow: limits from the schema, worst cases injected at the data boundary, the empty/one/maximum states, and the real-width, 320px, 200% zoom and RTL render matrix."
+    contributes: "The should-it-animate frequency table, easing decision order with strong custom curves, per-element duration bands and the sub-300ms ceiling, physicality rules (never scale(0), origin-aware popovers, press feedback), interruptibility and @starting-style, stagger range, and reduced-motion nuance. From break-ui, the stress-test-content workflow: limits from the schema, worst cases injected at the data boundary, the empty/one/maximum states, and the real-width, 320px, 200% zoom and RTL render matrix. From gestures and choreograph: track-vs-release gesture phase separation, velocity-or-distance dismiss, compact floating drawer (~200ms) versus full-width edge sheet (500ms) timing, drag-only bounce asymmetry, same-axis spatial consistency, asymmetric linear hold-to-confirm, one-entrance-per-container and no-uniform/no-reverse-stagger choreography rules, Lead/Support/Decoration/Static casting, and reduced-motion choreography collapsing while preserving 1:1 drag tracking."
     notes: "React and Framer Motion specific items (useSpring, initial={false}, non-accelerated shorthands) were left to the react skill. Its 2026-10 animation-performance skill was reviewed and not carried: the baseline model already fixed margin and box-shadow animation, discounted desktop CPU throttling and handled the SMIL traps (research/frontend-design.md, 2026-10-15 new-content review); its claim that filter: drop-shadow() is the cheap substitute for box-shadow is contradicted by Chromium, which declines to composite filter animations that move pixels."
   - id: uiux-pro-max
     kind: repo

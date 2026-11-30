@@ -172,7 +172,7 @@
     },
     {
       "name": "frontend-design",
-      "description": "Designs and audits web interfaces for visual quality, usability and accessibility. Use when picking a palette, type scale or spacing, when a UI looks generic or AI-generated, when reviewing UI code fo",
+      "description": "Designs and audits web interfaces: visual craft, motion, gestures and accessibility. Use when picking a palette, type scale or spacing, when a UI looks generic or AI-generated, when reviewing UI code ",
       "source": "./",
       "strict": false,
       "skills": [

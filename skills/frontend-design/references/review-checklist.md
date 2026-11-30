@@ -73,12 +73,21 @@ Skip anything the project's own tooling already enforces, and say once that it w
 
 ## 4. Animation
 
-- `prefers-reduced-motion` has a reduced variant, not just a disabled one.
+- `prefers-reduced-motion` has a reduced variant: collapse choreography stagger delays to `0` so
+  groups fade together, keep 1:1 direct gesture tracking, and remove movement and release bounce.
 - `transform` and `opacity` only.
 - Never `transition: all`; properties are listed.
 - `transform-origin` is set deliberately. SVG transforms go on a `<g>` with
   `transform-box: fill-box; transform-origin: center`.
-- Animations are interruptible and respond to input mid-flight.
+- Animations are interruptible and respond to input mid-flight; never use `@keyframes` on a
+  gesture-driven element.
+- Gestures separate track (1:1 `transform` with `transition: none`, orthogonal `touch-action`, no
+  parent CSS-variable writes) from release (distance OR flick velocity; compact floating drawers
+  ~200ms vs full-width edge sheets 500ms; slight bounce only on drag release, zero on button close;
+  dismiss along the same axis as entrance).
+- Hold-to-confirm fills are `linear` while held and retract quickly with `ease-out` on cancel.
+- One entrance per container: never stagger children inside a sliding panel, never stagger
+  high-frequency menus or use uniform `i * step` delays, and never reverse-stagger exits.
 - Autoplaying motion over five seconds alongside other content has pause, stop or hide controls.
 - Muted decorative loops stop under reduced motion.
 - Hover motion is gated behind `(hover: hover) and (pointer: fine)`.
