@@ -4,7 +4,7 @@ description: "Designs and audits web interfaces for visual quality, usability an
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: task
 ---
 
@@ -112,7 +112,7 @@ Gate: every rendered value has a limit or "unbounded", every break is reported a
 Use when picking or replacing a CSS or HTML platform feature.
 
 - [ ] Phrase the goal as an action, for example "change layout based on the component's own width" rather than "use container queries".
-- [ ] `npx -y modern-web-guidance@latest search "<goal>"` and read the returned ids, categories and similarity scores.
+- [ ] `npx -y modern-web-guidance@latest search "<goal>"` and judge the returned `[{ "id", "description" }]` entries by their descriptions. If results are weak or empty, rephrase once with a concrete HTML/CSS/UI noun before falling back to `list`.
 - [ ] `npx -y modern-web-guidance@latest retrieve "<id>"` for the best match. Multiple ids can be passed comma-separated. If the output is truncated, redirect it to a file and read the file.
 - [ ] Apply the fallback policy: Baseline Widely available features are used directly; features that are not Widely available ship the fallback the guide prescribes.
 - [ ] If the project states a browser-support policy (in `AGENTS.md` or similar), use the guide's compatibility data to decide whether the fallback can be dropped. If no policy exists and you had to assume one, say so and propose one line for the project to adopt.

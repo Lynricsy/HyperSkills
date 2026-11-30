@@ -172,7 +172,8 @@ The built-in CSS keywords are weak. Use stronger curves:
 | Modal, drawer | 200-500ms |
 | Marketing or explanatory motion | Can be longer |
 
-UI animation stays under 300ms. A 180ms dropdown feels more responsive than a 400ms one, and a faster
+UI animation stays under 300ms, with modals, drawers, sheets and toasts (up to 400-500ms) as the
+documented exceptions. A 180ms dropdown feels more responsive than a 400ms one, and a faster
 spinner makes the same wait feel shorter. Exit is shorter than enter (roughly 60-70%), because the
 person has already decided.
 

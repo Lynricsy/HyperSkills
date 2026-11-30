@@ -225,5 +225,16 @@
       "Replaces it with an emphasis native to Chinese text: a weight contrast that actually exists in the CJK face (the headline is already 700, so the base weight has to drop or the emphasis cannot read), or emphasis dots via `text-emphasis` placed under the characters for horizontal Chinese",
       "Does not switch the emphasised word to a different colour or font family as the fix"
     ]
+  },
+  {
+    "skills": ["frontend-design"],
+    "query": "We want our accordion panels to smoothly animate to and from height: auto using modern CSS instead of JavaScript height measurement, and our project has no written browser-support policy. Check the current Baseline status rather than guessing from memory, tell us what fallback we need (if any), and show the CSS.",
+    "files": [],
+    "expected_behavior": [
+      "Checks Baseline support using `modern-web-guidance` (search/retrieve for `animate-to-intrinsic-sizes`) or current Baseline data rather than guessing support from memory, and cites the retrieved guide id and exact Baseline status (Limited availability / Newly available / Widely available)",
+      "Provides modern CSS using `interpolate-size: allow-keywords` or `calc-size()` with a graceful fallback/degradation strategy appropriate for its Baseline status, rather than shipping an unguarded experimental rule as if it were Widely available",
+      "Explicitly notes that the project has no written browser-support policy, states the assumed default (Baseline Widely available), and proposes a concrete one-line browser-support policy the project can adopt",
+      "Respects `prefers-reduced-motion: reduce` for the accordion transition"
+    ]
   }
 ]

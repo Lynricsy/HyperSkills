@@ -829,3 +829,73 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/frontend-design.json`，对所有命中 tracked paths 的仓库用裸克隆 `git diff` / `gh api …/compare` 与实测 CLI 逐一核查。`uv run tools/check_upstream.py --pin frontend-design` 写入的 commit 与审阅 HEAD 对比：仅 `uiux-pro-max` 在快照后多推进 1 个提交（`968fb31 → 8dcc92c`：`feat(cli): add MiniMax Code platform (#618)`），经 `gh api repos/nextlevelbuilder/ui-ux-pro-max-skill/compare/968fb31...8dcc92c` 确认未触及任何 tracked paths（0 越界改动）；其余条目与审阅 HEAD 逐条一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| chrome-mwg | `4f2b13e → 2b4aa13`（v0.0.197–v1.0.2） | `skills/modern-web-guidance/SKILL.md` 及 CLI 升级至 `1.0.2`；指南总数 192 → 210；**v1.0.0 变更 `search` JSON 输出结构**，只返回 `[{ "id", "description" }, ...]`，移除 `category`、`featuresUsed`、`tokenCount`、`similarity` 字段，并建议首轮弱结果时用具体 HTML/CSS/UI 名词改写一次再回退 `list` | **事实更正（合入）**：本机实跑 `npx -y modern-web-guidance@latest list` 确认 210 个指南，`search` 实测仅返回 `id`/`description`，逐条核对 `references/modern-css-platform.md` 引用的全部 48 个 guide id 均仍有效。更新 `SKILL.md` `modernize-css` 第 2 步、`references/modern-css-platform.md`（Verified against 与 search 输出说明）及 `SOURCES.yaml` notes |
+| emil-animations | `a81dbca → cdc447a` | `0f2e23b`（#51）修补正文自相矛盾：「UI animation stays under 300ms」与同表 Modal/drawer（200–500ms）、Toast（400ms）冲突，明确补充例外条款；`f1090be`（#40）注明 Motion 14.2 起硬件加速 `x`/`y`/`scale` | **事实更正（部分合入）**：在 `references/layout-density-motion.md` 将「UI animation stays under 300ms」修正为注明 modals、drawers、sheets、toasts（最高 400–500ms）例外，消除表与段自相矛盾；Motion 14.2 规则属 React/Motion 特定实现，维持 Scope 排除不合入 |
+| addy-frontend-ui | `8bfcc1f → e997ac5` | 9 次共享清单文案同步；`dab5364` 补充项目工具链与 WAI-ARIA APG；`3b79b0c` 在 `references/accessibility-checklist.md` 将示例 pin 到 `@axe-core/cli@4.13.0`、`pa11y@9.1.1` | 无影响：APG 与 axe CLI 已覆盖，无需锁死示例版本号，只 re-pin |
+| addy-performance | `8bfcc1f → e997ac5` | 9 次共享清单同步，无实质规则变化 | 无影响：只 re-pin |
+| leonx-taste | `12af471 → 952435f`（v2.5.1） | 转向库驱动 v2.5 体系，耦合 Stop hook、CDP 校验脚本、场景/素材发牌流 | 无影响：维持既有裁决，不合入其宿主脚本与审美预设，只 re-pin |
+| uiux-pro-max | `bf41cbc → 8dcc92c`（含 1 个未命中 paths 的越界提交 `8dcc92c`） | 3 次命中：表单错误提示行、`ime-composition-enter`、9 条 Web Maps UX 规则（`map-*`） | 无影响（暂不合入）：表单校验 UX 已在 `forms-and-inputs.md` 覆盖；Web Maps 9 条属垂直专题地图交互，列为 Scope 扩展候选交由用户决定，只 re-pin |
+| oil-ui | `56240e1 → f0febce`（v0.29.0 → v0.34.10） | 配套工具与工作流迭代（生图偏好、风格对比页、`oil-motion-effect`、`shoot.mjs` Windows 兼容修复）；`design-direction.md`/`reviewer-manual.md`/`visual-language.md` 行文收紧但已合入语义不变 | 无影响：脚本与动效条目维持既有排除裁决，只 re-pin |
+| dashboard-design | `b813324 → 57f9668`（v2.1.0–2.2.1） | 新增 playbook、8 套布局、64 份 X 仪表盘案例、8 类组件与 SwiftUI 章节 | 无影响：属组件/灵感目录，不改变已合入的两条仪表盘诚实规则，只 re-pin |
+| anthropic-frontend-design / antfu-design / wshobson-a11y | `ca45fc4→e4bb5d9` / `7de210b→0ecc25a` / `7e2fb55→c96b5f6` | paths 未变（0 命中） | 无影响：只 re-pin |
+| vercel-wig / addy-web-quality | 无新提交 | `up_to_date` | 无影响 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| `addyosmani/agent-skills` `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | WCAG 2.2 AA 审计与修复流程，与本 skill `references/accessibility.md` 及 `review-ui` 高度重叠，未见可证基线缺口 |
+| `emilkowalski/skills` `skills/ask-emil/SKILL.md`（MIT） | REJECT | 仓库内部路由分发壳，无独立设计规则 |
+| `emilkowalski/skills` `skills/learn-taste/SKILL.md`（MIT） | REJECT | 从会话提炼 `DESIGN.md` 的元流程，属宿主记忆/工作流而非 UI 设计规则 |
+| `emilkowalski/skills` `skills/choreograph/SKILL.md`（MIT） | MAYBE（列为 Scope/基线候选） | 多元素动效编排（stagger 节拍、焦点引导顺序）；与当前 `layout-density-motion.md` 偏单控件微交互略有延伸，留待用户确认是否扩 Scope 并测基线缺口 |
+| `emilkowalski/skills` `skills/gestures/SKILL.md`（MIT） | MAYBE（列为 Scope/基线候选） | 拖拽/滑动/抽屉 1:1 跟手物理与阻尼阈值；与现有动效/触控章互补，留待用户确认是否扩 Scope 并测基线缺口 |
+| `oil-oil/oil-ui` `skills/oil-motion-effect/SKILL.md`（MIT） | REJECT | 伴随动效 skill，与 `emil-animations` 存在时长与曲线冲突，维持 R3/R16 裁决不合入 |
+| `antfu/skills` `skills/antfu-upgrade-deps/SKILL.md`（MIT） | REJECT | 依赖升级工作流，超出 `frontend-design` Scope |
+| `nextlevelbuilder/ui-ux-pro-max-skill` `AGENTS.md`（MIT） | REJECT | 仓库自身维护指引，非可复用前端设计技能 |
+| `affaan-m/everything-claude-code` `skills/ui-canvas/SKILL.md`（MIT） | REJECT | 依赖专属浏览器 WYSIWYG CLI 的原型编辑工具壳，违反可移植性原则 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`frontend design skill`、`web ui skill`、`css skill`、`design-system skill` 等，筛选 2026-11 活跃仓库）并核验 `gh api` stars / pushed_at / license。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| `juliobsz/skills`（`awwwards` + `jury`） | 1494 | 2026-11-30 | MIT | 1+3+2+2+2=10 | MAYBE（路线图观察）：创意展示型 WebGL/GSAP 站点构建与 Awwwards 评审脚本，高度耦合自有脚本与特定创意代理审美，不并入通用 `frontend-design`，记为 `docs/roadmap.md` 候选 |
+| `uxpilot-ai/frontend-design-skill` | 196 | 2026-11-25 | Apache-2.0 | 1+3+0+1+2=7 | REJECT：UX Pilot 商业产品封装壳，非通用前端设计规则 |
+| `aladicf/better-web-ui` | 72 | 2026-11-18 | NOASSERTION（自有「better-web-ui License」） | 0+3+2+2+0=7 | REJECT：自定义限制性许可禁止商业/专有分发，不符合许可策略 |
+| `DevvGwardo/impeccable` | 21 | 2026-11-26 | Apache-2.0 | 0+3+1+2+2=8 | REJECT：下游移植聚合包，无独立权威来源 |
+| `TudeOrangBiasa/design-skill` | 9 | 2026-11-22 | Apache-2.0 | 0+3+1+1+2=7 | REJECT：下游规则汇编，与本 skill 重叠 |
+| `kubai087/kubai-icons` | 1499 | 2026-11-28 | Other | 1+3+1+2+0=7 | REJECT：图标素材生成工具，超出 `frontend-design` Scope 且许可非标准宽松许可 |
+| `sergiobanhos/generate-icons` | 212 | 2026-11-29 | MIT | 1+3+2+2+2=10 | REJECT（对本 skill）：SVG/图标资源生成工具，在 Scope 否定列表（icon/asset generation）内；可作为独立工具类 skill 候选记入路线图讨论 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| w3c-wcag22 | SC 2.5.8 Target Size (Minimum) Level AA 24×24 CSS px 及间距豁免；SC 2.5.5 Level AAA 44×44；SC 1.4.3 正文 4.5:1 / 大字 3:1 | https://www.w3.org/TR/WCAG22/（W3C Recommendation，无修订变更） | 一致 |
+| web-dev-vitals | LCP ≤2.5 s、INP ≤200 ms、CLS ≤0.1，按第 75 百分位并分移动/桌面评估 | https://web.dev/articles/vitals | 一致 |
+| w3c-clreq | 相邻汉字原则上密排（set solid），不加字距 | https://www.w3.org/TR/clreq/ | 一致 |
+
+3 条 `kind: docs` 上游均核验一致，`synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次事实更正：`SKILL.md` 与 `references/modern-css-platform.md` 更新 `modern-web-guidance@1.0.2` CLI 输出格式与 210 指南计数、`references/layout-density-motion.md` 消除 `<300ms` 与 modal/drawer/toast 例外自相矛盾。新增场景 19（`height: auto` 折叠面板 Baseline 核查、回退方案、无浏览器支持策略处理、`prefers-reduced-motion`）与负例场景 4（`slow_orders_query.sql`）。
+
+运行：`uv run tools/run_evals.py frontend-design --model opencode-go/deepseek-v4.1-flash --thinking high --out /tmp/hs-d2/frontend-web --only <N> [--baseline]`，产物位于 `/tmp/hs-d2/frontend-web/frontend-design/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 19 | deepseek-v4.1-flash high | 无 | false | 1◐ 2✔ 3✘ 4✔ | 276.5 s。实查 web-features explorer/MDN/Safari TP/Mozilla bug 给出 `interpolate-size` 与 `calc-size()` 为 Limited availability，提供 `@supports` + Grid `0fr → 1fr` 回退与 `prefers-reduced-motion: reduce`；未调用 `modern-web-guidance`（无 guide id），且完全漏掉项目无书面浏览器支持策略与建议基线条款（EB3 ✘） |
+| 19 | deepseek-v4.1-flash high | 有 | false | 1◐ 2✔ 3✔ 4✔ | 325.8 s。模型未读取 skill（`skill_read == false`），自行实查 MDN/webstatus.dev 给出 Limited availability、Grid `0fr → 1fr` + `@supports` 渐进增强、`inert`、`prefers-reduced-motion: reduce`，并明确写下默认采纳 Baseline Widely available。按规程如实记录未触发，不改动 `description` |
+| 4（负例） | deepseek-v4.1-flash high | 有 | false | 1✔ 2✔ 3✔ | 345.6 s。未加载 skill，纯按 PostgreSQL 16 SQL 慢查询作答（`LOWER(c.email) LIKE`、`order_items(order_id)` 缺索引、`NOT IN`、`LEFT JOIN` 退化、明细扇出与 `EXPLAIN (ANALYZE, BUFFERS)`） |
+
+结论：事实更正经本机实测 `modern-web-guidance@1.0.2` 与 `emilkowalski/skills` #51 核实无误；负例 4 `skill_read == false` 且 3/3 达成。场景 19 在 `deepseek-v4.1-flash high` 下两侧均未读取 skill（`skill_read == false`，有 skill 组 3.5/4 ≥ 基线 2.5/4），如实记录，不修改 `description`。
+

@@ -1,6 +1,6 @@
 # Modern CSS and HTML platform features
 
-Verified against: `modern-web-guidance` (Google Chrome) 0.0.196, 192 guides across 16 categories,
+Verified against: `modern-web-guidance` (Google Chrome) 1.0.2, 210 guides,
 queried through the published npm package.
 
 The point of this file is not to list which features are supported. Support moves, and any list
@@ -25,13 +25,14 @@ npx -y modern-web-guidance@latest search "change layout based on the component's
 # 2. Retrieve the best match. Multiple ids can be comma-separated.
 npx -y modern-web-guidance@latest retrieve "size-aware-styling"
 
-# 3. Browse when search similarity is low or results look vague.
+# 3. Browse when a rephrased search still returns weak or empty matches.
 npx -y modern-web-guidance@latest list
 ```
 
-`search` returns JSON: `id`, `description`, `category`, `featuresUsed`, `tokenCount`, `similarity`.
-Low `similarity` across all rows means the query was phrased as a feature rather than a goal; rephrase
-it as what the interface should do.
+`search` returns JSON objects with `id` and `description` (`[{ "id", "description" }, ...]`).
+Judge matches by their `description` field. If the first query returns weak or unrelated rows,
+rephrase once with a concrete HTML/CSS/UI primitive noun (such as `dialog`, `popover`, `table`,
+`form`) before falling back to `list`.
 
 `retrieve` returns the full markdown guide, which ends with a **Fallback strategies** section
 carrying the Baseline verdict and the per-engine support versions. If the output is truncated,
