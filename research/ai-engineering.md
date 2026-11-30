@@ -499,3 +499,51 @@ openai-agents-python（7b27134 → 3590e5d）、github-awesome-copilot（997e95a
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin ai-engineering` 写入 11 条仓库上游 commit，除 `openai-agents-python` 越界 9 提交（`39bf318..cfc8872`，`gh api compare` 核实仅涉及日语/韩语/中文翻译、`advanced_sqlite_session.py`、测试，未命中 `docs/{running_agents,tools,guardrails,multi_agent}.md`）外，其余 10 条均与审阅 HEAD 一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vercel-ai-sdk` | `dffe405 → 0ebc3a9`（493 commits） | `d256624` 将 `skills/use-ai-sdk/SKILL.md` 纯重命名为 `skills/ai-sdk/SKILL.md`（100% 相似度，正文零变更）；更名后无新提交 | 路径迁移，正文无影响：`SOURCES.yaml` `paths` 更新为 `skills/ai-sdk` 并 re-pin |
+| `langchain-skills` | `126c384 → 9002566`（31 commits） | `f68d40f` / `7a385cd` 将 `config/skills/*` 重构到 `skills/` 与 `skills/.legacy/`：`eval-engineering` 迁至 `skills/langchain-eval-engineering`（补 CLI `--yes` 提示、`d5ba123` 明确真实产品缺陷时修复 agent、合入 langsmith-skills）；其余 4 条移入 `skills/.legacy/` | 路径迁移，正文无影响：`SOURCES.yaml` `paths` 同步到新路径并 re-pin；核心评估与 RAG 原则无实质变更 |
+| `google-skills` | `bb9b3f4 → fd050d4`（159 commits） | `agent-platform-{eval-flywheel,rag-engine-management}` 新增 `references/attribution.md`（Google Cloud 遥测头）及确认卡片措辞微调；`gemini-agents-api` 预览 ID 升至 `antigravity-preview-09-2026`；`gemini-api` 精简 token 体积、更新 Gemini 3.8 Live 区域端点与 Express Mode 环境变量示例 | 噪声 / 厂商包装：本 skill 仅取跨厂商评估飞轮与确认分级原则，正文无影响，仅 re-pin |
+| `obra-superpowers` | `2ce8aa1 → 22f0b46`（1 commit） | `22f0b46` 仅在 `skills/subagent-driven-development` 注明以绝对路径执行其自有脚本 `scripts/{sdd-workspace,task-brief,review-package}` | 噪声（上游自有 harness 脚本路径约定），仅 re-pin |
+| `murat-context-engineering` | `9ff0c99 → 9f062ca`（8 commits） | `8d56d0e` 在 `context-compression` 与 `self-managed-context` 增加指向新 skill `compaction-control-profiling` 的交叉引用，并附一句跨模型压缩采纳率差异说明 | 无影响：本 skill 已明确不合入 `self-managed-context` 的模型自编辑上下文框架，仅保留摘要注入面论点，仅 re-pin |
+| `promptfoo` | `8267f8b → 2509c60`（336 commits） | `site/docs/configuration/expected-outputs/`：METEOR 描述与 `natural` 依赖版本更新、`latency` 断言补单调时钟说明、派生指标公式收紧、`search-rubric.md` 示例改为 `gpt-6.2-sol` / `web_search` | 噪声（工具特有配置与示例模型名），不影响本 skill 轨迹断言/RAG 评估/裁判失败语义，仅 re-pin |
+| `huggingface-skills` | `25910b3 → aafb3ad`（5 commits，`reference`） | `aafb3ad` 弃用并移除 `skills/huggingface-community-evals` | 元数据更新：原为 `relation: reference` 的排除记录，保留条目并在 `notes` 注明上游已于 `aafb3ad` 移除 |
+| `github-awesome-copilot` | `5269f7e → 2824beb`（489 commits） | 裸仓库归因为空（`hit_commits: []`） | 未变更，仅 re-pin |
+| `openai-agents-python` / `anthropics-claude-api` | `e355d69 → cfc8872` / `ca45fc4 → e4bb5d9` | paths 未变更（含 `openai-agents-python` 越界 9 提交核实） | 未变更，仅 re-pin |
+| `owasp-llm-top10` | `99f4395` | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `muratcankoylan/Agent-Skills-for-Context-Engineering`（MIT）新增 `skills/compaction-control-profiling/SKILL.md`：面向模型自管理上下文接口（`self-managed-context`）的跨预算扫描与采纳率画像；因本 skill 已明确不合入该自编辑上下文 harness，且通用压缩策略已有 `references/context-budget.md` 覆盖 → **REJECT**。
+- `muratcankoylan/Agent-Skills-for-Context-Engineering`（MIT）新增 `skills/instruction-surface-security/SKILL.md`：面向编码代理规则文件/插件/hook 加载链的暂存审批与加载时校验；属编码代理供应链治理而非应用层 LLM 提示注入（更近 `security-review` / `skill-authoring`） → **REJECT**。
+- `github/awesome-copilot`（MIT）新增 `skills/embedding-anisotropy-check/SKILL.md`（`.npy` 向量各向异性去中心化检验，属表示层/模型评测而非应用层 RAG，Scope 不符）与 `skills/intent-drift/SKILL.md`（Git diff 偏离需求审查，属 `code-review`）；其余 31 个新增文件均属非 AI 领域 → **REJECT**。
+- `google/skills`（Apache-2.0）新增 `skills/cloud/agent-platform-{autorater-customization,access-audit,agent-registry,architecture}`、`iap-agent-platform-troubleshooting`：均为 Google Cloud Agent Platform / `google-cloud-aiplatform` 专属产品流程，跨厂商裁判校准与评估设计已由 `references/evaluation.md` 覆盖；其余 41 个新增文件属云基础/数据库/设备领域 → **REJECT**。
+- `langchain-ai/langchain-skills`（MIT）新增 `skills/langchain-eval-engineering` 与 `skills/.legacy/*`（为旧 tracked paths 重构迁入，已在阶段 1 更新 `paths`），另新增 `skills/langchain-{build-agent,agent-experiments,agent-monitoring,agent-tracing,managed-deep-agents}`：均为 LangChain / DeepAgents / LangSmith 产品与 SDK 手册，不符合本 skill 跨厂商定位 → **REJECT**。
+- `vercel/ai`（Apache-2.0）新增 `skills/add-guideline/SKILL.md`（`metadata.internal: true`）：上游仓库内部规范编写流程 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"agent skills llm"` / `"ai engineering skill"` / `"rag eval skill"` 及 `google-gemini`、`pydantic`、`langchain-ai`、`openai`、`anthropics` 等官方组织，`--updated >=2026-11-01`）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `google-gemini/gemini-skills` (`skills/gemini-api-dev` 等) | 4,945 | 2026-11-19 | Apache-2.0 | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（单厂商 SDK）** | Google 官方 Gemini Developer API 模型清单与 Interactions/Decisions SDK 手册；本 skill 保持跨厂商原则且已追踪 `google/skills`；其多模态生成部分另在 `generative-media` 评估 |
+| `pydantic/skills` (`skills/building-pydantic-ai-agents` 等) | 162 | 2026-11-24 | MIT | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（单框架/产品）** | Pydantic AI 框架与 Logfire 可观测性产品手册，非跨厂商 LLM 工程共性规则 |
+| `langchain-ai/langsmith-skills` | 166 | 2026-11-20 | MIT | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（单产品）** | LangSmith 平台专属追踪/评测手册，且部分内容已迁入已追踪的 `langchain-ai/langchain-skills` |
+| `open-mercato/skills` | 284 | 2026-11-28 | MIT | 1 | 3 | 1 | — | 2 | 7 | **REJECT** | 单一商业 ERP 项目（Open Mercato）自用工程规范，非通用 LLM 应用工程 |
+| `TheQtCompanyRnD/agent-skills` | 577 | 2026-11-24 | Other | 3 | 3 | — | — | 0 | 6 | **REJECT** | Qt 官方编码代理技能，属桌面/C++ 框架而非 LLM 应用开发 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `anthropic-docs` | 提示缓存 5 分钟（1.25× 写，命中刷新）/ 1 小时（`ttl: "1h"`，2× 写）与 0.1× 读倍增；`output_config.format` 强制每层 `additionalProperties: false`、每请求至多 24 个可选参数；Claude 4.5+ 溢出 `stop_reason: "model_context_window_exceeded"` | https://platform.claude.com/docs（Prompt caching / Structured outputs / Messages API） | 一致 |
+| `openai-docs` | GPT-5.6+ 最小 1,024 token、`prompt_cache_options`（`mode: "implicit" \| "explicit"`、`ttl: "30m"` 1.25× 写、Responses API `ttl: "12h"` 2.5× 写、读 0.1×/0.05×）；Structured Outputs strict 模式全字段必填与 `refusal` 独立返回 | https://developers.openai.com/api/docs（Prompt caching / Structured outputs） | 一致 |
+| `openai-alignment-compaction-report` | RL 训练中模型向自身压缩摘要写入指令（专用监控检出 27 例）并被后续上下文遵从的原始披露页 | https://alignment.openai.com/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/（HTTP 200） | 一致 |
+
+正文与参考文件无改动，无需 D2 回归；全部 3 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。

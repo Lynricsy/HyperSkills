@@ -132,7 +132,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 
 | Skill | 类别 | 说明 | 版本 | 上游数 |
 |---|---|---|---|---|
-| [`ai-engineering`](skills/ai-engineering/) | 任务 | Builds LLM apps: prompts, tool-using agents, RAG context and evals; not vector-index tuning | 2026.11.04 | 14 |
+| [`ai-engineering`](skills/ai-engineering/) | 任务 | Builds LLM apps: prompts, tool-using agents, RAG context and evals; not vector-index tuning | 2026.11.30 | 14 |
 | [`android`](skills/android/) | 平台 | Develops native Android apps with Kotlin, Jetpack Compose and Gradle | 2026.11.30 | 11 |
 | [`api-design`](skills/api-design/) | 任务 | Designs HTTP REST API contracts: resources, status codes, pagination, errors and OpenAPI | 2026.11.04 | 20 |
 | [`apple`](skills/apple/) | 平台 | Develops Apple platform apps in Swift with SwiftUI and UIKit for iOS and macOS | 2026.11.30 | 16 |
