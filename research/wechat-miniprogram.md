@@ -441,3 +441,46 @@ other merchant product APIs」。CloudBase-AI-Toolkit 区间内新增 67 个 `SK
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/wechat-miniprogram.json`。tracked paths 有变更的 7 条逐条读取真实 diff（`gh api` 与裸仓 `/tmp/hs-attr/{dcloudio__uni-app,NervJS__taro,TencentCloudBase__CloudBase-AI-Toolkit}`）；`diverged` 条目 `wx-skyline-skills` 按 Phase B 逐提交核查并重新裁决。`--pin wechat-miniprogram` 写入后越界核对：`dcloud-uni-app` 越过快照 1 提交（`3fff16f → 99b7d6f`），经 `gh api compare` 确认仅改动未追踪的 `docs/plugin/uts-plugin.md`；其余 7 条与审阅 HEAD 逐条相等，无遗漏。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| wx-api-typings | 6092df9 → e5dc50c（4 提交命中 `types/wx`） | 基础库类型升至 `3.17.6`（`v5.3.1`）、组件属性补 `FunctionConstructor`、`ComponentOptions` 补 `dynamicSlots`、补齐 `replaceDataOnPath` / `applyDataUpdates` / `beforeDetach` 等类型与 JSDoc 修正 | 无影响：与本 skill 已有 `data-updates.md`、`render-performance.md` 规则一致，re-pin |
+| wx-glass-easel | 9daa336 → 447803a（1 提交 `ee58b07` 命中 `glass-easel/src`） | `glass-easel/src/element.ts` 内部 `_$styleSegments` 初始化微优化 | 无影响（纯内部实现优化），re-pin |
+| wx-skyline-skills | `ca0a3b3` → `8da0507`（**diverged**，Phase B 复审） | 经 `gh api compare` 核实：`ca0a3b3` 父提交即为 `8da0507`，且 `ca0a3b3` 仅改未追踪的 `skills/skyline-wxss/references/animation.md`；上游于 2026-11-18 将 `master` force-push 回退 1 提交至 `8da0507`。3 个已追踪目录（`skyline-overview`/`skyline-config`/`skyline-components`）在 `8da0507` 完好无损 | **保留并 re-pin 至 `8da0507`**：无任何已合入内容被删减；在 `SOURCES.yaml` `notes` 记明回退原因 |
+| wx-miniprogram-simulate | f6044fd → 3ac907b（1 提交命中 `docs`） | v1.7.0：`usingComponents` 路径解析不到文件时直接抛错提示检查路径/调整 `rootPath`，不再静默渲染为空节点 | 无影响：不与 `ci-testing-release.md` 任何表述冲突，re-pin |
+| dcloud-uni-app | 150a29d → 99b7d6f（1 提交 `b24ca679` 命中 `docs/mp`，另 1 越界提交 `99b7d6f` 仅改 `docs/plugin/uts-plugin.md`） | `docs/mp/README.md` 增一条 HBuilderX 5.37 支付宝/通用小程序 `input`/`textarea` 背景与占位色说明 | 无影响（与 `mp-weixin` 条件编译及 glass-easel 规则无关），re-pin |
+| taro | 0493b52 → 056ffb9（4 提交命中 `packages/taro-cli`） | 发布 `4.3.2` / `4.3.3`，模板依赖升 webpack 5.104.1 与 vue3 vite 插件对齐 | 无影响（版本发布与模板依赖补丁），re-pin |
+| cloudbase-ai-toolkit | c5c329e → fda85d3（16 提交命中 `config/.claude/skills/miniprogram-development`） | `@cloudbase/npm-launcher` 接入、版本发布（v2.37.0–v2.37.9）与 CloudBase 首次接入路由调整 | 无影响（reference-only，属 CloudBase 厂商流程），re-pin |
+| sonofmagic-skills | 34a58a4 → ff0afc2（6 提交命中 `skills/weapp-vite`） | `weapp-vite` 子 skill 拆分/重构与打包校验脚本更新 | 无影响（reference-only），re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `npm-launcher/AGENTS.md`、`npm-launcher/CLAUDE.md` | `TencentCloudBase/CloudBase-AI-Toolkit` | MIT | REJECT | 上游子包 `@cloudbase/npm-launcher` 内部开发说明，非小程序领域知识 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"miniprogram skill"`），并与既有候选表去重（`Sun-sunshine06/miniprogram-skills`、`TencentCloudBase/mp-skills`、`larkwins/wechat-miniprogram-skills` 已在先前批次评估）。指标经 `gh api` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| TencentLBS/tencentmap-miniprogram-skill | 4 | 2026-08-18 | NOASSERTION | 1 | 2 | 1 | — | 0 | 4 | REJECT（Scope） | 单一商业地图 SDK（腾讯位置服务），不在通用小程序 Scope，且许可不明 |
+
+## 2026-11-30 文档上游复核
+
+核查方式：直接拉取微信官方文档 `.md` 页面与 npm registry `miniprogram-ci@latest`。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| wx-official-docs | 虚拟树更新与绑定映射表更新（单字段且非 `wx:if`/`wx:for`/`let:` 及其子孙） | `developers.weixin.qq.com/miniprogram/dev/framework/component-framework/data-update-strategy.md` | 一致 |
+| wx-official-docs | 分包上限：总包 30M（服务商代开发 20M）、单包/主包 2M | `developers.weixin.qq.com/miniprogram/dev/framework/subpackages.md` | 一致 |
+| wx-official-docs | 隐私保护指引授权链路（`wx.getPrivacySetting`、`wx.onNeedPrivacyAuthorization`、`requirePrivacyAuthorize`、`<button open-type="agreePrivacyAuthorization">`） | `developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/PrivacyAuthorize.md` | 一致 |
+| miniprogram-ci | npm `latest` 版本仍为 `2.1.31`（upload/preview/packNpm 与 robot 1–30 选项） | `https://registry.npmjs.org/miniprogram-ci/latest` → `2.1.31` | 一致 |
+
+处理：正文无改动，`wx-official-docs` 与 `miniprogram-ci` 的 `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
