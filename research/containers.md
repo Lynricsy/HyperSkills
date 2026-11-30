@@ -936,3 +936,48 @@ release 全部切到 SSA」安排两周冻结）。负例 5（Terraform `count`/
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据：`/tmp/hs-briefs/containers.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-attr/*` 裸仓库归因）。`--pin containers` 写入的全部 15 条 repo 上游 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| netresearch-docker | df9215a → 7a20f79（52 提交，v1.17.1 → v1.21.0） | `SKILL.md`、`build-secret-leaks.md`、`bind-mount-ownership.md`：Alpine `wget`/`::1` 探针差异、MariaDB 11 `healthcheck.sh`、`up -V --no-deps`、Ofelia 过滤范围、`COMPOSE_FILE` 禁用 override、`compose config` 转义 `$$`、tmpfs 命名卷生命周期与 GitLab PAT 轮换脚本 | 无影响（无事实冲突，均为细碎边缘提示，未证明基线缺口；仅 re-pin） |
+| nvidia-device-plugin | 62cd706 → c22b0c8（28 提交） | `README.md` / `values.yaml`（`2471245`）：Helm chart 支持设置 `nvidiaVisibleDevices: "all"`；`replicas.go`（`256cbd6`）：拒绝 `devices` 列表中的 `null` 项并报出错误项 | 无影响（本 skill 引用的默认配置与共享契约均未改变；仅 re-pin） |
+| nvidia-gpu-operator | af4995c → 877c986（110 提交，20 命中） | `deployments/gpu-operator/values.yaml`：新增 `operator.replicaCount: 1` 与 PDB 校验、升级驱动/组件默认镜像版本（driver `620.70.06`、device-plugin `v0.20.2`、dcgm-exporter semver tag）；所有已记录的驱动升级与 MIG 默认值均未变 | 无影响（仅 re-pin） |
+| nvidia-container-toolkit | f18b579 → 8abf947（23 提交） | `internal/config/image/cuda_image.go`（`cbe4f68`/`03730e3`）：当环境变量请求 `void`/`none` 时忽略 volume mounts | 无影响（与本 skill 已有 `void`/`none` 语义一致；仅 re-pin） |
+| docker-skills | 34969c3 → 1994377（25 提交） | 3 个 tracked skill 仅变更 `evals/*.md`（LLM-as-judge 评测框架） | 噪声（`relation: reference`，仅 re-pin） |
+| awesome-copilot / google-skills | 489 / 159 提交 | 0 命中（bare clone 归因无 tracked path 改动） | 噪声（仅 re-pin） |
+| compose-spec / kustomize / nvidia-dra-driver / rocm-device-plugin | 1 / 21 / 75 / 10 提交 | 无（`paths_unchanged`） | 噪声（仅 re-pin） |
+| lukasniessen-k8s / azure-aks-skills / impertio-docker / bagelhole-devops | — | up to date | 无变化 |
+
+正文、references 与 scripts 无改动，不触发 Stage 5 D2 回归。
+
+## 2026-11-30 上游新增内容评估
+
+### 追踪仓库新增文件
+
+| 候选 | 来源与许可 | 结论 | 理由 |
+|---|---|---|---|
+| `skills/ingress-nginx-security-backport/SKILL.md` | `github/awesome-copilot`（MIT） | REJECT | 为已退役的 `ingress-nginx` 做 CVE 向后移植的流程；本 skill 已明确建议新集群弃用并迁移出 `ingress-nginx` |
+| `agents/new-relic-kubernetes.agent.md` 及其余 31 个非容器文件 | 同上 | REJECT | 单一商业监控产品（New Relic）或其他语言/框架主题 |
+| `skills/cloud/gke-statefulset-without-probes/SKILL.md`、`gke-unprotected-statefulset/SKILL.md` | `google/skills`（Apache-2.0） | REJECT | GKE 专属巡检流；通用的 StatefulSet 探针与 PDB 规则本 skill 已覆盖 |
+| `vendor/github.com/klauspost/compress/AGENTS.md` | `NVIDIA/gpu-operator`（Apache-2.0） | REJECT | 第三方 Go 依赖的 vendored 文档 |
+| `NVIDIA/skills` `doca-container-deployment`（多仓新增清单） | `NVIDIA/skills`（Apache-2.0 AND CC-BY-4.0） | REJECT | DOCA DPU 专用容器部署手册，超出通用容器/GPU Scope |
+
+### 新候选仓库检索
+
+途径：`gh search repos "kubernetes skill pushed:>2026-11-01"`、`gh search repos "docker skill pushed:>2026-11-01"`，核验后仅见通用平台/工具/学习指南或跨组云平台仓（如 `drawio-skill`、`skillhub`、`cubeplex`、`forge`、`cks-certification-guide`、`kitagent`、`aws-samples/sample-apex-skills`），均无超越已追踪权威源的可核实容器/K8s 增量，全部 REJECT。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 / 发布记录 | 结论 |
+|---|---|---|---|
+| kubernetes-docs | 当前稳定版仍为 **1.37**（最新补丁 `v1.37.3`，2026-11-25；`v1.38.0-beta.0` 仍在预发布），deprecation guide 与已引用特性门阶段无变化 | [Kubernetes releases](https://github.com/kubernetes/kubernetes/releases)、[Deprecation Guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/) | 一致 |
+| docker-docs | SLSA provenance `mode=min` / `mode=max`、多平台 containerd 镜像存储前提、Compose 顶层 `version` 过时；Compose v5.8.1 为同一主线迭代 | [SLSA provenance](https://docs.docker.com/build/metadata/attestations/slsa-provenance/)、[Docker Compose releases](https://github.com/docker/compose/releases) | 一致 |
+| helm-docs | Helm 4 最新 `v4.3.2`（2026-11-13），Helm 3 仍为 `v3.22.1`（安全支持至 2027-02-10），SSA 仅对新 release 默认的语义不变 | [Helm releases](https://github.com/helm/helm/releases)、[Helm docs](https://helm.sh/docs/) | 一致（notes 顺手记 `v4.3.2`） |
+| devcontainers-spec | `devcontainer.metadata` 合并顺序与生命周期命令顺序无改动 | [JSON Reference](https://containers.dev/implementors/json_reference/) | 一致 |
+| nvidia-cuda-docs | CUDA 13.x ≥ 580、12.x ≥ 525、11.x ≥ 450 驱动下限与前向兼容边界无变化 | [CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/) | 一致 |
+
+5 条 `kind: docs` 上游均核对一致，`synced_at` 已全部更新为 `2026-11-30`。

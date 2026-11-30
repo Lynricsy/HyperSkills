@@ -142,7 +142,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`chrome-extension`](skills/chrome-extension/) | 平台 | Builds Chrome browser extensions with Manifest V3, service workers and content scripts | 2026.11.30 | 10 |
 | [`cloudflare`](skills/cloudflare/) | 平台 | Builds on Cloudflare Workers, Durable Objects, KV, R2, D1, Queues and the Wrangler CLI | 2026.11.30 | 8 |
 | [`code-review`](skills/code-review/) | 任务 | Reviews code changes, pull-request diffs and branches, and evaluates review feedback received | 2026.11.04 | 9 |
-| [`containers`](skills/containers/) | 平台 | Builds Docker images and writes Compose files, Kubernetes manifests, Helm charts and Kustomize | 2026.11.04 | 20 |
+| [`containers`](skills/containers/) | 平台 | Builds Docker images and writes Compose files, Kubernetes manifests, Helm charts and Kustomize | 2026.11.30 | 20 |
 | [`cpp`](skills/cpp/) | 框架 | Guides C++17/20/23 code: ownership and lifetimes, concurrency, CMake targets and ABI | 2026.11.30 | 10 |
 | [`csharp-dotnet`](skills/csharp-dotnet/) | 框架 | Guides C# and .NET apps: ASP.NET Core, Blazor, .NET MAUI, EF Core, MSBuild and NuGet | 2026.11.04 | 10 |
 | [`data-analysis`](skills/data-analysis/) | 任务 | Analyzes tabular data from CSV, Parquet or dataframes with pandas, Polars and DuckDB | 2026.11.30 | 14 |

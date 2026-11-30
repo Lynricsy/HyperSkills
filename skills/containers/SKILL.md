@@ -4,7 +4,7 @@ description: "Builds Docker images and writes Compose files, Kubernetes manifest
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: platform
 ---
 
