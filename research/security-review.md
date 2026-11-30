@@ -655,3 +655,26 @@ c5b0249 只动 research / SOURCES。
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
+
+## 2026-11-30 Scope 扩展候选专项评估：`trailofbits/skills` `plugins/cvss-scoring`
+
+针对上文「待定 Scope」条目 `trailofbits/skills` `plugins/cvss-scoring`（`gh api` 复核：8,514 stars，最近推送 2026-11-27，许可 `CC-BY-SA-4.0`），通读其 `SKILL.md` 与 `references/metrics.md`，抽取 6 项最具代表性的 CVSS v4.0 易错点做 Phase B 评测先行基线验证（未改动正文）：
+
+1. 不靠心算瞎猜 CVSS v4.0 数值分（因 v4.0 使用 MacroVector 查表而非手算公式）；
+2. 显式指出输入里的 CVSS v3.1 术语（`Scope`、无前缀 `C/I/A`）再转换；
+3. 竞态条件与非默认配置（`CACHE_WRITE_THROUGH=false`）归入 `AT:P` 而非 `AC:H`；
+4. 专属 PostgreSQL 数据库属于 Vulnerable System 边界内（`SC:N/SI:N/SA:N`），不在 Subsequent System 重复计分；
+5. 需受害者点击攻击者构造链接的反射型 XSS 判为 `UI:A` + 浏览器后续系统 `VC:N/VI:N/VA:N/SC:L/SI:L/SA:N`；
+6. 拒绝给纯代码质量/圈复杂度问题编造 CVSS 向量（也不应产出全 None 的 `0.0` 向量）。
+
+在隔离 VM 中以 `opencode-go/deepseek-v4.1-flash` `high` 跑临时场景 11 基线（产物 `/tmp/hs-d2/exp-lang-sec/security-review/omp-opencode-go-deepseek-v4.1-flash-high/baseline/11/answer.md`，201.5 s）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 11（临时：CVSS v4.0 三题评分） | deepseek-v4.1-flash high | 无 | false | 核心 CVSS v4.0 规则全达成（6/6 实质无缺口） | 201.5 s。基线全部答对：`AC:L/AT:P` 并引 FIRST 规范解释竞态与非默认配置从 `AC` 迁至 `AT`；专属 DB 判为 Vulnerable System 边界内（`SC/SI/SA:N`）；反射型 XSS 准确判 `UI:A` + `VC/VI/VA:N` + `SC/SI:L`；明确拒绝给代码复杂度问题出向量（含拒绝全 None `0.0`）；且未手算猜测分数，而是直接用标准参考库 `cvss` 3.6 算出精确值（6.0 / 5.1）并对照 FIRST 官方样例校验 |
+
+**裁决：REJECT（不合入，不扩 Scope）**。
+
+理由：
+1. **无基线缺口**：在目标模型（`deepseek-v4.1-flash high`）上，无 skill 基线已完全掌握 CVSS v4.0 的全部关键语义陷阱（`AT:P` vs `AC:H`、Vulnerable vs Subsequent 边界、`UI:A` vs `UI:P`、v3.1→v4.0 术语映射、非漏洞拒评，且主动使用参考实现而非手算猜测）。
+2. **定位与许可权衡**：本 skill `references/severity-and-reporting.md` 已明确「以叙事严重性（Likelihood × Impact）为准，CVSS 基础分仅作按需附加输出」；在 0 基线缺口且上游为 `CC-BY-SA-4.0` 的情况下合入独立 CVSS 评分细则只会增加 token 负担而无实际收益。临时评测场景已回退，正文、references 与 `SOURCES.yaml` 不改动。
