@@ -4,7 +4,7 @@ description: "Instruments production systems with OpenTelemetry traces, metrics,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: task
 ---
 
@@ -24,7 +24,7 @@ burn-rate alerting; and the workflow that gets from an alert back to a line of c
 Where a local failure can be reproduced, use the `debugging` skill; where only production signals exist (logs, metrics, traces, alerts), this is the `observability` skill's job.
 
 Collector facts in this skill are written against **otelcol-contrib 0.160.0** and semantic
-conventions **v1.44.0**; rules that depend on a newer component than that carry a gate such as
+conventions **v1.45.0**; rules that depend on a newer component than that carry a gate such as
 `(Collector 0.156+)`.
 
 Not covered:

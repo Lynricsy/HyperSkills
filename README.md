@@ -169,7 +169,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`model-serving`](skills/model-serving/) | 任务 | Tunes deployed LLM inference servers (vLLM, SGLang, TensorRT-LLM) for latency and throughput | 2026.11.04 | 11 |
 | [`mongodb`](skills/mongodb/) | 框架 | Designs and tunes MongoDB document models, aggregation pipelines, indexes and sharding | 2026.11.30 | 6 |
 | [`nodejs-backend`](skills/nodejs-backend/) | 框架 | Guides Node.js backend services built on Fastify, NestJS, Hono or Express | 2026.11.30 | 13 |
-| [`observability`](skills/observability/) | 任务 | Instruments production systems with OpenTelemetry traces, metrics, logs, SLOs and alerts | 2026.11.04 | 15 |
+| [`observability`](skills/observability/) | 任务 | Instruments production systems with OpenTelemetry traces, metrics, logs, SLOs and alerts | 2026.11.30 | 15 |
 | [`office`](skills/office/) | 任务 | Creates, edits and converts local Word, PowerPoint, Excel and PDF files; not Google Docs or Sheets | 2026.11.04 | 19 |
 | [`planning`](skills/planning/) | 任务 | Turns vague software requests into executable plans with dependencies and acceptance criteria | 2026.11.30 | 8 |
 | [`postgres`](skills/postgres/) | 框架 | Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling | 2026.11.30 | 12 |

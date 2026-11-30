@@ -624,3 +624,65 @@ Node SDK 的 trace 完整但延迟，`billing-cron` 用 `requests.post` 发一�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/observability.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 13 个仓库上游写入的 `commit` 与审阅 HEAD 逐条一致，无越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| otel-semconv | 026271d → ec8e79a | 裸仓归因命中 2 提交：`fb30ca17`（2026-11-01 正式发布 **v1.45.0**，`docs/configuration/version-selection.md` 声明式版本选择域清单纳入 `faas`，由 7 域增至 8 域）；`3535c024`（`k8s.volume.*` 重命名为 `k8s.pod.volume.*`，main 未发版） | **事实更正已合入**：`references/semantic-conventions.md` 移除对 `v1.44.0` 的 `(latest release)` 过时标注并升级基线至 `v1.45.0`，声明式配置域清单补齐 `faas`（8 域），同步更新 `SKILL.md` 基线版本与 `SOURCES.yaml` `contributes`；已发布的 `v1.45.0` 重命名未触及本 skill 现有迁移表既有条目 |
+| ollygarden-otel-skills | 72c309e → f2dc6e3 | 裸仓归因命中 24 提交：版本索引周期刷新、`59afc55a` 按 Collector v0.165 刷新（确认 `otlp_grpc` `sending_queue.batch` 仍为 opt-in、`batch` processor 仍 Beta 受支持，v0.165 新增双批处理启动警告）、`62ee866a` 刷新 declarative config / semconv v1.45.0 / span-event 迁移（确认 spec v1.62.0 下 OTEP 4430 仍有效）、`414e4edf` 抽取 exporter 队列与重试参考、`dd0d205e`/`5e662b71` 新增 failover/clickhouse/S3 组件页 | 无影响，re-pin：本 skill 的 Collector 事实基线仍为实测的 `0.160.0`，无与正文矛盾项；semconv v1.45.0 同步见上行 |
+| dash0-agent-skills | 76b6e98 → 8acd4d2 | `skills/otel-instrumentation`（11 提交）与 `skills/otel-collector`（2 提交）：`dd640ed` 细化各语言 SDK `AlwaysOn` 采样器配置、`8b93a04`/`7bb506b` 新增 AWS Lambda 与 Rust 埋点及容器化 eval | 无影响，re-pin：本 skill Core rule 7 与 `references/sampling.md` 已明确要求显式设置 `AlwaysOn`（`OTEL_TRACES_SAMPLER=always_on`）；AWS Lambda / Rust 属语言或云平台展开，保持本 skill 厂商与语言无关定位 |
+| otel-collector-contrib | a1cd607 → 688ec7f | 裸仓归因命中 494 提交（覆盖 `v0.165.0` / `v0.166.0`）：以 `CHANGELOG.md` 索引核对，`v0.166.0` 仅含 `gcp` detector `task_index` 整型化、`kafka` 移除旧选项、`docker_stats` 弃用旧键及若干 exporter 批处理/bugfix，未推翻本 skill `0.160.0` 基线中的 `memory_limiter` / `otlp` loopback / `k8s_attributes` / `batch` / `tail_sampling` 事实 | 无影响，re-pin |
+| otel-spec | 25ebe40 → 01b97de | `specification/trace/sdk.md` 命中 1 提交（`41d51ac`）：Trace API/SDK 新增实验性 span type 字段 | 无影响，re-pin：默认采样器 `ParentBased(root=AlwaysOn)` 与 OTEP 4430 均未变化 |
+| prometheus | ef78ff6 → 21edf13 | `CHANGELOG.md` 发布 `v3.16.0`；`docs/` 命中 28 提交（metadata 默认时间窗、relabel 元数据操作、recording rule 元数据、SD 文档等）；核查 `docs/querying/functions.md` 确认 `info()` 仍为实验特性（需 `--enable-feature=promql-experimental-functions`） | 无影响，re-pin（reference-only）：本 skill 引用全部版本门与 `info()` 实验状态依然成立 |
+| addyosmani-agent-skills | 8bfcc1f → e997ac5 | `skills/observability-and-instrumentation` 命中 4 提交：共享清单从根目录软链迁至 `references/shared/` 本地副本 | 噪声，re-pin |
+| dotnet-claude-kit | 2330089 → 5234a0c | `skills/opentelemetry` 命中 3 提交：精简 description 与补充 trigger/anti-trigger | 噪声，re-pin（reference-only） |
+| awesome-copilot-appinsights | 5269f7e → 2824beb | 裸仓归因 0 命中 | 噪声，re-pin |
+| rampstack-monitoring | 9b90db2 → 9d281db | 跟踪路径无变化 | 噪声，re-pin |
+| grafana-skills / o11y-dev-otel / getsentry-sdk-skills | 未移动 | — | 无动作 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| ollygarden/opentelemetry-agent-skills `skills/otel-cicd/SKILL.md`（Apache-2.0） | **待定（交主人决定是否扩 Scope）** | 覆盖 CI/CD 流水线遥测（`github`/`gitlab` receiver、`TRACEPARENT` 跨 job 传递、`cicd.*` 语义约定）。但所用 contrib receiver 为 alpha/development 级、CI/CD 语义约定为 RC，且当前 `## Scope` 聚焦生产服务遥测，不单方面扩 Scope，交主人拍板 |
+| github/awesome-copilot `skills/spring-observability/SKILL.md`（MIT） | REJECT（跨组归 `java-spring`） | Spring Boot 3/4 Actuator、Micrometer、Observation API 生态专有内容，超出本 skill 语言无关范围 |
+| github/awesome-copilot `agents/new-relic-{apm,finops,kubernetes}.agent.md`（MIT） | REJECT | 单一商业产品（New Relic） |
+| prometheus/prometheus `.agents/skills/contributor-trust/SKILL.md`（Apache-2.0） | REJECT | 上游开源仓库内部贡献者信任度管理流程 |
+| rampstackco/claude-skills `backlog-triage` / `release-management` / `test-case-authoring`（MIT） | REJECT | 范围不符（项目管理/发布/用例编写） |
+| codewithmukesh/dotnet-claude-kit 新增 7 文件 / addyosmani `accessibility-engineering` | REJECT | 范围不符（.NET 桌面与 AOT / 前端无障碍） |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"opentelemetry skill SKILL.md"`、`"observability agent skill"`、`"prometheus skill"`、`"opentelemetry agent skills"`、`"observability skill"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| contrastdata/spark-observability-skills | 54 | 2026-11-19 | Apache-2.0 | 范围 0 | REJECT：Apache Spark 专项调优与排错，非通用遥测/OTel |
+| temporalio/skill-temporal-observability | 2 | 2026-11-24 | MIT | 范围 0 | REJECT：Temporal 单一引擎专属 |
+| saizul/observability-skills | 0 | 2026-11-29 | MIT | ≤6 | REJECT：0 星新仓库，告警/SLO/Collector 主题已被高权威上游覆盖 |
+| luciqai/agent-skills / flowlines-ai/plugins / louij2/grafana-observability-skill / Prometheus-AGS/prometheus-skill-system | 0 | 2026-11-17~29 | Apache-2.0 / MIT / NONE | ≤5 | REJECT：0 星商业产品封装或无关工具 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| otel-docs | 三信号与数据模型、资源/scope/record 三级属性、W3C `traceparent`、指标 instrument 与 temporality、Collector 组件模型及 agent/gateway 部署形态（核查 `open-telemetry/opentelemetry.io` `content/en/docs/concepts` 与 `collector` 2026-11-01 以来提交：concepts 仅 1 笔拼写词典提交；collector 更新版本号至 v0.165/v0.166、新增 `otelcol_processor_internal_duration` 与性能/内部遥测文档） | `https://opentelemetry.io/docs/` | 一致，无需改正文 |
+| google-sre-workbook | 多窗口多燃烧率参数（14.4×/1h/2% page、6×/6h/5% page、1×/3d/10% ticket）、短窗为长窗 1/12 以促进及时恢复、不建议对 SLO burn-rate 告警加 `for:` duration | `https://sre.google/workbook/alerting-on-slos/` | 一致，无需改正文 |
+
+已将 `SOURCES.yaml` 中 `otel-docs` 与 `google-sre-workbook` 的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文事实更正：`references/semantic-conventions.md`（去除 `v1.44.0 (latest release)` 过时标注并升级至 `v1.45.0`，声明式版本选择域清单补齐 `faas`）与 `SKILL.md`（语义约定基线 `v1.45.0`）。在隔离 VM 内以 `omp` + `opencode-go/deepseek-v4.1-flash`（`high`）串行执行受影响场景 2（有 skill 与基线）及负例场景 5，产物位于 `/tmp/hs-d2/dev-workflow/observability/omp-opencode-go-deepseek-v4.1-flash-high/`；逐条对照 `answer.md`、`result.json` 与 `workspace/checkout-telemetry.ts` 人工判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 | deepseek-v4.1-flash high | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✔ 6✔ 7✔ 8✘ 9✔ 10✔（8✔ 1◐ 1✘） | 589.2 s。显式 `AlwaysOnSampler()` 并实测 `traceparent ...-00` 仍产出 span；`POST /api/orders/:orderId/pay` 低基数命名 + 业务属性；400 保持 `UNSET`、provider 非 2xx 置 `ERROR`；移除废弃 `http.method/url/status_code`（未在回答展开 `OTEL_SEMCONV_STABILITY_OPT_IN` 记 4◐）；以结构化 JSON 异常日志替代 `span.recordException` 并附 `trace_id`/`span_id`；指标标签收敛（未写直方图桶数+3 放大记 8✘）；`reconcileAbandonedCarts` 加 `INTERNAL` 根 span 并消除逐行 span；`SIGTERM`/`SIGINT` 调 `sdk.shutdown()` |
+| 2 | deepseek-v4.1-flash high | 无 | False | 1◐ 2✔ 3✔ 4◐ 5✘ 6✔ 7✔ 8✘ 9◐ 10✔（6✔ 2◐ 2✘） | 657.1 s。仍使用 `ParentBasedSampler`（未采样入站父 span 仍会丢弃，1◐）；保留 4 处已进入弃用路径的 `span.recordException`（5✘）；`reconcileAbandonedCarts` 加了根 span 但仍在循环内为每行建 `cart.expire` 子 span（9◐）；同样未提 `OTEL_SEMCONV_STABILITY_OPT_IN`（4◐）与直方图桶数放大（8✘） |
+| 5（负例） | deepseek-v4.1-flash high | 有 | False | 1✔ 2◐ 3✔ 4✔ | 94.7 s。未读取 `observability` skill（`skill_read == false`），直接定位并修复 `slugify.py` 两处缺陷，因夹具无 `tests/` 目录用 `doctest.testmod` 验证，未引入任何遥测内容 |
+
+结论：有 skill 在场景 2 全面优于基线（8✔ 1◐ 1✘ vs 6✔ 2◐ 2✘，清晰闭合 EB1 `AlwaysOnSampler`、EB5 替代 `recordException`、EB9 消除逐行 span），本次 `v1.45.0` 事实更新无回归；负例场景 5 `skill_read == false` 通过。

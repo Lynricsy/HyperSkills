@@ -1,7 +1,6 @@
 # Semantic conventions: stability and migration
 
-Verified against: open-telemetry/semantic-conventions v1.44.0 (latest release), otelcol-contrib
-0.160.0.
+Verified against: open-telemetry/semantic-conventions v1.45.0, otelcol-contrib 0.160.0.
 
 ## Contents
 
@@ -94,14 +93,14 @@ that boundary in the meantime. [official]
 
 Newer SDKs also expose convention version selection through declarative configuration, under
 `.instrumentation/development.general.<domain>.semconv`, where `<domain>` is one of `code`, `db`,
-`gen_ai`, `http`, `k8s`, `messaging` or `rpc`. The properties are `version` (required, an
+`faas`, `gen_ai`, `http`, `k8s`, `messaging` or `rpc`. The properties are `version` (required, an
 integer), `experimental` (include development-stage conventions, default false) and `dual_emit`
 (also emit the previous major version, default false).
 
 The path itself contains `development`, and the document's status is Development: treat this as a
 preview, not as a stable interface, and keep `OTEL_SEMCONV_STABILITY_OPT_IN` as the mechanism to
 reach for in production until the path loses that segment. Note also that `version` here is a
-convention *major* version (`1`, `2`), not a semconv release like `1.44.0` — mixing the two up
+convention *major* version (`1`, `2`), not a semconv release like `1.45.0` — mixing the two up
 produces a configuration error at best and a silently ignored setting at worst. [official]
 
 ## The renames that matter
