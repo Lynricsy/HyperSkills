@@ -502,3 +502,53 @@ client / transport / handler 路径，手写 `RoundTripper` 会跳过），只�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/go.json`：3 条仓库上游存在真实路径命中（`spf13-go`、`leeovery-go`、`douglas-pprof`），1 条大跨度 `behind`（`awesome-copilot-go`，489 commits），1 条 `paths_unchanged`（`samber-golang`，3 commits），其余 4 条 `up_to_date`（`cxuu-golang`、`ashwin-go`、`uber-go-guide`、`jetbrains-modern-go`）。全部命中均通过 `gh api repos/<o>/<r>/compare/<pinned>...<head>` 或裸仓库缓存实读真实 diff 后裁决；`--pin` 写入的 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| samber-golang | 246b6c4 → d68d80a（3 commits） | 无：16 条追踪路径均未变更 | 未变更，仅 re-pin |
+| spf13-go | 9adc400 → 383c2f8（71 commits） | `go/SKILL.md` 及拆出的 8 份 `go/references/*.md`（含 `39698c0` 修正 `encoding/json` v1 行为保持、Green Tea GC 1.27 仍可用） | 无影响（正文不变）：本 skill `references/stdlib-modern-apis.md` 已准确写明 v1 保持兼容、v2 才默认严格；上游仓库新增 MIT `LICENSE`（Copyright (c) 2026 Steve Francia），同步将 `SOURCES.yaml` `license` 由 `NONE` 改为 `MIT` 并 re-pin |
+| awesome-copilot-go | 5269f7e → 2824beb（489 commits） | 无：`instructions/go.instructions.md` 区间 0 提交，两端 blob 同为 `83a24b7` | 未变更，仅 re-pin |
+| leeovery-go | 85e89af → 8fa2f27（6 commits） | `go/skills/go-testing/*`、`go/skills/go-concurrency/*`（PR #18/#19/#20：CLI/TUI 终端非取消读、交互式非幂等写超时例外、TUI ticker 与 `runtime.Stack` 按 bubble 计数 goroutine、产品级时钟注入） | 无影响，仅 re-pin：新增内容多为交互式 CLI/TUI 专用约束，未在通用 Go 场景证明基线缺口，且与本 skill 现有规则无冲突 |
+| douglas-pprof（reference） | 45573dd → ee412f8（1 commit） | `SKILL.md`、`references/pprof-analysis-guide.md`（补充示例服务、`summarize_goroutines.py`、强调 `/debug/pprof/heap?gc=1` 及 mutex/block 需先开启采样） | 无影响，仅 re-pin：本 skill `references/performance-profiling.md` 已覆盖 `SetBlockProfileRate`/`SetMutexProfileFraction`；未证明新基线缺口 |
+| cxuu-golang / ashwin-go / uber-go-guide / jetbrains-modern-go | up to date | 无 | 未变更 |
+
+## 2026-11-30 上游新增内容评估
+
+`github/awesome-copilot` 区间新增 33 个文件均不涉及 Go。`spf13/go-skills` 新增 1 个 skill：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| spf13/go-skills `afero/SKILL.md`（722 stars，pushed 2026-11-14） | MIT | REJECT（范围） | 第三方文件系统抽象库 `github.com/spf13/afero`（`MemMapFs`/`ReadOnlyFs`/`CopyOnWriteFs`）使用手册；本 skill Scope 明确只收标准库与三件套（`errgroup`/`go-cmp`/`goleak`），不收第三方库手册 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`golang skill` created>=2026-11-01、`go agent skills` updated>=2026-11-01、`go-skills` updated>=2026-11-01）。元数据经 `gh api` 核实。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 16 | justxor/golang-agent-skills-ru `skills/go-{concurrency,http-api,performance,postgres,production,testing}/SKILL.md` | 22 | 2026-11-24T18:12:47Z | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（语言/重叠） | 俄语编写的通用 Go/REST/PostgreSQL 社区技能集，覆盖面与已有 6 个英文上游高度重叠，无独特增量 |
+| 17 | milseg/golang-skills-senior-starter-pack | 1 | 2026-11-28T00:35:49Z | NONE | 0 | 3 | — | — | 0 | — | REJECT（低信号/无许可） | 1 star 无许可仓库 |
+| 18 | fabianoflorentino/golang-agent-skills | 0 | 2026-11-06T16:39:59Z | MIT | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 0 stars 社区仓库 |
+
+## 2026-11-30 文档上游复核
+
+范围：5 条 `kind: docs` 条目。Go 最新稳定版已发布至 **go1.27.4**（2026-11-10，无新次版本；1.28 尚未发布）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| go-effective-go | 零值可用、隐式接口与组合、「share memory by communicating」所有权语义 | https://go.dev/doc/effective_go | 一致 |
+| go-wiki-codereview | `var t []T`、首参 `ctx`、小写无标点错误串、receiver 一致性、goroutine 生命周期 | https://go.dev/wiki/CodeReviewComments | 一致 |
+| go-wiki-testcomments | `f(input) = got, want want` 失败消息格式、测试可观察行为 | https://go.dev/wiki/TestComments | 一致 |
+| go-doc-diagnostics | profiling / tracing / debugging / race 分类与 pprof 端点 | https://go.dev/doc/diagnostics | 一致 |
+| go-release-notes | Go 1.22–1.27 各版本特性门禁标记；当前最新补丁版 go1.27.4（2026-11-10），无 1.28 新特性 | https://go.dev/doc/devel/release | 一致 |
+
+结论：5 条全部一致，无过时项、无正文更正；5 个条目 `synced_at` 改为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
