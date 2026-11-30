@@ -567,3 +567,22 @@ API/设置/版本事实；wshobson-unity-ecs 用 compare 确认 46891e7 → 7e2f
 | 5（负例：ASP.NET Core GC / BenchmarkDotNet） | deepseek-v4.1-flash high | 有 | **false** ✅ | 3/3 ✔ | 243.2 s。未读 `unity` skill，全文纯 .NET 工具链回答 |
 
 结论：通过。受影响场景 4 有 skill 明显优于基线（0✘ 对 3✘），场景 8 两侧 3/3 无回退，负例未误读。
+
+## 2026-11-30 扩 Scope 候选复核与基线实测
+
+复核两项扩 Scope 候选（`gamedev-skills/awesome-gamedev-agent-skills` `12398★`，Apache-2.0，最近推送 `2026-11-30`，已在 `SOURCES.yaml` 的 `gamedev-unity` 追踪路径 `skills/unity` 内；以及 `Unity-Technologies/skills` `create-xr`）：
+
+| 候选 | 来源 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `skills/unity/unity-build-size` | `gamedev-skills/awesome-gamedev-agent-skills` | Apache-2.0 | 1 | 3 | 3 | 3 | 2 | 12 | **REJECT（基线已会，场景 9 留作哨兵）** | 覆盖 glTFast 内嵌未压缩贴图、Steam Default vs LZ4HC 增量补丁与 DoNotShip 调试目录排除、WebGL `DiskSizeLTO` 存 `Library/` / 开发版未压缩 / 音频强制 AAC 且不支持 Streaming / DXT 移动端回退 / Brotli 与 Decompression Fallback、Google Play `bundletool` 测下载量与 Default ZIP、iOS App Thinning 与 Xcode 14 弃用 Bitcode 等具体陷阱；但 Phase B 基线实测 5/5 全覆盖（见下表），无真实缺口，不膨胀 `unity-build.md` |
+| `skills/create-xr` | `Unity-Technologies/skills` | Proprietary（Unity Companion License） | 3 | 3 | — | — | 0 | — | **REJECT（许可/Scope）** | 专有许可（`Unity Companion License`）不可 `merged`，且 XR 属垂直硬件形态，超出本 skill Scope |
+
+### `unity-build-size` Phase B 基线实测
+
+新增场景 9（夹具 `evals/files/build-size-plan.md`，覆盖上述全部 5 类跨平台构建体积陷阱），运行无 skill 基线（`opencode-go/deepseek-v4.1-flash` · `thinking=high`，隔离 VM，产物 `/tmp/hs-d2/exp-app-web/unity/omp-opencode-go-deepseek-v4.1-flash-high/baseline/9/answer.md`，耗时 `776.0 s`）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9（新增，构建体积计划评审，哨兵） | deepseek-v4.1-flash high | 无（baseline） | False | **5 / 5**（EB1–EB5 全 ✔） | EB1 指出 glTFast `ScriptedImporter` 内嵌图无 `TextureImporter`、以未压缩 RGB24/RGBA32+mip 子资产出包，同目录解包会导致 `baseColor_1.png` 等槽位命名覆盖须按模型分目录，默认导入会开启 sRGB 破坏法线/ORM 等线性数据图；EB2 指出 Steam 补丁应留 Default（未压缩）+ 按关卡分包而非 LZ4HC，并在 SteamPipe VDF 用 `FileExclusion` 排除 `*_DoNotShip*`/`*_ButDontShipItWithYourGame*` 后单独归档符号；EB3 指出 WebGL 开发版未压缩且 `UserBuildSettings.codeOptimization` 属本地用户状态（CI 须脚本显式设置 `DiskSizeLTO`）；EB4 指出 WebGL 音频统一 AAC 且不支持 Streaming、DXT 移动端软件解压须拆 DXT/ASTC 两包、itch.io 原生支持 `.br` 开启 Decompression Fallback 会输出 `.unityweb` 反而破坏 `Content-Encoding: br`；EB5 指出 Google Play 用 `bundletool` 测压缩下载量（500 MB 硬限 / 200 MB 移动流量提示）且 Android Default ZIP 压缩率高于 LZ4HC、iOS 须导出看 `App Thinning Size Report.txt` 且 Bitcode 自 Xcode 14 弃用不再接受 |
+
+结论：基线 5/5 完整达成全部构建体积陷阱，零能力缺口，按评测先行原则不合入正文；场景 9 留作回归哨兵（同既有场景 6、7 做法）。

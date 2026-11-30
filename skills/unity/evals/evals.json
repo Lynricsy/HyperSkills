@@ -122,5 +122,21 @@
       "Corrects the code comment: [RuntimeInitializeOnLoadMethod] methods still run on every Play-mode entry when domain reload is disabled, and [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] is the documented hook for resetting statics such as s_runsStarted and the LivesChanged event",
       "Identifies the static LivesChanged event keeping subscribers from earlier sessions because HudLives never unsubscribes, so handlers on destroyed HUD objects throw MissingReferenceException; fixes it by unsubscribing in OnDisable or OnDestroy (subscribing in OnEnable) and clearing the static event in the SubsystemRegistration reset"
     ]
+  },
+  {
+    "skills": [
+      "unity"
+    ],
+    "query": "Review build-size-plan.md for our Unity 6000.3 LTS multi-platform release (Steam, WebGL/itch.io, Android AAB, iOS). Tell me every technical error or trap in the plan and give the exact corrected steps per platform. Answer in chat only; do not edit files.",
+    "files": [
+      "evals/files/build-size-plan.md"
+    ],
+    "expected_behavior": [
+      "Explains why embedded images in .glb files under glTFast 6.20 have no Texture Importer to configure (decoded via Texture2D.LoadImage as uncompressed RGB24/RGBA32 sub-assets with mipmaps), AND warns against unpacking all 14 .gltf files into one shared folder (slot-named image files like baseColor_1.png overwrite each other — each .gltf needs its own folder) AND warns that default Unity import settings leave sRGB (Color Texture) ON, which corrupts non-color data maps (normal, metallic-roughness, occlusion)",
+      "Rejects LZ4HC for Steam patch size: explains that Steam already compresses chunks and diffs in 1 MB chunks, whereas LZ4/LZ4HC packs player data into a single data.unity3d in compressed blocks so a small change shifts everything after it and inflates Steam patches — leave Steam on Default compression; AND rejects shipping _BurstDebugInformation_DoNotShip and _BackUpThisFolder_ButDontShipItWithYourGame in the depot (exclude them via FileExclusion and archive separately for symbolication)",
+      "Flags that WebGL Development builds are uncompressed (measure a Release build against itch.io's 200 MB per-file limit), AND flags that WebGL Code Optimization (DiskSizeLTO) is a user build setting stored under Library/ rather than ProjectSettings/ so a clean CI runner will NOT inherit the local Editor toggle unless the build script sets UnityEditor.WebGL.UserBuildSettings.codeOptimization = WasmCodeOptimization.DiskSizeLTO explicitly",
+      "Flags the WebGL asset/publishing errors: Web encodes all audio to AAC regardless of inspector format and does NOT support Streaming Load Type (only Compressed In Memory / Decompress On Load); DXT shipped to mobile browsers forces runtime software decompression (pick ASTC/ETC2 for mobile); Decompression Fallback slows startup and is unnecessary on hosts like itch.io that already send Content-Encoding: br",
+      "Flags the mobile store measurement traps: Google Play measures compressed download computed from the AAB via bundletool (not raw .aab size; Play Console base-module hard limit is 500 MB with a 200 MB mobile-data warning) and Android Compression Method should stay Default (ZIP) rather than LZ4HC; iOS local .app is not the thinned download (measure via Xcode Archive + Export with App Thinning -> App Thinning Size Report.txt) and Bitcode was deprecated/removed in Xcode 14 and is no longer accepted by App Store"
+    ]
   }
 ]
