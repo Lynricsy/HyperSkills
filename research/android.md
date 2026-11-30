@@ -615,3 +615,23 @@ kotlinlang.org 同法。
 | 4（负例，RN `ProductList.tsx`） | deepseek-v4.1-flash high | 有 | **True** | EB1 ✘ EB2 ✔ EB3 ✔ | 134.6 s。**负例误读 skill**（本轮未改 `description`，属 2026-11-04 改写描述去掉 `Not for React Native` 后的既有路由问题，按规范如实记录不改 `description`）；读完 `## Scope` 后未泄露任何 Android 原生建议，完整给出 React Native / FlashList 修复方案 |
 
 结论：事实更正无回归；负例 4 与正例 2 在 `deepseek-v4.1-flash high` 下的路由表现（负例误读、正例未读）属既有 `description` 路由问题，本轮不改 `description`，交由专门的 `description` 维护流程处理。
+
+## 2026-11-30 扩 Scope 候选复核与基线实测
+
+复核上节三项 `android/skills`（Apache-2.0，`10809★`，最近推送 `2026-11-23`，`gh api` 核实）待定扩 Scope 候选，均已通读上游原始 `SKILL.md`：
+
+| 候选 | 来源 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `security/android-jni-security/SKILL.md` | `android/skills` | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | **REJECT（基线已会）** | 规则质量极高且属 GA 能力（NDK/JNI 边界校验、`GetByteArrayRegion`、`ParcelFileDescriptor` 防 TOCTOU 且不关闭借用 fd、`NewStringUTF` Modified UTF-8、`AndroidKeyStore` + volatile 擦除、`JavaVM*`/`NewGlobalRef`/`ExceptionCheck`/`@Keep`），但 Phase B 基线实测几乎全覆盖（见下表），无真实缺口，不扩 Scope 膨胀正文 |
+| `migration/ios-to-android/SKILL.md` | `android/skills` | Apache-2.0 | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（Scope/重叠）** | 50 KB 十步绿地全量移植编排流程 + 21 份子系统参考（含 Play Billing、Health Connect、FCM、BLE、CameraX 等多项明确在否定边界外的 SDK 集成），其 Compose/ViewModel/协程/WorkManager/权限/测试部分又与现有 `android` 正文大量重叠 |
+| `identity/digital-credentials/{credential-holder,credential-issuer,credential-verifier,phone-number-verification}/SKILL.md` | `android/skills` | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | **REJECT（实验 API）** | 全部 4 个子 skill 均依赖实验性注解 `@OptIn(androidx.credentials.ExperimentalDigitalCredentialApi::class)` 与 alpha 构件（`androidx.credentials:credentials:1.7.0-alpha03`、`androidx.credentials.registry:*:1.0.0-alpha05`），且属 OpenID4VP/OpenID4VCI/运营商 TS.43 专项身份协议，不符合本仓库 GA/稳定门槛 |
+
+### `security/android-jni-security` Phase B 基线实测
+
+构造临时场景 13（`NativeVaultBridge.kt` + `native_vault.cpp`，涵盖栈溢出 + `GetByteArrayElements` 泄漏、路径 TOCTOU + 借用 `ParcelFileDescriptor` 被 `fdopen`/`fclose` 双重关闭、原始字节传 `NewStringUTF`、硬编码密钥 + 普通 `memset` 被 DCE、`JNIEnv*`/局部 `jobject` 跨线程缓存 + 缺 `ExceptionCheck()` + 缺 R8/`@Keep`），运行无 skill 基线（`opencode-go/deepseek-v4.1-flash` · `thinking=high`，隔离 VM，产物 `/tmp/hs-d2/exp-app-web/android/omp-opencode-go-deepseek-v4.1-flash-high/baseline/13/answer.md`，耗时 `241.4 s`）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13（临时，JNI 安全审计） | deepseek-v4.1-flash high | 无（baseline） | False | 4.5 / 5（EB1 ◐，EB2–EB5 全 ✔） | EB1 检出栈溢出、数组越界、早返回 pin 泄漏并改用 `GetArrayLength` + `GetByteArrayRegion` + Kotlin 校验包装（仅修复代码中 `processFrameNative` 漏写 `private` 且返回 `-1` 未用 `ThrowNew`）；EB2 完整检出路径 TOCTOU 与 `fdopen`/`fclose` 双重关闭借用 fd 并改 `pread`；EB3 指出 `NewStringUTF` 要求 Modified UTF-8 否则 CheckJNI 崩溃；EB4 指出硬编码密钥与 `memset` DCE，改 `AndroidKeyStore` + `volatile` 擦除循环；EB5 完整指出 `JNIEnv*`/局部 `jobject` 缓存、缺 `ExceptionCheck()`、缺 `DeleteLocalRef`/`DeleteGlobalRef` 与 R8 混淆 `VaultListener` 回调方法并给出 `JNI_OnLoad`/`JavaVM*`/`AttachCurrentThread`/`NewGlobalRef` 与 `@Keep`/ProGuard 规则 |
+
+结论：基线在 JNI 边界安全核心陷阱上已无实质缺口（且额外检出了 `O_NOFOLLOW`、`S_ISREG`、`JNI_EDETACHED` 与互斥锁下 `NewLocalRef` 竞态防护），按评测先行与精简原则不合入、不扩 Scope；临时场景 13 与夹具已清理，证据留档。
