@@ -4,7 +4,7 @@ description: "Tunes deployed LLM inference servers (vLLM, SGLang, TensorRT-LLM) 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: task
 ---
 
@@ -106,10 +106,14 @@ Not covered:
 20. Account for every byte a feature takes out of the KV cache. A draft model,
    a LoRA adapter and a larger CUDA-graph capture set all shrink the cache, and
    the cost appears as preemption rather than as an error.
-21. Read `--gpu-memory-utilization`'s default from the release in use (0.92 in
-   vLLM 0.29.0, 0.90 earlier) and treat anything near 0.98 as trading a
-   preemption warning for a start-up or burst-time crash; the headroom covers the
-   profiled activation peak and graph capture buffers.
+21. Read `--gpu-memory-utilization`'s default from the release in use (on CUDA
+   and ROCm in vLLM 0.34+, the default extensible KV cache measures free memory
+   after warmup and defaults to 1.0 — leave it unset unless sharing the GPU or
+   reserving for unmeasured buffers; in 0.29.0–0.33 and on estimate-based
+   fallback it defaults to 0.92, and 0.90 earlier). Under estimate-based sizing,
+   treat anything near 0.98 as trading a preemption warning for a start-up or
+   burst-time crash, because the headroom covers profiled activations and graph
+   capture buffers.
 22. `--max-model-len` is a KV reservation, not a request filter. Set it from the
    p99 prompt length that must be served and give the long tail its own
    deployment; a value below the real p99 rejects those requests outright.

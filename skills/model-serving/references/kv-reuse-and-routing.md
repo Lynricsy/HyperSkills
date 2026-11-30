@@ -149,10 +149,9 @@ antidotes — overlap-credit decay and prefill-load scaling — are independent 
 change only the one the observed scoring problem supports. [official]
 
 Routing modes available in a mature router: `round-robin`, `random`,
-`power-of-two`, `least-loaded`, `kv`, `direct`, `device-aware-weighted`.
-`power-of-two` and `least-loaded` take a synchronous prefill path under
-disaggregated prefill; `direct` requires an external orchestrator to pick the
-worker. [official]
+`least-loaded`, `kv`, `direct`, `device-aware-weighted`.
+`least-loaded` takes a synchronous prefill path under disaggregated prefill;
+`direct` requires an external orchestrator to pick the worker. [official]
 
 Two TTL concepts are easy to conflate: [official]
 

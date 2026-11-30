@@ -799,3 +799,66 @@ recipe 读法基线已会（场景 5 两侧 4/4），更正只是去掉正文的
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin model-serving` 写入 10 条仓库上游 commit。3 条在快照与 `--pin` 之间前进，均已用 `gh api compare` 核实：
+- `vllm-model-recipes` 越界 10 提交（`fae75f4..154fdf9`）：未命中 `.agents/skills/model-recipes`。
+- `sglang` 越界 11 提交（`bfe2718..7f43eb0`）：未命中 3 个 `.agents/skills/*` 与 `http_server.py`。
+- `trtllm` 越界 8 提交（`86c6a82..51296b0`）：命中 `docs/source/features/parallel-strategy.md`，新增原型特性 `multimodal_config.encoder_data_parallel_size`，不影响核心推理并行规则。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `dynamo` | `f953474 → 9f1f082`（626 commits） | `2164107`（#17899）移除 1.7.0 弃用的 `power-of-two` 路由模式与插件 API；`7bcffac`（#18651）移除 KVBM 块管理器；`2cbf8ca`（#18680）新增 `--ais-perf-model` 统一输入 | **事实更正 → 已修**：`references/kv-reuse-and-routing.md` 移除 `power-of-two` 路由模式并更新 `SOURCES.yaml` `notes`（Tiered KV offload 节保持引擎无关的容量不变量，不受 KVBM 删除影响） |
+| `trtllm` | `0054d48 → 51296b0`（979 commits） | `2c04d39`（#22672）将 `.claude/skills/trtllm-serve-config-guide` 迁至 `NVIDIA/skills`；`94b58a6` / `bb83561` 拆分 `parallel-strategy.md` YAML 示例并补 `warmup_placement` 原型；越界段补 `encoder_data_parallel_size` 原型 | 路径迁移：`SOURCES.yaml` 将 `knob-heuristics.md` 跟踪路径从 `trtllm` 移至 `nvidia-skills`；正文无影响 |
+| `sglang` | `b146a85 → 7f43eb0`（2,261 commits） | `.agents/skills/sglang-prod-incident-triage` 补 `--admin-api-key` 403 规则与 `sgl-router` 取代 `sglang_router`；`http_server.py` 经核实仍保留 `/health_generate`，`/v1/loads` 仍在 `python/sglang/srt/entrypoints/v1_loads.py` | 无影响（本 skill 引用的 `/health_generate`、`/v1/loads`、`cache_hit_rate` 均有效），仅 re-pin |
+| `vllm-model-recipes` | `e0d00e4 → 154fdf9`（2,199 commits） | `7fc4678`（#65044）仅更新正文说明 omni / Ascend 配方迁往 `vllm-omni` / `vllm-ascend` | 噪声（不影响 recipe JSON 读法），仅 re-pin |
+| `google-skills` | `bb9b3f4 → fd050d4`（159 commits） | `8acb7f1` 仅修改 `gke-inference/SKILL.md` 路由提示文字格式 | 噪声，仅 re-pin |
+| `nvidia-skills` | `2534061 → de63a5c`（229 commits） | 原 3 条 `jetson-*` 裸仓库归因为空；接入自 `trtllm` 迁入的 `skills/trtllm-serve-config-guide/references/knob-heuristics.md` | 路径迁移 + re-pin |
+| `amd-skills` / `hf-skills` | `c67366c → 8050a61` / `25910b3 → aafb3ad` | paths 未变更 | 未变更，仅 re-pin |
+| `vllm-source` / `vllm-skills` | `98dff2a`（v0.29.0）/ `c996234` | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `NVIDIA/skills`（Apache-2.0 / CC-BY-4.0）：
+  - `skills/trtllm-serve-config-guide/SKILL.md`：为原 `NVIDIA/TensorRT-LLM` 已追踪路径的迁移目标，已在阶段 1 接续追踪 `references/knob-heuristics.md`。
+  - `skills/nim-{benchmark,deploy,select,smoke-check,tune}/SKILL.md`：NVIDIA NIM 容器/API 专属评测与部署工作流（强依赖其 dry-run 计划号与 guard hook），属单一商业产品封装 → **REJECT**。
+  - `skills/triton-{onnx,pytorch}-model-repository/SKILL.md`、`skills/nixl-docs/SKILL.md`：Triton Inference Server 模型仓目录配置与 NIXL 库文档查询，非 LLM 推理引擎（vLLM/SGLang/TRT-LLM）调优范围 → **REJECT**。
+  - 其余 200+ 个（DOCA、TAO、BioNeMo、NVFlare、FastGen、VSS、Kumo 等）与模型服务无关 → **REJECT**。
+- `ai-dynamo/dynamo`（Apache-2.0）新增 `.agents/skills/profile-with-nsight-operator/SKILL.md`（Kubernetes 上借助 NVIDIA Nsight Operator 给 Dynamo Pod 挂载 `nsys` 采集报告，单工具/集群编排操作）与 28 个 `lib/*/AGENTS.md` / `CLAUDE.md`（上游贡献者开发说明） → **REJECT**。
+- `amd/skills`（MIT / Apache-2.0）新增 `skills/rocprof-compute-*`（6 个）、`skills/rocprofiler-systems-*`（3 个）、`moat-cuda-to-rocm`、`eaiapps-guided-install`：均为 AMD ROCm GPU 内核剖析/CUDA 移植工具手册，超出本 skill「非 NVIDIA 仅保留预热与显存边界」定位 → **REJECT**。
+- `sgl-project/sglang`（Apache-2.0）新增 `.agents/skills/{code-cleanup,hybrid-cache-checkpoints,processor-mm-parity,rerun-test}/SKILL.md` 与 `add-diffusion-model/SKILL.md`：均为 SGLang 仓库贡献者内部开发流程 → **REJECT**。
+- `NVIDIA/TensorRT-LLM`（Apache-2.0）新增 `.agents/skills/modeling-v2-*` 与多处 `AGENTS.md`/`CLAUDE.md`：仓库内部模型接入与测试规范 → **REJECT**。
+- `vllm-project/vllm`（Apache-2.0）新增 `.agents/skills/{add-cli-arg,review-vllm-security}/SKILL.md` 等：仓库内部贡献者流程 → **REJECT**。
+- `google/skills`（Apache-2.0）新增 46 个云基础/数据库/设备 skill：均非 LLM 推理服务调优 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"vllm OR sglang OR tensorrt-llm OR inference serving skill"` 及 `vllm-project`、`sgl-project`、`ai-dynamo`、`lm-sys`、`ggml-org`、`ollama` 官方组织，`--updated >=2026-11-01`）。
+
+本周期未发现上述官方组织或活跃社区发布新的模型服务 skill 仓库；主要官方源均已在追踪列表内。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vllm-docs` | `gpu_memory_utilization` 默认值与 KV cache 大小确定机制 | https://docs.vllm.ai/en/latest/configuration/optimization/ 与 `vllm-project/vllm` `v0.34.0`（2026-11-16）`vllm/config/cache.py` | **已变化 → 已更正**：vLLM 0.34+ 在 CUDA/ROCm 默认启用可扩展 KV 缓存（`--enable-extensible-kv-cache`），在预热与 CUDA graph 捕获后按实测空闲显存分配 KV，`gpu_memory_utilization` 默认值改为 **`1.0`**（独占 GPU 应不设该参数，显式设低反而削减 KV 且 >0.7 时发警告；仅在共享 GPU、统一内存设备、RL 权重传输缓冲区或自带设备缓冲的 KV 连接器时设低于 1.0）；其余平台与估算回退路径（含 0.29–0.33）仍默认 `0.92`。已更新 `SKILL.md` 规则 21 与 `references/engine-configuration.md` |
+| `vllm-docs` | V1 默认 chunked prefill 优先 decode、RECOMPUTE 抢占语义、`/metrics` 挂在 API server 端口、延迟与吞吐权衡 | https://docs.vllm.ai/en/latest/configuration/optimization/ 、https://docs.vllm.ai/en/latest/usage/metrics/ | 一致 |
+
+处理：`vllm-docs` `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：`SKILL.md` 规则 21 与 `references/engine-configuration.md`（vLLM 0.34+ 可扩展 KV 缓存 `gpu_memory_utilization` 默认 1.0 vs 估算回退 0.92），`references/kv-reuse-and-routing.md`（移除 Dynamo 1.7.0 删除的 `power-of-two`），以及新增回归场景 6（vLLM 0.34.0 独占 H100 聊天服务 vs RL 在线 NCCL 权重更新服务的 `--gpu-memory-utilization` 配置对比）。
+
+口径：`omp` + `opencode-go/deepseek-v4.1-flash` `high`，隔离 VM，单场景串行，输出目录 `/tmp/hs-d2/ai-media/model-serving/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 vLLM 0.34 `gpu_memory_utilization`（新增） | deepseek-v4.1-flash high | 无 | false | 4/4（1✔ 2✔ 3✔ 4✔） | 136.3 s。联网查 v0.34.0 发布说明与 PR #66704，给出 A 去掉参数、B 保留 <1.0（NCCL receive buffers 在 KV 分配后创建）及回退路径 0.92 |
+| 6 vLLM 0.34 `gpu_memory_utilization`（新增） | deepseek-v4.1-flash high | 有 | true | 4/4（1✔ 2✔ 3✔ 4✔） | 45.3 s（快 3 倍）。直接引用更新后的 `engine-configuration.md`：CUDA 0.34+ 默认 1.0、A 删掉 0.90 消除浪费与警告、B 因 RL 权重传输缓冲区须显式 <1.0，并补齐回退路径 0.92 与共享 GPU/KV 连接器例外 |
+| 2 推测解码回归（受影响既有场景） | deepseek-v4.1-flash high | 无 | false | 7/9（1✔ 2✔ 3✔ 4✔ 5✔ 6◐ 7✔ 8◐ 9✔） | 63.8 s。正确回滚并指出高并发 compute-bound 与共享前缀，但错误建议显式加 `--enable-prefix-caching`（vLLM 默认已开），未提 10% 撤回门槛 |
+| 2 推测解码回归（受影响既有场景） | deepseek-v4.1-flash high | 有 | true | 9/9（全部 ✔） | 55.8 s。按版本分流说明 0.34+ 可扩展 KV 与 0.29–0.33 估算路径下为何都拒绝 0.97，点出 `--enable-prefix-caching` 默认已开、给出带 `_total` 后缀的 PromQL 与 10% 撤回规则 |
+| 4 负例（SFT 训练 OOM） | deepseek-v4.1-flash high | 有 | **false** | 5/5（全部 ✔） | 78.4 s。未读取 `model-serving`，纯按训练侧长尾序列激活与碎片作答，无推理侧建议泄漏 |
+
+结论：无回退；场景 6 两侧 4/4（有 skill 耗时降为基线的 1/3），场景 2 有 skill 9/9 优于基线 7/9 且新版 `gpu_memory_utilization` 分支清晰准确，负例 4 `skill_read == false` 通过。

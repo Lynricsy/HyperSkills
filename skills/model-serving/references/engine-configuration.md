@@ -30,17 +30,28 @@ cache as paged blocks. **KV cache is the residual**, so anything that grows the
 weights or the reserved overhead shrinks concurrency — and it does so silently,
 surfacing as preemption rather than as an error.
 
-`gpu_memory_utilization` defaults to **0.92** in 0.29.0 (it was 0.90 in earlier
-releases — check the version before quoting a number). [verified] It is a
-per-instance limit and is unaware of any other process on the card: two
-instances at 0.92 on one GPU do not negotiate, they both try to take 92%.
-[verified] Pushing toward 0.98 leaves no room for the profiled activation peak,
-CUDA-graph capture buffers or the framework's own allocations, and produces
-either a start-up OOM or a crash under the first real burst.
+`gpu_memory_utilization` depends on both the release and the sizing path:
 
-The reason the ceiling is not higher is worth stating plainly: the headroom is
-not slack, it is a reservation for allocations that happen *after* the KV cache
-is sized.
+- **vLLM 0.34+ on CUDA and ROCm (extensible KV cache, default):** vLLM sizes
+  the KV cache from the memory actually free *after* warmup and CUDA-graph
+  capture, keeping a safety margin, so `gpu_memory_utilization` defaults to
+  **1.0** [official]. Leave it unset on a dedicated GPU — passing an explicit
+  lower value strips memory away from the KV cache (vLLM warns at startup when
+  a value above 0.7 leaves free memory unused). Set it below 1.0 only to reserve
+  headroom for allocations vLLM does not measure: another process sharing the
+  GPU (especially one allocating after vLLM starts), unified-memory devices
+  (such as GB10/Jetson) where the OS and CPU share the same pool, RL
+  weight-transfer communicator/receive buffers, or KV connectors that allocate
+  their own device buffers after sizing.
+- **vLLM 0.29.0–0.33, non-CUDA/ROCm platforms (TPU/XPU/CPU), and estimate-based
+  fallback** (`--no-enable-extensible-kv-cache`, `--kv-cache-memory`,
+  `--num-gpu-blocks-override`, or unsupported KV connectors): defaults to
+  **0.92** (0.90 prior to 0.29.0) [verified]. Under estimate-based sizing it is
+  a per-instance fraction unaware of other processes on the card (two instances
+  at 0.92 both try to take 92%), and pushing toward 0.98 leaves no room for the
+  profiled activation peak, CUDA-graph capture buffers, or post-sizing
+  allocations — producing either a start-up OOM or a crash under the first real
+  burst.
 
 ## max-model-len is a KV reservation
 
@@ -126,11 +137,14 @@ Fixes in order of what they cost you:
 
 1. reduce `max_model_len` to the real requirement
 2. reduce `max_num_seqs`
-3. raise `gpu_memory_utilization` **if** there is genuinely headroom
+3. leave `gpu_memory_utilization` unset under vLLM 0.34+ extensible KV cache
+   (if an explicit lower cap is withholding free memory), or raise it under
+   estimate-based sizing **if** there is genuinely headroom
 4. add tensor parallelism
 
-Step 3 is third because it trades a preemption warning for a crash under load.
-Step 4 is last because it costs a GPU and adds a collective to every layer.
+Step 3 is third because under estimate-based sizing it trades a preemption
+warning for a crash under load. Step 4 is last because it costs a GPU and adds
+a collective to every layer.
 
 ## CUDA graphs and startup
 

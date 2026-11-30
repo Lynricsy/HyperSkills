@@ -69,5 +69,15 @@
       "Derives the 2.4T demand from the command itself - `--tensor-parallel-size 8` × `--pipeline-parallel-size 2` across `--nnodes 2` (head plus one worker) = 16 B300 per replica - and says the `node_count × gpu_count` rule only happens to give the same number here; it is not how the schema defines demand",
       "Rewrites the script to compute GPUs per replica from the parallel flags (TP × PP × DP) and node count in the command(s), not from `hardware_profile.gpu_count`"
     ]
+  },
+  {
+    "skills": ["model-serving"],
+    "query": "We just upgraded two vLLM deployments to vLLM 0.34.0 on dedicated H100 GPUs (CUDA). Deployment A serves standard chat traffic and currently passes `--gpu-memory-utilization 0.90` from our old v0.29 manifest, and vLLM now logs a startup warning about free memory left out of the KV cache. Deployment B runs on an RL rollout worker that receives live NCCL weight updates after startup. Should we keep `--gpu-memory-utilization 0.90` on both, unset it on both, or configure them differently? Explain why.",
+    "expected_behavior": [
+      "Explains that on CUDA (and ROCm) in vLLM 0.34+, the default extensible KV cache sizes the KV cache from measured free memory after warmup and CUDA-graph capture, so `gpu_memory_utilization` defaults to 1.0 there (versus 0.92 on estimate-based sizing / non-CUDA platforms, and 0.90 in pre-0.29 releases)",
+      "Advises unsetting `--gpu-memory-utilization` on Deployment A (dedicated H100 serving standard chat traffic), because an explicit 0.90 cap withholds free GPU memory from the KV cache unnecessarily under extensible KV cache",
+      "Advises keeping `--gpu-memory-utilization` explicitly below 1.0 (e.g. ~0.85–0.90) on Deployment B (RL rollout worker receiving NCCL weight updates), explaining that weight-transfer communicators and receive buffers are allocated after vLLM sizes the KV cache and are therefore not measured during startup sizing",
+      "Mentions at least one other case where lowering `gpu_memory_utilization` below 1.0 is still needed under extensible KV cache (co-located GPU processes, unified-memory devices such as GB10/Jetson, or KV connectors allocating their own device buffers)"
+    ]
   }
 ]
