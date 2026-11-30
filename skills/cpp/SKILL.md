@@ -4,7 +4,7 @@ description: "Guides C++17/20/23 code: ownership and lifetimes, concurrency, CMa
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 

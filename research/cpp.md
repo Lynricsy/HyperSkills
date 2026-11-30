@@ -417,3 +417,56 @@ E191还实际读取Epic RPC页面。
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/cpp.json`：`ecc-cpp-testing` 一条 `behind`（853 commits，diff too large to attribute to paths）；`cppcheatsheet`（8 commits）、`margelo-cpp`（7 commits）、`cpp-core-guidelines`（1 commit）均为 `repo moved, tracked paths unchanged`。在裸仓库缓存 `/tmp/hs-attr/affaan-m__everything-claude-code` 对完整区间 `b38be6a..4adeee6` 运行 `git log --oneline -- skills/cpp-testing/SKILL.md LICENSE`（空）与 `git diff --stat`（空），两端 `skills/cpp-testing/SKILL.md` 的 blob 同为 `a996a23059b5d055964ec7877167812b8fb6f20d`。`--pin` 写入的 commit 与审阅 HEAD 逐条一致（`2253f42`、`d774c51`、`4adeee6`、`5baf9fe`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| cppcheatsheet | 367fe0c → 2253f42（8 commits） | 无：`docs/notes/cpp/cpp_raii.rst`、`LICENSE` 未变更 | 未变更，仅 re-pin |
+| margelo-cpp | 1e9e17b → d774c51（7 commits） | 无：`skills/cpp/SKILL.md` 未变更 | 未变更，仅 re-pin |
+| ecc-cpp-testing | b38be6a → 4adeee6（853 commits） | 无：`skills/cpp-testing/SKILL.md`、`LICENSE` 区间内 0 提交，两端 blob 相同 | 未变更，仅 re-pin |
+| cpp-core-guidelines | d1dda82 → 5baf9fe（1 commit） | 无：`LICENSE` 未变更 | 未变更，仅 re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+`affaan-m/everything-claude-code` 区间新增 21 个 skill 文件（godot、rails-security、yoruba-localization、terraform、ui-canvas、owasp-2025 等），无 C++/CMake 相关文件。`margelo/react-native-skills` 新增 1 个文件；跨仓库新增文件（`/tmp/hs-briefs/_multi_repo_added.json`）中涉及 C++ 的 2 项一并评估：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| margelo/react-native-skills `skills/react-native-nitro-sqlite/SKILL.md` | NONE | REJECT（范围） | React Native Nitro SQLite 集成插件指南，非通用 C++ 语言/构建契约 |
+| NVIDIA/skills `skills/cccl/SKILL.md`（跨仓库） | Apache-2.0 | REJECT（范围） | CUDA C++ Core Libraries（Thrust/CUB/libcudacxx）GPU 内核库，本 skill Scope 明确排除 GPU 内核 |
+| vllm-project/vllm `csrc/AGENTS.md`（跨仓库） | Apache-2.0 | REJECT（上游自用流程） | vLLM 仓库专用 C++/CUDA 内核开发规范，非通用 C++ skill |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`cpp skill` created>=2026-11-01、`c++ agent skills` updated>=2026-11-01、`cmake skill` updated>=2026-11-01、topic `agent-skills` + `cpp`）。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 18 | udaken/cppreference-skills | 0 | 2026-11-22T01:32:59Z | GPL-3.0 | 0 | 3 | — | — | 0 | — | REJECT（低信号/许可） | 0 stars 且 GPL-3.0 强传染许可，不得 merged |
+| 19 | dzheresc/cpp-skills-in-practice | 0 | 2026-11-19T16:00:07Z | NONE | 0 | 3 | — | — | 0 | — | REJECT（低信号/无许可） | 0 stars 无许可个人仓库 |
+| 20 | callmelovevsick/ui-ux-cpp-skill | 0 | 2026-11-15T12:06:30Z | NOASSERTION | 0 | 3 | — | — | 0 | — | REJECT（范围/低信号） | 0 stars，UI/UX 设计提示，不在本 skill Scope 内 |
+
+已 REJECT 候选复查：`archibate/agent-skills`（19 stars，pushed 2026-11-27）仍为非商业许可（CC-BY-NC-SA-4.0）且风格/HPC 范围不变，维持 REJECT。
+
+## 2026-11-30 文档上游复核
+
+范围：6 条 `kind: docs` 条目的 `contributes` 与正文/references 引用的事实、版本与限制。CMake `latest` 已正式发布 **4.5.1**，`v4.4` 页面现展示「This documents an old version of CMake」横幅；已在 `v4.5`（4.5.1）页面逐条核对所引用事实全部一致，并将 `cmake-buildsystem`、`cmake-features` 两条 URL 迁移至 `v4.5`。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| cpp-draft | `[except.ctor]` 委托/非委托构造失败析构规则；`[vector.modifiers]` 重分配与 `erase` 失效；`[lib.types.movedfrom]` 有效但未指定；`[atomics.order]` release-acquire 同步；`[dcl.fct.def.coroutine]` 参数副本与 coroutine state | https://eel.is/c++draft/ | 一致 |
+| cmake-buildsystem | `PRIVATE`/`INTERFACE`/`PUBLIC` 使用需求传播；静态库链接依赖传递 | https://cmake.org/cmake/help/v4.5/manual/cmake-buildsystem.7.html | 一致（4.5.1）；`v4.4` 现标旧版，URL 迁至 `v4.5` |
+| cmake-features | `cxx_std_NN` 元特性只要求知晓该标准的最小语言模式，不保证单个特性支持 | https://cmake.org/cmake/help/v4.5/manual/cmake-compile-features.7.html | 一致（4.5.1）；`v4.4` 现标旧版，URL 迁至 `v4.5` |
+| clang-asan | 覆盖 use-after-free 与越界；最终链接须经 clang 驱动而非直接 `ld` | https://clang.llvm.org/docs/AddressSanitizer.html | 一致 |
+| clang-ubsan | `-fsanitize=undefined` 不含 `float-divide-by-zero`、`unsigned-integer-overflow` 等；`-fno-sanitize-recover=` 控制退出 | https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html | 一致 |
+| clang-tsan | 不支持 libc/libstdc++ 静态链接；`no_sanitize("thread")` 可致漏同步误报；ASLR/影子内存环境限制 | https://clang.llvm.org/docs/ThreadSanitizer.html | 一致 |
+
+结论：6 条事实全部一致，无过时规则、无正文更正；两条 CMake 条目 URL 迁至 `v4.5`，6 个条目 `synced_at` 改为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
