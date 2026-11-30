@@ -61,11 +61,14 @@ uv run scripts/office_unpack.py report.docx work/
 uv run scripts/office_pack.py work/ report-edited.docx
 ```
 
-`office_unpack.py` records the original entry order in
-`work/.opc-manifest.json`; `office_pack.py` replays that order, puts
-`[Content_Types].xml` first and never packs the manifest itself. Keep the
-original file: the diff between original and edited is the only cheap way to
-review what a script changed.
+`office_unpack.py` extracts safely through Python `zipfile` (rejecting symlinks
+and path-traversal entries — never unpack untrusted Office files with shell
+`unzip`, which restores symlinks) and records the original entry order in
+`work/.opc-manifest.json`. `office_pack.py` replays that order, puts
+`[Content_Types].xml` first, omits explicit folder entries (`*/`, which some
+cloud co-editing services reject), and never packs the manifest itself. Keep
+the original file: the diff between original and edited is the only cheap way
+to review what a script changed.
 
 ## Repack failure modes
 
@@ -161,12 +164,18 @@ part is inert — no error, no effect, which is worse to debug.
 ## Editing XML safely
 
 - Parse rather than string-replace whenever the target is structural. A
-  `<w:t>` boundary can fall in the middle of a visible phrase, so a plain text
-  substitution silently matches nothing.
-- Use `lxml` or `xml.etree.ElementTree` with the namespace map, and write back
-  without pretty-printing. Added whitespace inside `<w:t>` becomes visible text.
+  `<w:t>` boundary can fall in the middle of a visible phrase (due to spell-check
+  `<w:proofErr>` markers or `w:rsid*` edit splits), so plain text substitution
+  silently matches nothing; coalesce adjacent identically-formatted runs inside
+  the same parent (never across `<w:ins>`/`<w:del>` boundaries) before searching.
+- Use `lxml` or `defusedxml.minidom` — **not** stdlib `xml.etree.ElementTree`,
+  which rewrites unregistered namespace prefixes to `ns0:`, `ns1:` on save and
+  breaks PowerPoint and Word consumers `[verified]`. Write back without
+  pretty-printing, since added whitespace inside `<w:t>` becomes visible text.
 - Preserve `xml:space="preserve"` on any run whose text has leading or trailing
   spaces; dropping it deletes those spaces.
+- Never define the same `w:styleId` twice in `word/styles.xml`: Word silently
+  uses only the last definition without warning.
 - Change one thing, repack, verify. A batch of five XML edits that fails gives
   no information about which edit was wrong.
 - Never reformat a part you did not otherwise change. It inflates the diff and

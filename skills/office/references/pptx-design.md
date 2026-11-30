@@ -105,6 +105,16 @@ These are the marks of a deck nobody designed:
 - More than five bullets, or bullets nested three deep.
 - Decorative stock photography behind text.
 - Gradient fills and drop shadows used as decoration.
+- Accent lines under titles, or decorative colour bars / edge stripes on slides
+  or cards (header/footer bands, sidebar stripes, single-side card borders). Set
+  cards apart with a subtle background tint, spacing or an icon instead.
+- Unrequested cream or beige backgrounds (`F5F5DC`, `FAF0E6`, `FFF8E1`) — use
+  white (`FFFFFF`) or the client's brand palette unless warm neutrals were asked
+  for.
+- Titles drifting to different y positions, or chart label styles changing from
+  chart to chart across slides of the same type.
+- Numbers broken away from their units across lines (`26` on one line, `M` on
+  the next).
 - Clip-art icon sets mixed from different visual styles.
 - Every slide titled with a noun phrase, so the deck argues nothing.
 - Nine-digit numbers unformatted (`1200000` instead of `$1.2M`).

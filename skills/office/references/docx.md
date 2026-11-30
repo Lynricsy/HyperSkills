@@ -1,6 +1,6 @@
 # Creating Word documents with docx-js
 
-Verified against: docx 9.15.1, python-docx 1.2, LibreOffice 26.8, pandoc 3.13
+Verified against: docx 9.16.2, python-docx 1.2, LibreOffice 26.8, pandoc 3.14
 
 ## Contents
 
@@ -53,9 +53,30 @@ what makes them expensive.
   `style: "Quote"` when no such style is defined leaves the paragraph with
   default formatting and no error. Define custom styles in the `Document`
   constructor, or use the built-in `heading:` property.
-- **Table cell widths are ignored unless the table has a width.** A `Table`
-  without `width` collapses to content width in Word regardless of per-cell
-  widths. Set `width: { size: 100, type: WidthType.PERCENTAGE }` on the table.
+- **Landscape swaps `width` and `height` internally.** To build a US Letter
+  landscape section, pass portrait dimensions (`width: 12240, height: 15840`)
+  together with `orientation: PageOrientation.LANDSCAPE`; docx-js swaps them
+  into `<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>`. Passing
+  `15840 × 12240` with `LANDSCAPE` swaps them back into a portrait frame.
+  `[verified: docx 9.16.2]`
+- **Percentage table widths break in Google Docs.** A `Table` without explicit
+  DXA sizing collapses in Word or loses proportions in Google Docs. Set dual
+  DXA widths — `columnWidths` on the `Table` (populating `<w:tblGrid>`) **and**
+  `width: { size, type: WidthType.DXA }` on every `TableCell` — summing to the
+  page's text width (for example, `12960` DXA on US Letter landscape with 1-in
+  margins, or `9360` DXA on Letter portrait).
+- **`ShadingType.SOLID` renders solid black.** In OOXML shading, `val="solid"`
+  paints 100% of the foreground pattern colour (`auto` = black) over the fill.
+  Always use `ShadingType.CLEAR` with `fill: "DEE6F1"`. `[verified: docx 9.16.2]`
+- **Literal `\n` and literal `•` break document structure.** Never embed `\n`
+  inside a `TextRun` (use separate `Paragraph` elements, or `break: 1`), and
+  never simulate bullets with literal `•` characters (define a `numbering`
+  config with `LevelFormat.BULLET` so Word and Google Docs treat items as real
+  lists).
+- **Built-in heading styles omit `keepNext` and ignore document fonts.** Style
+  every heading level you use (`heading1`, `heading2`, …) in `styles.default`
+  with its own `font`, explicit `before`/`after` spacing and `keepNext: true`
+  so headings stay attached to their following paragraph.
 
 ## Document skeleton
 
@@ -120,21 +141,33 @@ Then `new Paragraph({ style: "Callout", children: [...] })`. The `id` is what
 ## Tables
 
 ```js
+// US Letter portrait with 1-in margins leaves 9360 DXA (6.5 in) of text width.
+// Setting table width, columnWidths, and every cell width in DXA keeps layout
+// identical across Word and Google Docs (WidthType.PERCENTAGE breaks in Docs).
+const COL = [4680, 4680];
 new Table({
-  width: { size: 100, type: WidthType.PERCENTAGE },
+  width: { size: 9360, type: WidthType.DXA },
+  columnWidths: COL,
   rows: [
     new TableRow({
       tableHeader: true, // repeats the row when the table breaks across pages
       children: ["Metric", "Value"].map(
-        (t) =>
+        (t, i) =>
           new TableCell({
-            shading: { type: ShadingType.CLEAR, fill: "DEE6F1" },
+            width: { size: COL[i], type: WidthType.DXA },
+            shading: { type: ShadingType.CLEAR, fill: "DEE6F1" }, // never SOLID
             children: [new Paragraph({ children: [new TextRun({ text: t, bold: true })] })],
           })
       ),
     }),
     new TableRow({
-      children: ["Revenue", "1,200,000"].map((t) => new TableCell({ children: [new Paragraph(t)] })),
+      children: ["Revenue", "1,200,000"].map(
+        (t, i) =>
+          new TableCell({
+            width: { size: COL[i], type: WidthType.DXA },
+            children: [new Paragraph(t)],
+          })
+      ),
     }),
   ],
 });
@@ -142,7 +175,11 @@ new Table({
 
 A `TableCell` takes block content only — always a `Paragraph`, never a bare
 `TextRun`. Merge cells with `columnSpan` / `rowSpan` on the cell; for a vertical
-merge the continuation cells must still exist in their rows.
+merge the continuation cells must still exist in their rows. Do not fake a
+horizontal rule with a one-row table — put a bottom border on a paragraph
+instead. For right-aligned or dot-leader pairs on one line, use `PositionalTab`
+(`PositionalTabAlignment.RIGHT`, `PositionalTabLeader.DOT`) inside a `TextRun`
+rather than space or dot padding.
 
 ## Images
 

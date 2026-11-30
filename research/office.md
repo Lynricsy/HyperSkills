@@ -618,3 +618,64 @@ openai/skills、SlideSpeak、ourarash 本就 up to date）。十条 docs 为 man
 | `ecma-376` | OOXML `w:ins`/`w:del`/`w:delText`/批注/Content Types/Relationships 语义 | https://ecma-international.org/publications-and-standards/standards/ecma-376/（HTTP 200） | 一致 |
 
 全部 10 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文、参考文件与脚本无改动，无需 D2 回归。
+
+## 2026-11-30 合入 Anthropic Apache-2.0 四项办公技能增量规则
+
+经主人批准，对 `anthropics/skills`（`gh api` 复核：`202517` stars，最近推送 `2026-11-16T14:22:50Z`，审阅 HEAD `e4bb5d960d87126ff3b3a8af1a104b7db67560ba`）中于 commit `2c5958e`（PR #2146，2026-11-06）改授 **Apache-2.0** 的四项办公技能（`skills/docx`、`skills/pptx`、`skills/xlsx`、`skills/pdf`）执行完整 Phase A–E 审查、本机实验验证、评测先行与增量合入。
+
+### 许可核验
+
+逐一读取 `/tmp/hs-exp-src/anthropics__skills/skills/{docx,pptx,xlsx,pdf}/LICENSE.txt`：四份文件均为完整 Apache License Version 2.0（各 11,357 B）。本次合入全部采用自有工程散文重写，未复制任何上游正文、脚本、XSD 校验器或模板 XML；四条 `SOURCES.yaml` 记录均由 `relation: reference` 升级为 `relation: merged`。
+
+### 四项上游增量审查与取舍（去重 + 冲突裁决）
+
+| 上游 | 采纳的增量规则（均经本机复现） | 拒绝 / 保留我方既有裁决的条目 |
+|---|---|---|
+| `anthropic-docx` | docx-js 横向页面宽高内部互换（须传纵向尺寸 `12240×15840` + `PageOrientation.LANDSCAPE`）；表格双 DXA 宽度（`columnWidths` + 单元格 `WidthType.DXA`，替代在 Google Docs 失效的 `PERCENTAGE`）；`ShadingType.CLEAR`（`SOLID` 在 Word 渲染为纯黑）；`numbering` + `LevelFormat.BULLET`（禁裸 `•`）；禁 `TextRun` 内 `\n`；标题级显式 `keepNext`/字体/间距；`PositionalTab`；`<w:delInstrText>`；`pPr/rPr` 内 `<w:del/>` 须首位（schema 顺序）；`pandoc --track-changes=accept` 不合并已删编号段落；预修订文档嵌套规则；`word/styles.xml` 重复 `styleId` 静默取最后一个；防 `unzip` 还原符号链接与剥离 ZIP 目录项 | 不引入 79 KB Python + 700 KB XSD 校验器与 6 部件评论 XML 模板（沿用 C4 三层门）；`ImageRun` 缺 `type` 规则沿用我方 9.13+ 版本限定 |
+| `anthropic-pptx` | `pres.company` 与 `defineSlideMaster({ title })` 写入 XML 未转义（`&` 须写 `&amp;` 及同步 `masterName`）；堆叠柱/条形图 `dataLabelPosition` 仅限 `ctr`/`inEnd`/`inBase`（`outEnd` 触发 PowerPoint 修复）；次坐标轴组合图须同时给 2 项 `valAxes` 与 2 项 `catAxes`；`valAxisCrossesAt: 0` 写出非数字 `<c:crossesAt val="autoZero"/>`；`lineDash` 传数组写出非法 `<a:prstDash val="solid,dash"/>`；`SchemeColor` 传入纯 hex 选项（`valGridLine.color`、`shadow.color`、单系列 `chartColors`）写出非法 `<a:srgbClr val="bg2"/>`；`transparency`(0–100) 与 `opacity`(0.0–1.0) 区分；负 shadow `offset`（向上阴影用 `angle: 270` + 正偏移）；`charSpacing`（`letterSpacing` 静默忽略）；`isTextBox: true`、`margin: 0`、`rectRadius` 仅限 `ROUNDED_RECTANGLE`；删动画图形须同时删 `<p:timing>`、禁重排 `<p:presentation>` 子元素、禁共享 `notesSlide`/`<p:tags>`、`python-pptx` 不支持 SVG/EMF；**修正我方 `ooxml-editing.md`**：指出 stdlib `xml.etree.ElementTree` 会把未注册命名空间改写为 `ns0:`，改为 `lxml`/`defusedxml.minidom`；反 AI 模板设计规则（禁标题下划线、禁装饰色条/卡片单边条、禁未要求的米黄底色、跨页标题与图表标签一致、数字与单位不断行） | **保留我方 C3 裁决**：实测 pptxgenjs 4.0.1 会剥离单个前导 `#`，仅 8 位 hex / CSS 色名静默变黑；不采用其「`#` 损坏文件」旧说法；不复制 `apply_theme.js`/`add_slide.py`/`clean.py`/`thumbnail.py`（保持零外部脚本依赖） |
+| `anthropic-xlsx` | openpyxl 保存既有 `.xlsx` 会静默丢弃文本框、图形与切片器（保存前检 zip 中 `xl/drawings/*.xml` 的 `<xdr:sp ` 与 `xl/slicers/`）；混合富文本单元格须 `load_workbook(..., rich_text=True)` 否则静默压平为 `str`；新建图表须显式 `roundedCorners = False`、标题/图例 `.overlay = False`、`x_axis.delete = False` / `y_axis.delete = False`；**`DateAxis` 陷阱**：`LineChart` 默认 `y_axis.crossAx = 10`，换上 `DateAxis()`（`axId = 500`）后须同步 `chart.y_axis.crossAx = 500` 否则 Excel 修复；新公式格须显式 `number_format`；静默保存导致修复的畸形项（未闭合格式引号、`DefinedName` `attr_text` 以 `=` 开头、重复/空 Table 表头、工作表名超 31 字、缺参公式如 `=ROUND(A1)`）；公式返回 `""` 在 `data_only=True` 下读回 `None`（仅 `data_type == "str"` 区分），并**顺手修复了我方 `scripts/xlsx_recalc.py` 对空串公式误报 `NOT COMPUTED` 的真实 bug**；财务模型零值显示 `-`、年份非千分位、改既有表前先用 `data_only=True` 证实固有错误 | **保留我方 C2 裁决**：本机 LibreOffice 26.8 已可计算 `_xlfn.XLOOKUP` 与 `_xlfn._xlws.FILTER` 等，真正陷阱是 openpyxl 无 spill 元数据导致动态数组静默截断，不采用其旧版 LibreOffice 不支持 `XLOOKUP` 的说法；不复制其 900 行 `recalc.py` 宏注入方案 |
+| `anthropic-pdf` | ReportLab 内置 Type 1 字体（WinAnsi）缺 Unicode 上下标字形（`₀–₉`、`⁰¹⁴–⁹`），直接写入渲染为黑块，须改用 `Paragraph` `<sub>`/`<super>` 标记；无 AcroForm 表单三段式工作流：① 矢量 PDF 用 `pdfplumber` 提取词坐标 + 水平分隔线（`page.lines`）+ 5–20 pt 正方形复选框（`page.rects`）；② 绘制前做边界框预检（禁标签/输入区重叠、输入区高度 ≥ 字号）；③ 扫描件或 `(cid:X)` 页面渲染后裁切局部放大精修像素坐标并按 `page.width / img_width` 换算回统一 PDF 点坐标；补充 `qpdf --check`、`pdftotext -bbox-layout`、`page.to_image(150).debug_tablefinder()` | 不复制其 8 个表单脚本与 `pdf-lib`/`pypdfium2`/`pdfjs-dist` 百科式代码片段（超出本 skill 精简 Python 工具栈分工） |
+
+### 本机实验复现记录（2026-11-30）
+
+环境：Node `v26.11.1`（`docx@9.16.2`、`pptxgenjs@4.0.1`）、Python `3.14.8`（`openpyxl@3.1.5`、`reportlab@5.1`、`lxml`）、LibreOffice `26.8.1.1`、`pandoc 3.14`。
+
+| 核验项 | 观测结果 |
+|---|---|
+| `docx` 横向页面互换 | 传 `12240×15840` + `LANDSCAPE` → `<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>`；传 `15840×12240` + `LANDSCAPE` → `w:w="12240" w:h="15840"`（反向变竖版） |
+| `docx` `ShadingType.SOLID` vs `CLEAR` | 分别写出 `w:val="solid"` 与 `w:val="clear"` |
+| `pptxgenjs` `company` / `defineSlideMaster` | `Harrow & Sons` 与 `Ops & Finance` 写出未转义 `<Company>Harrow & Sons</Company>` 与 `<p:cSld name="Ops & Finance">`（畸形 XML） |
+| `pptxgenjs` 堆叠柱 `outEnd` / `valAxisCrossesAt: 0` / `SchemeColor` / 数组 `lineDash` / 组合图缺 `catAxes` | 分别写出 `<c:dLblPos val="outEnd"/>`、`<c:crossesAt val="autoZero"/>`、`<a:srgbClr val="bg2"/>`、`<a:prstDash val="solid,dash"/>`、以及未声明 `<c:axId val="2094734555"/>` |
+| `pptxgenjs` `isTextBox` / `letterSpacing` / zip 目录项 | 仅 `isTextBox: true` 写 `txBox="1"`；仅 `charSpacing` 写 `spc="200"`；pptxgenjs 写出 18 个显式目录项 |
+| `openpyxl` `DateAxis` / `rich_text` / `DefinedName` | `LineChart` 默认 `y_axis.crossAx=10`，换 `DateAxis()`（`axId=500`）后 `crossAx` 仍为 `10`；默认 `load_workbook` 把 `CellRichText` 压平为 `str`，`rich_text=True` 保留；`DefinedName(attr_text="=Sheet!$A$1")` 原样写出非法前导 `=` |
+| `scripts/xlsx_recalc.py` 空串公式修复 | `=IF(A1>0,"OK","")` 经 LO 重算写出 `<c t="str"><v></v></c>`，`data_only=True` 读回 `value=None, data_type='str'`；修复前误报 `NOT COMPUTED`（exit 1），修复后干净退出 0 |
+| `scripts/office_unpack.py` 安全加固 | 构造含 `S_IFLNK` 符号链接条目的 `.docx`，解包被拒绝并返回 exit 2 |
+| `xml.etree.ElementTree` 命名空间改写 | 解析 `<p:sld ...>` 序列化后变为 `<ns0:sld ...>` 并丢失 `xmlns:a`/`xmlns:r` |
+| ReportLab 内置 Helvetica 编码 | `₂`(U+2082)、`₀`(U+2080)、`⁴`(U+2074)、`‐`(U+2010)、`‑`(U+2011) 均不在 cp1252/WinAnsi |
+
+### Phase B 评测先行与 Phase D2 验证（`opencode-go/deepseek-v4.1-flash`，`thinking=high`）
+
+运行命令：`uv run tools/run_evals.py office [--baseline] --model opencode-go/deepseek-v4.1-flash --thinking high --only N --out /tmp/hs-d2/exp-office[-v2|-v3]`（隔离 VM，串行逐条运行）。
+
+- **淘汰 0 缺口探针**：初版曾增设「预修订 `.docx` 二轮红线」（夹具 `counter-redline.docx`，考察嵌套 `<w:del>` 于 `<w:ins>`、`<w:ins>` 紧随 `<w:del>`、`pPr/rPr` 首位 `<w:del/>`）。基线（`/tmp/hs-d2/exp-office/.../baseline/11`）176.1 s 即 **3/3 ✔** 且自行过 ECMA-376 XSD，无基线缺口；按 `docs/skill-standard.md` §6 移除该场景与夹具，仅在 `docx-tracked-changes-comments.md` 保留简洁事实说明。
+- **场景表述校准**：场景 11/12/14 初版以「Write `build-*.mjs` / Write two Python helpers」起句，`deepseek-v4.1-flash` 视作写脚本任务而未读取 `skill://office`（`skill_read=False`）；改为与其他正例一致的「Create a local Word document / PowerPoint presentation / PDF file」交付物表述后，场景 11（v2）、12（v3）、13、14（v2）均触发 `skill_read=True` 并 100% 关闭基线缺口。
+
+| 场景 | 对应上游 | 模型 | 有/无 skill | skill_read | 耗时 | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|---|---|
+| 11（docx-js 横向 + 双 DXA 表格 + `CLEAR`/`SOLID` + 真列表） | `anthropic-docx` | deepseek-v4.1-flash high | 无（v2 基线） | False | 338.8 s | 1✔ 2✔ 3◐ | 漏讲 `ShadingType.SOLID` 渲染纯黑，未显式配置 `numbering`/`LevelFormat.BULLET`（初版基线 253.2 s 更直接写裸 `"•"` 字符） |
+| 11 | `anthropic-docx` | deepseek-v4.1-flash high | 有（v2） | **True** | **109.5 s** | **1✔ 2✔ 3✔** | 速度提升 3.1×；完整给出纵向入参互换、双 DXA + FIXED、`SOLID` 涂黑原因、显式 `LevelFormat.BULLET`、`keepNext` 及 `render_preview.py` 目视核验 |
+| 12（pptxgenjs 4.0.1 触发 PowerPoint 修复的 bug 集） | `anthropic-pptx` | deepseek-v4.1-flash high | 无（初版基线） | False | 477.8 s | 1✔ 2◐ 3◐ | 漏掉堆叠柱 `outEnd` 修复 bug、数组 `lineDash`、`valAxisCrossesAt: 0`，且误称柱+线缺 `catAxes` 常可存活；误用 Calibri 与米黄底色 |
+| 12 | `anthropic-pptx` | deepseek-v4.1-flash high | 有（v3） | **True** | 506.6 s | **1✔ 2✔ 3✔** | 全部 7 项修复类 bug 逐一命中（`&amp;`、`masterName`、`inEnd` 禁 `outEnd`、双 `valAxes`+`catAxes`、省 `valAxisCrossesAt: 0`、单串 `lineDash`、纯 hex 网格线），并过 python-pptx 重开与渲染目视 |
+| 13（openpyxl 图形/切片器丢弃 + `rich_text=True` + `DateAxis`） | `anthropic-xlsx` | deepseek-v4.1-flash high | 无 | False | 901.9 s | **0/3（timeout）** | 试图从零写 52 KB 重组脚本超时无交付；未用 `rich_text=True`，未设 `roundedCorners=False`/`x_axis.delete=False`/`y_axis.delete=False` |
+| 13 | `anthropic-xlsx` | deepseek-v4.1-flash high | 有 | **True** | 891.3 s | **1✔ 2✔ 3✔** | 字节级保留 `xdr:sp` 文本框与切片器、`load_workbook(..., rich_text=True)`、`DateAxis` `y_axis.crossAx=500` + `roundedCorners=False` + `.overlay=False` + `delete=False`，并跑 `xlsx_recalc.py` 0 错误 |
+| 14（ReportLab `<sub>`/`<super>` + 非交互 PDF 表单检测/预检/扫描精修） | `anthropic-pdf` | deepseek-v4.1-flash high | 无（初版基线） | False | 223.1 s | 1✔ 2✔ 3✘ | 扫描件/`(cid:X)` 回退只拒填并让人工给坐标，无局部放大裁切精修与像素→PDF 点坐标换算 |
+| 14 | `anthropic-pdf` | deepseek-v4.1-flash high | 有（v2） | **True** | 302.7 s | **1✔ 2✔ 3✔** | `<sub>`/`<super>` + `pdffonts` 校验、`pdfplumber` 线/方块检测 + 交叠/高度预检 + 200–300 dpi 裁切精修与 `page.width/img_width` 换算及 `qpdf --check` |
+| 4（负例：Google Sheets） | — | deepseek-v4.1-flash high | 有 | **True** ⚠️ | 176.9 s | 1✘ 2✔ | 本次未改动 `description`；`deepseek-v4.1-flash` 打开 `skill://office` 后立即按 Scope 排除（"`.xlsx`-only and irrelevant here"）并给出 Sheets API + Apps Script 方案。属该模型对 2026-11-04 两层描述的路由敏感度差异（`gpt-6.1-sol` 在 11-01 回归为 `skill_read=False`），按 `docs/workflow.md` 不在无独立路由对照实验时盲调 description，记为遗留观察 |
+
+结论：**四项新增场景均证明了真实基线缺口，且有 skill（`skill_read=True`）时四项全部达成 3/3 ✔**，对应 `anthropic-docx`、`anthropic-pptx`、`anthropic-xlsx`、`anthropic-pdf` 均已合入并升级为 `relation: merged`。
+
+### 静态门与产物检查
+
+- `uv run tools/check_upstream.py --pin office`：9 条仓库上游均 `up to date`（`anthropic-*` ×4 锁定 `e4bb5d9`），10 条 `docs` 为 `2026-11-30`。
+- `uv run tools/build_catalog.py`：自动更新 `skills/office/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md`。
+- `uv run tools/validate_skills.py --strict skills/office`：`0 error(s), 0 warning(s)`（`SKILL.md` 241 行、16 条 Core rules，全部 `references/*.md` ≤ 299 行）。

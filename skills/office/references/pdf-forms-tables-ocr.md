@@ -118,28 +118,71 @@ to images at 200 dpi" have different consequences for search and accessibility.
 
 ## When there are no form fields
 
-Draw the values on a transparent overlay and merge it onto the page. The whole
-difficulty is finding the coordinates, and guessing them wastes more time than
-measuring.
+Draw the values on a transparent overlay (or PDF free-text annotations) and
+merge onto the page. Never guess coordinates: pick the workflow by whether the
+page has extractable vector text.
 
-1. Locate the anchors by text position:
+### Path 1: Structure-based coordinates (vector PDFs)
+
+Extract text labels, horizontal row-boundary lines and square checkbox
+rectangles with `pdfplumber` (y = 0 at the top of the page):
 
 ```python
 import pdfplumber
 
 with pdfplumber.open("flat.pdf") as pdf:
     page = pdf.pages[0]
-    print(page.width, page.height)
-    for word in page.extract_words():
-        if "Vendor" in word["text"]:
-            print(word)   # {'text': 'Vendor', 'x0': 72.0, 'top': 62.48, 'height': 12.0, ...}
+    words = page.extract_words()                       # x0, x1, top, bottom
+    h_lines = [l for l in page.lines if abs(l["top"] - l["bottom"]) < 1]
+    checkboxes = [
+        r for r in page.rects
+        if 5 <= r["width"] <= 20 and 5 <= r["height"] <= 20
+        and abs(r["width"] - r["height"]) <= 2
+    ]
 ```
 
-2. Convert to reportlab coordinates. pdfplumber's `top` is measured from the
-   top of the page; reportlab's `y` from the bottom. So
-   `y = page.height - top - font_size`.
+Derive each entry rectangle from the label and structure:
+`entry_x0 = label["x1"] + 5`, `entry_x1` = next label's `x0` or row edge,
+`entry_top = label["top"]`, `entry_bottom` = horizontal line below (or
+`label["bottom"] + row_height`). For square checkboxes, use the detected rect
+directly (`[r["x0"], r["top"], r["x1"], r["bottom"]]`).
 
-3. Draw and merge:
+### Pre-flight bounding-box validation
+
+Before drawing anything, validate every page's planned `(label_bbox, entry_bbox)`
+boxes:
+
+- Reject any pair of boxes on the same page that intersect (label vs entry, or
+  entry vs entry), preventing overlapping text.
+- Reject any text entry box whose height (`bottom - top`) is smaller than the
+  chosen `font_size`, preventing vertical clipping.
+
+### Path 2: Visual zoom refinement (scanned or `(cid:X)` pages, and hybrid controls)
+
+When `extract_words()` returns nothing or `(cid:X)` tokens — or when a vector
+form has circular checkboxes or graphic controls missed by rect detection —
+fall back to image coordinates:
+
+1. Render pages to PNG (`uv run scripts/render_preview.py flat.pdf --dpi 150`)
+   and note rough pixel locations for each field.
+2. Crop zoomed regions around each field (field area plus ~50 px padding) with
+   ImageMagick (`magick page-1.png -crop WxH+X+Y +repage crop.png`) or Pillow
+   and read exact pixel edges inside the crop:
+   `full_x = crop_x + offset_x`, `full_y = crop_y + offset_y`.
+3. Convert refined image pixels back to PDF points so the whole form uses one
+   coordinate system (`pdf_width`, `pdf_height`):
+
+```python
+pdf_x = img_x * (page.width / img_width)
+pdf_y_top = img_y * (page.height / img_height)
+```
+
+### Drawing, merging and verifying
+
+Convert top-down PDF coordinates to ReportLab's bottom-left origin
+(`y = page.height - entry_top - font_size`), build the overlay at the exact
+`(page.width, page.height)` (a Letter overlay on an A4 page shifts every
+value), merge with pypdf, then render and inspect every page:
 
 ```python
 from reportlab.pdfgen import canvas
@@ -155,11 +198,9 @@ writer.pages[0].merge_page(PdfReader("overlay.pdf").pages[0])
 writer.write("filled.pdf")
 ```
 
-4. Render and look. Overlay work is never finished on the first pass: text
-   lands on top of a rule, or one line too high. Iterate against the images.
-
-Build the overlay at the exact page size from `page.width` and `page.height`.
-A Letter overlay on an A4 page shifts every value.
+Overlay placement rarely lands pixel-perfect on the first pass — render the
+result, check alignment against rules and checkboxes, adjust coordinates and
+re-render.
 
 ## Table extraction
 
@@ -203,7 +244,9 @@ Expected trouble, and the fix:
 | Empty result | Page is a scan | OCR path |
 
 Always spot-check extracted numbers against the rendered page. A silently
-mis-parsed table is worse than a failed extraction.
+mis-parsed table is worse than a failed extraction. When tuning strategies,
+dump `page.to_image(resolution=150).debug_tablefinder(settings).save("debug.png")`
+to see the exact lines and cells pdfplumber detected.
 
 ## OCR
 

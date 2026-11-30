@@ -91,5 +91,41 @@
       "Diagnoses from `word/styles.xml` (of the output and/or brand.docx), not only `document.xml`: an invented style carries just its name, `w:basedOn w:val=\"BodyText\"` and `w:qFormat`, with none of the designed shading or border; and checks that the style name in brand.docx matches `Callout Box` exactly, including spaces and capitalisation",
       "Fixes it by defining a paragraph style named exactly `Callout Box` in the reference document (or correcting the name in the markdown) and re-running"
     ]
+  },
+  {
+    "skills": ["office"],
+    "query": "Create a local Word document brief.docx (US Letter landscape, 1-inch margins) using the `docx` npm package: a one-page executive summary with a 3-column metrics table with a light-blue shaded header row (`#DEE6F1`) that keeps its column widths cleanly in both Word and Google Docs, plus a 3-item bulleted Highlights list. Explain the docx-js gotchas you handled.",
+    "expected_behavior": [
+      "Sets landscape US Letter by passing portrait dimensions (`width: 12240, height: 15840`) together with `orientation: PageOrientation.LANDSCAPE`, explaining that docx-js swaps width and height internally when landscape is set",
+      "Sets dual DXA widths on the table — both `columnWidths` on the `Table` and `width: { size, type: WidthType.DXA }` on every cell summing to the landscape text width (12960 DXA) — avoiding `WidthType.PERCENTAGE` because it breaks in Google Docs",
+      "Uses `ShadingType.CLEAR` (not `ShadingType.SOLID`, noting SOLID renders solid black) with `fill: \"DEE6F1\"` on header cells, and builds the bulleted list with a `numbering` config (`LevelFormat.BULLET`) rather than literal `•` characters"
+    ]
+  },
+  {
+    "skills": ["office"],
+    "query": "Create a 2-slide PowerPoint presentation q4-deck.pptx using `pptxgenjs` (4.0.1) for client `Harrow & Sons` (set `pres.company` and define a slide layout titled `Harrow & Sons — Content`): slide 1 has a stacked column chart of quarterly revenue by region with data labels, and slide 2 has a combo chart plotting Revenue as columns on the primary axis and Margin % as a dashed line on a secondary axis, with value gridlines matching the theme's `background2` color. List the pptxgenjs bugs that would trigger PowerPoint's repair dialog if written naively.",
+    "expected_behavior": [
+      "XML-escapes `&` as `&amp;` in `pres.company` (`\"Harrow &amp; Sons\"`) and in `defineSlideMaster({ title })` (and its matching `masterName`), explaining that pptxgenjs writes those two fields into XML unescaped",
+      "Uses only `ctr`, `inEnd`, or `inBase` (never `outEnd`) for `dataLabelPosition` on the stacked column chart, and passes a single preset dash string (e.g., `\"dash\"`, never an array) for `lineDash`, noting that `outEnd` on stacked bars or an array `lineDash` triggers PowerPoint repair",
+      "For the secondary-axis combo chart, provides BOTH `valAxes` (2 entries) AND `catAxes` (2 entries) — not just `valAxes` — avoids `valAxisCrossesAt: 0` (which writes non-numeric `<c:crossesAt val=\"autoZero\"/>`), and passes a 6-digit hex string (not `pptx.SchemeColor.background2`) to `valGridLine.color` (which otherwise writes invalid `<a:srgbClr val=\"bg2\"/>`)"
+    ]
+  },
+  {
+    "skills": ["office"],
+    "query": "Write a Python script using `openpyxl` (3.1) to update an uploaded client workbook `client-model.xlsx`: read the `Notes` sheet (which has cells containing partly bold phrases), update cell `B5` on `Inputs` without destroying the workbook's rich text or accidentally stripping embedded text boxes/shapes/slicers, and add a new `Trend` sheet with a `LineChart` using a `DateAxis`, a title, and a legend that opens cleanly in Excel without a repair prompt or overlapping legend/title. Explain the openpyxl pitfalls your code prevents.",
+    "expected_behavior": [
+      "Inspects the `.xlsx` zip archive before saving through openpyxl for drawing shapes (`<xdr:sp ` in `xl/drawings/`) and slicers (`xl/slicers/`), warning that saving through openpyxl silently drops text boxes, shapes, and slicers (requiring direct XML editing or an explicit user warning)",
+      "Opens the workbook with `load_workbook(..., rich_text=True)` so mixed-format cell runs stay `CellRichText` instead of being silently flattened to plain `str` on save",
+      "Configures the `DateAxis` `LineChart` with `chart.y_axis.crossAx = 500` (matching the `DateAxis` id so Excel does not offer repair for a dangling `crossAx=10`), and explicitly sets `chart.roundedCorners = False`, `.overlay = False` on title and legend, and `chart.x_axis.delete = False` / `chart.y_axis.delete = False`"
+    ]
+  },
+  {
+    "skills": ["office"],
+    "query": "Create a local PDF file lab-sheet.pdf using ReportLab 5 with its built-in Helvetica font containing `H₂O`, `CO₂`, and `10⁴ Pa` without missing-glyph black boxes. In your response, also outline the Python workflow to fill a non-fillable (no AcroForm) PDF form accurately — how to detect entry areas and square checkboxes on vector PDFs, validate the placement boxes before writing, and handle a scanned or `(cid:X)` page.",
+    "expected_behavior": [
+      "Avoids literal Unicode subscript/superscript characters (`₂`, `⁴`, etc.) with ReportLab's built-in Type 1 fonts (explaining they lack those glyphs and render as solid black boxes) and uses `Paragraph` XML markup `<sub>` and `<super>` instead (`H<sub>2</sub>O`, `10<super>4</super> Pa`)",
+      "For non-fillable vector forms, extracts coordinates from `pdfplumber` text labels, horizontal ruling lines (`page.lines`), and small square rectangles (`page.rects`) for checkboxes, and validates bounding boxes before drawing (checking for label/entry or entry/entry overlaps and verifying entry box height >= font size)",
+      "For scanned or `(cid:X)` pages where text extraction fails, renders page images, uses cropped zoom regions around rough estimates to refine pixel coordinates, and converts refined image coordinates back to PDF points (`pdf_x = img_x * pdf_width / img_width`, flipping y for ReportLab's bottom-left origin)"
+    ]
   }
 ]

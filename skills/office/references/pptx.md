@@ -31,36 +31,79 @@ else made belongs on the python-pptx or OOXML side.
 
 ## Failure modes
 
-- **Colours silently become black.** pptxgenjs strips one leading `#` and then
-  requires exactly six hex digits or a `pptx.SchemeColor` constant. An 8-digit
-  value such as `"1F3864FF"`, a CSS name such as `"navy"`, or an `rgb()` string
-  is replaced with `000000`; the only signal is a `console.warn` on stderr,
-  which nothing surfaces when output is piped. Pass six hex digits.
+- **Colours silently become black, and hex-only options reject `SchemeColor`.**
+  pptxgenjs strips one leading `#` and then requires exactly six hex digits or a
+  `pptx.SchemeColor` constant. An 8-digit value such as `"1F3864FF"`, a CSS name
+  such as `"navy"`, or an `rgb()` string is replaced with `000000` on a
+  `console.warn` nothing surfaces. For translucency use `transparency: 0–100` on
+  fills/images and `opacity: 0.0–1.0` on shadows (each is silently ignored on
+  the other). Several chart and shadow options accept six-digit hex **only**:
+  `valGridLine.color`, `catGridLine.color`, `shadow.color`, and on a one-series
+  bar chart `chartColors` or `invertedColors` — passing `pptx.SchemeColor.*`
+  there emits invalid `<a:srgbClr val="bg2"/>` without warning.
   `[verified: pptxgenjs 4.0.1]`
+- **`pres.company` and `defineSlideMaster({ title })` are written into XML
+  unescaped.** An `&` in either (`"Harrow & Sons"`) emits raw `&` inside
+  `docProps/app.xml` (`<Company>`) or `<p:cSld name="...">` in the slide layout,
+  producing unparseable XML that PowerPoint and LibreOffice reject. Escape as
+  `&amp;` in `pres.company`, in `defineSlideMaster({ title })`, and in the
+  matching `masterName`. Other properties (`title`, `subject`, `author`, notes,
+  slide text) are escaped automatically. `[verified: pptxgenjs 4.0.1]`
 - **pptxgenjs mutates the options object you pass in.** After
   `slide.addText("a", opts)`, `opts` has gained `color`, `objectName`, `line`,
-  `lineSpacing` and `_bodyProp`. Reusing one options object across calls carries
-  those derived values forward, so slide 4 inherits slide 1's state. Build a
-  fresh object literal per call, or spread a frozen constant.
+  `lineSpacing` and `_bodyProp`. Reusing one options object (or `shadow` object)
+  across calls carries those derived values forward, so slide 4 inherits slide
+  1's state. Build a fresh object literal per call, or spread a frozen constant.
+  Never reuse a `new PptxGenJS()` instance across two output files.
   `[verified: pptxgenjs 4.0.1]`
-- **Text overflows its box in silence.** There is no autofit computation:
-  `addText` places what it is given inside the box you specified and the render
-  is the only place the overflow appears. Budget characters per box and check
-  the images.
-- **python-pptx cannot delete a slide.** `Presentation().slides` exposes
-  `add_slide` and nothing else; removal means dropping the entry from
-  `p:sldIdLst` and its relationship yourself. `[verified: python-pptx 1.0]`
-- **A chart with mismatched axis configuration is dropped by PowerPoint.** A
-  secondary-axis series with no matching value and category axis definition, or
-  a data-label position that the chart type does not support, makes PowerPoint
-  discard the chart on open while LibreOffice renders something. Add a secondary
-  axis only together with its axis definitions, and render before delivering.
+- **Text overflows its box in silence, and text boxes carry internal padding.**
+  There is no autofit computation: `addText` places what it is given inside the
+  box you specified and the render is the only place overflow appears. Set
+  `margin: 0` whenever text must align flush with a shape, rule or icon at the
+  same x. Pass `isTextBox: true` on non-placeholder `addText` calls so `<p:cNvSpPr
+  txBox="1"/>` is emitted for screen readers. Use `charSpacing` (not
+  `letterSpacing`, which is silently ignored), `rectRadius` only on
+  `ROUNDED_RECTANGLE`, and shadow `offset >= 0` (cast upward with `angle: 270`
+  plus a positive offset; negative offsets corrupt the file).
+  `[verified: pptxgenjs 4.0.1]`
+- **python-pptx cannot delete a slide or embed SVG/EMF.** `Presentation().slides`
+  exposes `add_slide` and nothing else; removal means dropping the entry from
+  `p:sldIdLst` and its relationship yourself. `add_picture` raises
+  `UnidentifiedImageError` on SVG or EMF art. `[verified: python-pptx 1.0]`
+- **Chart options that trigger PowerPoint's repair dialog while LibreOffice
+  renders anyway.** Four pptxgenjs 4.0.1 bugs pass python-pptx and LibreOffice
+  yet make PowerPoint repair or discard the chart:
+  1. **Stacked bar/column `dataLabelPosition: "outEnd"`** — on `stacked` or
+     `percentStacked` bars/columns, PowerPoint allows only `ctr`, `inEnd` or
+     `inBase`; `outEnd` triggers repair. `[verified: pptxgenjs 4.0.1]`
+  2. **Secondary-axis combo missing `catAxes`** — a series with
+     `secondaryValAxis` / `secondaryCatAxis` requires **both** `valAxes` (2
+     entries) **and** `catAxes` (2 entries) on the chart options. Supplying only
+     `valAxes` writes an undeclared `<c:axId>` and PowerPoint discards the
+     chart. `[verified: pptxgenjs 4.0.1]`
+  3. **`valAxisCrossesAt: 0`** — emits non-numeric `<c:crossesAt
+     val="autoZero"/>` in a decimal-only element (triggers repair). Omit
+     `valAxisCrossesAt: 0` (zero is already the default), or patch to
+     `<c:crosses val="autoZero"/>`. `[verified: pptxgenjs 4.0.1]`
+  4. **Array `lineDash`** — `lineDash` takes a single preset dash string
+     (`solid`, `dot`, `dash`, `lgDash`, `dashDot`, `sysDash`, …) for the chart;
+     passing an array writes `<a:prstDash val="solid,dash"/>` and triggers
+     repair. `[verified: pptxgenjs 4.0.1]`
 - **`addChart` rejects a top-level `fill` object.** Passing
   `fill: { color: "0B1B33" }` to `addChart` throws
   `TypeError: (colorStr || "").replace is not a function`, which says nothing
   about the real cause. A bare string (`fill: "0B1B33"`) works, and the two
   options that actually mean something are `plotArea: { fill: { color } }` and
   `chartArea: { fill: { color } }`. `[verified: pptxgenjs 4.0.1]`
+- **OOXML repair traps when editing existing decks or templates.** Deleting an
+  animated shape from a slide leaves a dangling `spid` inside `<p:timing>`, so
+  PowerPoint offers repair — remove the slide's `<p:timing>` element when
+  deleting animated shapes. Never reorder children of `<p:presentation>` (keep
+  `<p:notesMasterIdLst>` directly after `<p:sldIdLst>`). Never let two slides
+  share one `notesSlideN.xml` or `<p:tags>` (`<p:custDataLst>`) relationship,
+  and note that duplicating a slide file still shares its chart/SmartArt part
+  until cloned. Strip ZIP folder entries (`*/`) if a cloud co-editor rejects
+  pptxgenjs archives.
 
 ## Deck skeleton
 

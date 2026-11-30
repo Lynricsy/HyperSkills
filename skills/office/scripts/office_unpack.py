@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import stat
 import sys
 import zipfile
 from pathlib import Path
@@ -50,9 +51,24 @@ def main() -> int:
         return 2
 
     dest.mkdir(parents=True, exist_ok=True)
+    dest_resolved = dest.resolve()
     with zipfile.ZipFile(src) as zf:
-        entries = [info.filename for info in zf.infolist() if not info.is_dir()]
-        zf.extractall(dest)
+        entries: list[str] = []
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            # Reject symlinks and path-traversal entries from untrusted packages.
+            if stat.S_ISLNK(info.external_attr >> 16):
+                print(f"error: refusing symlink entry '{info.filename}' in {src.name}.", file=sys.stderr)
+                return 2
+            target = (dest_resolved / info.filename).resolve()
+            if not target.is_relative_to(dest_resolved):
+                print(f"error: refusing out-of-tree entry '{info.filename}' in {src.name}.", file=sys.stderr)
+                return 2
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as zin, target.open("wb") as zout:
+                zout.write(zin.read())
+            entries.append(info.filename)
     (dest / MANIFEST).write_text(
         json.dumps({"source": src.name, "entries": entries}, indent=2), encoding="utf-8"
     )

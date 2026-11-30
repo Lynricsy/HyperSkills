@@ -9,10 +9,10 @@ upstreams:
     ref: main
     commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
     license: Apache-2.0
-    relation: reference
+    relation: merged
     synced_at: "2026-11-30"
-    contributes: "Topic coverage checklist for Word work: docx-js creation, OOXML editing, tracked changes, comments, render verification."
-    notes: "Originally proprietary no-derivatives; upstream relicensed skills/docx/LICENSE.txt to Apache-2.0 in commit 2c5958e (2026-11-06, verified directly on 2026-11-30). Kept as relation: reference (coverage benchmark only); no prose, script, schema or data file copied; all content here is written from library documentation plus local reproduction."
+    contributes: "Word creation and OOXML editing pitfalls: docx-js landscape dimension swap, dual DXA table widths for Google Docs, ShadingType.CLEAR vs SOLID, numbering lists and keepNext headings, PositionalTab, delInstrText, pPr/rPr revision order, pandoc accept-view paragraph-mark artifact, pre-redlined nesting rules, safe zipfile extraction and duplicate styleId."
+    notes: "Relicensed to Apache-2.0 in commit 2c5958e (2026-11-06, verified 2026-11-30). Rewritten in our own prose after local verification against docx 9.16.2 and pandoc 3.14; no upstream scripts, XSDs or template XML copied."
   - id: anthropic-pptx
     kind: repo
     repo: anthropics/skills
@@ -21,10 +21,10 @@ upstreams:
     ref: main
     commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
     license: Apache-2.0
-    relation: reference
+    relation: merged
     synced_at: "2026-11-30"
-    contributes: "Topic coverage checklist for deck work: pptxgenjs pitfalls, template filling, deck design, required QA before delivery."
-    notes: "Originally proprietary no-derivatives; upstream relicensed skills/pptx/LICENSE.txt to Apache-2.0 in commit 2c5958e (2026-11-06, verified directly on 2026-11-30). Kept as relation: reference; nothing copied. Its colour claim was re-tested locally against pptxgenjs 4.0.1 and the rule here differs from it as a result."
+    contributes: "pptxgenjs PowerPoint-repair failure modes (unescaped pres.company and defineSlideMaster titles, stacked bar outEnd labels, secondary-axis valAxes+catAxes requirement, valAxisCrossesAt: 0 bug, array lineDash bug, SchemeColor in hex-only options, charSpacing/isTextBox/margin/transparency vs opacity), OOXML timing/presentation/tags editing traps, ElementTree prefix mangling, and anti-filler slide design rules."
+    notes: "Relicensed to Apache-2.0 in commit 2c5958e (2026-11-06, verified 2026-11-30). Every merged pptxgenjs bug was reproduced locally against pptxgenjs 4.0.1 and rewritten in our own prose; its colour-# claim remains superseded by our local reproduction (C3)."
   - id: anthropic-xlsx
     kind: repo
     repo: anthropics/skills
@@ -33,10 +33,10 @@ upstreams:
     ref: main
     commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
     license: Apache-2.0
-    relation: reference
+    relation: merged
     synced_at: "2026-11-30"
-    contributes: "Topic coverage checklist for spreadsheets: formulas over values, mandatory recalculation, openpyxl pitfalls, financial model conventions."
-    notes: "Originally proprietary no-derivatives; upstream relicensed skills/xlsx/LICENSE.txt to Apache-2.0 in commit 2c5958e (2026-11-06, verified directly on 2026-11-30). Kept as relation: reference; nothing copied, including its recalculation script and formula compatibility list; the tables here come from a local LibreOffice 26.2 test matrix and reach different conclusions."
+    contributes: "openpyxl silent data-loss and Excel-repair pitfalls (dropped drawings/shapes/slicers detection, load_workbook rich_text=True, DateAxis y_axis.crossAx=500, chart roundedCorners/overlay/axis-delete defaults, malformed number_format/DefinedName/Table headers/too-few-args traps, empty-string formula cache quirk) and zero-dash/year formatting conventions."
+    notes: "Relicensed to Apache-2.0 in commit 2c5958e (2026-11-06, verified 2026-11-30). Verified locally against openpyxl 3.1.5 and LibreOffice 26.8.1.1 and rewritten in our own prose; its older LibreOffice-lacks-XLOOKUP claim remains superseded by our local test matrix (C2)."
   - id: anthropic-pdf
     kind: repo
     repo: anthropics/skills
@@ -45,10 +45,10 @@ upstreams:
     ref: main
     commit: e4bb5d960d87126ff3b3a8af1a104b7db67560ba
     license: Apache-2.0
-    relation: reference
+    relation: merged
     synced_at: "2026-11-30"
-    contributes: "Topic coverage checklist for PDFs: forms, tables, OCR, merge and split, library routing."
-    notes: "Originally proprietary no-derivatives; upstream relicensed skills/pdf/LICENSE.txt to Apache-2.0 in commit 2c5958e (2026-11-06, verified directly on 2026-11-30). Kept as relation: reference; nothing copied, including its form scripts; pdf_form_fields.py was written from the pypdf API and local tests."
+    contributes: "ReportLab Unicode subscript/superscript missing-glyph trap (use <sub>/<super>), non-fillable PDF form structure extraction (pdfplumber labels/lines/square rects), bounding-box intersection/height pre-flight validation, visual zoom-crop refinement for scanned/(cid:X) forms with image-to-PDF coordinate conversion, and pdftotext -bbox-layout / debug_tablefinder recipes."
+    notes: "Relicensed to Apache-2.0 in commit 2c5958e (2026-11-06, verified 2026-11-30). Verified locally against reportlab 5.1 and rewritten in our own prose; no upstream scripts copied."
   - id: openai-pdf
     kind: repo
     repo: openai/skills

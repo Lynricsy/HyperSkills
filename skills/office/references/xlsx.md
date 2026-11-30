@@ -48,6 +48,28 @@ Verified against: openpyxl 3.1, pandas 2.x, LibreOffice 26.2
 - **`ws.max_row` counts formatting, not content.** A cell that was styled and
   then cleared still extends the used range, so iteration walks thousands of
   empty rows. Stop at the last row with data instead of trusting the bound.
+- **Saving an existing workbook through openpyxl silently drops text boxes,
+  shapes and slicers.** Before modifying an uploaded `.xlsx` with openpyxl,
+  inspect the zip archive for `<xdr:sp ` (with trailing space) inside
+  `xl/drawings/*.xml` or any `xl/slicers/` part. If present, warn the user or
+  patch the worksheet XML directly instead of round-tripping through openpyxl.
+- **Mixed inline cell formatting is flattened unless `rich_text=True`.** Plain
+  `load_workbook(path)` turns a cell containing partly bold or coloured text
+  into a plain `str` and discards its run styles on save. Pass
+  `load_workbook(path, rich_text=True)` so those cells stay `CellRichText`
+  objects. `[verified: openpyxl 3.1.5]`
+- **New formula cells inherit no `number_format`, and malformed metadata saves
+  silently.** Always set `number_format` on new formula cells (otherwise a date
+  displays as `45337` and a ratio as `0.3`). openpyxl also saves Excel-repair
+  triggers without complaint: an unclosed quote in `number_format`
+  (`'0.00 "USD'`), a `DefinedName` `attr_text` starting with `=`, duplicate or
+  empty Excel Table headers, sheet names longer than 31 characters, or a
+  formula with too few arguments (e.g. `=ROUND(A1)`, which LibreOffice still
+  evaluates while Excel offers repair). `[verified: openpyxl 3.1.5]`
+- **A formula evaluating to `""` reads back as `None` under `data_only=True`.**
+  openpyxl distinguishes a computed empty string from an uncomputed cell only
+  via `cell.data_type == "str"` (`<c t="str"><v/></c>`). `scripts/xlsx_recalc.py`
+  accounts for this so `=IF(A1>0,"OK","")` does not false-fail. `[verified]`
 
 ## Workbook skeleton
 
@@ -166,14 +188,32 @@ from the longest string in the column plus a couple of characters is enough.
 ## Charts
 
 ```python
-from openpyxl.chart import BarChart, Reference
+from openpyxl.chart import BarChart, LineChart, Reference
+from openpyxl.chart.axis import DateAxis
 
 chart = BarChart()
 chart.title = "Revenue by year"
+chart.roundedCorners = False
+chart.title.overlay = False
+chart.legend.overlay = False
+chart.x_axis.delete = False
+chart.y_axis.delete = False
 chart.add_data(Reference(ws, min_col=2, max_col=4, min_row=6, max_row=6), titles_from_data=False)
 chart.set_categories(Reference(ws, min_col=2, max_col=4, min_row=5, max_row=5))
 ws.add_chart(chart, "F5")
 ```
+
+Set these defaults on every new openpyxl chart: `chart.roundedCorners = False`,
+`.overlay = False` on `chart.legend`, `chart.title` and any axis titles, and
+`chart.x_axis.delete = False` / `chart.y_axis.delete = False` on axis-based
+charts (not pie or doughnut) so Excel does not round the frame, draw titles or
+legends over the plot area, or omit axes.
+
+**`DateAxis` Excel-repair trap:** `LineChart()` starts with `x_axis.axId = 10`
+and `y_axis.crossAx = 10`, whereas `DateAxis()` uses `axId = 500`. Replacing
+`chart.x_axis = DateAxis()` leaves a dangling `y_axis.crossAx = 10` that makes
+Excel offer repair on open. Always set `chart.y_axis.crossAx = 500` after
+assigning `DateAxis()`. `[verified: openpyxl 3.1.5]`
 
 A `Reference` points at cells, not values, so the chart tracks the model. Charts
 are not rendered by openpyxl; the delivery render is the only proof one appeared.

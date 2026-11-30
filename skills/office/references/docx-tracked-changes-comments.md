@@ -48,9 +48,10 @@ still lives in `<w:t>`.
 ## Deletions
 
 Wrap the removed runs in `<w:del>` **and** change every `<w:t>` inside them to
-`<w:delText>`. This is the step people miss. A `<w:del>` containing `<w:t>` is
-contradictory: consumers treat the text as still present, so rejecting the
-revision leaves the text there twice and accepting it leaves it there once.
+`<w:delText>` (and any field `<w:instrText>` to `<w:delInstrText>`). This is
+the step people miss. A `<w:del>` containing `<w:t>` is contradictory: consumers
+treat the text as still present, so rejecting the revision leaves the text there
+twice and accepting it leaves it there once.
 
 ```xml
 <w:del w:id="101" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
@@ -84,7 +85,19 @@ properties:
 
 The mirror image applies to inserting a paragraph: put `<w:ins>` in the new
 paragraph's `w:pPr/w:rPr` so that rejecting the change removes the paragraph
-mark as well as the text.
+mark as well as the text. Inside `w:pPr/w:rPr`, place `<w:del/>` or `<w:ins/>`
+**first** before any other child (such as `<w:b/>`), because the schema
+enforces child order there.
+
+Note an accept-view artifact: `pandoc --track-changes=accept` never joins a
+deleted paragraph mark into the following paragraph, so a deleted auto-numbered
+or bulleted paragraph can read as a stray empty list item even when the XML is
+valid. Verify paragraph-mark deletions directly in `word/document.xml`.
+
+When redlining a document that **already carries another author's revisions**,
+preserve their wrappers: reject their `<w:ins>` by nesting your `<w:del>`
+inside it, and restore their `<w:del>` by adding a new `<w:ins>` immediately
+after it rather than editing or deleting their revision elements.
 
 Table rows follow the same pattern with `<w:trPr><w:ins/></w:trPr>` and
 `<w:trPr><w:del/></w:trPr>`.

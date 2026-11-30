@@ -109,8 +109,9 @@ want to change.
 - Cross-workbook references (`='[other.xlsx]Sheet1'!A1`) do not recalculate
   headlessly and break as soon as the file moves. Copy the values in.
 - Defined names are more readable than raw addresses in a model that people will
-  edit: `wb.defined_names.add(DefinedName("growth", attr_text="Model!$B$2"))`,
-  then `=B6*(1+growth)`.
+  edit: `wb.defined_names.add(DefinedName("growth", attr_text="Model!$B$2"))`
+  (never prefix `attr_text` with `=`, or Excel offers repair), then
+  `=B6*(1+growth)`. `[verified: openpyxl 3.1.5]`
 
 ## Error values and what causes them
 
@@ -148,9 +149,12 @@ Structure that keeps a model auditable:
   2027 lives in a different row than 2026 cannot be audited.
 - No hardcoded numbers in calculation cells. `=B6*1.12` is unmaintainable;
   `=B6*(1+$B$2)` is the same arithmetic and answers "where does 12% come from".
-- Units and periods in the row labels: "Revenue ($000s)", "Q3 2026".
+- Units and periods in the row labels: "Revenue ($000s)", "Q3 2026". Format
+  zeros as `-` (`$#,##0;($#,##0);"-"`) and years as text or `0` (never `2,026`).
 - A check row where it is cheap — assets minus liabilities minus equity, or
   sources minus uses — formatted to show anything non-zero.
+- When editing an existing workbook, match its conventions first and prove any
+  pre-existing formula error by checking the original file with `data_only=True`.
 
 ## The recalculation gate
 

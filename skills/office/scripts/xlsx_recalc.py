@@ -97,7 +97,8 @@ def scan(recalced: Path) -> tuple[list[dict[str, str]], int]:
                 if not isinstance(formula, str) or not formula.startswith("="):
                     continue
                 formula_count += 1
-                result = vsheet[cell.coordinate].value
+                vcell = vsheet[cell.coordinate]
+                result = vcell.value
                 if isinstance(result, str) and result.strip() in ERROR_VALUES:
                     findings.append(
                         {
@@ -107,7 +108,9 @@ def scan(recalced: Path) -> tuple[list[dict[str, str]], int]:
                             "result": result.strip(),
                         }
                     )
-                elif result is None:
+                # openpyxl returns None for a computed empty string (<c t="str"><v/></c>),
+                # keeping data_type == "str"; an uncomputed cell has data_type != "str".
+                elif result is None and vcell.data_type != "str":
                     findings.append(
                         {
                             "sheet": name,

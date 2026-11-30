@@ -836,6 +836,10 @@ Reference-only sources (no content copied):
 
 This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
+- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills @ e4bb5d960d87126ff3b3a8af1a104b7db67560ba — paths: skills/docx — Word creation and OOXML editing pitfalls: docx-js landscape dimension swap, dual DXA table widths for Google Docs, ShadingType.CLEAR vs SOLID, numbering lists and keepNext headings, PositionalTab, delInstrText, pPr/rPr revision order, pandoc accept-view paragraph-mark artifact, pre-redlined nesting rules, safe zipfile extraction and duplicate styleId.
+- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills @ e4bb5d960d87126ff3b3a8af1a104b7db67560ba — paths: skills/pptx — pptxgenjs PowerPoint-repair failure modes (unescaped pres.company and defineSlideMaster titles, stacked bar outEnd labels, secondary-axis valAxes+catAxes requirement, valAxisCrossesAt: 0 bug, array lineDash bug, SchemeColor in hex-only options, charSpacing/isTextBox/margin/transparency vs opacity), OOXML timing/presentation/tags editing traps, ElementTree prefix mangling, and anti-filler slide design rules.
+- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills @ e4bb5d960d87126ff3b3a8af1a104b7db67560ba — paths: skills/xlsx — openpyxl silent data-loss and Excel-repair pitfalls (dropped drawings/shapes/slicers detection, load_workbook rich_text=True, DateAxis y_axis.crossAx=500, chart roundedCorners/overlay/axis-delete defaults, malformed number_format/DefinedName/Table headers/too-few-args traps, empty-string formula cache quirk) and zero-dash/year formatting conventions.
+- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills @ e4bb5d960d87126ff3b3a8af1a104b7db67560ba — paths: skills/pdf — ReportLab Unicode subscript/superscript missing-glyph trap (use <sub>/<super>), non-fillable PDF form structure extraction (pdfplumber labels/lines/square rects), bounding-box intersection/height pre-flight validation, visual zoom-crop refinement for scanned/(cid:X) forms with image-to-PDF coordinate conversion, and pdftotext -bbox-layout / debug_tablefinder recipes.
 - openai/skills (Apache-2.0) — https://github.com/openai/skills @ 49f948faa9258a0c61caceaf225e179651397431 — paths: skills/.curated/pdf — The render-inspect-fix loop as the delivery gate, the reportlab/pdfplumber/pypdf split, and the rule that nothing ships until a page render shows zero defects.
 - github/awesome-copilot (MIT) — https://github.com/github/awesome-copilot @ 2824beb742e016ff49afa323849982ffadecbf67 — paths: skills/md-to-docx — The zero-native-dependency Markdown to Word approach: docx plus marked, YAML front matter driving a title page, a generated contents list, and images sized from their file headers.
 - SlideSpeak/slide-design-skill (MIT) — https://github.com/SlideSpeak/slide-design-skill @ 5e87d8ae71f6306e0c88f4910e6c09114581d91b — paths: SKILL.md — Deck design stance taken into references/pptx-design.md: derive the visual style from the brief instead of picking a theme, and enforce readable type, no empty bands, no invented numbers as hard rules.
@@ -853,10 +857,6 @@ This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
 Reference-only sources (no content copied):
 
-- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills
-- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills
-- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills
-- anthropics/skills (Apache-2.0) — https://github.com/anthropics/skills
 - nexu-io/open-design (Apache-2.0) — https://github.com/nexu-io/open-design
 
 ---

@@ -52,7 +52,18 @@ Not covered:
   `#NAME?`, and a dynamic array truncates to its first element without raising
   an error.
 - Pass pptxgenjs colours as six hex digits or a `pptx.SchemeColor`. Eight-digit
-  hex and CSS names are replaced with black on a stderr warning nothing shows.
+  hex and CSS names are replaced with black on a stderr warning nothing shows;
+  hex-only chart and shadow options (`valGridLine.color`, `shadow.color`,
+  single-series `chartColors`) reject `SchemeColor` as invalid XML.
+- Guard against silent PowerPoint repair triggers in pptxgenjs: XML-escape `&`
+  as `&amp;` in `pres.company` and `defineSlideMaster` titles, use only `ctr`,
+  `inEnd` or `inBase` (never `outEnd`) for stacked bar data labels, pass both
+  `valAxes` and `catAxes` for secondary-axis combos, omit `valAxisCrossesAt: 0`,
+  and pass a single preset dash string to `lineDash` (never an array).
+- Before saving an existing `.xlsx` with openpyxl, inspect the archive for
+  drawing shapes (`<xdr:sp ` in `xl/drawings/`) or slicers (`xl/slicers/`) —
+  openpyxl drops them silently on save — and pass `rich_text=True` when cells
+  carry mixed inline formatting.
 - Give every `ImageRun` an explicit `type`. Before docx 9.13 a missing type
   writes the media part with an `undefined` extension and no content type;
   later versions read it from the bytes, but the bundled converter pins 9.7.

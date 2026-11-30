@@ -93,10 +93,12 @@ Notes that save a rebuild:
   unescaped, `AT&T` prints as `AT&T;`, anything shaped like a tag (`x<y>z`)
   vanishes without a word, and an unclosed tag raises `ValueError`.
   `[verified: reportlab 5.1]`
-- Use plain ASCII hyphens. The non-breaking hyphen (U+2011), the Unicode hyphen
-  (U+2010) and the figure dash (U+2012) are missing from the built-in Type 1
-  fonts and render as a black box; en and em dashes are fine.
-  `[verified: reportlab 5.0]`
+- Use plain ASCII hyphens and markup tags for sub/superscripts. Built-in Type 1
+  fonts (WinAnsiEncoding) lack Unicode subscript/superscript glyphs (`₀–₉`,
+  `⁰¹⁴–⁹`) as well as non-breaking/Unicode/figure hyphens (U+2010–U+2012), so
+  raw Unicode characters render as solid black boxes; en and em dashes are fine.
+  Write `H<sub>2</sub>O` and `10<super>4</super> Pa` in `Paragraph` markup (or
+  adjust font size and y-offset manually on a canvas). `[verified: reportlab 5.1]`
 - Register a TTF before using a non-standard font
   (`pdfmetrics.registerFont(TTFont("Inter", "Inter-Regular.ttf"))`); there is
   no fallback, so an unregistered name fails the build — `KeyError` from
@@ -229,6 +231,10 @@ qpdf --linearize in.pdf out.pdf
 
 # page count and geometry
 pdfinfo report.pdf
+
+# inspect structure and extract text with bounding boxes
+qpdf --check report.pdf
+pdftotext -bbox-layout report.pdf layout.xml
 
 # render for review
 pdftoppm -r 100 -png report.pdf page
