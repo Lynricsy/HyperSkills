@@ -34,12 +34,13 @@ upstreams:
       - skills/core-skills/aws-observability
       - skills/core-skills/aws-security
       - skills/core-skills/aws-well-architected-review
+      - skills/specialized-skills/aws-billing-and-cost-management-skills/estimating-aws-workload-costs
     ref: main
-    commit: 2be1b17be2767447ffda8c46f21f2712c6bd1eb5
+    commit: a2ba262c1a05b69c0bc3c77ccd86b10f083079d0
     license: Apache-2.0
     relation: merged
     synced_at: "2026-11-30"
-    contributes: "IAM edge behaviour (policy evaluation, PassRole escalation, condition operators, STS and Organizations limits), the CloudFormation validation layers and describe-events, CDK deadly embrace and logical-id replacement, cost API traps, and the EKS/ECS control-plane surface including the App Runner sunset."
+    contributes: "IAM edge behaviour (policy evaluation, PassRole escalation, condition operators, STS and Organizations limits), the CloudFormation validation layers and describe-events, CDK deadly embrace and logical-id replacement, cost API and pre-launch Price List estimation traps (service codes, secondary/vended-log billing, data transfer usage types, partial months and rate bases), and the EKS/ECS control-plane surface including the App Runner sunset."
     notes: "The repo ships the same skills twice; skills/core-skills is tracked and plugins/aws-core is its mirror. Removed the AWS-MCP 'retrieve_skill' guardrail sections, the call_aws / aws___read_documentation tool names, and the Metadata.AWSToolsMetrics.AWSAgentToolkit attribution marker it asks agents to write into user templates. aws-well-architected-review was added to paths on 2026-09-29 because aws-samples/sample-well-architected-skills-and-steering names it as the successor of its deprecated review skill; it is tracked so future Well-Architected changes surface here, and nothing from it was merged - it is a gated live-documentation review procedure bound to AWS MCP tools, and its calibration guidance (severity follows business criticality, no manufactured Critical findings) is already in references/well-architected.md."
   - id: aws-wa-samples
     kind: repo

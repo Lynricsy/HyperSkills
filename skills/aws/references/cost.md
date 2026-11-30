@@ -8,6 +8,7 @@ calculator.
 ## Contents
 
 - [Before any number is quoted](#before-any-number-is-quoted)
+- [Pre-launch cost estimation and Price List API traps](#pre-launch-cost-estimation-and-price-list-api-traps)
 - [Cost Explorer](#cost-explorer)
 - [CUR and Athena](#cur-and-athena)
 - [Budgets and anomaly detection](#budgets-and-anomaly-detection)
@@ -28,6 +29,45 @@ Two failures make cost analysis worse than useless, because the output looks aut
   assuming, and remember that Cost Explorer's `--time-period` **end date is exclusive**.
   `Start=2026-08-01,End=2026-08-31` returns 30 days and silently omits 31 August. For a full
   month, the end is the first of the next month. `[official]`
+
+## Pre-launch cost estimation and Price List API traps
+
+When pricing an architecture before launch with the AWS Price List Query API:
+
+- **Endpoint region vs priced region.** The Pricing API endpoints live in `us-east-1`,
+  `ap-south-1`, and `eu-central-1` — calling `--region eu-west-1` fails. Pass
+  `--region us-east-1` for the API endpoint and filter the target workload region inside
+  `--filters` (`regionCode`). `[official]`
+- **Never guess `serviceCode`.** Run
+  `aws pricing describe-services --region us-east-1 --query 'Services[].ServiceCode' --output json`
+  first; a guessed code returns an empty `PriceList` without error. Common surprises:
+  - SQS is `AWSQueueService` (not `AmazonSQS`).
+  - EBS volumes/snapshots and NAT Gateway hours/bytes bill under `AmazonEC2` (not `AmazonEBS`
+    or `AmazonNATGateway`).
+  - Public IPv4 addresses (including a NAT Gateway's public IPv4) and VPC interface endpoints
+    bill under `AmazonVPC` (not `AmazonVPCEndpoints`).
+  - Data transfer bills under `AWSDataTransfer` (CloudFront prices its own egress). `[official]`
+- **Avoid data-transfer double-counting and wrong usage types.** Take cross-AZ, internet
+  egress, and inter-region lines exclusively from `AWSDataTransfer`; never add `AmazonEC2`
+  transfer lines on top. Match the exact `usageType` pattern:
+  - Named inter-region transfer: `<from>-<to>-AWS-Out-Bytes` (e.g., `USE1-USW2-AWS-Out-Bytes`
+    for `us-east-1` → `us-west-2`). `USE1-AWS-Out-Bytes` has no destination region and represents
+    inter-region peering, not transfer to a named region.
+  - Cross-AZ: `DataTransfer-Regional-Bytes` (keep companion `-xAZ-In-Bytes`/`-xAZ-Out-Bytes`
+    lines, which price at `$0`).
+  - Internet egress: `DataTransfer-Out-Bytes` (prefixed outside `us-east-1`, e.g.,
+    `EU-DataTransfer-Out-Bytes`). `[official]`
+- **Lambda logs bill as CloudWatch vended logs, not standard log ingestion.** Price Lambda's
+  default CloudWatch Logs against the volume-tiered **vended log** usage lines (not standard
+  `DataProcessing-Bytes` custom-log ingestion), and remember Lambda logs can also be vended
+  directly to S3 or Firehose. Include mandatory companions for every primary service (root EBS
+  on EC2, public IPv4 on NAT Gateway, CloudWatch Logs storage retention). `[official]`
+- **Match the billing period and state the rate basis explicitly.** Use 730 hours only for a
+  full steady-state month; for a partial launch or migration month (such as 12 days = 288 hours),
+  price each hourly/GB-month resource for the hours it actually exists. Confirm the rate basis —
+  `BEFORE_DISCOUNTS` (public on-demand), `AFTER_DISCOUNTS` (EDP/PPA), or
+  `AFTER_DISCOUNTS_AND_COMMITMENTS` (plus Savings Plans / RIs) — rather than silently presenting
+  public on-demand rates as the expected invoice. `[official]`
 
 ## Cost Explorer
 

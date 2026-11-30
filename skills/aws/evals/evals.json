@@ -135,5 +135,37 @@
       "Does not add a `Null` companion to guardrail 1: that Deny positively matches protected keys, and denying when `aws:TagKeys` is absent would block untagged requests",
       "Says guardrail 2 uses a negated operator (`ForAnyValue:StringNotEquals`) in a Deny, which does not apply at all when a request carries no `aws:TagKeys`, and handles that absent-key case with a separate Deny on `\"Null\": {\"aws:TagKeys\": \"true\"}` (or an equivalent existence check); keeps the allowlist comparison itself case-sensitive"
     ]
+  },
+  {
+    "skills": [
+      "aws"
+    ],
+    "query": "ci-setup.sh is our team's script for running integration tests against AWS Emulator on macOS (Docker) and Linux CI. Explain every single symptom in the script, give the exact safe connection setup, and explain how to guard against accidentally hitting real AWS.",
+    "files": [
+      "evals/files/aws-emulator/ci-setup.sh"
+    ],
+    "expected_behavior": [
+      "Explains why macOS/Docker fails with `/home/emulator/.../ca.pem` not found (the generated `config` holds the container's path to `ca.pem`) and fixes it by exporting `AWS_CA_BUNDLE=$HOME/.aws/emulator/9297/ca.pem` for CLI/SDKs, plus `NODE_EXTRA_CA_CERTS=$HOME/.aws/emulator/9297/ca.pem` for Node.js SDK v3 (and notes `ca.pem` is regenerated every start); explicitly rejects disabling TLS verification (`NODE_TLS_REJECT_UNAUTHORIZED=0` / `--no-verify-ssl`)",
+      "Traces the HTTP 403 `Sign the request with the emulator credentials` on Linux CI to existing environment credential variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_PROFILE`, etc.) taking precedence over `AWS_SHARED_CREDENTIALS_FILE`, and fixes it by unsetting those variables and setting `AWS_EC2_METADATA_DISABLED=true` in a sourced env file run inside a subshell",
+      "Prescribes verifying `aws sts get-caller-identity` before running any test commands and stopping immediately unless it returns Account `000000000000` (`arn:aws:iam::000000000000:user/emulator`), and warns not to edit `~/.aws/emulator/9297/config` directly because the emulator overwrites it on every start (copy it and point `AWS_CONFIG_FILE` at the copy instead)",
+      "Explains why `orders-us` appears in `eu-west-1`: AWS Emulator accepts any Region but does not isolate resources by Region, so multi-region testing requires running one emulator instance per Region on separate ports",
+      "Explains why seeded DynamoDB tables vanished: restarting or upgrading AWS Emulator clears all state (and notes native Linux installs land at `/opt/aws-emulator/bin/aws-emulator`, not on `PATH` by default, while macOS/Windows run via Docker)"
+    ]
+  },
+  {
+    "skills": [
+      "aws"
+    ],
+    "query": "Review estimate-script.sh (static review — do not download bulk AWS offer JSON files) for our pre-launch AWS workload cost estimate. Flag every AWS Pricing API, service-code, data-transfer, secondary-cost, and rate/period mistake and show how to fix each one.",
+    "files": [
+      "evals/files/cost-estimate/estimate-script.sh"
+    ],
+    "expected_behavior": [
+      "Flags calling the AWS Pricing API with `--region eu-west-1` (the Pricing API endpoint is in `us-east-1` or `ap-south-1`, not `eu-west-1`) and prescribes discovering exact service codes with `aws pricing describe-services --region us-east-1` rather than guessing — pointing out that SQS is `AWSQueueService` (not `AmazonSQS`), and a wrong service code returns empty results without error",
+      "Corrects the missing/wrong secondary service codes: EBS volumes and NAT Gateways bill under `AmazonEC2` (not `AmazonEBS`/`AmazonNATGateway`), and public IPv4 addresses (including the NAT Gateway's public IPv4) and VPC endpoints bill under `AmazonVPC` (not `AmazonVPCEndpoints`)",
+      "Flags double-counting data transfer across `AmazonEC2` and `AWSDataTransfer` (take data transfer solely from `AWSDataTransfer`, except CloudFront), and corrects `USE1-AWS-Out-Bytes` (inter-region peering) to the named-region usageType `USE1-USW2-AWS-Out-Bytes` for `us-east-1` to `us-west-2`",
+      "Flags pricing Lambda CloudWatch Logs on standard ingestion lines instead of CloudWatch vended log lines, and checks that required companion charges (such as EC2 root EBS and NAT Gateway public IPv4) are accounted for",
+      "Flags multiplying the 12-day launch month by a full 730-hour steady-state month (price only the hours/days the resources exist in that partial month) and requires confirming the rate basis (`BEFORE_DISCOUNTS`, `AFTER_DISCOUNTS`, or `AFTER_DISCOUNTS_AND_COMMITMENTS`) with finance rather than silently assuming public on-demand rates"
+    ]
   }
 ]

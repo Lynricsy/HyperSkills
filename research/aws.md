@@ -631,3 +631,33 @@ fail-closed，在 Deny 中 fail-open；否定运算符的 Deny 须另加 `"Null"
 | aws-docs | CloudFormation `DescribeEvents` 与 `EventFilter`（含 `FailedEvents`） | [DescribeEvents](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DescribeEvents.html)、[EventFilter](https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_EventFilter.html) | 一致 |
 
 6 组核心事实全部一致，正文未改，`aws-docs` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 Scope 扩展候选评估（`aws/agent-toolkit-for-aws`）
+
+复核 `aws/agent-toolkit-for-aws`（3,614★，pushed `2026-11-30`，Apache-2.0，pin 至 `a2ba262c1a05b69c0bc3c77ccd86b10f083079d0`）的四项官方候选，实读其 `SKILL.md` 及关键 `references/*.md` 并核对官方发布状态，对符合 Scope 的高价值候选执行 Phase B 评测先行：
+
+| 候选路径 | 发布状态 | 评分（权威/新鲜/具体/正确/许可=总分） | 结论 | 理由 |
+|---|---|---|---|---|
+| `skills/specialized-skills/aws-billing-and-cost-management-skills/estimating-aws-workload-costs` | GA（Pricing API / CloudWatch Vended Logs） | 3 / 3 / 3 / 3 / 2 = **14** | **MERGE（合入 `references/cost.md`）** | 提炼出极高价值的 AWS Price List Query API 与预上线成本估算陷阱：API 端点（`us-east-1`/`ap-south-1`/`eu-central-1`）与计费区域分离、`describe-services` 查精确 `serviceCode`（SQS=`AWSQueueService`，EBS/NAT 归 `AmazonEC2`，Public IPv4/VPC Endpoints 归 `AmazonVPC`，数据传输仅取 `AWSDataTransfer`）、`USE1-AWS-Out-Bytes`（peering）vs `USE1-USW2-AWS-Out-Bytes`、**Lambda 日志按 CloudWatch Vended Logs 阶梯计费而非标准 `DataProcessing-Bytes`**（已对照 AWS 官方文档核实）、不完整上线月按实际小时数计费及明确声明 `BEFORE_DISCOUNTS`/`AFTER_DISCOUNTS`/`AFTER_DISCOUNTS_AND_COMMITMENTS` 费率口径。场景 12 基线漏掉 Lambda vended logs 与 `describe-services`（且此前因试图下载 500 MB+ EC2 bulk offer JSON 导致 VM 两次 OOM），有 skill 后 5/5 全部填补 |
+| `plugins/aws-core/skills/aws-emulator` | GA（2026-11-11 发布，CC0） | 3 / 3 / 3 / 3 / 2 = **14** | **REJECT（基线 0 缺口）** | 官方本地 AWS API 模拟器（200+ 服务，Linux 原生 / macOS+Windows Docker，`127.0.0.1:9297`）。设计覆盖其全部核心陷阱的场景 11（Docker `ca_bundle` 容器路径、`AWS_CA_BUNDLE` + `NODE_EXTRA_CA_CERTS` 拒关 TLS、环境凭据覆盖导致 403、`sts get-caller-identity` 校验 `000000000000`、不按 Region 隔离、重启清空状态、不直改 `config`）跑基线，**基线 5/5 全部达成（0 缺口）**。按评测先行原则不合入正文，场景 11 留作哨兵 |
+| `plugins/aws-core/skills/aws-cdk-blocks` | GA（原 AWS Blocks） | 3 / 3 / 2 / 3 / 2 = **13** | **REJECT（越界：应用层全栈脚手架框架）** | 实读 `SKILL.md`、`references/deploying.md`、`references/existing-cdk-app.md`：并非通用 CDK L2/L3 构造陷阱，而是面向 TypeScript Web/移动端的 Infrastructure-from-Code 全栈应用框架（`@aws-cdk-blocks/*`，自带 Vite/React/Next.js/Swift/Kotlin/Dart 模板与 `npm run sandbox:deploy`），且上游明文声明已生成项目内置的 `AGENTS.md` 优先于该 skill。与 Amplify Gen 2 同类，超出本 skill AWS 控制面 Scope |
+| `plugins/aws-core/skills/aws-investigation` | — | 3 / 3 / 2 / 3 / 2 = **13** | **REJECT（通用排障方法论，非 AWS 控制面缺口）** | 实读 `SKILL.md` 与 `references/deployed-artifacts.md`：90% 为通用调查纪律（读线上实际生效版本而非代理指标、分页统计、区分证据与推断），缺乏独立于本 skill 既有 `describe-events`/`Logs Insights` 及 `observability`/`debugging` skill 之外的 AWS 专属控制面事实 |
+
+### Phase C 改动摘要
+
+- `references/cost.md`：新增 `## Pre-launch cost estimation and Price List API traps` 节（约 39 行，全文件 211 行），覆盖 Pricing API 端点区域与 `describe-services` 精确 `serviceCode` 查询、伴随/二次成本归属服务码（`AmazonEC2`/`AmazonVPC`/`AWSDataTransfer`）、跨区域与跨 AZ 传输去重及 usageType 区分、Lambda 日志按 CloudWatch Vended Logs 计费、不完整上线月按实际小时数计算与三种费率口径声明。
+- `SKILL.md`：`## Topic router` 的 `references/cost.md` 行补充预上线估算、Price List API 服务码与 vended-log 触发场景；`description` 与 `## Core rules` 保持不变。
+- `SOURCES.yaml`：`aws-agent-toolkit` 的 `paths` 新增 `skills/specialized-skills/aws-billing-and-cost-management-skills/estimating-aws-workload-costs`，并执行 `--pin aws`（`a2ba262c1a05b69c0bc3c77ccd86b10f083079d0`）。
+
+### Phase D2 行为评测（`opencode-go/deepseek-v4.1-flash` high，VM 隔离串行）
+
+产物：`/tmp/hs-d2/exp-cloud/aws/omp-opencode-go-deepseek-v4.1-flash-high/{baseline,skill}/N`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 11 AWS Emulator 本地集成测试排障（候选探针） | deepseek-v4.1-flash high | 无（基线） | False | **EB1–EB5 5/5 全部达成** | 377.5 s。联网查官方文档后完整命中 Docker `ca_bundle`/`AWS_CA_BUNDLE`/`NODE_EXTRA_CA_CERTS`、拒关 TLS、环境凭据覆盖 403、`Account == 000000000000` 门禁、不改 `config`、不按 Region 隔离与内存态重启清空。0 缺口 → 不合入，留作哨兵 |
+| 12 Pre-launch AWS 成本估算脚本评审 | deepseek-v4.1-flash high | 无（基线） | False | EB1 ◐ EB2 ✔ EB3 ✔ **EB4 ✘** EB5 ✔ | 697.4 s（此前未限定静态评审时因下载 500 MB+ EC2 bulk offer JSON 导致 VM 两次 exit 255 OOM；限定静态评审后正常完跑）。**核心缺口**：① **EB4 将 Lambda 日志错误按标准摄取 `EU-DataProcessing-Bytes` 计价，完全遗漏 CloudWatch Vended Logs**；② EB1 未给出 `aws pricing describe-services --region us-east-1` 查服务码 |
+| 12 Pre-launch AWS 成本估算脚本评审 | deepseek-v4.1-flash high | 有 | **True** | **EB1–EB5 5/5 全部达成** | 845.8 s。读 `references/cost.md`：精确填补两项缺口——明确指出 Lambda 默认日志走 CloudWatch **vended logs**（`EU-VendedLog-Bytes`，非 `EU-DataProcessing-Bytes`）、先跑 `aws pricing describe-services --region us-east-1 --query 'Services[].ServiceCode'`，同时给出 `BEFORE_DISCOUNTS`/`AFTER_DISCOUNTS`/`AFTER_DISCOUNTS_AND_COMMITMENTS`、288 h 窗口、完整 `awk` 计算表及离线单测 |
+| 5 负例（Terraform `count`→`for_each`） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB3 3/3 全部达成** | 140.4 s。纯 Terraform `moved` 块迁移方案并通过 `terraform validate`，未读 `aws` skill |
+
+结论：**通过**。`estimating-aws-workload-costs` 填补了场景 12 的两项基线缺口（Lambda Vended Logs 计价与 `describe-services` 服务码发现），负例 5 `skill_read` 保持 `False`；其余三项候选因基线 0 缺口（`aws-emulator`）或越界/非控制面（`aws-cdk-blocks`、`aws-investigation`）均拒绝合入。
