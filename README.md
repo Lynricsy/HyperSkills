@@ -173,7 +173,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`office`](skills/office/) | 任务 | Creates, edits and converts local Word, PowerPoint, Excel and PDF files; not Google Docs or Sheets | 2026.11.04 | 19 |
 | [`planning`](skills/planning/) | 任务 | Turns vague software requests into executable plans with dependencies and acceptance criteria | 2026.11.04 | 8 |
 | [`postgres`](skills/postgres/) | 框架 | Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling | 2026.11.04 | 12 |
-| [`python`](skills/python/) | 框架 | Guides the Python language and toolchain: uv, ruff, pyproject.toml, pytest, typing, asyncio | 2026.11.04 | 19 |
+| [`python`](skills/python/) | 框架 | Guides the Python language and toolchain: uv, ruff, pyproject.toml, pytest, typing, asyncio | 2026.11.30 | 19 |
 | [`react`](skills/react/) | 框架 | Develops React and Next.js App Router web applications, components and server rendering | 2026.11.04 | 10 |
 | [`react-native`](skills/react-native/) | 平台 | Develops React Native and Expo mobile apps, navigation and native integrations | 2026.11.04 | 7 |
 | [`redis`](skills/redis/) | 框架 | Designs and operates Redis data structures, keys and TTLs, caching, locks, streams and clusters | 2026.11.04 | 7 |

@@ -576,3 +576,62 @@ N2 总分达 INCLUDE 线但具体性仅 1、无增量内容，按「增量价值
 结论：正例读取 2/2 → 2/2；负例误读 0/1 → 0/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
 
 抽样范围：python、typescript、apple、aws、debugging、git-workflow、technical-writing、html-deck、skill-authoring，每个取 2 个正例与全部负例（html-deck 因改动了实测排除词的措辞而加入）。合计：正例 18/18 → 18/18 读取；负例误读 4/11 → 3/11（technical-writing 场景 10 由读取变为未读；aws 5、git-workflow 5、technical-writing 5 新旧都误读，属既有路由问题）。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 旧 pin 快照 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-briefs/python.json`：5 条 `behind`（`awesome-copilot-python`、`awesome-copilot-mcp-python`、`beagle-python`、`laurigates-python`、`terminalskills-uv`），6 条 `paths_unchanged`（`trailofbits-modern-python`、`getsentry-typing`、`wshobson-python`、`probabl-python-style`、`getsentry-findbugs`、`leeovery-python`），2 条 `up_to_date`（`developer-kit-python`、`gvre-python`）。全部 `behind` 均在裸仓库缓存或 `gh api compare` 上实读真实 diff 后裁决；`--pin` 写入的 13 个 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| beagle-python | d1a7489 → a0c65b6（4 commits，v5.0.0 重组） | `f06cf6a` 将 `plugins/` 扁平化到 `skills/`：删除 `plugins/beagle-python/skills/python-code-review`（改由 FastAPI/SQLAlchemy 编排 skill `skills/review-python` 替代），并将 `pytest-code-review` 迁移至 `skills/pytest-code-review`（精简但核心规则未变） | 更新 `SOURCES.yaml` 的 `url`/`paths` 至 `skills/pytest-code-review` 并在 `notes` 记录历史溯源，正文不变，re-pin |
+| laurigates-python | 487c10e → 481c199（460 commits） | `bc95ec96` 仅收窄 `basedpyright-type-checking`、`uv-project-management` frontmatter 的 `allowed-tools` 并更新 `modified` 日期 | 无影响（harness 字段已剥离），仅 re-pin |
+| terminalskills-uv（reference） | 8a9852d → 4228905（6 commits） | `bea653a` 更新示例版本（uv 0.12.21 → 0.13.7、setup-uv v10.3.3）并补充 uv 0.13 默认 Python 变为 3.15、建议 `uv python pin` | 无影响（本 skill 无过时默认版本声明），仅 re-pin |
+| awesome-copilot-python / awesome-copilot-mcp-python | 5269f7e → 2824beb（489 commits） | 无：4 条追踪路径区间 0 变更（`git diff --stat` 为空） | 未变更，仅 re-pin |
+| trailofbits-modern-python / getsentry-typing / wshobson-python / probabl-python-style / getsentry-findbugs / leeovery-python | paths_unchanged | 无 | 未变更，仅 re-pin |
+| developer-kit-python / gvre-python | up to date | 无 | 未变更 |
+
+## 2026-11-30 上游新增内容评估
+
+检查本 skill 追踪的 6 个移动仓库及跨仓库（`_multi_repo_added.json`）区间新增文件：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| existential-birds/beagle `skills/pytest-code-review/SKILL.md` | Apache-2.0 | 已并入路径追踪 | 为原 `plugins/beagle-python/skills/pytest-code-review` 的目录迁移，已更新 `beagle-python` 的 `paths` |
+| existential-birds/beagle `skills/fastapi-code-review/SKILL.md`、`skills/sqlalchemy-code-review/SKILL.md` | Apache-2.0 | REJECT（范围） | 分别属 FastAPI 框架（归 `fastapi` skill）与 SQLAlchemy ORM，超出本 skill Scope |
+| TerminalSkills/skills `skills/{click,marimo,scrapy,pywinauto}/SKILL.md` | Apache-2.0 | REJECT（范围） | 单一第三方库/工具手册（CLI 框架、Notebook、爬虫、Windows GUI 自动化），不在本 skill 的语言与标准工具链 Scope 内 |
+| getsentry/skills `skills/browse-local-sentry/SKILL.md` | Apache-2.0 | REJECT（上游自用流程） | Sentry 本地开发环境专用流程 |
+| trailofbits/skills `plugins/{cvss-scoring,trailmark}/...` | CC-BY-SA-4.0 | REJECT（范围） | 安全评分与污点追踪，非 Python 工具链 |
+| melodic-software/claude-code-plugins `plugins/python-format/skills/setup/SKILL.md`（跨仓库） | MIT | REJECT（上游自用流程） | 依赖 `${CLAUDE_PLUGIN_ROOT}/lib/git-hooks/install.mjs` 的 Claude 插件安装脚本，非通用 Python 规则 |
+| Jeffallan/claude-skills `plugin/skills/flask-expert/SKILL.md`（跨仓库） | MIT | REJECT（范围） | Flask Web 框架，不在本 skill Scope 内 |
+
+`laurigates/claude-plugins` 新增的 34 项（BIOS/内核/逆向/Rust/Git 等）与 `github/awesome-copilot` 新增的 33 项均不涉及 Python。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`python skill` created>=2026-11-01、`python agent skills` updated>=2026-11-01、`pytest uv ruff skill` updated>=2026-11-01）。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 25 | matheuzgomes/python-skills | 3 | 2026-11-09T04:02:23Z | MIT | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 3 stars 个人仓库，无独特增量 |
+| 26 | antononcube/Python-Agent-Skills | 0 | 2026-11-29T19:34:18Z | MIT | 0 | 3 | — | — | 2 | — | REJECT（低信号） | 0 stars 个人仓库 |
+| 27 | nagappagoud/Python-Skill-Lab | 8 | 2026-11-26T08:57:37Z | NONE | 0 | 3 | — | — | 0 | — | REJECT（非 agent skill） | 个人 Python 练习题集合 |
+
+## 2026-11-30 文档上游复核
+
+范围：6 条 `kind: docs` 条目 + `astral-sh/ty` 版本核查（最新 `0.0.114`，2026-11-30，仍为 `0.0.x` beta，不触发「ty 1.0 重审裁决 1」）。`uv` 最新 `0.13.10`（2026-11-24），`references/packaging.md` 中的 `uv_build>=0.13.6,<0.14` 仍为当前次版本区间；CPython 文档当前为 **3.15.2**。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| uv-docs | `--locked` CI 过期检查 vs `--frozen` 跳过检查；PEP 723 `--script` 与 `dependencies` 必填键；`uv_build` 0.13.x 次版本上界 | https://docs.astral.sh/uv/ | 一致（uv 0.13.10） |
+| ruff-docs | 默认 `line-length = 88`、`target-version` 从 `requires-python` 推断、`extend-select` 与 `ALL` 谨慎使用 | https://docs.astral.sh/ruff/ | 一致 |
+| pytest-docs | pytest 9.0 原生 `[tool.pytest]` vs 6.0+ `[tool.pytest.ini_options]` | https://docs.pytest.org/en/stable/ | 一致（pytest 9.0） |
+| typing-docs | PEP 695 变型推断、`@runtime_checkable` 仅查属性存在、`TypedDict` `Required`/`NotRequired`；`ty` 仍为 `0.0.114` beta | https://typing.python.org/en/latest/spec/ | 一致 |
+| python-docs | event loop 对 task 仅持弱引用、`TaskGroup` 取消兄弟、`CancelledError` 须重抛、`asyncio.timeout` 转 `TimeoutError`、`to_thread` 用于阻塞 IO | https://docs.python.org/3/library/asyncio-task.html | 一致（Python 3.15.2） |
+| pypa-docs | PEP 639 SPDX `license` 与 `license-files`、PEP 440/561、src 布局 | https://packaging.python.org/en/latest/ | 一致 |
+
+结论：6 条全部一致，无过时项、无正文更正；6 个条目 `synced_at` 改为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
