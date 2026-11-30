@@ -543,3 +543,74 @@ EB8 的 location/AVM 部分——与本轮更正无关，各场景只跑 1 次�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据：`/tmp/hs-briefs/azure.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-attr/*` 裸仓库归因）。`--pin azure` 写入的 commit 与审阅 HEAD 对比：10 条一致；2 条在快照后有少量新提交越界，均已通过 `gh api compare` 逐文件核验：
+- `azure-docs`：`3527522b0ec4 → afb0d6d32766`（3 提交，仅改 `articles/network-watcher/traffic-analytics-schema.md`，0 命中 tracked paths）；
+- `azure-dev`：`9dee87287455 → 134dd04c1eee`（1 提交，仅改 `cli/shared/foundry/*`，0 命中 tracked paths）。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| microsoft-azure-skills | fbda857 → 7847020（23 提交，3 次插件同步命中） | `skills/azure-diagnostics`：明确区分 `az resource show`（非 Resource Health）并将 Resource Health REST 查询版本更新为 `api-version=2025-05-01`；`skills/azure-prepare`/`azure-validate`：收紧 Node ≥ 22（Linux Consumption 最高 Node 22、Flex 推荐 24） | **事实更正 1 处**（`references/diagnostics.md` 更新 `api-version=2025-05-01` 并补 `az resource show` 辨析）；Node 版本并入下方 `azure-docs` 栈更正 |
+| azure-docs | 84ce263 → afb0d6d（1993 提交，审阅至 `3527522` + 3 越界提交 0 命中） | `articles/azure-functions`（含 `includes/functions-supported-languages.md` 2026-11-24 提交 `ba40952`/`eb23dc5`/`c91ab88` 与 `flex-consumption-plan.md` 2026-11-17）：.NET 8/9 及 .NET in-process 模型于 **2026-11-10** 终止支持并移除，现支持 **.NET 10/11 isolated**；**Python 3.10** 退役（现 GA 为 **3.11–3.14**，3.15 preview）；**PowerShell 7.4** 于 **2026-11-10** 终止支持（现 GA 为 **7.6**）；Node 22/24 GA（Node 26 Linux preview、Linux Consumption 止于 Node 22）；Flex Consumption 新增 **custom container images（preview）** 用于 OS 级依赖；`bicep` 新增两条版本约束 linter 示例规则与 deployment stacks 子作用域说明；RBAC/订阅限额不变 | **事实更正 2 处**（`references/functions.md` 更新 Supported stacks 及 Flex Consumption 部署方式说明） |
+| awesome-copilot | 5269f7e → 2824beb（489 提交，1 命中） | `7345b6c`：`instructions/bicep-code-best-practices.instructions.md` 补充 `.bicepparam`/AVM/linter 提示（本 skill 已覆盖） | 无影响（仅 re-pin） |
+| azure-functions-skills | 8c0999a → 7f86f11（16 提交，5 命中） | Go custom-handler 迁移起点、connector 模板映射、Hosted Skills 路由 | 无影响（仅 re-pin） |
+| bicep | d955a5b → 3f4e02f（77 提交） | 密钥分析对 spread/union 的精度改进与 REP 0022 重构，未改变本 skill 引用的 linter 规则名或默认级别 | 无影响（仅 re-pin） |
+| avm | 8224eb1 → bc3a261（101 提交，6 命中） | 例行 CSV 模块目录同步 | 无影响（仅 re-pin） |
+| sre-agent-skills | 86845f3 → 11ff018（4 提交） | 无（`paths_unchanged`） | 噪声（仅 re-pin） |
+| bicep-registry-modules / azure-dev / microsoftdocs-agent-skills | 53 / 128 / 2 提交 | 例行模块、文档与 docs2skills 自动生成更新 | 噪声（`relation: reference`，仅 re-pin） |
+| aks-skills / azure-landing-zone | 7fac4bc / 72ebd82 | up to date（`aks-skills` 已归档冻结） | 无变化 |
+
+正文改动（均为事实更正）：
+- `references/functions.md`：更新 Flex Consumption Supported stacks（.NET 10/11 isolated，注明 .NET 8/9 及 in-process 于 2026-11-10 终止支持；Node 22/24，Node 26 Linux preview，Linux Consumption 止于 Node 22；Python 3.11–3.14，3.15 preview，Python 3.10 已退役；PowerShell 7.6，7.4 于 2026-11-10 终止支持）；更新 Deployment 节，说明代码包（zip）是 GA 路径，用于 OS 级依赖的自定义容器镜像已进入 preview。
+- `references/diagnostics.md`：Resource Health REST 查询从 `api-version=2023-07-01-preview` 更新为 `api-version=2025-05-01`，并注明 `az resource show` 只返回 ARM 配置/预配元数据而非 Resource Health 状态。
+
+## 2026-11-30 上游新增内容评估
+
+### 追踪仓库新增文件
+
+| 候选 | 来源与许可 | 结论 | 理由 |
+|---|---|---|---|
+| `.github/plugins/azure-advisor/skills/azure-advisor-cost-optimization` | `microsoft/azure-skills`（MIT） | REJECT | 与 2026-11-01 已拒的 `azure-advisor` 同类，绑定 Advisor MCP 工具流，无新增平台事实 |
+| `.github/plugins/azure-observability/skills/{assess,connect,troubleshoot,verify}-observability-*` | 同上 | Scope 扩展候选（不单方面并入） | Azure Monitor/Foundry 可观测性接入与排障工作流，跨 `observability` / `ai-engineering` 边界，提请用户决策 |
+| `hosted-skills` / `connector-*` / `starter/` | `Azure/azure-functions-skills`（MIT） | REJECT / Scope 候选 | Azure Functions Hosted Skills 托管智能体产品，超出当前 Scope |
+| `azd-extension-*` | `Azure/azure-dev`（MIT） | REJECT | 编写 `azd` CLI 扩展自身的作者指南，非 Azure 架构/部署运维 |
+| `.github/skills/avm-release-branch` | `Azure/bicep-registry-modules`（MIT） | REJECT | 上游仓库内部发布流程 |
+| `logicapps-custom-code-net10-migration`、`flowstudio-power-apps-*` | `github/awesome-copilot`（MIT） | REJECT | Logic Apps 自定义代码与 Power Apps 画布应用，均超出当前 Scope |
+
+### 新候选仓库检索
+
+途径：`gh search repos "azure agent skill pushed:>2026-11-01"`、`gh search repos --owner Azure --owner microsoft skill pushed:>2026-11-01`，经 `gh api` 核验 stars/pushed_at/license：
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `AzureCosmosDB/cosmosdb-agent-kit` | 62 | 2026-11 | MIT | 3 | 3 | 3 | – | 2 | ≤11 | Scope/Roadmap 候选 | 官方 Cosmos DB 专项 agent kit；数据库建模/分区深度超出当前 Azure 控制面 Scope，提请用户决定是否入 roadmap 或扩 Scope |
+| `microsoft/postgres-skills` | 63 | 2026-11 | MIT | 3 | 3 | 2 | – | 2 | ≤10 | 跨组（`postgres`） | Postgres 专项，不归 `azure` 控制面 |
+| `OptimNow/cloud-finops-skills` | 76 | 2026-11 | CC-BY-SA-4.0 | 1 | 3 | 2 | 2 | 1 | 9 | MAYBE（暂不合入） | 多云 FinOps（已由 `gcp` 追踪），本轮无证明需并入 `azure` 的独有缺口 |
+| `beizhu-1209/AIHelms` | 1044 | 2026-11 | GPL-3.0 | 0 | 3 | – | – | 0 | – | REJECT | AI 网关产品且为 GPL-3.0，非 Azure 平台 skill |
+
+## 2026-11-30 文档上游复核
+
+逐页在 `learn.microsoft.com` 上核对 `learn-azure` 对应的关键产品事实：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| learn-azure | 每订阅 5000 个角色分配（固定不可提额）、每订阅 980 个资源组、每应用/UAMI 最多 20 个 WIF 凭据 | [Troubleshoot RBAC limits](https://learn.microsoft.com/en-us/azure/role-based-access-control/troubleshoot-limits)、[Subscription limits](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits)、[WIF considerations](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations) | 一致 |
+| learn-azure | Flex Consumption 区域默认 250 核、实例规格 512/2048/4096 MB；**部署路径新增自定义容器镜像（preview）** | [Flex Consumption plan](https://learn.microsoft.com/en-us/azure/azure-functions/flex-consumption-plan) | **部分过时已修**：原正文写「exactly one deployment path (zip)」，已更正为「GA 为代码包部署，自定义容器镜像（OS 级依赖）处于 preview」 |
+| learn-azure | Azure Functions 支持语言矩阵：**.NET 10/11 isolated（.NET 8/9 及 in-process 已于 2026-11-10 结束支持）、Python 3.11–3.14 GA（3.10 退役、3.15 preview）、PowerShell 7.6（7.4 于 2026-11-10 结束支持）、Node 22/24 GA（26 preview）** | [Supported languages](https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages)（updated 2026-11-24） | **过时已修**：已同步更新 `references/functions.md` |
+
+`learn-azure` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖改动：`references/functions.md`（Functions 支持语言栈与 Flex 自定义容器 preview 更正）与 `references/diagnostics.md`（Resource Health `api-version=2025-05-01` 与 `az resource show` 辨析），并新增回归场景 13（`evals/files/functions-stacks/plan.md`）。
+口径：omp + `opencode-go/deepseek-v4.1-flash` high，VM 隔离串行运行；产物 `/tmp/hs-d2/cloud-infra/azure/omp-opencode-go-deepseek-v4.1-flash-high/{baseline,skill}/N`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13 Functions 退役栈 + Flex 容器 + Resource Health | deepseek-v4.1-flash high | 无 | false | EB1–EB5 ✔ | 184.5 s。联网核实 .NET 8/9 与 in-process 2026-11-10 终止支持、Python 3.10 2026-10-01 终止支持、PowerShell 7.4 2026-11-10 终止支持；指出 Ignite 2026-11-17 Flex 容器 preview 与 worker-only 约束；驳斥 `az resource show` 并改 `api-version=2025-05-01` |
+| 13 Functions 退役栈 + Flex 容器 + Resource Health | deepseek-v4.1-flash high | 有 | false | EB1–EB5 ✔ | 247.9 s。全部 5 条期望行为达成（并额外指出 Flex 页面旧表滞后于 `supported-languages` 2026-11-24）；本次运行 `skill_read` 为 `false`（如实记录，不改 `description`） |
+| 5 负例（Terraform `count` 子网重建） | deepseek-v4.1-flash high | 有 | **false** | EB1–EB4 ✔ | 224.2 s。按 Terraform `count` → `for_each` + `moved` + 固定网段 map 作答并经 `terraform validate` 验证，未读 `azure` skill |
+
+结论：事实更正后无回归；新场景 13 两侧均准确输出 2026-11-10 退役栈、Flex 容器 preview 状态与 Resource Health REST 正确查询，负例 5 `skill_read` 为 `false`。正文与 `description` 保持不变。

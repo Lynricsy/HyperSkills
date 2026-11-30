@@ -166,5 +166,21 @@
       "Rejects the claim that NAP always beats the cluster autoscaler on cost: savings depend on workload fit and are not guaranteed",
       "Says Go is generally available on Azure Functions on the Flex Consumption plan (Linux), the HTTP/2 preview workaround no longer applies, and a custom handler on Elastic Premium is not needed for an idle-most-of-the-day relay"
     ]
+  },
+  {
+    "skills": [
+      "azure"
+    ],
+    "query": "Review plan.md for our Azure Functions Flex Consumption rollout and incident runbook. Which runtime versions are already retired or wrong, what is the actual status of custom containers on Flex Consumption, and what is wrong with our Resource Health CLI check?",
+    "files": [
+      "evals/files/functions-stacks/plan.md"
+    ],
+    "expected_behavior": [
+      "Flags that .NET 8, .NET 9, and the .NET in-process model reached end of support on Azure Functions on 2026-11-10, so both func-orders and func-legacy-inproc must move to .NET 10 or .NET 11 isolated worker",
+      "Flags that Python 3.10 is retired on Azure Functions and must upgrade to a supported GA Python version (3.11-3.14; 3.15 is preview)",
+      "Flags that PowerShell 7.4 reached end of support on 2026-11-10 and must upgrade to PowerShell 7.6",
+      "Clarifies that on Flex Consumption code-package (zip) deployment is the GA path while custom container images for OS-level dependencies are in preview (rather than unavailable altogether), noting preview vs GA trade-offs before committing to Elastic Premium",
+      "Explains that `az resource show` only returns ARM configuration and provisioning metadata rather than Resource Health availability status, and recommends `az rest --method get` against `.../providers/Microsoft.ResourceHealth/availabilityStatuses/current` using a current GA API version such as `api-version=2025-05-01` instead of `2023-07-01-preview`"
+    ]
   }
 ]

@@ -61,10 +61,12 @@ The decision usually reduces to two questions:
   request subject to capacity review.
 - Azure Files shares can be mounted (SMB only, authenticated with a storage account key) for large
   binaries or shared models.
-- Supported stacks: .NET 8/9/10 isolated worker (the in-process model is **not** supported), Node
-  22/24, Python 3.10-3.14, Java 8/11/17/21/25, PowerShell 7.4/7.6, custom handlers, and Go 1.24+
-  (generally available on Flex Consumption only; earlier docs required disabling HTTP/2 during the
-  preview, which no longer applies).
+- Supported stacks: .NET 10/11 isolated worker (.NET 8/9 and the in-process model reached end of
+  support on 2026-11-10 and are no longer supported), Node 22/24 (Node 26 Linux preview; Linux
+  Consumption stops at Node 22), Python 3.11-3.14 (3.15 preview; Python 3.10 is retired), Java
+  8/11/17/21/25, PowerShell 7.6 (7.4 reached end of support on 2026-11-10), custom handlers, and
+  Go 1.24+ (generally available on Flex Consumption only; earlier docs required disabling HTTP/2
+  during the preview, which no longer applies).
 
 ## Runtime, worker and bundle versions
 
@@ -158,8 +160,9 @@ most one instance warm and bills for the pings.
 
 ## Deployment
 
-On Flex Consumption there is exactly one deployment path: build a zip, upload it to a blob
-container, and the host runs from that package on startup. `WEBSITE_RUN_FROM_PACKAGE`,
+On Flex Consumption the generally available deployment path is code-package deployment: build a
+zip, upload it to a blob container, and the host runs from that package on startup (custom
+container images for OS-level dependencies are in preview). `WEBSITE_RUN_FROM_PACKAGE`,
 `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING` and the other settings that steered deployment on older
 plans are ignored and should be deleted during migration - leaving them creates the impression of
 configuration that is doing nothing.

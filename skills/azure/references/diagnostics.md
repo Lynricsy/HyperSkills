@@ -50,9 +50,12 @@ wait for Azure.
 
 ```bash
 az rest --method get \
-  --url "https://management.azure.com<resourceId>/providers/Microsoft.ResourceHealth/availabilityStatuses/current?api-version=2023-07-01-preview" \
+  --url "https://management.azure.com<resourceId>/providers/Microsoft.ResourceHealth/availabilityStatuses/current?api-version=2025-05-01" \
   --query "properties.{status:availabilityState, reason:reasonType, summary:summary}"
 ```
+
+Do not confuse this with `az resource show`, which only returns ARM configuration and provisioning
+metadata rather than Resource Health availability status.
 
 `Unknown` usually means the resource has not reported recently rather than that it is broken - a
 stopped VM or a scaled-to-zero app reports `Unknown`, not `Unavailable`.
