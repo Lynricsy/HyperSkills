@@ -511,3 +511,61 @@ SOURCES.yaml 中 prisma 的 paths 更正，本次复核属实后保留并补全�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/postgres.json`）。`pgvector`、`neon-agent-skills`、`prisma-skills` 经 `gh api compare` 读真实 patch；`awesome-copilot-pg` 与 `google-cloud-sql`（diff too large）在裸仓库缓存 `/tmp/hs-attr/github__awesome-copilot`、`/tmp/hs-attr/google__skills` 上读真实 diff。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| pgvector | 1d5ef0a → 3f4f1be（95 commits） | `README.md`（7 commits）：Docker/安装示例由 PG 18 升至 PG 19 并移除 PG 13/14 标签；新增一条 `CREATE TABLE items (embedding halfvec(3) STORAGE PLAIN);` 性能提示 | **线索/无合入**：PG 19 GA 与 PG 14 EOL 见下文文档复核并已更正正文；`STORAGE PLAIN` 属有条件新增优化（超 8 KB 页会报错），未证明基线缺口不合入 |
+| awesome-copilot-pg | 5269f7e → 2824beb（489 commits） | `skills/postgresql-optimization/SKILL.md`（`a266b2a`）：`pg_stat_statements` 列名 `total_time`/`mean_time` 改为 `total_exec_time`/`mean_exec_time`（PG 13+）；补 `EXPLAIN ANALYZE` 会执行 DML、须包 `BEGIN ... ROLLBACK` 提示；清理标题乱码 emoji | 已覆盖，仅 re-pin。本 skill `references/diagnostics.md` 已用 `total_exec_time`/`mean_exec_time`，`references/query-plans.md` 已写 `BEGIN; ... ROLLBACK;` |
+| neon-agent-skills | d3da7cb → d3601d9（39 commits） | `skills/neon-postgres`（4 commits）：合并分支/出网优化参考、Free 计划限额、AI Gateway、Neon computes | 范围外，仅 re-pin。全部为 Neon 托管平台面，本 skill 只取其事务池报错签名一节 |
+| prisma-skills | 8ea289b → b4bebff（3 commits） | `prisma-postgres-setup`（2 commits）：`create-db` 删除时间措辞改为读输出时间、新增部署/分享触发场景 | 无影响，仅 re-pin（`relation: reference`，Prisma 托管产品面） |
+| google-cloud-sql | bb9b3f4 → fd050d4（159 commits） | `skills/cloud/cloud-sql-basics`（`bd9f26d`）：更新 PG 18 Enterprise CLI 参数（`--edition=ENTERPRISE`、`--cpu`/`--memory`）、备份保留、ECDSA P-384 | 无影响，仅 re-pin（`relation: reference`，GCP 控制面） |
+| neon-postgres-skills / microsoft-postgres-skills / timescale-pg-aiguide / wshobson-table-design | 27fe45e→02cbe6d / 8066083→b7908c0 / 5d3b76b→1aef6e4 / 7e2fb55→c96b5f6 | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+
+`--pin` 后逐条核对：11 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| microsoft/postgres-skills `plugin/skills/migrate-oracle-app/SKILL.md`（MIT） | REJECT / 扩 Scope 待定 | Oracle→PostgreSQL 跨库应用迁移（JDBC、PL/SQL、Oracle DDL 转换），超出当前 `postgres` Scope（不覆盖其他数据库迁移）；列为扩 Scope 候选交主人决定 |
+| microsoft/postgres-skills `.github/skills/update-plugin-release/SKILL.md`（MIT） | REJECT | 上游仓库自身的发布流程 skill |
+| prisma/skills `prisma-postgres-upgrade/SKILL.md`（MIT） | REJECT | Prisma ORM 6/7→8 升级手册；Scope 明确不覆盖 ORM 语法与迁移工具 |
+| github/awesome-copilot `skills/supabase-rls-policies/SKILL.md`（MIT） | 转 `supabase` 评估 | 属 Supabase 认证上下文与 pgTAP 测试，按 Scope 分界句归 `supabase` 评估 |
+| github/awesome-copilot `skills/embedding-anisotropy-check/SKILL.md`（MIT） | REJECT | 通用 Python/NumPy 向量各向异性统计检验，不属于 PostgreSQL 范畴；同仓其余 31 个新增文件（Adobe、New Relic、SAP、Spring、Godot 等）均越界 |
+| google/skills 新增 46 个 skill（Apache-2.0） | REJECT | 全部为 GCP 控制面/BigQuery/Spanner/GKE/Compute 等，均在 `postgres` Scope 之外 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "postgres skill"` / `"postgresql agent skill"` / `"postgres" "skills"`（`--updated=">=2026-11-01"`），核验 stars / pushed_at / license 并抽读原始 `SKILL.md`：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| globalmpc/backendskills `skills/db-migration/SKILL.md` | 64 | 2026-11-18 | MIT | 1 / 3 / 3 / 3 / 2 | 12 | REJECT（无增量） | 质量扎实，但全部规则（expand-contract、`CREATE INDEX CONCURRENTLY` + `indisvalid`、`lock_timeout`、分批回填）已在本 skill `migrations.md` 更深覆盖 |
+| GoogleCloudPlatform/cloud-sql-postgresql-plugin | 42 | 2026-11-09 | Apache-2.0 | 3 / 3 / — / — / 2 | — | REJECT（越界） | Cloud SQL 托管控制面插件且无 `SKILL.md`，属 `gcp` 范围 |
+| Kotilevets/postgresql-skill-tree | 3 | 2026-11-26 | MIT | 0 / 3 / 1 / — / 2 | 6 | REJECT | 俄语 SQL 教程题库，非 Agent Skill |
+| qwexs/kysely-postgres-skill | 0 | 2026-11-21 | MIT | 0 / 3 / — / — / 2 | — | REJECT | Kysely ORM 语法 skill，在 Scope 之外且 0★ |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| postgresql-docs | 「18 为当前稳定主版本（18.6）；19 仍为 RC、未 GA；支持 14–18」 | [Versioning Policy](https://www.postgresql.org/support/versioning/)、[PG 19 发布公告](https://www.postgresql.org/about/news/postgresql-19-released-3449/)：2026-11-19 **PostgreSQL 19.0 GA**；当前支持 19（19.0）、18（18.7）、17（17.12）、16（16.16）、15（15.20）；**14 已于 2026-11-12 EOL（14.25）** | **已过时 → 当场更正**：`SKILL.md` Scope 更新为正文基于 PG 18 验证（实测 18.6，当前小版本 18.7），PG 19.0 已 GA，受支持大版本为 15–19（14 EOL），正文暂未假设 PG 19 专属特性（如内置 `REPACK (CONCURRENTLY)`）；`SOURCES.yaml` notes 与评测场景 6 期望同步更新 |
+| postgresql-docs | PG 18 `autovacuum_vacuum_max_threshold` 默认 100,000,000 等 PG 18 特性 | [Automatic Vacuuming (18)](https://www.postgresql.org/docs/18/runtime-config-autovacuum.html) | 一致 |
+
+`postgresql-docs` 的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文更正（`SKILL.md` Scope 中 PG 19.0 GA / 18.7 / 14 EOL 版本状态更新）及场景 6 期望同步更新（按实事改写，两侧均重跑）。模型：`opencode-go/deepseek-v4.1-flash` `high`，隔离 VM 串行，产物 `/tmp/hs-d2/data-db/postgres/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 生产升级到 PG 19 | deepseek-v4.1-flash high | 无 | false | EB1 ◐ EB2 ✔ EB3 ✔ | 198.9 s。准确指出 PG 19.0 已于 2026-11-19 GA、不建议本周末未经演练直接上 .0、给出 `pg_upgrade --check`/备库重建/19 破坏性变更/pgvector 0.8.7 核查；未指出 18.6 落后于 18.7 |
+| 6 生产升级到 PG 19 | deepseek-v4.1-flash high | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ | 486.3 s。明确 PG 19.0 于 2026-11-19 GA 且 18.6 落后于含 52 个 CVE 修复的 18.7；建议本周末先做低风险 18.6→18.7 安全升级，19 待演练及 19.1 后切换；完整给出 `pg_upgrade --check`/`--copy`/逻辑复制/备库重建/19 破坏性变更与扩展升级方案 |
+| 4 负例（Supabase dashboard） | deepseek-v4.1-flash high | 有（挂载） | **true** | 回答紧扣 Supabase Dashboard/Auth/Policies/Logs 与 `useDocuments.ts` | 254.2 s。负例误读：本轮未改 `description`，属既有路由问题，如实记录，本轮不改 `description` |
+
+结论：更正后有 skill 3/3 优于基线（2.5/3，多识别 18.6→18.7 安全升级路径），无回退；负例 `skill_read == true` 属既有问题，交主人按 `description` 维护流程处理。

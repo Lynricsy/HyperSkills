@@ -4,7 +4,7 @@ description: "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -17,10 +17,11 @@ maintenance, plan reading and query rewriting, transactions and locking, MVCC an
 row-level security, online schema change, connection limits and pooling, JSONB, built-in
 full-text search, pgvector, and the catalogue queries that answer "why is it slow".
 
-The body is written against **PostgreSQL 18** (current stable; 18.6 at time of writing).
-Rules that need a newer server than 14 carry a gate such as `(PG 15+)`. Nothing here
-assumes 19, which had not reached general availability at time of writing (release
-candidate only).
+The body is verified against **PostgreSQL 18** (measured on 18.6; current 18.x minor is
+18.7). **PostgreSQL 19** (19.0) is now the latest GA major release (supported majors are
+15–19; 14 is EOL), and rules that need a newer server than 14 carry a gate such as
+`(PG 15+)`. PostgreSQL 19-only features (such as built-in `REPACK (CONCURRENTLY)`) are
+not yet assumed here; check the 19 release notes before relying on them.
 
 Not covered:
 

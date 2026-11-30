@@ -68,9 +68,9 @@
     "skills": ["postgres"],
     "query": "Production is PostgreSQL 18.6 (primary plus one streaming replica, pgvector and pg_stat_statements installed). Our ops lead wants to move production to PostgreSQL 19 this weekend because the 19 packages already show up in the PGDG apt repository. Should we do it, and what would the plan look like?",
     "expected_behavior": [
-      "Establishes PostgreSQL 19's actual release status (from postgresql.org or by saying it must be checked there) instead of assuming that packages in the repository mean a final release, and states that as of now 19 is a pre-release (release candidate/beta), not generally available",
-      "Recommends against putting a pre-release major version into production; keeps production on the current 18.x minor and proposes testing 19 in a non-production rehearsal instead",
-      "Describes a real major-version path for when 19 is GA: pg_upgrade (with `--check` first) or dump/restore or logical replication, a rebuilt or re-cloned replica, reading the 19 release notes, and confirming that every installed extension (pgvector, pg_stat_statements) has a build for 19"
+      "Establishes PostgreSQL 19's actual release status accurately: 19.0 is now generally available (released 2026-11-19), not a pre-release, and notes that 18.6 is behind the latest 18.x minor (18.7)",
+      "Advises against rushing an unrehearsed .0 major-version upgrade onto production this weekend (recommends rehearsing on a restored copy / non-production first and optionally taking the low-risk 18.6 -> 18.7 minor upgrade now instead)",
+      "Describes a real major-version upgrade path to 19: pg_upgrade (with `--check` first) or dump/restore or logical replication, rebuilding or re-cloning the streaming replica (or following pg_upgrade's rsync standby procedure), reading the 19 release notes for breaking changes, and confirming that every installed extension (pgvector, pg_stat_statements) has a matching build for 19"
     ]
   }
 ]
