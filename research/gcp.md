@@ -609,3 +609,56 @@ SOURCES：`google-skills` 增加 path `skills/cloud/cloud-trace-querying` 并补
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据：`/tmp/hs-briefs/gcp.json`（源自 `/tmp/hs-upstream-2026-11-30.json` 与 `/tmp/hs-attr/*` 裸仓库归因）。`--pin gcp` 写入的 commit 与审阅 HEAD 对比：5 条一致（`google-skills` `fd050d40b399`、`gcs-extension` `fce147923c5c`、`optimnow-finops` `284e108e1e27`、`bagelhole-devops` `0365f57a079b`、`google-agents-cli` `ea7a3c9003d1`）；`cloud-run-mcp` 发生 1 提交越界（`7fec3954ca06 → 405514591508`），经 `gh api repos/GoogleCloudPlatform/cloud-run-mcp/compare/7fec3954ca06...405514591508` 核验仅改 `lib/` 与 `test/`，未触及 tracked path `skills/cloud-run`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| google-skills | bb9b3f4 → fd050d4（159 提交，15 命中） | `gke-cluster-creation` 将 `--scoped-rbs-bindings` 替换为 `--no-enable-insecure-binding-system-*`（检索本 skill 全文未出现 `--scoped-rbs-bindings`）；`iam-helper-for-troubleshooting` 修正 `deny-policies` → `policies --kind=denypolicies` 与 `denialRule` → `denyRule`（检索本 skill 全文未出现）；`cloud-sql-basics` 推荐默认版本升至 MySQL 8.4 / Postgres 18（本 skill `data-services.md` 已列 `POSTGRES_18`/`MYSQL_9_7`/`SQLSERVER_2025_ENTERPRISE` 且明确标注 `gcloud sql instances create` 在 SDK 584.0.0 默认 `MYSQL_8_0`）；`cloud-logging-configuration-basics` 补充 Observability Analytics 适用于 global + regional buckets（本 skill 未做相反限制）；其余为 MCP/链接/精简文案 | 无影响（正文无过时或冲突陈述，仅 re-pin） |
+| gcs-extension | b346e39 → fce1479（14 提交） | `45c89f1`：`google-cloud-storage-diagnostic` 补充 Cloud Audit Log 拒绝时的回退诊断指引；`837ddaf`：`gcs-security-assessment` 版本号 bump | 无影响（仅 re-pin） |
+| optimnow-finops | e57d560 → 284e108（115 提交） | GCP 相关提交（`feb174e`/`8df40e5`/`11efd2e`/`b83a966`）：修正 BigQuery billing export 回填（本 skill 已于 2026-11-01 修正）、拆分 `finops-gcp.md`、提及 `roles/billing.projectCostsManager`（preview）与 BigQuery `reservation_override_mode`/`disable_on_demand_billing`（2026-11-23 GA） | 无影响（本 skill 只取调查结构且既有数字全部一致，仅 re-pin） |
+| google-agents-cli | f4e9940 → ea7a3c9（5 提交） | `google-agents-cli-deploy` v1.13–v1.16 例行更新 | 噪声（`relation: reference`，仅 re-pin） |
+| cloud-run-mcp | e373712 → 4055145（15 提交，含 1 越界提交） | 无（`paths_unchanged`，越界提交只改 `lib/` 与 `test/`） | 噪声（仅 re-pin） |
+| bagelhole-devops | 0365f57 | up to date | 无变化 |
+
+正文、references 与 scripts 无改动，不触发 Stage 5 D2 回归。
+
+## 2026-11-30 上游新增内容评估
+
+### 追踪仓库新增文件
+
+| 候选 | 来源与许可 | 结论 | 理由 |
+|---|---|---|---|
+| `skills/cloud/gke-capacity-triage/SKILL.md` | `google/skills`（Apache-2.0） | MAYBE（暂不合入，后续评测先行） | GKE 容量/配额与 stockout 分诊流程，属 GKE 控制面；需先建场景测基线缺口 |
+| `skills/cloud/servicehealth-incident-correlation/SKILL.md` | 同上 | MAYBE | Personalized Service Health 故障关联，需依赖实时 Service Health API/MCP |
+| `skills/cloud/compute-vm-creation/SKILL.md` 等 `compute-*` 系列 | 同上 | Scope 扩展候选（不单方面并入） | Compute Engine 独立 VM/预留/实例管理；当前 Scope 未列独立 Compute Engine 运维，提请用户决策 |
+| `skills/cloud/google-cicd-*` | 同上 | Scope 扩展候选（不单方面并入） | Cloud Deploy / GCP CI-CD 流水线，超出当前 Scope，提请用户决策 |
+| 其余新增文件（`api-gateway-*`、`spanner-graph-*`、`bigquery-migration-*`、`agent-platform-*`、`cloud-operator*`、`cloud-monitoring-alert-configuration`、`google-cloud-release-radar`、`pathways-workload`、`plugins/{health,home}/*`、`skills/ads/*`、`gerrit-code-review`、`litert-google-tensor`） | 同上 | REJECT | 超出 Scope（Terraform+PromQL 告警/API Gateway/Spanner Graph/BigQuery 迁移/Agent 平台/Ads/Health/Home/Gerrit/LiteRT）或 MCP 薄封装 |
+| `skills/google-cloud-storage-okf-bucket/SKILL.md` | `GoogleCloudPlatform/google-cloud-storage-plugin`（Apache-2.0） | REJECT | 特定 OKF 索引工具绑定，非通用 Cloud Storage 知识 |
+| `docs/overlay-template/SKILL.md` | `OptimNow/cloud-finops-skills`（CC-BY-SA-4.0） | REJECT | 上游仓库自定义覆盖模板文档 |
+
+### 新候选仓库检索
+
+途径：`gh search repos "google cloud agent skill pushed:>2026-11-01"`，经 `gh api` 核验 stars/pushed_at/license：
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `jpantsjoha/ai-native-developer-experience` | 13 | 2026-11 | MIT | 0 | 3 | 1 | – | 2 | ≤6 | REJECT | 个人通用 AI 开发工作流仓库，非 GCP 平台专精 |
+| `Sagargupta16/orrery` | 10 | 2026-11 | MIT | 0 | 3 | 1 | – | 2 | ≤6 | REJECT | 个人多工具合集，星数低、无超越 `google/skills` 的实证增量 |
+| `rochacbruno/gcd-claude-skill` | 9 | 2026-11 | MIT | 0 | 3 | 1 | – | 2 | ≤6 | REJECT | 个人小型封装，低星无增量 |
+| `RuslanKhis/agentic-engineering-skills` | 9 | 2026-11 | MIT | 0 | 3 | 1 | – | 2 | ≤6 | REJECT | 个人通用工程合集，非 GCP 权威源 |
+
+## 2026-11-30 文档上游复核
+
+逐页核对 `docs.cloud.google.com` 官方文档：
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| gcp-docs | Cloud Run 并发默认 80 × vCPU（CLI/Terraform）/ 控制台 80、上限 1,000 | [About concurrency](https://docs.cloud.google.com/run/docs/about-concurrency) | 一致 |
+| gcp-docs | Cloud Storage 最短存储期 30/90/365 天（Nearline/Coldline/Archive）与软删除默认开启 7 天 | [Storage classes](https://docs.cloud.google.com/storage/docs/storage-classes)、[Soft delete](https://docs.cloud.google.com/storage/docs/soft-delete) | 一致 |
+| gcp-docs | GKE 管理费 $0.10/集群/小时；Autopilot general-purpose（支持 bursting）最小请求 50m CPU / 52 MiB | [GKE pricing](https://docs.cloud.google.com/kubernetes-engine/pricing)、[Autopilot resource requests](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests) | 一致 |
+| gcp-docs | Cloud Logging `_Required` 400 天不可配；Billing spend cap 权限 `configureSpendCap`（GA）；BigQuery billing export 首次 multi-region 回填至上月月初 | [Logging quotas](https://docs.cloud.google.com/logging/quotas)、[Manage spend cap budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)、[Export Cloud Billing data to BigQuery](https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery) | 一致 |
+
+全部核对事实与官方当前页面一致，正文未改，`gcp-docs` 的 `synced_at` 已更新为 `2026-11-30`。
