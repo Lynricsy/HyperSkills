@@ -339,3 +339,40 @@ README（新见 LambdaTest `detox-skill`）；`github/awesome-copilot` 区间 3c
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与工作单 `/tmp/hs-briefs/react-native.json`。tracked paths 有变更的 1 条逐条读取真实 diff（`gh api`）；`--pin react-native` 写入 commit 与审阅 HEAD 逐条一致（`expo-official` `8f2b6c0`、`vercel-rn-rules` `5a37a63`），无越界差额。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| expo-official | 05754e7 → 8f2b6c0（13 提交命中 `plugins/expo/skills`，4 提交命中 `expo-migrate-module`） | `plugins/expo/skills`：统一通过 `@expo/agent-cli` 调用 Expo 命令、反馈页脚改写、`eas-simulator` GA/设备发现/防提示词注入与体积裁剪、`eas-observe` 网络追踪与 dSYM、`eas-app-stores` 核验 build ID 后再提交；`expo-migrate-module`：实验性未公开 Swift 宏前置版本升至 SDK 58.0.21 | 无影响：`@expo/agent-cli` 与反馈页脚属厂商 agent 封装（非平台规则），`eas-simulator` / `eas-observe` 为商业托管服务，`expo-migrate-module` 宏仍为实验且无官方文档，正文不改，re-pin |
+| vercel-rn-rules | 1a2c79d → 5a37a63（4 提交） | 无（paths_unchanged） | 噪声，re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `plugins/expo-experiments/skills/expo-mascot/SKILL.md` | `expo/skills` | MIT | REJECT | 实验性 2D 吉祥物概念图生成与 Rive 骨骼动画绑定工作流，不在 `react-native` `## Scope` |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos`（`"react native agent skill"`），并与既有候选表去重。指标经 `gh api` 核实（2026-11-30）。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| margelo/react-native-skills | 181 | 2026-11-29 | 无 | 2 | 3 | 3 | — | 0 | 8 | 待定（Scope/许可） | Margelo 出品（Nitro Modules、`react-native-mmkv`、`react-native-nitro-fetch` 等），专业度极高但无 LICENSE 且面向特定第三方库体系；Nitro Modules 是否纳入 `react-native` Scope 交主人决定 |
+| twentyse7en/React-Native-Agent-Skills | 1 | 2026-07-12 | MIT | 0 | 1 | 1 | — | 2 | 4 | REJECT | 1 star 目录聚合页，无独立内容 |
+| teamvoydev/react-native-agent-skills | 0 | 2026-08-04 | MIT | 0 | 1 | 1 | — | 2 | 4 | REJECT | 0 star，无独特增量 |
+
+## 2026-11-30 文档上游复核
+
+范围：`rn-docs` 与 `expo-docs` 的版本底线、新架构/TurboModule 规则及 EAS Update 策略。核查方式：npm registry 最新版本查询与官方发布说明/文档检索。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| rn-docs | 当前稳定版与 0.76/0.82/0.83/0.84/0.87/0.88 底线（Hermes V1、Strict TypeScript API 默认、W3C `EventTarget`、React 19.3、Metro 0.87） | npm `react-native@latest` 为 `0.88.1`（0.89 处于 RC，拟移除 bridgeless 开关与 `blurOnSubmit`）；`reactnative.dev` 0.88 发布说明与 `upgrading.md` 一致 | 一致（0.89 正式发布后再补充 0.89 行） |
+| expo-docs | 当前 Expo SDK 稳定版与 EAS Update 规则（`runtimeVersion` 策略 `fingerprint`/`appVersion`/`nativeVersion`、原生改动不可 OTA、dev build vs Expo Go、`npx expo install`） | npm `expo@latest` 为 `58.1.0`；`docs.expo.dev/eas-update/how-it-works/` 规则与正文一致 | 一致 |
+
+处理：正文无改动，`rn-docs` 与 `expo-docs` 的 `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
