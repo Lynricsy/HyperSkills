@@ -759,3 +759,37 @@ Terraform-only、不可移植到 OpenTofu）、`required_providers`/module sourc
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据 `/tmp/hs-briefs/terraform.json` 与 `gh api .../compare` 实读 patch：
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| antonbabenko-terraform | 9c1e92d → f5a1959（7 提交） | `SKILL.md` 及 6 份 references（eacc81e、6969cd0、a800dd3 等）：版本 1.17.2→1.18.2；mock 版本门改为 `1.7+ (OpenTofu 1.8+)`（与本 skill 原有裁决对齐）；新增 Azure DevOps 流水线、Azure Key Vault `value_wo`、Managed Identity 与 azurerm 4.0 `subscription_id` 示例；更新 GitHub Actions 与 Rego v1 语法；补充 `state push -force` + lineage 检查、`-lock-timeout` 代替 `timeout`、`terraform test` 非递归目录说明与 `~> 1.9.0` 约束写法 | 无影响：Azure/GitHub Actions/Rego 示例超出本 skill Scope（不含 CI 平台语法与具体云 provider 资源字段）；mock 版本门与 `sensitive` 明文提醒本 skill 早已正确表述；其余修复均为上游自身旧示例纠偏，不构成本 skill 事实更正，只 re-pin |
+| opentofu | 6356fbe → b71d43c（42 提交） | `CHANGELOG.md`（4 提交）：均在 `## 1.14.0 (Unreleased)` 下（`providers mirror` 写入 `use_mirror_credentials: true`、`assert` 中 `error_message` 可选、`tofu version` 输出模块版本、bastion `bastion_host_key` 修复） | 无影响：均在未发布 1.14 线（最新稳定发布为 v1.13.10 / v1.12.12 补丁版），只 re-pin |
+| awesome-copilot-terraform | 5269f7e → 2824beb（489 提交） | 裸仓库归因 0 提交命中 `instructions/terraform.instructions.md` | 噪声，只 re-pin |
+| hashicorp-agent-skills / hashicorp-terraform / nitinjain-platform-skills / wshobson-terraform-specialist / tflint | — | 仓库移动、tracked paths 未变（另查 `hashicorp/terraform` releases：最新 v1.17.2 为 2026-11-11 补丁版，无新 minor） | 噪声，只 re-pin |
+| terrashark | 21f2c18 | up to date | 维持 |
+
+`--pin` 后逐条核对：写入 commit 与审阅 HEAD 完全一致，无越界差额。正文无改动，不跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| `affaan-m/everything-claude-code` `skills/terraform-patterns/SKILL.md`（跨仓检查） | REJECT | 入门级复制粘贴模式集（以 AWS 示例为主），未覆盖任何本 skill 缺失的语言语义或双运行时版本门 |
+| `google/skills` `skills/cloud/google-cicd-terraform/SKILL.md`（跨仓检查） | REJECT（范围） | GCP 专属 Terraform 指南（GCS backend、Cloud Foundation Fabric、GCP IAM 与故障排查），属具体云 provider 字段/架构，超出 `terraform` Scope |
+| `github/awesome-copilot` 区间新增 33 个文件 | REJECT | 均属 Adobe/New Relic/SAP/Spring/Godot/Power Apps/Supabase 等，无 Terraform/OpenTofu 内容 |
+
+新候选仓库检索：`gh search repos "terraform skill pushed:>2026-11-01"` 与 `"opentofu skill pushed:>2026-11-01"`。已有候选 `antonbabenko/terraform-skill`、`LukasNiessen/terrashark`、`modulestf/modulestf`（#17 REJECT）、`pulumi/agent-skills`（#18 REJECT）、`terramate-io/agent-skills`（裁决 7 已排除）均已在历史记录中。新发现：`StackGuardian/stackguardian-mcp`（12★，Apache-2.0，商业平台 MCP 封装 → REJECT）、`kevin-burns/terragrunt-skill`（2★，MIT，Scope 明确不含 Terragrunt → REJECT）、`saizul/terraform-iac-skills`（0★，MIT → REJECT）。另有跨领域高活跃仓库 `Agents365-ai/drawio-skill`（11046★，画图工具，非 IaC）与 `huaweicloud/huaweicloud-devkit`（71★，华为云官方插件，记入路线图汇报）。
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| opentofu-docs | `v1.13` 分支 `website/docs` 自 2026-11-01 起 0 提交；最新稳定发布 v1.13.10（2026-11-23）与 v1.12.12（2026-11-05）均为补丁版；`enabled`、`destroy = false`、S3 `use_lockfile`、state encryption 与 `.tofu` 版本约束语义未变 | https://opentofu.org/docs/ | 一致 |
+| terraform-docs-site | 风格指南、policy 页均可达；最新稳定发布 v1.17.2（2026-11-11）为补丁版，无新语言特性或版本门变更 | https://developer.hashicorp.com/terraform | 一致 |
+
+2 条 `kind: docs` 条目 `synced_at` 已更新为 `2026-11-30`，版本号更新为 `2026.11.30`。
