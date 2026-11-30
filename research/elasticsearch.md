@@ -465,3 +465,45 @@ marker、HTTP API 遇到多余 Prometheus 参数返回 400、`/api/v1/query_exem
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/elasticsearch.json`）。`elastic-agent-skills` 经 `gh api compare` 读完整 patch；`elasticsearch-repo` 在裸仓库缓存 `/tmp/hs-attr/elastic__elasticsearch` 归因为空。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| elastic-agent-skills | 09d879d → c0a85e3（2 commits） | `plugins/elasticsearch/skills/elasticsearch-ingest`（`c0a85e3`，v0.8.0）：新增多租户前置追问（「Do different users see different data?」→ 提及 document-level security 与 keyword `tenant` 字段）与更新频率追问（稳定 `_id` 覆盖、`_update` 局部更新、CDC/高水位增量同步） | 无影响 / 不合入，仅 re-pin。属上游对话式引导模板与通用增量摄入常识，不构成事实更正 |
+| elasticsearch-repo | 9690301 → 0be36fc（1475 commits） | 无（裸仓库归因 `RRFRankPlugin.java` 无变更） | 噪声，仅 re-pin |
+| elasticsearch-repo（pin 差额） | 0be36fc → 9c5865d（2 commits） | 无：`gh api compare` 核对 7 个改动文件，均未触及 `RRFRankPlugin.java` | 噪声，仅 re-pin |
+| opensearch-launchpad / elastic-rally / vespa-es-migration / wshobson-vector-tuning | 5076c03→c4f7b1e / e6f20c2→e9009b4 / 65b9ae3→065d737 / 7e2fb55→c96b5f6 | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+| clawic-elasticsearch / face0b1101-es | f825206 / 850bfef | 无（up to date） | 无变更 |
+
+`--pin` 后逐条核对：除 `elasticsearch-repo` 越界 2 提交已查明未碰 `paths` 外，其余 7 个 repo 条目写入的 commit 均等于审阅 HEAD。正文无变动，未跑 D2。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| elastic/agent-skills `plugins/security/skills/threat-hunting/SKILL.md`（及 `skills/security/` 镜像，Apache-2.0） | REJECT（越界） | Elastic Security / SIEM 威胁狩猎（IOC、案件、检测规则，依赖 `elastic` CLI），属 Security/Kibana 产品工作流，不在 `elasticsearch` Scope 内 |
+| opensearch-project/opensearch-agent-skills `skills/opensearch-skills/cloud/querying-opensearch-catalog-assets/SKILL.md`（Apache-2.0） | REJECT（越界） | AWS Glue Data Catalog 与 Amazon OpenSearch Service/Serverless SigV4 查询，Scope 明确排除 AWS OpenSearch Service 与 OpenSearch 专属 API |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "elasticsearch" "skill" --updated=">=2026-11-01"`，核验 stars / pushed_at / license：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| adekoyadapo/es-cluster-triage-agent | 2 | 2026-11-06 | NONE | 0 / 3 / 1 / — / 0 | 4 | REJECT | Kibana Agent Builder 部署脚本集，无许可且越界 |
+| aniketshukla1/elasticsearch-mcp | 0 | 2026-11-09 | MIT | 0 / 3 / — / — / 2 | — | REJECT | 0★ 个人只读 MCP 包装 |
+| drxinfra/rxops | 0 | 2026-11-06 | Apache-2.0 | 0 / 3 / — / — / 2 | — | REJECT | Directum RX 特定业务运维脚本，非通用 Elasticsearch 工程 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| elastic-docs | 正文基线 9.5（8.19 为最后的 8.x 系列） | `gh api repos/elastic/elasticsearch/releases`：最新 `v9.5.7`、`v9.4.10`、`v8.19.26`（2026-11-23） | 一致（9.5 仍为当前最新 minor 系列） |
+| elastic-docs | `dense_vector` 9.1+ 默认量化（≥384 维 `bbq_hnsw`、<384 维 `int8_hnsw`，9.0 全 `int8_hnsw`）与 `index.mapping.exclude_source_vectors` 默认开启 | [dense_vector](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/dense-vector) | 一致 |
+| elastic-docs | ES\|QL 默认返回 1,000 行，`LIMIT` 上限 10,000 | [ES\|QL limitations](https://www.elastic.co/docs/reference/query-languages/esql/limitations) | 一致 |
+| elastic-docs | `rrf` / `linear` 检索器 Enterprise 许可门 | `RRFRankPlugin.java` 区间内未改动 | 一致 |
+
+全部事实一致，正文未改，`elastic-docs` 的 `synced_at` 更新为 `2026-11-30`。
