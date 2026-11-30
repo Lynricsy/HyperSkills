@@ -431,3 +431,53 @@ medium，隔离 VM，`--out /tmp/hs-d2/G12-meta`，单场景串行；有 skill �
 | 10 | 负例 | I want to redo my GitHub profile README — the one in the repo named af… | 读取 | 未读 |
 
 结论：正例读取 2/2 → 2/2；负例误读 2/2 → 1/2。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与 dossier `/tmp/hs-briefs/technical-writing.json`。`google-styleguide`、`addyosmani-skills` 用已登录 `gh api repos/.../compare` 读真实 patch；`mblode-docs-writing`、`copilot-docs`、`jph-adr` 用主代理裸仓库缓存确认 tracked paths 0 命中；`awesome-readme-skill`（`diverged`）经 `gh api` 逐提交重审后按 Phase B 裁决 re-pin。`--pin` 后逐条核对写入 commit 与审阅 HEAD 完全一致，无越界差额；各仓库区间内均无 LICENSE 变更。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| google-styleguide | 70d70c9 → 8bdadbb（29 提交，tracked 3 提交） | `docguide/style.md`：添加 HTML 锚点 ID、`goodcode`/`badcode` 样式标记、示例名改为 `gShoe`、TOC 措辞调整，以及新增「Arrange clauses to make sentences easy to skim」（条件从句前置、动作先于理由） | 无影响，只 re-pin：格式与示例调整无关；条件从句前置已由 `references/plain-english.md` 覆盖 |
+| addyosmani-skills | 8bfcc1f → e997ac5（100 提交，tracked 4 提交） | `skills/documentation-and-adrs/SKILL.md`：新增 `## Documentation Drift`（用 `git merge-base --is-ancestor` 判断文档/代码提交先后，不确定时报 `"can't tell"`，以及修改带变更记录的文档时追加而非重写历史）并在 description 中加入 drift 触发词 | 无影响，只 re-pin：本 skill 的 `references/docs-code-sync.md` 直接以源码定义对比文档（比提交先后更强），`references/changelog.md` 亦要求保留历史记录；无事实冲突 |
+| awesome-readme-skill（`diverged`） | fcdcc1a ∥ f069b8d（历史重写） | 经 `gh api` 核实仓库活跃（MIT，2026-11-26 推送），`skills/awesome-readme/SKILL.md`（14,698 B）与 `references/` 完整存在；重写后涉及该路径的两次提交 `a54a2c3` 与 `b169016` 仅缩短了 frontmatter `description`（并将 `<details>` 改为 `collapsible details`），正文零变化 | Phase B 裁决：历史重写干净、内容完整，re-pin 至 `f069b8d` 并在 `SOURCES.yaml` notes 记录 |
+| mblode-docs-writing、copilot-docs、jph-adr | 2294de5 → d548dde；5269f7e → 2824beb；86893bc → 10853bf | 主代理裸仓库缓存确认 tracked paths 0 命中 | 噪声，只 re-pin |
+| mattpocock-skills、shields | 4ae2317 → 255351f；a155c7f → 1ef1f3c | paths_unchanged | 噪声，只 re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `mblode/agent-skills` `skills/narrative/SKILL.md` | MIT | REJECT（Scope 外） | 通用故事主线工坊（双钻模型 + Pixar Braintrust 评审，覆盖电影/动画/幻灯片/网站/文章），属创意叙事而非项目技术文档 |
+| `mblode/agent-skills` `skills/agent-ready-repo/SKILL.md` 及 43 个 `evals/fixtures/**/{SKILL,AGENTS,CLAUDE}.md` | MIT | REJECT | `agent-ready-repo` 属 `skill-authoring` Scope；其余 43 个全部为评测夹具 |
+| `addyosmani/agent-skills` `skills/accessibility-engineering/SKILL.md` | MIT | REJECT（跨 skill） | Web/UI 无障碍工程，归 `frontend-design` |
+| `github/awesome-copilot` 33 个新增文件 | MIT | REJECT（Scope 外） | 全为 Adobe / New Relic / Spring Boot / Power Apps / Godot 4 / Supabase RLS 等领域文件，无技术文档写作类 |
+| `laurigates/claude-plugins` `documentation-plugin/skills/{docs-claim-hygiene,docs-reference-check}/SKILL.md`（跨仓新增） | MIT | REJECT（重叠） | 「动态数值写查询命令而非静态读数、测量记录注日期与范围、勘误须同步所有摘要」已由 Core rule 24 与 `references/docs-code-sync.md` 覆盖，未证基线缺口 |
+| `melodic-software/claude-code-plugins` `plugins/architecture/skills/adr/SKILL.md`、`docs/adr/AGENTS.md`（跨仓新增） | MIT | REJECT（宿主耦合/零增量） | 深度绑定 `${CLAUDE_PLUGIN_ROOT}` 与自有 `gather-block` 协议；ADR 约定匹配与取代机制已在 `references/adr.md` 完整覆盖 |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/workflows/game-docs/SKILL.md`（跨仓新增） | Apache-2.0 | REJECT（Scope 外） | 游戏策划文档（GDD）流程，其自身明确排除 README、API 文档与代码注释 |
+
+## 2026-11-30 新候选
+
+检索：`gh search repos "technical writing" "SKILL.md"`（updated）、`"documentation" "claude skill"`（updated），筛 2026-11-01 后活跃仓库。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| `ever-just/agentskills` | 6 | 2026-11-17 | MIT | 权威 0 / 新鲜 3 / 具体 1 / 许可 2 | REJECT：130+ 跨领域（OSINT/设计/动画/部署/写作）模板聚合仓，低权威且非文档专精 |
+| `Oliesta/doc-first-engineering`、`TABARC-Code/Github-Repo-Doc-Writer`、`gnanurag-fg/claude-code-skills`、`AtaxanKitord/project-atlas`、`Ibrahim-dvp/claude-skills` | 0 | 2026-11 | MIT | 权威 0 / 新鲜 3 / 许可 2 | REJECT：全部 0 星个人工具或特定流程（Obsidian 地图、录屏指南、英式英语单仓生成等），无增量 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| diataxis | 四类文档（Tutorials / How-to / Reference / Explanation）与双问罗盘框架 | <https://diataxis.fr/> | 一致 |
+| google-devdocs-style | `/word-list`（`utilize`）、`/translation`（`commence`→`start`/`begin`、`consequently`）、`/code-samples`（80 字符换行、省略号与占位符） | <https://developers.google.com/style> | 一致 |
+| github-writing-docs | Alerts 五类语法、`<picture>` 与 `prefers-color-scheme`、README 查找顺序（`.github`→根→`docs`）、500 KiB 截断 | GitHub Docs `basic-writing-and-formatting-syntax` 与 `about-readmes` | 一致 |
+| pypa-readme | `readme_renderer` 渲染机制与上传前 `twine check dist/*` 校验 | <https://packaging.python.org/en/latest/guides/making-a-pypi-friendly-readme/> | 一致 |
+| wikipedia-ai-signs | 结构/机械痕迹及 `utm_source` 追踪参数列表 | `action=raw` 抓取 `Wikipedia:Signs_of_AI_writing`（`utm_source` 仍为 `openai` / `chatgpt.com` / `copilot.com`，无新增参数） | 一致 |
+
+全部 5 条 `kind: docs` 上游的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+正文（`SKILL.md` / `references/` / `scripts/`）本轮无改动（仅版本号、pin、notes 与调研记录），按规范无需重跑 D2。

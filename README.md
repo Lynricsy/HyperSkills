@@ -185,7 +185,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`supabase`](skills/supabase/) | 框架 | Builds Supabase apps with Auth, RLS policies, Storage, Realtime, Edge Functions and the CLI | 2026.11.30 | 11 |
 | [`svelte`](skills/svelte/) | 框架 | Develops Svelte 5 and SvelteKit applications with runes, routing and server data flows | 2026.11.30 | 11 |
 | [`tauri`](skills/tauri/) | 平台 | Builds Tauri v2 desktop apps with Rust IPC, capabilities, plugins and packaging | 2026.11.30 | 6 |
-| [`technical-writing`](skills/technical-writing/) | 任务 | Writes and audits READMEs, guides, reference docs, changelogs; not site builders, profile READMEs | 2026.11.04 | 20 |
+| [`technical-writing`](skills/technical-writing/) | 任务 | Writes and audits READMEs, guides, reference docs, changelogs; not site builders, profile READMEs | 2026.11.30 | 20 |
 | [`terraform`](skills/terraform/) | 框架 | Writes and refactors Terraform and OpenTofu HCL: modules, state, providers and tests | 2026.11.30 | 11 |
 | [`test-driven-development`](skills/test-driven-development/) | 任务 | Drives features and bug fixes test-first and reviews tests; not CI, build or test-runner config | 2026.11.30 | 7 |
 | [`typescript`](skills/typescript/) | 框架 | Designs TypeScript types, fixes type errors and configures tsconfig builds; not React components | 2026.11.30 | 9 |
