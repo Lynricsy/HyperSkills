@@ -254,4 +254,4 @@ restart both matter when reading a graph.
 Quote the numbers from each step you ran. A conclusion without the counter that supports it is
 a guess.
 
-<!-- sources: redis-agent-skills, redis-io-docs, redis-oss, lude-kit-redis -->
+<!-- sources: redis-agent-skills, redis-io-docs, redis-oss -->

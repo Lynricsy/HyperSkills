@@ -208,4 +208,4 @@ small.
 Alert on `lag` and on the oldest `XPENDING` idle time. A queue's length alone does not
 distinguish a fast queue from a stalled one.
 
-<!-- sources: redis-agent-skills, redis-io-docs, lude-kit-redis -->
+<!-- sources: redis-agent-skills, redis-io-docs -->

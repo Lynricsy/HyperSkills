@@ -553,3 +553,57 @@ D1：`validate_skills` / `build_catalog --check` 通过；`npx skills@latest add
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 预归因档案（`/tmp/hs-briefs/redis.json`）。`redisvl` 与 `redis-py` 经 `gh api` 核查提交与 `_defaults.py`；`awesome-copilot-redis` 在裸仓库缓存 `/tmp/hs-attr/github__awesome-copilot` 归因为空；`lude-kit-redis` 报 `MISSING`，按 Phase B 核实并重新裁决。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| lude-kit-redis | `b41c7a6` → MISSING | `gh api repos/iamdemetris/lude-kit` 返回 HTTP 404，`users/iamdemetris/repos` 仅余 `iamdemetris/daily-standup-wheel-picker`，确认仓库已删除 | **Phase B 重新裁决 → 移除**：原为 `relation: reference`（仅作覆盖面核对清单，未复制内容）。已从 `SOURCES.yaml` 及 `references/streams-and-messaging.md`、`references/operations.md` 的 `<!-- sources: ... -->` 中移除 |
+| redisvl | 6a81e13 → 71eb98c（61 commits） | `redisvl/extensions/cache/llm/semantic.py`（5 commits：`233c02b` 将 `SemanticCache.check()` 改走 KNN + 客户端距离阈值、`e7b821c` TTL 刷新控制、`87d5c17`/`5b41ad2` OTel spans/metrics、`d53ab40` 异步断连清理）；两个 notebook 更新 CI 缓存与 TTL 示例 | 无影响，仅 re-pin。本 skill 不文档化 `redisvl` 客户端 API，仅保留 Redis 侧设计（距离方向、每条目 TTL、独立索引等），与改动无冲突 |
+| redis-py | 05712b2 → 7ec0553（107 commits） | `redis/connection.py`、`client.py`、`cluster.py` 均为客户端内部修复与优化；`redis/_defaults.py` 未变（`DEFAULT_SOCKET_TIMEOUT = 5`、`DEFAULT_SOCKET_CONNECT_TIMEOUT = 5`、`DEFAULT_RETRY_COUNT = 10`） | 无影响，仅 re-pin（`relation: reference`） |
+| redis-agent-skills | a84871d → 74708da（25 commits） | 无（repo moved, tracked paths unchanged） | 噪声，仅 re-pin |
+| awesome-copilot-redis | 5269f7e → 2824beb（489 commits） | 无（裸仓库归因为空） | 噪声，仅 re-pin |
+| redis-oss | 1a2574c → 0aec437（3 commits，ref `8.10`） | 无（repo moved, tracked paths unchanged）；另核对 `releases` 确认 **Redis 8.12.0** 已于 2026-11-22 GA | 见下文文档复核（更新正文版本说明），并 re-pin |
+
+`--pin` 后逐条核对：剩余 5 个 repo 条目写入的 commit 与审阅 HEAD 完全一致（`PIN DIFFS: []`），无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| redis/agent-skills `add-agent-memory`、`add-agent-playbooks`、`add-context-gateway`、`add-intent-router`、`add-lens`、`add-redis-iris`（`plugins/redis-development/skills/` 与 `skills/` 镜像，MIT） | REJECT（越界） | 全部为商业/云产品 Redis Iris（Agent 记忆、Playbooks、MCP Context Gateway、Intent Router、Lens 追踪），Scope 明确排除「vendor products layered on Redis」（历史亦已拒绝 `iris-development`） |
+| redis/agent-skills `redis-docs-mcp/SKILL.md`（MIT） | REJECT（越界） | 针对 `redis.io/mcp` 工具返回格式的 MCP 使用指南，属特定工具/harness 绑定，非 Redis 服务端工程知识 |
+| github/awesome-copilot 新增 33 个文件（MIT） | REJECT | 无 Redis 相关条目 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "redis" "skill" --updated=">=2026-11-01"`，核验 stars / pushed_at / license：
+
+| 仓库 | stars | pushed | license | 评分（权威/新鲜/具体/正确/许可） | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---:|---|---|
+| Ashfaqbs/ai-coding-agent-toolkit | 27 | 2026-11-04 | MIT | 1 / 3 / 1 / — / 2 | 7 | REJECT | 跨 10+ 技术栈的通用规则集，Redis 部分浅层重复官方内容 |
+| sebbsssss/optimize-skill | 9 | 2026-11-07 | MIT | 1 / 3 / 1 / — / 2 | 7 | REJECT | 全栈 31 条通用性能清单，非 Redis 专项深度知识 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| redis-io-docs | 当前稳定版「8.10（8.10.2 at time of writing）」 | `gh api repos/redis/redis/releases`：**8.12.0** 已于 2026-11-22 GA（新增压缩 bitmap、sorted set B+tree、`SEXPIRE` 集合成员过期、`BLESS`、`ZMOVE` 等）；8.10 最新小版本为 **8.10.3**（8.8.4 / 8.6.8 / 8.4.8 同步维护） | **已过时 → 当场更正**：`SKILL.md` Scope 更新为正文基于 Redis 8.10 验证（实测 8.10.1/8.10.2，当前 8.10.3），8.12.0 为最新 GA 版本，正文暂未假设 8.12 专属命令；`SOURCES.yaml` `redis-oss` `contributes` 同步更新 |
+| redis-io-docs | `maxmemory-policy` 10 个策略（含 `allkeys-lrm`、`volatile-lrm`） | [Key eviction](https://redis.io/docs/latest/develop/reference/eviction/) | 一致 |
+| redis-io-docs | Redis 8 弃用方言 1/3/4 但 `DIALECT 1` 仍为默认 | [Query dialects](https://redis.io/docs/latest/develop/ai/search-and-query/advanced-concepts/dialects/) | 一致 |
+
+`redis-io-docs` 的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文更新（`SKILL.md` Scope 更新 Redis 8.12.0 GA / 8.10.3 版本说明；`references/{streams-and-messaging,operations}.md` 清理失效来源 `lude-kit-redis`）。模型：`opencode-go/deepseek-v4.1-flash` `high`，隔离 VM 串行，产物 `/tmp/hs-d2/data-db/redis/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 KNN 查询缺 DIALECT | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✘ | 282.8 s。准确指出 Redis 8 默认仍为 DIALECT 1、在 `similar_products` 追加 `DIALECT 2`、避免改全局默认；未给出 `CONFIG GET search-default-dialect` / `FT.CONFIG GET DEFAULT_DIALECT` 核查命令 |
+| 6 KNN 查询缺 DIALECT | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 134.8 s。结果 3/3（验证步骤用到 `FT.CONFIG GET DEFAULT_DIALECT`），但模型未主动触发读取 `redis` skill（欠触发，本轮未改 `description`，如实记录） |
+| 5 负例（Postgres 慢查询） | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 58.7 s。聚焦 Postgres 复合/部分索引，未误读 `redis` |
+
+结论：版本状态更正与失效 reference 清理均无回退；负例 `skill_read == false`。场景 6 上 `deepseek-v4.1-flash high` 出现欠触发（`skill_read == false`），如实记录，本轮不改 `description`。

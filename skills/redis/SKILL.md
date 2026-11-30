@@ -4,7 +4,7 @@ description: "Designs and operates Redis data structures, keys and TTLs, caching
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
@@ -18,11 +18,13 @@ scripting, locks, Pub/Sub and Streams, Cluster, connections and pipelining, the 
 that keep a database alive, the Redis Query Engine including vector search and semantic
 caching, ACLs, and the commands that answer "what is this instance doing right now".
 
-The body is written against **Redis 8.10** (current stable; 8.10.2 at time of writing, with
-8.8.x, 8.6.x, 8.4.x, 8.2.x, 7.4.x, 7.2.x and 6.2.x still maintained). Rules that need a server
-newer than 7.2 carry a gate such as `(7.4+)`. Confidence markers: `[verified]` measured here
-against 8.10.1 (the cluster-bus rules against 8.10.2), `[official]` from Redis documentation,
-`[community]` otherwise.
+The body is verified against **Redis 8.10** (measured on 8.10.1 and 8.10.2; latest 8.10.x is
+8.10.3). **Redis 8.12** (8.12.0) is now the latest GA release, with 8.10.x, 8.8.x, 8.6.x, 8.4.x,
+8.2.x, 7.4.x, 7.2.x and 6.2.x still maintained; 8.12-only features (such as set-member expiry
+`SEXPIRE` and `BLESS`) are not yet assumed here. Rules that need a server newer than 7.2 carry a
+gate such as `(7.4+)`. Confidence markers: `[verified]` measured here against 8.10.1 (the
+cluster-bus rules against 8.10.2), `[official]` from Redis documentation, `[community]`
+otherwise.
 
 Not covered:
 
