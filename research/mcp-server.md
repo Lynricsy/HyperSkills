@@ -766,3 +766,49 @@ microsoft-mcp-builder 报告为 too large，裸仓库 `git log 3495f50..d2f769f 
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照与裸仓库完整区间归因（`/tmp/hs-attr/modelcontextprotocol__modelcontextprotocol`、`anthropics__claude-plugins-official`、`github__awesome-copilot`、`microsoft__skills`、`modelcontextprotocol__inspector`）及 `gh api .../compare`。版本背景：Python SDK 最新 release 仍为 `v2.3.0`（2026-10-02），TypeScript SDK 最新 release 仍为 `v2.4.0` / `1.32.2`（2026-10-23）。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| mcp-spec | d0e246e → 1f91d49（114 commits，命中 6 个） | `schema/2026-07-28`、`docs/specification/2026-07-28`：文档与示例勘误（`InvalidParamsError` 明确无效工具参数报 `isError: true`、未知工具名或畸形 `CallToolRequest` 报 `-32602`；`authorization/index.mdx` 示例改为 `POST /mcp` + `_meta`；`caching.mdx` 补 `notifications/resources/updated` 说明；概览页不再把弃用特性当现状展示；修复 `oneOf` 示例） | 无影响，仅 re-pin（本 skill `references/errors.md` 与 `references/auth.md` 已与澄清后的规范一致） |
+| mcp-python-sdk | d7845c0 → 77001c9（3 commits，命中 1 个） | `src/mcp/server`：`82adc27` 保留 client/server capabilities 的未知键 | 无影响（未发版补丁，不涉及本 skill 规则），仅 re-pin |
+| mcp-typescript-sdk | 1e608ca → 5ee54ee（5 commits，命中 5 个） | `packages/server`、`skills/mcp-typescript-sdk-upgrade-to-v2`：`outputSchema` 对 `structuredContent` 做类型约束、省略 `content` 时自动序列化 `structuredContent` 为 JSON 文本块、extensions/middleware、可注入 logger、拒绝不可校验的 `Mcp-Param` 头 | 无影响（均在 `v2.4.0` 之后、尚未发版），仅 re-pin；待下一 minor 发版后复核 `sdk-versions.md` |
+| awesome-copilot-mcp | 5269f7e → 2824beb（489 commits，命中 2 个） | `skills/typescript-mcp-server-generator` 升级到 MCP TS SDK 2.x；`skills/mcp-security-audit` 新增对 `uvx`/`uv tool run`/`pipx run` 的版本钉死检查 | 无影响，仅 re-pin（本 skill `sdk-versions.md` 与 `SKILL.md` Publish 门禁均已覆盖） |
+| mcp-inspector（reference） | e321738 → 2069a1a（382 commits，大量 CLI 提交） | `clients/cli`：新增 `--load-*` 压测参数与 Events 扩展 CLI 支持、`--oauth-debug` 等 | 无影响，仅 re-pin（本 skill 只用 `--cli <cmd> --method tools/list` 无头验证路径，接口不变） |
+| anthropic-mcp-server-dev、microsoft-mcp-builder | a7ba5b9 → 0fbfda5；3f5b461 → 47eb388 | 无：裸仓库树 diff 为空 | 未变更，仅 re-pin |
+| anthropic-mcp-builder、cloudflare-agents-mcp | — | `paths_unchanged` | 未变更，仅 re-pin |
+
+`--pin` 写入的 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 来源 | 新增文件 | 结论 | 理由 |
+|---|---|---|---|
+| anthropics/claude-plugins-official | `plugins/champion-kit`、`claude-for-manufacturing`、`claude-security`（Proprietary） | REJECT | 均与 MCP server 开发无关；`claude-security` 为专有许可 |
+| cloudflare/skills（Apache-2.0） | `skills/{artifacts,cloudflare-app-bootstrap,flagship,frameworks-on-cloudflare,workers-development}/SKILL.md` | REJECT（跨组/Scope 外） | Cloudflare Workers 部署与应用脚手架，按 Scope 归 `cloudflare` |
+| github/awesome-copilot（MIT） | `skills/flowstudio-power-apps-canvas-mcp/SKILL.md` 等 | REJECT（Scope 外） | 单一商业产品（Power Apps）的 MCP 消费端 skill；其余与 MCP server 无关 |
+| microsoft/skills（MIT） | `azure-advisor` / `azure-observability` 5 个 skill | REJECT（跨组/Scope 外） | Azure 云运维与可观测性，归 `azure` / `observability` |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "mcp server" "skill" --stars ">=30"`、`"build mcp server" "SKILL.md"`、`"fastmcp" "skill"`（筛 2026-11-01 后更新）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | google-labs-code/stitch-skills（14.5k★）、kajisho5/ffmpeg-skill（12.8k★）、yctimlin/mcp_excalidraw（2.7k★）、jschuller/mcp-server-servicenow（28★）等 | — | 28–14524 | 2026-11 | MIT / Apache-2.0 | 面向具体产品的 MCP server 与配套消费 skill | 1–3 | 3 | — | — | 2 | — | REJECT（Scope 外） | 均为具体产品/工具的 MCP server 实现或调用指南，非通用 MCP server 设计与构建方法论 |
+| N2 | snyk/agent-scan（3293★）、bawbel/bawbel-mcp（2★） | — | 2–3293 | 2026-11 | Apache-2.0 | AI agent / MCP server 安全扫描工具 | 2 | 3 | — | — | 2 | — | REJECT（形态） | 扫描器软件产品，非编写 MCP server 的 skill |
+
+## 2026-11-30 文档上游复核
+
+本 skill 的 `SOURCES.yaml` 无 `kind: docs` 条目（MCP 规范以源仓库 `modelcontextprotocol/modelcontextprotocol` 作 `kind: repo` 追踪并已在上文逐条复核），无需额外复核。
+
+## 2026-11-30 D2 回归
+
+本轮 `SKILL.md` 仅更新 `metadata.version`，`references/` 与 `scripts/` 均无改动，正文未变；按规程无需运行 D2 回归。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
