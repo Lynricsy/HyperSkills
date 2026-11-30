@@ -617,3 +617,46 @@ mattpocock-guardrails、fvadicamo-commit）区间内跟踪路径无提交，随 
 | 5 | 负例 | The CI check on my pull request is failing and I can't tell why. Can y… | 读取 | 读取 |
 
 结论：正例读取 2/2 → 2/2；负例误读 1/1 → 1/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/git-workflow.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 `melodic-resolve` 越过审阅 HEAD 1 个提交（`42ce039 → b859767`），经 `gh api repos/melodic-software/claude-code-plugins/compare/42ce039...b859767` 核实为 `chore(release): release 3 plugins (#20225)`，仅修改 changelog/plugin.json，未触及跟踪路径；其余条目 `commit` 均与审阅 HEAD 一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| melodic-resolve | 899a46a → 42ce039（写入 b859767） | 命中 2 提交：`38eda1e` 精简措辞；`9b3f10f`（#13256）删除 `plugins/source-control/skills/resolve-conflicts`，改由 `pull-request` 冲突模式承担 | 上游删除，保留条目：`url` 改为指向 `38eda1e` 的永久链接并在 `notes` 记录移除（同 `mattpocock-conflicts` 先例），保留 MIT 署名溯源；正文无影响，re-pin |
+| awesome-copilot-commit | 5269f7e → 2824beb | 命中 5 提交（`skills/git-commit/SKILL.md`）：增加进行中操作（`MERGE_HEAD`/`CHERRY_PICK_HEAD`/`REVERT_HEAD`/rebase/am）护栏（不拆分/不取消暂存、`porcelain=v2` 区分 `u UU`/`u AA` 文本冲突与结构/二进制冲突、Git 2.56+ `git add --resolved` 或 `git diff --check` 回退、`git commit --no-edit`、`git log -1 --stat --first-parent`） | 无影响 / 不合入，re-pin：本 skill 的 `resolve-conflicts` 工作流与 `conflict-resolution.md` 已覆盖操作状态识别、冲突检查与逐路径暂存；`git add --resolved` 属新增规则（2026-11-01 已记待定），当前无事实冲突 |
+| awesome-copilot-branch | 5269f7e → 2824beb | 裸仓归因 0 命中 | 噪声，re-pin |
+| conventional-branch-spec | ef54a70 → 8871dd6 | `content/_index.md` 命中 2 提交：`a418416`（#208）引入 RFC 2119 关键词并明确工单号小写（`PROJ-123` → `proj-123`）；`a02c2c9` 拼写修正 | 无影响，re-pin：`references/branching-and-worktrees.md` 已明确仅限小写 `a-z0-9-.`、无大写与下划线，与规范完全一致 |
+| git-docs | 50fe5cc → 86e79b2 | `Documentation/` 命中 98 提交（含 `v2.56.1` CVE 安全补丁说明与 `v2.98` 开发期文档：`git-worktree` 明确 root refs / pseudorefs 按 worktree 独立、仅 `refs/bisect/` `refs/rewritten/` `refs/worktree/` 例外；`git-stash` SYNOPSIS 移除已弃用的 `save`；新增 `gitmergeconflicts(7)` 与 `gitsecurityboundary(7)`；`git-submodule` 新增 `--object-storage-format`） | 无影响，re-pin（GPL-2.0 reference-only）：本 skill 所涉事实（git 2.55/2.56 实测行为）无任何失效项；`git-worktree` 共享规则与 `branching-and-worktrees.md` 一致 |
+| parham-worktree | 97a62c4（MISSING） | 2026-11-30 复核：`gh api repos/1995parham/parham-plugins` 仍 `404 Not Found`；`users/1995parham` 仍活跃（100 公开仓库，更新于 2026-11-18）；`gh search repos` 搜 `parham-plugins` 与 `git-worktree user:1995parham` 均为空 | 仍 `MISSING`，保留条目并追加复核日期（MIT 署名溯源；正文事实均已本机实测，是否移除交由主人决定）；`--pin` 未改其 commit |
+| obra-worktrees / obra-finishing | 2ce8aa1 → 22f0b46 | 跟踪路径无变化 | 噪声，re-pin |
+| mattpocock-conflicts / mattpocock-guardrails | 4ae2317 → 255351f | 跟踪路径无变化 | 噪声，re-pin |
+| addyosmani-git | 8bfcc1f → e997ac5 | 跟踪路径无变化 | 噪声，re-pin |
+| getsentry-commit | d12f250 → a582c51 | 跟踪路径无变化 | 噪声，re-pin |
+| fvadicamo-commit | 8e710c5 | 未移动 | 无动作 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| addyosmani/agent-skills `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | 范围不符（前端无障碍工程） |
+| getsentry/skills `skills/browse-local-sentry/SKILL.md`（Apache-2.0） | REJECT | 范围不符（Sentry 本地产品工具） |
+| github/awesome-copilot 区间新增 33 文件（MIT） | REJECT | 均非本地 Git 工作流（CI/issue 类由 `github` 评估，架构/观测/产品类分属对应 skill 或越界） |
+| melodic-software/claude-code-plugins 区间新增 105 文件（MIT） | REJECT | 多为 eval stub 及架构/评审/测试/工作项插件，无新增本地 Git 工作流 skill（原 `resolve-conflicts` 移入 `pull-request` 插件冲突模式，偏 PR 编排） |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"git worktree skill"`、`"git commit SKILL.md"`、`"merge conflict skill"`、`"git-workflow"`、`"git worktree agent"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| max-sixty/worktrunk | 12840 | 2026-11-30 | Apache-2.0 | 权威 2 新鲜 3 具体 2 正确 2 许可 2 = 11（范围 0） | REJECT：第三方 Git worktree 管理 CLI 工具（非原生 `git` 工作流知识），超出本 skill 范围 |
+| entireio/cli | 5369 | 2026-11-28 | MIT | 范围 0 | REJECT：AI 会话挂钩索引 CLI 工具，非通用 Git 知识 |
+| michalschroeder/claude-statusline | 2 | 2026-11-20 | MIT | ≤4 | REJECT：已于 2026-11-01 拒绝（状态栏脚本） |
+| Arakiss/harbard / MrCryptoHat/kikubot / lcorneliussen/taba | ≤2 | 2026-11-27~29 | MIT | ≤5 | REJECT：极低星个人工作区/机器人编排工具，无通用 Git 增量知识 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
