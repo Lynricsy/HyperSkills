@@ -477,3 +477,46 @@ B 类（`svelte-ai-tools`、`sv-cli` paths_unchanged，`awesome-copilot` 主代�
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin svelte` 写入 `5c3ad9b`、`0f61bdd`、`cc9f767`、`c1e9f9e`、`9a1beae`、`b4e6fd3`、`2824beb`、`0bf3f97`，与审阅 HEAD 逐条一致，无越界差额。`ejirocodes-svelte5` 与 `full-stack-skills-svelte` 为 `up_to_date`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `svelte-core` | `fe21fce → 0f61bdd`（94 commits，11 命中） | `documentation/docs`：新增自定义渲染器 API（`08-custom-renderers.md`、`bind:this` 支持）、`06-runtime/01-stores.md` 补 store 在 `$effect` 中的更新粒度（用 `$derived` 选字段）、`03-template-syntax/12-bind.md` 澄清 checkbox 与 radio 的 `bind:group` 跨组件差异、`99-legacy/00-legacy-overview.md` 补 legacy 组件通过 `toStore` 读取 `.svelte.js` `$state`、以及若干报错示例与跨链接修复 | 无影响，仅 re-pin（无与正文矛盾的事实；自定义渲染器与 legacy `toStore` 属低频/库作者面，不入正文） |
+| `sveltekit-core` | `3da859a → cc9f767`（110 commits，27 命中） | 发布 `@sveltejs/kit@3.4.0` / `3.4.1`；`60-adapter-cloudflare.md` 移除 Cloudflare Pages 支持（仅 Cloudflare Workers）；`35-migrating-to-sveltekit-3.md` 与 `adapter-node`/`adapter-bun` 恢复 `ORIGIN` 环境变量支持（`paths.origin` 优先）；`60-remote-functions.md` 修正 `validate({ all: true })` 并补 remote function 内鉴权与 `command` 用 `error(401)` 而非 `redirect`；移除旧 Sapper 迁移指南、弃用 `adapter.emulate`、更新 Lucia 与 route allowlist 鉴权文档 | 无影响，仅 re-pin（本 skill 正文未声称 `adapter-cloudflare` 支持 Pages、未声称 `ORIGIN` 已移除、未引用 `includeUntouched`，且已写明 remote functions 为公开端点并经 `getRequestEvent()` 取 `locals`） |
+| `sv-cli` | `09d19cb → c1e9f9e`（50 commits，5 命中） | `documentation/docs/20-commands`：新增 `devtools` add-on、`--package-manager <pm>` 与共享 `--cwd`/`--no-git-check` 选项、`sv check` 文档去重改为指向 `svelte-check` | 无影响，仅 re-pin |
+| `fubits1-svelte` | `a024d57 → 0bf3f97`（4 commits，1 命中：`f3ed0ca`） | `plugins/svelte-5/skills/testing-svelte/SKILL.md` 仅删除 frontmatter `user-invocable: true` | 噪声，仅 re-pin |
+| `awesome-copilot` | `5269f7e → 2824beb`（489 commits） | 无：`instructions/svelte.instructions.md` 裸仓库归因与树对比均为空 | 未变更，仅 re-pin |
+| `svelte-ai-tools` / `svelte-evals` / `spences10-svelte` | `75a688c → 5c3ad9b` / `11e278a → 9a1beae` / `0152f42 → b4e6fd3` | paths 未变 | 噪声，仅 re-pin |
+| `ejirocodes-svelte5` / `full-stack-skills-svelte` | — | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `sveltejs/ai-tools` 新增 `packages/pi/skills/svelte-code-writer/SKILL.md` 与 `packages/pi/skills/svelte-core-bestpractices/SKILL.md`：与已追踪的 `packages/opencode/skills/*` 内容完全同源（面向 `pi` 宿主的重复分发目标） → **REJECT（重复来源）**。
+- `sveltejs/cli` 新增 `packages/sv/src/addons/ai-tools/skills/svelte-mcp-feedback/SKILL.md`：上游自用反馈提报流程（与 2026-11-01 已 REJECT 的 `sveltejs/ai-tools` 同名文件一致） → **REJECT**。
+- `github/awesome-copilot` 新增 33 个文件：全部与 Svelte / SvelteKit 无关 → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos "svelte skills"`（`--updated >=2026-11-01`）与 `"svelte" --topic agent-skills`。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `sergiobanhos/generate-icons` | 212 | 2026-11-26 | MIT | 1 | 3 | 1 | — | 2 | 7（偏题） | **REJECT** | 跨框架（React/Vue/Svelte/RN/SVG）图标生成工具，不在 Svelte 框架工程 Scope 内 |
+| `AgnosticUI/agnosticui` / `starwind-ui/starwind-ui` / `kazarazat/chai-ui` | 17–832 | 2026-11 | MIT/Apache-2.0 | 1 | 3 | 1 | — | 2 | 7（偏题） | **REJECT** | 跨框架 UI 组件库，非 Svelte 框架规则 skill |
+| `spences10/skills` | 16 | 2026-07-19 | NONE | 1 | 1 | 2 | — | 0 | 4（重复） | **REJECT** | 既有调研已 REJECT，由已追踪的 `spences10/svelte-claude-skills` 取代 |
+| `rizaardiyanto1412/stageshow-js` / `roli-lpci/quick-gate-js` | 5–12 | 2026-11 | MIT/Apache-2.0 | 0 | 3 | 1 | — | 2 | 6（偏题） | **REJECT** | 通用产品演示/CI 门禁工具，与 Svelte 语义无关 |
+
+## 2026-11-30 文档上游复核
+
+核对来源：`sveltejs/svelte@0f61bdd`（最新 `svelte@5.59.2`，2026-11-25）、`sveltejs/kit@cc9f767`（最新 `@sveltejs/kit@3.4.1`，2026-11-25）的 `documentation/docs` 与 `packages/kit/package.json`。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `svelte-dev-docs` | 当前版本线与 3.x 基线：Node ≥22.17、peer `svelte ^5.57.1`、`vite ^8.0.12`、`typescript ^6.0.0` | `packages/kit/package.json`（3.4.1）；`sveltejs/svelte` 与 `sveltejs/kit` Releases（`svelte@5.59.2`、`@sveltejs/kit@3.4.1`） | 一致 |
+| `svelte-dev-docs` | SvelteKit 3.x 配置（`vite.config.js` `sveltekit({...})`）、`$app/env/*`、`#lib`、`refreshAll`、`$app/stores` 移除、cookie 默认 `path: '/'`、跨页 `use:enhance`、`handleError` `kind` | `documentation/docs/60-appendix/35-migrating-to-sveltekit-3.md`、`30-advanced/20-hooks.md`、`20-core-concepts/30-form-actions.md` | 一致 |
+| `svelte-dev-docs` | Remote functions 实验开关仍为 `experimental.remoteFunctions` + `compilerOptions.experimental.async` | `documentation/docs/20-core-concepts/60-remote-functions.md` | 一致（仍处于 experimental 状态） |
+
+正文无改动，无需 D2 回归；`svelte-dev-docs` `synced_at` 更新为 `2026-11-30`。

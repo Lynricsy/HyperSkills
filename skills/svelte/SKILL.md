@@ -4,7 +4,7 @@ description: "Develops Svelte 5 and SvelteKit applications with runes, routing a
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.04"
+  version: "2026.11.30"
   category: framework
 ---
 
