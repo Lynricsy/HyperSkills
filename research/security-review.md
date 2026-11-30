@@ -596,3 +596,62 @@ c5b0249 只动 research / SOURCES。
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照与裸仓库完整区间归因（`/tmp/hs-attr/openai__codex-security`、`/tmp/hs-attr/github__awesome-copilot`、`/tmp/hs-attr/affaan-m__everything-claude-code`）。唯一命中 tracked paths 的上游是 `codex-security`（`relation: reference`）；其余 `behind` 大仓库均用 `git diff --stat <pinned>..<head> -- <paths>` 复核树对比为空。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| codex-security | 6f0a4ca → 4370dd3（561 commits） | `plugins/codex-security/skills/{finding-discovery,validation,attack-path-analysis,triage-finding}`：10 commits（6 文件 +52/−198）。将 scan integration 改为运行时选择工作流指令、把默认严重度标尺外置到 `default-severity-rubric.md` 供 SDK 共享、支持导入 AWS Continuum / Guardian 扫描证据（`VALIDATION_EVIDENCE`、`perFindingResults`）、复用已登录 GitHub/ticket 连接 | 无影响，仅 re-pin。全部为 Codex Security CLI/SDK 自身扫描编排与外部扫描器导入适配，不含新的通用代码审计规则或事实更正 |
+| sentry-secreview | d12f250 → a582c51（8 commits） | 无（`paths_unchanged`） | 未变更，仅 re-pin |
+| tob-semgrep-rules / tob-brocards / tob-insecure-defaults / tob-supplychain / tob-diffreview | 2be6433 → 149d7b2（5 commits） | 无（`paths_unchanged`） | 未变更，仅 re-pin |
+| copilot-threatmodel / copilot-secrets / copilot-secreview | 5269f7e → 2824beb（489 commits） | 无：三个追踪目录区间内无提交、树对比为空 | 未变更，仅 re-pin |
+| ecc-agent-hardening | b38be6a → 4adeee6（853 commits） | 无：`skills/agent-security-hardening` 区间内无提交、树对比为空（仓库已更名 `affaan-m/ECC`、原 URL 自动重定向） | 未变更，仅 re-pin |
+| cloudflare-audit、openai-threatmodel、openai-secbase、openai-ownership、trilwu-audit、semgrep-skills | — | up to date | 不动 |
+
+`--pin` 写入的 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| trailofbits/skills `plugins/cvss-scoring/skills/cvss-scoring/SKILL.md`（CC-BY-SA-4.0） | REJECT（待定 Scope） | 仅从漏洞文本生成 CVSS v4.0 向量串并链接 FIRST 计算器。本 skill `references/severity-and-reporting.md` 明确主张叙事严重性（Likelihood × Impact）优先，CVSS 基础分仅按接收方流程附加；share-alike 许可且偏独立评分工具，暂不并入（列为可选 Scope 问题供主人确认） |
+| trailofbits/skills `plugins/trailmark/skills/taint-trace/SKILL.md`（CC-BY-SA-4.0） | REJECT | 绑定专有/特定工具 `trailmark>=0.8.0,<0.9` 图分析与 `taint_trace.sh` 脚手架修复原生污点分析器模型，不可移植为通用代码审计规则 |
+| affaan-m/everything-claude-code `skills/web-perimeter-owasp-2025-audit/SKILL.md`（MIT） | REJECT（Scope 外） | 针对线上域名/CDN 边界发送 `curl` 探针（`X-Forwarded-Host` 缓存投毒、暴露 `/.git/HEAD` 等），本 skill `## Scope` 明确排除向已部署系统发请求 |
+| affaan-m/everything-claude-code `skills/rails-security/SKILL.md`（MIT） | REJECT（Scope 外） | 框架专属（Rails）安全规则，按 Scope 归对应生态 skill，不进本 skill |
+| openai/codex-security `plugins/codex-security/skills/check-skills/SKILL.md`（Apache-2.0） | REJECT（转交 `skill-authoring`） | 安装前审计 agent skill 制品；按既有候选 #22（`superagent-ai/skills/skill-security`）边界裁决，审计对象是 skill 制品而非代码库，转交 `skill-authoring` 评估 |
+| github/awesome-copilot `skills/spring-security`、`ingress-nginx-security-backport`、`supabase-rls-policies`（MIT） | REJECT（跨组/Scope 外） | 分别归 `java-spring`、`containers`、`postgres`/`supabase`，本 skill `## Scope` 明确排除 |
+| getsentry/skills `skills/browse-local-sentry/SKILL.md`（Apache-2.0） | REJECT | Sentry 内部开发调试工具 |
+| anthropics/claude-plugins-official `plugins/claude-security/skills/{attack-surface-analysis,ci-review,hosted,install-cli,threat-model}/SKILL.md`（Proprietary） | REJECT | 实读 `plugins/claude-security/LICENSE` 为 Anthropic 专有许可（禁止在非 Anthropic 产品中使用或分发），且深度绑定 Claude Code `hooks.sh` 与 `claude-security` 二进制，不得复制或合入 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "security review skill"`、`"security audit agent skill"`、`"security" "skill" --stars ">=50"`（筛 2026-11-01 后更新）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 29 | zhaoxuya520/reverse-skill | https://github.com/zhaoxuya520/reverse-skill | 45471 | 2026-11-14 | MIT | 逆向工程/渗透测试技能路由包 | 1 | 3 | — | — | 2 | — | REJECT（Scope 外） | 逆向与渗透测试工具链路由，超出本 skill 防御性源码审计 Scope |
+| 30 | SnailSploit/Claude-Red | https://github.com/SnailSploit/Claude-Red | 11722 | 2026-11-17 | MIT | 进攻性安全（SQLi、shellcode、EDR 绕过、漏洞利用开发） | 1 | 3 | — | — | 2 | — | REJECT（Scope 外） | 进攻性安全/绕过检测，本 skill `## Scope` 明确禁止 |
+| 31 | gadievron/raptor | https://github.com/gadievron/raptor | 4074 | 2026-11-30 | Other | 攻防安全 agent 编排框架 | 1 | 3 | — | — | 0 | — | REJECT（Scope/许可） | 含进攻操作、自定义非 OSI 许可且为整套 agent 框架 |
+| 32 | ljagiello/ctf-skills | https://github.com/ljagiello/ctf-skills | 3820 | 2026-11-30 | MIT | CTF 解题（web/pwn/crypto/reversing/OSINT） | 1 | 3 | — | — | 2 | — | REJECT（Scope 外） | CTF 攻防解题，非工程代码审计 |
+| 33 | NVIDIA/SkillSpector、Tencent/AI-Infra-Guard、snyk/agent-scan | — | 3293–28246 | 2026-11 | Apache-2.0 | AI Agent / Skill / MCP 扫描工具 | 3 | 3 | — | — | 2 | — | REJECT（形态/Scope） | 面向 skill/MCP 制品的扫描工具软件而非源码审计 skill（`NVIDIA/SkillSpector` 另于 `skill-authoring` 评估） |
+| 34 | 低采纳检索结果：Ali-Kalout/security-review-skill（4★）、gustiakmal52/kodewaspada（4★）、milchundzucker/security-review-skill（2★）、zrack/security-audit-skill（1★）、Loom-AI-Labs/Security-Risk-Scanner（1★）等 | — | 0–4 | 2026-11 | MIT / Apache-2.0 / 无 | 个人安全评审 skill | 0 | 3 | — | — | — | ≤4 | REJECT | 采纳量过低（≤4 星），已有官方与专家主干覆盖；`TarkinLarson/asvs-auditor`（9★）已在候选 #27 因许可冲突 REJECT |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| owasp-top10 | 2025 版 A01–A10 名称与编号；SSRF（CWE-918）并入 A01 | `OWASP/Top10` `2025/docs/en/` | 一致：最后提交仍为 2026-04-06，无变更 |
+| owasp-asvs | 5.0.0 章节 V1 Encoding and Sanitization … V17 WebRTC | `OWASP/ASVS` `5.0/en/0x10-V1…0x26-V17` | 一致：17 章文件名未变；最新稳定 release 仍为 `v5.0.0_release`（11 月提交仅修 Appendix C/E 措辞与拼写） |
+| ms-windows-paths | 保留设备名含上标 COM/LPT、结尾句点/空格去除、`:` 驱动器相对与 NTFS 流、Win11 带扩展名保留名行为 | `MicrosoftDocs/win32` `naming-a-file.md`、`file-streams.md`；`dotnet/docs` `file-path-formats.md` | 一致：三份文件最后提交仍为 2025-04-09、2025-07-09、2026-08-03，无变更 |
+
+结论：三条 `kind: docs` 上游均无事实变化，正文未改；`synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+本轮 `SKILL.md` 仅更新 `metadata.version`，`references/` 与 `scripts/` 均无改动，正文未变；按规程无需运行 D2 回归。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
