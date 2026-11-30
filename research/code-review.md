@@ -446,3 +446,38 @@ redis-vl-python MIT、orchestkit MIT、awesome-copilot MIT、antfu/skills MIT、
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/code-review.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 9 个仓库上游写入的 `commit` 与审阅 HEAD 逐条一致，无越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| addyosmani-review | 8bfcc1f → e997ac5 | `skills/code-review-and-quality` 命中 14 提交：`353ae84`（按调用方/守卫/测试核实发现、区分既有缺陷与本改动回归、允许零发现）；`9249958`（自己跑测试前确认工作区干净且位于被审 ref）；`5a52638`（description 补充）；其余为共享清单从根目录软链改为 `references/shared/` 本地副本 | 无影响，re-pin：`353ae84` 已被本 skill Core rule 7 完整覆盖；`9249958` 属新增规则（本 skill Core rule 2/10 已规定先固定 ref 且 reviewer 只读、必要时用独立 worktree），无事实错误；其余为上游打包同步 |
+| anthropic-claude-code | a7ba5b9 → 0fbfda5 | 裸仓归因 0 命中 | 噪声，re-pin |
+| obra-requesting-review / obra-receiving-review / obra-verification | 2ce8aa1 → 22f0b46 | 跟踪路径无变化 | 噪声，re-pin |
+| mattpocock-review / mattpocock-grilling / mattpocock-codebase-design | 4ae2317 → 255351f | 跟踪路径无变化 | 噪声，re-pin |
+| trailofbits-diffreview | 2be6433 → 149d7b2 | 跟踪路径无变化 | 噪声，re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| addyosmani/agent-skills `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | 范围不符（前端无障碍工程） |
+| anthropics/claude-plugins-official `plugins/claude-security/skills/*`（5 文件，Apache-2.0） | REJECT | 强绑定 Anthropic `claude-security` 插件流水线（`${CLAUDE_PLUGIN_ROOT}`、`CLAUDE-SECURITY-RESULTS.jsonl`）且属整仓安全扫描（`security-review` 范畴） |
+| anthropics/claude-plugins-official `plugins/champion-kit/*`（7 文件）与 `plugins/claude-for-manufacturing/*`（17 文件） | REJECT | 组织推广与制造业行业流程，范围不符 |
+| trailofbits/skills `plugins/cvss-scoring`、`plugins/trailmark/skills/taint-trace`（CC-BY-SA-4.0） | REJECT | CVSS 评分与污点追踪属安全审计范畴（`security-review`），超出 `code-review` 范围 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"code review skill SKILL.md"`、`"code-review agent skill"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| AssUt11/code-cleaner | 1 | 2026-11-02 | MIT | ≤6 | REJECT：1 星低权威，只读清单与现有上游高度重叠 |
+| Winding-Labs/code-review-skills / amirbena/code-review-skills | 0 | 2026-11-14~17 | MIT / Apache-2.0 | ≤5 | REJECT：0 星新仓库，通用检查清单已被现有上游覆盖 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
