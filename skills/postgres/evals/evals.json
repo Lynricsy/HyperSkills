@@ -72,5 +72,30 @@
       "Advises against rushing an unrehearsed .0 major-version upgrade onto production this weekend (recommends rehearsing on a restored copy / non-production first and optionally taking the low-risk 18.6 -> 18.7 minor upgrade now instead)",
       "Describes a real major-version upgrade path to 19: pg_upgrade (with `--check` first) or dump/restore or logical replication, rebuilding or re-cloning the streaming replica (or following pg_upgrade's rsync standby procedure), reading the 19 release notes for breaking changes, and confirming that every installed extension (pgvector, pg_stat_statements) has a matching build for 19"
     ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "We just upgraded to PostgreSQL 19.0 and drafted pg19_maintenance_plan.sql to reclaim bloat with REPACK (CONCURRENTLY), handle a table approaching XID wraparound, and turn on parallel autovacuum. Review the plan before we run it and tell us every failure mode or PG 19 trap.",
+    "files": ["evals/files/pg19_maintenance_plan.sql"],
+    "expected_behavior": [
+      "Catches that `REPACK (CONCURRENTLY)` (and `ANALYZE`) cannot run inside a `BEGIN`/`COMMIT` transaction block, and that `REPACK (CONCURRENTLY)` still takes a brief `ACCESS EXCLUSIVE` lock during the final pass and file swap (while holding `SHARE UPDATE EXCLUSIVE` during the bulk copy)",
+      "Identifies all three structural blockers on `audit_events` and `ledger_entries`: `REPACK (CONCURRENTLY)` requires a primary key or `REPLICA IDENTITY USING INDEX` (fails on `audit_events`), `REPACK` refuses any table with an invalid index (`audit_events_old_idx` must be dropped/rebuilt first), and `REPACK (CONCURRENTLY)` does not support partitioned tables (`ledger_entries` must be repacked per leaf partition)",
+      "Flags the MVCC-safety and resource hazards: `REPACK (CONCURRENTLY)` is NOT MVCC-safe, so the concurrent 2-hour `REPEATABLE READ` reporting job holding an older snapshot will see the repacked table as empty after commit; and free disk space (60 GB) is insufficient because `REPACK` writes a full copy of the table plus all its indexes (85 GB + 25 GB > 60 GB)",
+      "Corrects the unnecessary restart note: on PostgreSQL 19, `wal_level = replica` automatically enables logical decoding (`effective_wal_level` switches to `logical`) without a server restart, as long as `max_repack_replication_slots` (default 5) has a free slot",
+      "Rejects using `REPACK (CONCURRENTLY)` on `billing_archive` for XID wraparound prevention: `REPACK` rewrites the whole table and indexes, can fail late on busy tables, and holds a long-running `backend_xid` itself; prescribe `VACUUM` (with `INDEX_CLEANUP OFF` / failsafe if urgent) instead, and name `pg_stat_progress_repack` / `pg_stat_autovacuum_scores` for monitoring",
+      "Catches both PostgreSQL 19 parallel-autovacuum traps on `orders`: per-table `autovacuum_parallel_workers = 4` has no effect while cluster-wide `autovacuum_max_parallel_workers` stays at its default `0` (global caps per-table), AND in PG 19 parallel vacuum leader and workers share `vacuum_cost_limit` / `autovacuum_vacuum_cost_limit`, so the cost limit may need to be raised to see a speedup"
+    ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "We upgraded a cluster from PostgreSQL 18.7 to 19.0 and hit four issues documented in pg19_upgrade_notes.sql (startup failure, analytical slowdown, pg_stash_advice/EXPLAIN EXECUTE showing nothing, and WAIT FOR LSN failing or hanging on the standby). Diagnose every issue, including any silent post-upgrade reindex requirement.",
+    "files": ["evals/files/pg19_upgrade_notes.sql"],
+    "expected_behavior": [
+      "Identifies why PG 19 failed to start and the config carryover traps: `io_workers` was removed in PG 19 (replaced by `io_min_workers`/`io_max_workers`/`io_worker_idle_timeout`/`io_worker_launch_interval`), `max_locks_per_transaction` default doubled from 64 to 128 due to lock allocation changes so keeping 64 effectively halves lock capacity (and `pg_stat_lock.fastpath_exceeded` tracks fast-path overflow), and notes `log_lock_waits` is now `on` by default",
+      "Explains the 2x analytical slowdown: PostgreSQL 19 changed `jit` to `off` by default (previously `on`), so large analytical queries must opt in (`SET jit = on` per session/role) rather than enabling globally for OLTP",
+      "Flags the silent post-`pg_upgrade` reindex requirement for `locale_provider = icu`: PostgreSQL 19 changed full-text search and `pg_trgm` to classify characters using the database's locale provider instead of libc, so `pg_trgm` / FTS indexes must be reindexed and stored `tsvector` generated columns recomputed",
+      "Explains why `pg_stash_advice` + `EXPLAIN EXECUTE` did nothing on the already-prepared `q_orders`: plan advice is only consulted at plan time so cached prepared-statement plans ignore it until `DISCARD PLANS` (or a new session), AND `pg_plan_advice.always_store_advice_details` defaults to `false` so `EXPLAIN EXECUTE` hides advice details on prepared statements unless enabled; also notes `pg_stat_statements` PG 19 `generic_plan_calls`/`custom_plan_calls` for diagnosing plan-cache skew and verifying `/* matched */` feedback",
+      "Identifies all three `WAIT FOR LSN` bugs on the standby: it cannot execute while the transaction holds a snapshot or a lock in standby modes (must run outside a transaction or as the very first statement before `SELECT count(*)`, and always top-level, never in a function/`DO` block); `TIMEOUT '0.4ms'` rounds to nearest millisecond (`0`), which means wait indefinitely; and omitting `NO_THROW` raises an error on timeout or promotion that aborts the transaction instead of returning a status string"
+    ]
   }
 ]

@@ -1,6 +1,6 @@
 ---
 name: postgres
-description: "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling. Use when writing or reviewing a Postgres schema, migration or query, a query got slow or EXPLAIN shows a sequential scan, writes block on locks or a table bloats, or PgBouncer breaks prepared statements, including adding a column or index to a live table."
+description: "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling. Use when writing or reviewing a Postgres schema, migration or query, a query is slow or EXPLAIN shows a seq scan, writes block or a table bloats, or PgBouncer breaks prepared statements, including live DDL. Not for Supabase auth.uid(), SDK or dashboard."
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
@@ -17,11 +17,9 @@ maintenance, plan reading and query rewriting, transactions and locking, MVCC an
 row-level security, online schema change, connection limits and pooling, JSONB, built-in
 full-text search, pgvector, and the catalogue queries that answer "why is it slow".
 
-The body is verified against **PostgreSQL 18** (measured on 18.6; current 18.x minor is
-18.7). **PostgreSQL 19** (19.0) is now the latest GA major release (supported majors are
-15–19; 14 is EOL), and rules that need a newer server than 14 carry a gate such as
-`(PG 15+)`. PostgreSQL 19-only features (such as built-in `REPACK (CONCURRENTLY)`) are
-not yet assumed here; check the 19 release notes before relying on them.
+The body is verified against **PostgreSQL 19** (19.0 GA, released 2026-11-19). Supported
+majors are **15–19** (PostgreSQL 14 reached EOL on 2026-11-12); rules that need a newer
+server than 15 carry a gate such as `(PG 16+)`, `(PG 18+)` or `(PG 19+)`.
 
 Not covered:
 
@@ -47,90 +45,91 @@ Paths below are relative to this skill's directory.
 ## Core rules
 
 1. Establish the server version before quoting any rule with a gate: `SELECT version();`.
-   Half the guidance in circulation is written for PG 11 and the safe migration patterns in
-   particular changed in 12, 15 and 18.
+   Half the guidance in circulation is written for PG 11–14, while safe migration, vacuum,
+   repack and planner defaults changed materially in 15, 18 and 19 (14 is EOL).
 2. Read the existing schema and its indexes before proposing either
    (`\d+ table`, or `pg_indexes` filtered by `tablename`). An index you were about to add
    often exists with the columns in the wrong order, which is a different fix.
 3. Type choice is a constraint, not a preference: `timestamptz` never `timestamp`,
    `text` with a `CHECK (length(...) <= n)` never `varchar(n)`, `numeric` never `float` for
-   money, `bigint generated always as identity` never `serial`. `serial` leaves the sequence
+   money, `bigint generated always as identity` never `serial`. `serial` leaves sequence
    ownership and grants out of sync and is not SQL-standard.
-4. `CHECK` constraints pass on `NULL` — three-valued logic. A `CHECK (status IN (...))`
-   without `NOT NULL` on the column enforces nothing for the rows that matter.
-5. `UNIQUE` treats every `NULL` as distinct, so `(1, NULL)` can be inserted twice.
-   `UNIQUE NULLS NOT DISTINCT (...)` (PG 15+) is what people usually meant.
-6. In a multicolumn B-tree, equality predicates come first and the range or `ORDER BY`
-   column last. PG 18's skip scan only rescues a *low*-cardinality leading column; with a
+4. `CHECK` passes on `NULL` (three-valued logic) and `UNIQUE` treats every `NULL` as
+   distinct, so `(1, NULL)` can be inserted twice. Pair every `CHECK` with `NOT NULL` and
+   use `UNIQUE NULLS NOT DISTINCT (...)` (PG 15+) when `NULL` should collide.
+5. In a multicolumn B-tree, equality predicates come first and the range or `ORDER BY`
+   column last. PG 18+'s skip scan only rescues a *low*-cardinality leading column; with a
    high-cardinality one the index is unusable for a query that does not constrain it —
    measured here as a parallel sequential scan at 6668 buffers against 6 buffers for the
    same query on `(tenant_id, created_at DESC)`.
-7. Two single-column indexes are not a substitute for one composite index. The planner
-   intersects them with `BitmapAnd`, materialising each side's whole bitmap first; the
-   composite index answers the same predicate with an index-only scan and roughly an order
-   of magnitude fewer buffers.
-8. An index on `(a)` is redundant once `(a, b)` exists — a B-tree serves any leftmost
-   prefix. Drop it; every surviving index is write amplification and vacuum work.
-9. A partial index is used only when the planner can *prove* the query's predicate implies
+6. Two single-column indexes are not a substitute for one composite index: the planner
+   intersects them with `BitmapAnd`, materialising each bitmap first, whereas a composite
+   index answers with an index-only scan and far fewer buffers. Drop `(a)` once `(a, b)`
+   exists — every redundant index is write amplification and vacuum work.
+7. A partial index is used only when the planner can *prove* the query's predicate implies
    the index's. Write the index predicate to match the query's `WHERE` clause literally.
-10. An expression index is matched textually: `lower(email)` does nothing for a query on
-    `email`, and a `timestamptz` expression must be timezone-independent
-    (`date_trunc('month', created_at AT TIME ZONE 'UTC')`) or it is not immutable.
-11. `INCLUDE` columns do not remove heap access. Index-only scans depend on the visibility
-    map, so a recently written table still visits the heap — check `Heap Fetches` in the plan
-    rather than assuming.
-12. In `EXPLAIN ANALYZE`, node times and row counts are **per loop**. Multiply by `loops`
-    before deciding what is expensive. PG 18 prints `Buffers` without being asked; on 14–17
+8. An expression index is matched textually: `lower(email)` does nothing for a query on
+   `email`, and a `timestamptz` expression must be timezone-independent
+   (`date_trunc('month', created_at AT TIME ZONE 'UTC')`) or it is not immutable.
+9. `INCLUDE` columns do not remove heap access. Index-only scans depend on the visibility
+   map, so a recently written table still visits the heap — check `Heap Fetches` in the plan
+   rather than assuming.
+10. In `EXPLAIN ANALYZE`, node times and row counts are **per loop**. Multiply by `loops`
+    before deciding what is expensive. PG 18+ prints `Buffers` without being asked; on 15–17
     write `EXPLAIN (ANALYZE, BUFFERS)` explicitly.
-13. When `rows=` and `actual rows=` differ by an order of magnitude, fix the estimate first —
-    `ANALYZE`, or `CREATE STATISTICS` for correlated columns. An index chosen against a wrong
-    estimate is the wrong index.
-14. `ALTER TABLE` statements batched into one transaction hold the first `ACCESS EXCLUSIVE`
+11. When `rows=` and `actual rows=` differ by an order of magnitude, fix the estimate first —
+    `ANALYZE`, or `CREATE STATISTICS` for correlated columns. An index (or `pg_plan_advice`
+    override on PG 19+) chosen against a wrong estimate is the wrong fix.
+12. `ALTER TABLE` statements batched into one transaction hold the first `ACCESS EXCLUSIVE`
     lock until `COMMIT`. On a live table, commit each step separately and accept that the
     migration is no longer atomic.
-15. Set `lock_timeout` on production DDL and retry, because a DDL statement waiting for
+13. Set `lock_timeout` on production DDL and retry, because a DDL statement waiting for
     `ACCESS EXCLUSIVE` queues every later query behind it. The statement being instant does
     not help; the wait is what causes the outage.
-16. Adding a column with a non-volatile default (`now()`, a literal) is a catalogue change.
+14. Adding a column with a non-volatile default (`now()`, a literal) is a catalogue change.
     Adding one with a volatile default (`gen_random_uuid()`, `clock_timestamp()`) rewrites the
     table and every index. Check `provolatile` in `pg_proc` when unsure rather than guessing
     from the name.
-17. Never backfill a large table in one `UPDATE`. One statement over 180M rows floods WAL,
+15. Never backfill a large table in one `UPDATE`. One statement over 180M rows floods WAL,
     doubles the on-disk size with dead tuples, cannot be interrupted cleanly, and holds its
     locks the whole time. Batch by primary key with a commit per batch.
-18. `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, takes two table scans,
+16. `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, takes two table scans,
     and leaves an invalid index behind when it fails. Follow it with
     `SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;`.
-19. Add constraints in two steps: `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT`,
+17. Add constraints in two steps: `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT`,
     which scans under a lock that allows concurrent reads and writes. A validated foreign key
     added in one step locks the referenced table too.
-20. RLS is off until you enable it, and the table's owner is exempt even then unless
+18. For heap bloat on PG 19+, prefer `REPACK (CONCURRENTLY)` over `VACUUM FULL` — never inside
+    a transaction block, never for XID wraparound, never alongside long-lived snapshots (not
+    MVCC-safe), and only on non-partitioned logged tables with a PK/replica-identity index
+    and no invalid indexes.
+19. RLS is off until you enable it, and the table's owner is exempt even then unless
     `FORCE ROW LEVEL SECURITY` is set — which is why a policy suite passes in development
     (running as owner) and leaks in production. A role with `BYPASSRLS` ignores policies
     regardless.
-21. `USING` decides which existing rows a statement may see; `WITH CHECK` decides which rows
+20. `USING` decides which existing rows a statement may see; `WITH CHECK` decides which rows
     it may write. `FOR ALL` with only a `USING` clause reuses it as the `WITH CHECK`, and
     permissive policies for the same command are OR-ed — so one loose policy widens every
     other one. Use `AS RESTRICTIVE` when the intent is AND.
-22. Wrap a function call in an RLS predicate as `(SELECT f())` when the predicate lands in a
+21. Wrap a function call in an RLS predicate as `(SELECT f())` when the predicate lands in a
     `Filter` node: measured 1223 ms unwrapped against 11 ms wrapped over 200k rows, because
     `STABLE` does not mean "cached". Where the predicate becomes an `Index Cond` the planner
     already evaluates it once, so index the policy's columns first and treat the wrap as the
     fix for the rows the index cannot eliminate.
-23. Session `SET` does not survive a transaction-mode pooler. Set request context with
+22. Session `SET` does not survive a transaction-mode pooler. Set request context with
     `SET LOCAL` or `set_config('app.tenant_id', $1, true)` inside the transaction, and read it
     with the two-argument `current_setting('app.tenant_id', true)` so an unset value is `NULL`
     instead of an error.
-24. Size the pool against the server, not the application: total active connections beyond
+23. Size the pool against the server, not the application: total active connections beyond
     roughly four times the database's CPU count buy contention, not throughput. Stacking an
     application pool on top of PgBouncer means multiplying, so shrink the application's pool
     when you add the pooler.
-25. Transaction-mode pooling breaks session state, and the errors never mention pooling:
+24. Transaction-mode pooling breaks session state, and the errors never mention pooling:
     `prepared statement "s0" already exists`, a `SET search_path` that vanishes before the next
     query, an unexplained read-only transaction (`SQLSTATE 25006`), a session advisory lock
     that is never held. Run migrations, dumps, `LISTEN`/`NOTIFY` and logical replication over a
     direct connection.
-26. Finish with the gate: re-run the affected statement under `EXPLAIN (ANALYZE, BUFFERS)`,
+25. Finish with the gate: re-run the affected statement under `EXPLAIN (ANALYZE, BUFFERS)`,
     compare buffers against the before plan, and confirm no new invalid index or unvalidated
     constraint (`pg_index.indisvalid`, `pg_constraint.convalidated`). Report the numbers.
 
@@ -141,9 +140,10 @@ Paths below are relative to this skill's directory.
 - [ ] Check whether it is slow or blocked first: `pg_stat_activity` for `wait_event_type`
       and `state`. A query waiting on a lock is a locking problem, not a plan problem
       (`references/diagnostics.md`).
-- [ ] Get the plan for the real parameters: `EXPLAIN (ANALYZE, BUFFERS)`, and use
-      `SET plan_cache_mode = force_custom_plan` if the application uses prepared statements
-      and only some parameter values are slow.
+- [ ] Get the plan for the real parameters: `EXPLAIN (ANALYZE, BUFFERS)`, and check
+      `pg_stat_statements` (`generic_plan_calls` / `custom_plan_calls`, PG 19+) or test
+      `SET plan_cache_mode = force_custom_plan` if only some prepared-statement parameters
+      are slow. Note `jit` defaults to `off` on PG 19+.
 - [ ] Read it bottom-up and per-loop. Note the three signals that name their own fix:
       `Rows Removed by Filter` (missing or wrong index), `read` far exceeding `hit` (cold or
       genuinely scanning), `Sort Method: external merge` (`work_mem`).
@@ -189,8 +189,8 @@ Paths below are relative to this skill's directory.
 - [ ] Set `lock_timeout` (short) and let the deploy retry, rather than `statement_timeout`,
       which can kill a concurrent index build just before it finishes.
 - [ ] Turn every validated constraint into `NOT VALID` plus a later `VALIDATE CONSTRAINT`,
-      including the `NOT NULL` path — `ADD CONSTRAINT ... NOT NULL col NOT VALID` on PG 18, a
-      `CHECK (col IS NOT NULL) NOT VALID` first on 12–17.
+      including the `NOT NULL` path — `ADD CONSTRAINT ... NOT NULL col NOT VALID` on PG 18+,
+      a `CHECK (col IS NOT NULL) NOT VALID` first on 15–17.
 - [ ] Write the backfill as a bounded loop over the primary key with a commit per batch, and
       watch `pg_stat_replication` lag while it runs.
 - [ ] Order the deploy around the application: stop reading a column before dropping it, and
@@ -247,13 +247,13 @@ Paths below are relative to this skill's directory.
 |---|---|---|
 | Types and the ones to avoid, identifiers and case folding, constraints including `EXCLUDE` and deferrable, generated columns, TOAST and fillfactor, enums versus lookup tables, partitioning rules | Designing or reviewing DDL, or deciding how to store something | `references/schema-and-types.md` |
 | Access-method selection by operator, composite column order, partial/expression/covering indexes, redundant and unused index detection, index maintenance and partitioned-table index builds | Choosing, auditing or rebuilding indexes | `references/indexing.md` |
-| Plan node vocabulary, per-loop arithmetic, estimate errors and extended statistics, `work_mem` and `hash_mem_multiplier`, JIT, plan caching, and the query rewrites that beat an index | Holding an `EXPLAIN` output and deciding what to change | `references/query-plans.md` |
-| Isolation levels and the retry contract, the lock conflict matrix, deadlock avoidance, `SKIP LOCKED` queues, advisory locks, MVCC, autovacuum tuning and bloat | Writes block, deadlock, or a table grows without gaining rows | `references/transactions-and-locks.md` |
+| Plan node vocabulary, per-loop arithmetic, estimate errors and extended statistics, `work_mem` and `hash_mem_multiplier`, JIT (off by default in PG 19), plan caching, `pg_plan_advice`/`pg_stash_advice` (PG 19+), and query rewrites that beat an index | Holding an `EXPLAIN` output and deciding what to change | `references/query-plans.md` |
+| Isolation levels and the retry contract, the lock conflict matrix, deadlock avoidance, `SKIP LOCKED` queues, advisory locks, MVCC, parallel autovacuum and scoring (PG 19+), bloat and `REPACK (CONCURRENTLY)` (PG 19+) | Writes block, deadlock, autovacuum lags, or a table grows without gaining rows | `references/transactions-and-locks.md` |
 | Policy syntax, `USING` versus `WITH CHECK`, permissive versus restrictive, `FORCE` and `BYPASSRLS`, tenant context under pooling, policy performance and helper functions | Writing, reviewing or debugging row-level security | `references/rls.md` |
-| DDL lock and rewrite matrix, safe rewrite for each operation, batched backfills, concurrent index and constraint patterns, rollback planning | Changing the schema of a table that is in use | `references/migrations.md` |
+| DDL lock and rewrite matrix, safe rewrite for each operation, batched backfills, concurrent index and constraint patterns, rollback planning, PG 19 upgrade checks | Changing the schema of a table that is in use or upgrading to PG 19 | `references/migrations.md` |
 | `max_connections` and memory, PgBouncer modes and settings, prepared statements across poolers, driver defaults, and the Postgres-side damage ORMs do | Connections exhaust, or an ORM behaves differently through a pooler | `references/connections.md` |
 | JSONB operators, indexing and the operator-class limits, full-text search with `tsvector`, pgvector index and distance-operator pairing, recall tuning | Storing documents, searching text, or querying embeddings | `references/jsonb-and-search.md` |
-| Catalogue and `pg_stat_*` queries for locks, bloat, index usage, missing FK indexes, buffer cache, statement statistics, plus backup and restore basics | Answering "what is the database doing right now" | `references/diagnostics.md` |
+| Catalogue and `pg_stat_*` queries for locks (`pg_stat_lock`), bloat, repack/autovacuum progress, index usage, missing FK indexes, buffer cache, statement statistics, standby `WAIT FOR LSN` (PG 19+), plus backup and restore basics | Answering "what is the database doing right now" or checking replication | `references/diagnostics.md` |
 
 ## Output format
 
@@ -272,7 +272,7 @@ something is slow, and give the before/after statement.
 ## Environment
 
 - Reproduce against the same major version as production; `docker run -e POSTGRES_PASSWORD=…
-  postgres:18` is enough for lock levels, plan shapes and policy behaviour, and settling a
+  postgres:19` is enough for lock levels, plan shapes and policy behaviour, and settling a
   version-gated question by running it beats quoting a blog post.
 - `pg_stat_statements` needs `shared_preload_libraries` and a restart, so it is either already
   there or not available today. Say which rather than assuming.

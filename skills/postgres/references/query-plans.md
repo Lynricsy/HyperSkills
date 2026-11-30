@@ -1,6 +1,6 @@
 # Reading plans and rewriting queries
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 ## Contents
 
@@ -12,6 +12,7 @@ Verified against: PostgreSQL 18.6
 - Planner settings people reach for too early
 - Plan caching and parameter skew
 - JIT
+- Plan stabilization with pg_plan_advice (PG 19+)
 - Rewrites that beat an index
 
 ## Getting a plan worth reading
@@ -22,12 +23,13 @@ EXPLAIN (ANALYZE, BUFFERS) SELECT ...;
 
 `ANALYZE` executes the statement — never run it on a mutating statement you do not want
 applied (wrap in `BEGIN; ... ROLLBACK;` if you must). From PG 18, `BUFFERS` is included in
-`ANALYZE` output automatically; on 14–17 it must be requested, and a plan without it is
+`ANALYZE` output automatically; on 15–17 it must be requested, and a plan without it is
 missing the most useful column.
 
-Two more options worth knowing: `SETTINGS` prints non-default planner GUCs that are shaping
-the plan, and `GENERIC_PLAN` (PG 16+) plans a parameterised statement without executing it,
-which is how you inspect a query that only exists as a prepared statement.
+Other options worth knowing: `SETTINGS` prints non-default planner GUCs shaping the plan,
+`GENERIC_PLAN` (PG 16+) plans a parameterised statement without executing it, `IO` (PG 19+)
+reports asynchronous I/O activity under `ANALYZE`, and `WAL` includes full-page image bytes
+from PG 19.
 
 Before reading the plan at all, check that the query is slow rather than blocked:
 
@@ -88,6 +90,9 @@ CREATE STATISTICS orders_geo (dependencies, ndistinct) ON country, city FROM ord
 ANALYZE orders;
 ```
 
+From PG 19, extended statistics also work on `VIRTUAL` generated columns, and `pg_dump` can
+dump and restore extended statistics (via `pg_restore_extended_stats()`).
+
 For a skewed column where the default 100 buckets miss the tail, raise the target on that
 column only:
 
@@ -129,7 +134,9 @@ cause: statistics, `random_page_cost` (1.1 on SSDs is the common correction from
 
 A prepared statement reverts to a **generic plan** after five executions if the generic plan
 is not estimated to be worse. For a column with a skewed distribution that plan can be right
-for most parameter values and catastrophic for one. Test it:
+for most parameter values and catastrophic for one. On PG 19+, `pg_stat_statements` exposes
+`generic_plan_calls` and `custom_plan_calls`, so you can verify directly whether a prepared
+statement flipped to a generic plan. Test the effect with:
 
 ```sql
 SET plan_cache_mode = force_custom_plan;   -- always re-plan per parameter
@@ -141,9 +148,14 @@ that runs it or breaking the statement into two with different literals.
 
 ## JIT
 
-JIT compilation triggers on estimated cost (`jit_above_cost`, default 100000), not on actual
-work. A query whose cost is over-estimated pays milliseconds of compilation for microseconds
-of execution, and the plan reports it:
+**PG 19 changed `jit` to `off` by default** (previously `on`), because cost-based triggering
+(`jit_above_cost`, default 100000) proved unreliable for OLTP workloads. Two consequences:
+
+- Upgrading from PG 15–18 to PG 19 can slow down large analytical queries (~2x with the same
+  plan shape) if they previously relied on the default `jit = on`. Opt in selectively rather
+  than globally: `SET jit = on;` per session, or `ALTER ROLE reporting SET jit = on;`.
+- On PG 15–18 (or when JIT is enabled), a query whose cost is over-estimated pays
+  milliseconds of compilation for microseconds of execution, reported in a `JIT:` block:
 
 ```
  JIT:
@@ -151,8 +163,53 @@ of execution, and the plan reports it:
    Timing: Generation 3.1ms, Inlining 12.4ms, Optimization 88.2ms, Emission 41.0ms, Total 144.7ms
 ```
 
-If `Total` is a significant fraction of the execution time, raise `jit_above_cost` or
-`SET jit = off` for that workload. Fixing the estimate is better where possible.
+If `Total` is a significant fraction of execution time, fix the estimate first, or raise
+`jit_above_cost` / set `jit = off` for that workload.
+
+## Plan stabilization with pg_plan_advice (PG 19+)
+
+PG 19 ships two built-in contrib modules — `pg_plan_advice` (session-level plan constraints)
+and `pg_stash_advice` (automatic per-`query_id` application via dynamic shared memory). Use
+them only as a **last resort** after fixing statistics, indexes and query structure (for
+prepared-statement skew, check `pg_stat_statements` `generic_plan_calls` / `custom_plan_calls`
+and `plan_cache_mode` first); pinning a plan prevents the planner from adapting as data grows.
+
+```sql
+-- Load pg_plan_advice (and pg_stash_advice) via shared_preload_libraries, then:
+CREATE EXTENSION pg_stash_advice;
+
+-- 1. Inspect the query_id (VERBOSE) and canonical targets (PLAN_ADVICE)
+EXPLAIN (VERBOSE, COSTS OFF, PLAN_ADVICE) SELECT ...;
+
+-- 2. Stash only the minimal constraint you need (stash must be created first)
+SELECT pg_create_advice_stash('prod');
+SELECT pg_set_stashed_advice('prod', <query_id>, 'INDEX_SCAN(o orders_tenant_idx)');
+SET pg_stash_advice.stash_name = 'prod';
+
+-- 3. Force a replan and enable feedback visibility for prepared statements
+SET pg_plan_advice.always_store_advice_details = on;
+DISCARD PLANS;
+EXPLAIN (VERBOSE) EXECUTE q_orders(42);
+```
+
+Four failure modes that catch people immediately:
+
+- **Cached plans ignore new advice.** Advice is consulted only at **plan time**. Existing
+  prepared statements and cached PL/pgSQL plans keep their old plan after
+  `pg_set_stashed_advice` or `SET pg_plan_advice.advice` until `DISCARD PLANS` (or
+  `DEALLOCATE` + re-`PREPARE` / a new session).
+- **`EXPLAIN EXECUTE` hides feedback by default.** `pg_plan_advice.always_store_advice_details`
+  defaults to `false` to avoid overhead on prepared queries, so `EXPLAIN EXECUTE` prints no
+  `Supplied Plan Advice:` section unless it was set to `on` before planning.
+- **Impossible advice degrades silently instead of erroring.** `pg_plan_advice` only
+  constrains choices the core planner already considers viable. Unenforceable or conflicting
+  advice marks nodes `Disabled: true` and often picks a *worse* plan — always verify
+  `/* matched */` feedback (not `/* not matched */`, `/* inapplicable */`, `/* conflicting */`
+  or `/* failed */`).
+- **Scope limits and security.** It cannot control aggregation strategies (`HashAggregate` vs
+  `GroupAggregate` / eager aggregation) or set operations (`UNION`/`INTERSECT`), works only
+  probabilistically under GEQO, and `pg_stash_advice` has no per-stash read isolation (any
+  user can set `pg_stash_advice.stash_name`).
 
 ## Rewrites that beat an index
 
@@ -212,9 +269,19 @@ WHERE created_at >= '2026-09-11' AND created_at < '2026-09-12'
 Same for `WHERE amount::text LIKE '1%'` and `WHERE upper(email) = $1` against an index on
 `email`.
 
-**CTEs.** From PG 12 a `WITH` clause is inlined when it is used once and has no side effects,
-so the old "CTEs are an optimisation fence" advice is obsolete — and `MATERIALIZED` is now the
-way to *ask* for the fence when you want a subquery computed once. Verify by looking for a
-`CTE Scan` node: if it is there, it was materialised.
+**Upsert-or-fetch without dead-tuple bloat (PG 19+).** Before PG 19, returning a conflicting
+row required a dummy `ON CONFLICT (...) DO UPDATE SET col = EXCLUDED.col`, which wrote a dead
+tuple and fired update triggers. PG 19 adds `DO SELECT`:
+
+```sql
+INSERT INTO tags (name) VALUES ($1)
+ON CONFLICT (name) DO SELECT FOR UPDATE
+RETURNING id, name;
+```
+
+**CTEs and `NOT IN`.** A `WITH` clause is inlined when used once and side-effect-free, so
+the old "CTEs are an optimisation fence" advice is obsolete — use `MATERIALIZED` when you
+want a fence, and verify via `CTE Scan`. PG 19 also converts `NOT IN` to an `ANTI JOIN` when
+both sides are provably non-nullable (previously it required rewriting to `NOT EXISTS`).
 
 <!-- sources: postgresql-docs, microsoft-postgres-skills, neon-postgres-skills, supabase-postgres-bp, awesome-copilot-pg -->

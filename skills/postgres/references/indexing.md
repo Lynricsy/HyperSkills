@@ -1,6 +1,6 @@
 # Indexing
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 ## Contents
 
@@ -155,7 +155,7 @@ every comparison inherits it.
 
 ## Covering indexes and index-only scans
 
-`INCLUDE` (PG 11+) appends non-key payload columns to the leaf entries:
+`INCLUDE` appends non-key payload columns to the leaf entries:
 
 ```sql
 CREATE INDEX orders_customer_inc ON orders (customer_id) INCLUDE (status, total);
@@ -164,7 +164,9 @@ CREATE INDEX orders_customer_inc ON orders (customer_id) INCLUDE (status, total)
 Two things this does *not* do. It does not make writes cheaper — the payload is still
 maintained. And it does not eliminate heap access: an index-only scan may still visit the
 heap to check tuple visibility whenever the visibility map does not mark the page all-visible,
-which on a recently written table is most pages. The plan tells you which happened:
+which on a recently written table is most pages (PG 19 lets ordinary query table scans mark
+pages all-visible in the visibility map too, speeding warm-up, but it is still not immediate).
+The plan tells you which happened:
 
 ```
 Index Only Scan using orders_customer_inc on orders
@@ -223,12 +225,17 @@ CREATE INDEX CONCURRENTLY idx_orders_customer ON orders (customer_id);
   FROM pg_index WHERE NOT indisvalid;
   ```
 
-  Drop it with `DROP INDEX CONCURRENTLY` and retry.
+  Drop it with `DROP INDEX CONCURRENTLY` and retry. On PG 19+, `REPACK` also refuses any
+  table that has an invalid index until it is dropped or rebuilt.
 - Do not put a `statement_timeout` on it. Being killed just before completion wastes the
   whole build.
 
-`REINDEX INDEX CONCURRENTLY` (PG 12+) is the non-blocking rebuild for a bloated index. The
-blocking `REINDEX` takes `ACCESS EXCLUSIVE`.
+`REINDEX INDEX CONCURRENTLY` is the non-blocking rebuild for a bloated index. The
+blocking `REINDEX` takes `ACCESS EXCLUSIVE`. When upgrading to PG 19 via `pg_upgrade` on a
+database with a non-libc locale provider (such as ICU or builtin), reindex all FTS and
+`pg_trgm` indexes after the upgrade because character classification switched from libc to
+the database's locale provider; `btree_gist` indexes on `inet`/`cidr` must be replaced with
+core GiST before `pg_upgrade` will even proceed.
 
 ## Indexes on partitioned tables
 

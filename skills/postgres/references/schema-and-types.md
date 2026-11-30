@@ -1,6 +1,6 @@
 # Schema and data types
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 ## Contents
 
@@ -79,7 +79,8 @@ externally visible identifier is a separate column from the primary key — expo
 sequential `id` leaks volume and invites enumeration.
 
 Postgres tables are heaps: there is no clustered index, and physical order is not maintained.
-`CLUSTER` reorders once, takes `ACCESS EXCLUSIVE`, and decays immediately afterwards.
+`REPACK ... USING INDEX` (PG 19+; `CLUSTER` is kept as an alias) reorders once — non-concurrent
+forms take `ACCESS EXCLUSIVE` — and physical order decays immediately on subsequent writes.
 
 ## Identifiers and case folding
 
@@ -158,15 +159,17 @@ ALTER TABLE orders
 ```
 
 `STORED` is the one that makes a JSONB scalar or a `tsvector` indexable. `VIRTUAL` is the
-default in PG 18 when the keyword is omitted, so write the keyword you mean. The expression
-must be immutable in both cases, so `now()` is not allowed.
+default from PG 18 when the keyword is omitted, so write the keyword you mean; from PG 19
+extended statistics (`CREATE STATISTICS`) can target `VIRTUAL` generated columns, though they
+remain unindexable. The expression must be immutable in both cases, so `now()` is not allowed.
 
 ## Storage: TOAST, fillfactor and HOT
 
-Values over roughly 2 kB are compressed and moved out of line into the table's TOAST
-relation. That is usually invisible, but it means a wide `text` or `jsonb` column is a second
-lookup whenever it is actually selected — which is one more reason `SELECT *` costs more than
-it looks on document-heavy tables. Per-column control:
+Values over roughly 2 kB are compressed (`default_toast_compression = lz4` by default on
+PG 19+, previously `pglz`) and moved out of line into the table's TOAST relation. That is
+usually invisible, but it means a wide `text` or `jsonb` column is a second lookup whenever it
+is actually selected — which is one more reason `SELECT *` costs more than it looks on
+document-heavy tables. Per-column control:
 
 ```sql
 ALTER TABLE docs ALTER COLUMN body SET STORAGE EXTERNAL;    -- out of line, uncompressed
@@ -210,11 +213,12 @@ The rules that shape the design:
   is only enforced per partition. Decide the partition key before the primary key.
 - Partition pruning needs the partition key in the `WHERE` clause. A query that filters only
   on `tenant_id` touches every partition.
-- Foreign keys **from** a partitioned table work (PG 12+); indexes are per-partition, with a
+- Foreign keys **from** a partitioned table work; indexes are per-partition, with a
   parent index acting as a template — see `indexing.md` for the concurrent build recipe.
-- `DETACH PARTITION CONCURRENTLY` (PG 14+) avoids the exclusive lock when retiring one.
-- On PG 18, `VACUUM t` and `ANALYZE t` recurse into partitions by default; `VACUUM ONLY t`
-  restores the old parent-only behaviour.
+- `DETACH PARTITION CONCURRENTLY` avoids the exclusive lock when retiring a partition.
+- From PG 18, `VACUUM t` and `ANALYZE t` recurse into partitions by default; `VACUUM ONLY t`
+  restores the old parent-only behaviour. On PG 19, `COPY TO` also supports partitioned tables
+  directly.
 
 Do not partition a table that is merely large-ish. Every query pays planning cost across
 partitions, and the constraints above are permanent.

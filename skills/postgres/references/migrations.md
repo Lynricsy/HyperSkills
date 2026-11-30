@@ -1,6 +1,6 @@
 # Online schema migrations
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 ## Contents
 
@@ -16,6 +16,7 @@ Verified against: PostgreSQL 18.6
 - Batched backfills
 - Rollback planning
 - Rehearsal
+- Upgrading to PostgreSQL 19
 
 ## The two questions to ask about every statement
 
@@ -31,7 +32,7 @@ Everything below follows from those two.
 
 ## Lock and rewrite matrix
 
-Lock levels below were read from `pg_locks` on 18.6 during the statement.
+Lock levels below were read from `pg_locks` on PG 18.6 and verified unchanged on PG 19.0 (with `REPACK` added in PG 19).
 
 | Statement | Lock | Rewrite | Notes |
 |---|---|---|---|
@@ -51,7 +52,8 @@ Lock levels below were read from `pg_locks` on 18.6 during the statement.
 | `CREATE INDEX` | `SHARE` | n/a | Blocks writes for the whole build |
 | `CREATE INDEX CONCURRENTLY` | `SHARE UPDATE EXCLUSIVE` | n/a | Reads and writes allowed; cannot be in a transaction |
 | `CREATE TRIGGER` | `SHARE ROW EXCLUSIVE` | no | |
-| `CLUSTER`, `VACUUM FULL` | `ACCESS EXCLUSIVE` | **yes** | Not maintenance; a rewrite with an outage |
+| `REPACK (CONCURRENTLY)` (PG 19+) | `SHARE UPDATE EXCLUSIVE`, then brief `ACCESS EXCLUSIVE` swap | **yes** | Online bloat rewrite; not MVCC-safe, cannot run in a txn |
+| `REPACK`, `CLUSTER`, `VACUUM FULL` | `ACCESS EXCLUSIVE` | **yes** | Not maintenance; a rewrite with an outage (`CLUSTER`/`VACUUM FULL` are aliases for `REPACK` in PG 19+) |
 
 `SHARE UPDATE EXCLUSIVE` also conflicts with autovacuum. A `VALIDATE CONSTRAINT` can end up
 waiting behind an anti-wraparound autovacuum — do not cancel that autovacuum to unblock the
@@ -131,9 +133,9 @@ statement finishes its concurrent-friendly scan.
 
 Note that the syntax is `ADD CONSTRAINT <name> NOT NULL <column> NOT VALID`. The forms
 `ALTER COLUMN ... SET NOT NULL NOT VALID` and `VALIDATE NOT NULL ON <column>` appear in some
-guides and are syntax errors on 18.6.
+guides and are syntax errors on PG 18+.
 
-On 12–17 the equivalent is to let a validated `CHECK` do the proving:
+On 15–17 the equivalent is to let a validated `CHECK` do the proving:
 
 ```sql
 ALTER TABLE orders ADD CONSTRAINT orders_currency_nn
@@ -270,5 +272,35 @@ from the matrix above and keep the `lock_timeout` short.
 `BEGIN; ALTER TABLE ...; ROLLBACK;` is a legitimate rehearsal on the real server for anything
 that does not rewrite: DDL in Postgres is transactional, so the statement's lock level and
 error behaviour can be observed without keeping the change.
+
+## Upgrading to PostgreSQL 19
+
+Check these breaking changes and silent traps before and after `pg_upgrade` or dump/restore
+to PG 19:
+
+- **Removed or changed `postgresql.conf` parameters:**
+  - `io_workers` was **removed** (fatal startup error if carried over) — replace with
+    auto-scaling `io_min_workers` (default 2), `io_max_workers` (default 8),
+    `io_worker_idle_timeout` and `io_worker_launch_interval` (`io_method = worker`).
+  - `max_locks_per_transaction` default doubled from `64` to `128` due to lock-allocation
+    changes — double any explicit PG 18 setting to preserve lock capacity (including on
+    standbys) and monitor `pg_stat_lock.fastpath_exceeded` for lock-manager overflow.
+  - `jit` changed to **`off` by default** (opt in per role/session for heavy analytics);
+    `log_lock_waits` changed to **`on` by default**; `default_toast_compression` changed to
+    `lz4`; `md5_password_warnings` is `on` by default; `escape_string_warning` and RADIUS
+    authentication were removed.
+- **`pg_upgrade` and dump blockers:**
+  - `btree_gist` indexes on `inet`/`cidr` block `pg_upgrade` (drop and rebuild with core GiST).
+  - Carriage returns or line feeds in database, role or tablespace names block `pg_upgrade`.
+  - `standard_conforming_strings` is forced always `on` on PG 19 — dumps created by pre-19
+    `pg_dump`/`pg_dumpall` with `standard_conforming_strings = off` will not load cleanly.
+- **Silent post-upgrade reindex requirement (ICU / non-libc locales & stemmers):**
+  - PG 19 changed full-text search and `pg_trgm` to classify characters using the database's
+    locale provider instead of libc, and updated several Snowball stemmers (Dutch, English,
+    French, German, etc.). `pg_upgrade` does **not** warn or reindex automatically.
+  - On any database with `datlocprovider <> 'c'` (e.g., ICU, especially with `datctype = 'C'`),
+    recompute stored `tsvector` generated columns via
+    `ALTER TABLE t ALTER COLUMN col SET EXPRESSION AS (...)` and rebuild every FTS and
+    `pg_trgm` index with `REINDEX INDEX CONCURRENTLY`.
 
 <!-- sources: postgresql-docs, timescale-pg-aiguide, neon-postgres-skills, supabase-postgres-bp, microsoft-postgres-skills -->

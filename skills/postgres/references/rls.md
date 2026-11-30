@@ -1,6 +1,6 @@
 # Row-level security
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 Pure SQL. The tenant key here is a session/transaction GUC (`app.tenant_id`); wherever a
 platform supplies its own claim function, substitute it — the policy mechanics are the same.

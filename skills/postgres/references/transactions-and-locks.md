@@ -1,6 +1,6 @@
 # Transactions, locks, MVCC and vacuum
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 ## Contents
 
@@ -11,8 +11,8 @@ Verified against: PostgreSQL 18.6
 - Queue tables with SKIP LOCKED
 - Advisory locks
 - MVCC and what dead tuples cost
-- Autovacuum tuning
-- Bloat and when VACUUM FULL is justified
+- Autovacuum tuning and parallel index vacuum
+- Bloat and REPACK (CONCURRENTLY)
 - Transaction ID wraparound
 
 ## Isolation levels and the retry contract
@@ -77,11 +77,11 @@ to the right of the diagonal:
 | `ACCESS SHARE` | `SELECT` | `ACCESS EXCLUSIVE` |
 | `ROW SHARE` | `SELECT ... FOR UPDATE/SHARE` | `EXCLUSIVE`, `ACCESS EXCLUSIVE` |
 | `ROW EXCLUSIVE` | `INSERT`, `UPDATE`, `DELETE` | `SHARE` and above |
-| `SHARE UPDATE EXCLUSIVE` | `VACUUM`, `ANALYZE`, `CREATE INDEX CONCURRENTLY`, `VALIDATE CONSTRAINT` | itself and above |
+| `SHARE UPDATE EXCLUSIVE` | `VACUUM`, `ANALYZE`, `CREATE INDEX CONCURRENTLY`, `VALIDATE CONSTRAINT`, `REPACK (CONCURRENTLY)` bulk phase (PG 19+) | itself and above |
 | `SHARE` | `CREATE INDEX` | `ROW EXCLUSIVE` and above — blocks writes, allows reads |
 | `SHARE ROW EXCLUSIVE` | `CREATE TRIGGER`, `ADD FOREIGN KEY` | `ROW EXCLUSIVE` and above |
 | `EXCLUSIVE` | `REFRESH MATERIALIZED VIEW CONCURRENTLY` | everything but `ACCESS SHARE` |
-| `ACCESS EXCLUSIVE` | most `ALTER TABLE`, `DROP`, `TRUNCATE`, `VACUUM FULL`, `CLUSTER` | everything |
+| `ACCESS EXCLUSIVE` | most `ALTER TABLE`, `DROP`, `TRUNCATE`, `REPACK` (non-concurrent), `REPACK (CONCURRENTLY)` final swap, `VACUUM FULL`, `CLUSTER` | everything |
 
 The operational consequence matters more than the table: **lock requests queue in order**. A
 long `SELECT` holding `ACCESS SHARE`, followed by an `ALTER TABLE` waiting for
@@ -116,11 +116,16 @@ SET balance = balance + CASE id WHEN 1 THEN -100 WHEN 2 THEN 100 END
 WHERE id IN (1, 2);
 ```
 
-To see them at all, turn on the logging — deadlocks are otherwise only a counter:
+From PG 19, `log_lock_waits` is **`on` by default** (on 15–18 it defaults to `off` and must
+be enabled to log lock waits beyond `deadlock_timeout`). PG 19 also adds `pg_stat_lock`
+(`waits`, `wait_time`, `fastpath_exceeded`) and doubles `max_locks_per_transaction` from `64`
+to `128` due to lock-allocation changes — double any custom PG 18 setting on upgrade, and
+watch `pg_stat_lock.fastpath_exceeded` on partition-heavy workloads:
 
 ```sql
-ALTER SYSTEM SET log_lock_waits = on;      -- logs any wait beyond deadlock_timeout
+ALTER SYSTEM SET log_lock_waits = on;      -- already on by default in PG 19+
 SELECT datname, deadlocks FROM pg_stat_database WHERE datname = current_database();
+SELECT locktype, waits, wait_time, fastpath_exceeded FROM pg_stat_lock;  -- PG 19+
 ```
 
 ## Queue tables with SKIP LOCKED
@@ -185,15 +190,17 @@ somewhere holding an old snapshot. Check that before tuning anything.
 `VACUUM` also refreshes the visibility map, which is what index-only scans need — a table
 that is never vacuumed produces index-only scans with large `Heap Fetches`.
 
-## Autovacuum tuning
+## Autovacuum tuning and parallel index vacuum
 
-Defaults on 18.6 (`pg_settings`): `autovacuum_vacuum_scale_factor = 0.2`,
+Defaults on 19.0 (`pg_settings`): `autovacuum_vacuum_scale_factor = 0.2`,
 `autovacuum_analyze_scale_factor = 0.1`, `autovacuum_vacuum_cost_delay = 2ms`,
-`autovacuum_worker_slots = 16`, `autovacuum_vacuum_max_threshold = 100000000`.
+`autovacuum_worker_slots = 16`, `autovacuum_vacuum_max_threshold = 100000000`,
+`autovacuum_max_parallel_workers = 0`, `log_autovacuum_min_duration = 10min`,
+`log_autoanalyze_min_duration = 10min` (split out from vacuum logging in PG 19).
 
 The scale factor is a fraction of the table, so on a 100M-row table the default means 20M
-dead rows before autovacuum starts — far too late. `autovacuum_vacuum_max_threshold` (PG 18)
-caps that in absolute terms; on 14–17, lower the scale factor per table instead:
+dead rows before autovacuum starts — far too late. `autovacuum_vacuum_max_threshold` (PG 18+)
+caps that in absolute terms; on 15–17, lower the scale factor per table instead:
 
 ```sql
 ALTER TABLE hot_table SET (
@@ -202,33 +209,88 @@ ALTER TABLE hot_table SET (
 );
 ```
 
-Tune the tables that need it, not the cluster. Watch a running vacuum with
-`pg_stat_progress_vacuum` (`phase`, `heap_blks_scanned`, `heap_blks_total`), and on PG 18
-compare cumulative cost across tables with `total_vacuum_time` / `total_autovacuum_time` in
-`pg_stat_user_tables`.
+**Parallel index autovacuum (PG 19+).** Autovacuum can now vacuum multiple indexes of one
+table in parallel (index vacuuming and cleanup phases only; requires >= 2 indexes larger than
+`min_parallel_index_scan_size`, one worker per index). Two traps break naive tuning:
+
+1. **Per-table `autovacuum_parallel_workers` is a cap, not an override.** It is capped by
+   cluster-wide `autovacuum_max_parallel_workers`, which defaults to **`0`**. Setting
+   `ALTER TABLE orders SET (autovacuum_parallel_workers = 4)` alone succeeds silently and does
+   nothing. Raise the global GUC first (`sighup` — reload, no restart, still capped by
+   `max_parallel_workers`):
+
+   ```sql
+   ALTER SYSTEM SET autovacuum_max_parallel_workers = 4;
+   SELECT pg_reload_conf();
+   ALTER TABLE orders SET (autovacuum_parallel_workers = 4, autovacuum_vacuum_cost_limit = 2000);
+   ```
+
+2. **Parallel vacuum workers now share the cost limit (PG 19+).** Leader and parallel workers
+   share `vacuum_cost_limit` / `autovacuum_vacuum_cost_limit` rather than each spending the
+   full budget independently. Without raising the cost limit, parallel vacuum under cost
+   delay can run *slower* than before.
+
+**Prioritization and observability.** PG 19 orders autovacuum work by a weighted score visible
+in `pg_stat_autovacuum_scores` (tuned via `autovacuum_{freeze,multixact_freeze,vacuum,
+vacuum_insert,analyze}_score_weight`, all default `1.0`). Watch a running vacuum with
+`pg_stat_progress_vacuum` (`phase`, `started_by`, `mode` in PG 19+, `heap_blks_scanned`,
+`heap_blks_total`), and compare cumulative cost across tables with `total_vacuum_time` /
+`total_autovacuum_time` (PG 18+) in `pg_stat_user_tables`.
 
 `VACUUM (BUFFER_USAGE_LIMIT '256kB')` (PG 16+) keeps a manual vacuum from evicting the
 working set out of shared buffers.
 
-## Bloat and when VACUUM FULL is justified
+## Bloat and REPACK (CONCURRENTLY)
 
 Ordinary `VACUUM` makes space reusable; it does not return it to the filesystem. A table that
 grew during an incident stays large and mostly empty, which is fine — the space will be
 reused — unless the bloat is extreme or the growth was one-off.
 
-`VACUUM FULL` rewrites the table under `ACCESS EXCLUSIVE`: no reads, no writes, for as long
-as the rewrite takes, and it needs room for a second copy. It is an outage, not maintenance.
-The non-blocking alternatives are `REINDEX INDEX CONCURRENTLY` when the bloat is in an index
-(often the case), or an external online-repack tool for the heap.
+On **PG 19+**, built-in `REPACK` unifies `VACUUM FULL` and `CLUSTER` (both kept as aliases).
+Plain `REPACK table` (like `VACUUM FULL`) holds `ACCESS EXCLUSIVE` for the full rewrite — an
+outage, not maintenance. **`REPACK (CONCURRENTLY)`** rewrites the table online: it holds
+`SHARE UPDATE EXCLUSIVE` while copying and replaying concurrent changes via logical decoding,
+and acquires `ACCESS EXCLUSIVE` only briefly for the final pass and file swap:
 
-Bloat estimates from catalogue statistics are estimates. Confirm against
-`pg_total_relation_size` trends before scheduling downtime.
+```sql
+REPACK (CONCURRENTLY, ANALYZE) orders;                    -- PG 19+, outside any txn
+REPACK (CONCURRENTLY) orders USING INDEX orders_pkey;     -- also reorders physically
+```
+
+Mandatory prerequisites and traps for `REPACK (CONCURRENTLY)` (verified on 19.0):
+
+- **No transaction block.** Fails inside `BEGIN`/`COMMIT`, functions, procedures or `DO`
+  blocks (`ANALYZE` and partitioned `REPACK` also cannot run inside a transaction block).
+- **Requires an identity index and clean indexes.** The table must have a primary key or
+  `REPLICA IDENTITY USING INDEX` (`REPLICA IDENTITY FULL` does not qualify), the caller needs
+  `MAINTAIN`, and `REPACK` refuses any table that has an invalid index (`indisvalid = false`).
+- **Unsupported targets.** Cannot run with `CONCURRENTLY` on partitioned tables (repack each
+  leaf partition individually, then `ANALYZE` the parent), `UNLOGGED` tables, materialized
+  views, system catalogs or TOAST tables.
+- **Not MVCC-safe.** After `REPACK (CONCURRENTLY)` commits, any concurrent transaction using
+  a snapshot taken before repacking started sees the table as **empty** (silently, no error).
+  Never run it during long-lived `REPEATABLE READ` / `SERIALIZABLE` reports, which also stall
+  the final `ACCESS EXCLUSIVE` swap and queue all incoming queries behind it.
+- **Disk, WAL and concurrency limits.** Needs free disk space >= table + all indexes (plus
+  sort space if `USING INDEX` sorts). Fails if > ~104M rows are concurrently updated/deleted
+  or if concurrent DDL hits the table. Uses a logical slot from `max_repack_replication_slots`
+  (default `5`, `postmaster` context); on PG 19 `wal_level = replica` auto-enables logical
+  decoding (`effective_wal_level` -> `logical`) with **no server restart**.
+- **Never use `REPACK` to prevent XID wraparound.** It rewrites the whole table and all
+  indexes, can fail late on busy tables, and holds a long-running `backend_xid` itself. Use
+  `VACUUM` (with `INDEX_CLEANUP OFF` if urgent). Monitor progress in
+  `pg_stat_progress_repack` (covers `REPACK`, `CLUSTER` and `VACUUM FULL`).
+
+On PG 15–18, use `REINDEX INDEX CONCURRENTLY` for index bloat or `pg_repack` for heap bloat.
+Bloat estimates from catalogue statistics are estimates — confirm against
+`pg_total_relation_size` trends before scheduling maintenance.
 
 ## Transaction ID wraparound
 
 Every row version carries the transaction ID that created it, and the counter is 32-bit.
 Vacuum "freezes" old rows to keep the visible range from wrapping; if it cannot keep up,
-Postgres warns, then refuses new transactions.
+Postgres warns (from PG 19, when less than **100 million** XIDs or multixacts remain, up from
+40 million), then refuses new transactions.
 
 ```sql
 SELECT datname, age(datfrozenxid) AS xid_age
@@ -239,7 +301,7 @@ FROM pg_database ORDER BY xid_age DESC;
 runs **even on tables with autovacuum disabled** and does not yield to a conflicting lock
 request the way an ordinary autovacuum does. Do not cancel one to unblock a migration — it
 will come straight back, and cancelling repeatedly is how databases reach the read-only
-state. PG 18 additionally freezes eagerly during normal vacuums, governed by
-`vacuum_max_eager_freeze_failure_rate` (default 0.03), which spreads the cost.
+state. From PG 18, normal vacuums also freeze eagerly, governed by
+`vacuum_max_eager_freeze_failure_rate` (default 0.03), spreading the cost.
 
 <!-- sources: postgresql-docs, neon-postgres-skills, supabase-postgres-bp, microsoft-postgres-skills, timescale-pg-aiguide -->

@@ -1,6 +1,6 @@
 # Diagnostics
 
-Verified against: PostgreSQL 18.6
+Verified against: PostgreSQL 19.0
 
 Catalogue queries for answering "what is the database doing right now", plus the backup
 basics that every other answer depends on. All of these are read-only except where noted.
@@ -62,7 +62,16 @@ SELECT l.pid, l.locktype, l.mode, l.granted, l.relation::regclass AS relation
 FROM pg_locks l
 WHERE l.relation = 'orders'::regclass
 ORDER BY l.granted, l.pid;
+
+-- PG 19+: cumulative per-lock-type waits and fast-path overflow
+SELECT locktype, waits, wait_time, fastpath_exceeded, stats_reset
+FROM pg_stat_lock
+ORDER BY wait_time DESC;
 ```
+
+High `fastpath_exceeded` on `relation` locks signals that queries are touching more relations
+or partitions per transaction than the fast-path lock slots (`max_locks_per_transaction`,
+default `128` in PG 19) can hold, pushing acquisitions onto the shared lock manager.
 
 To unblock: `pg_cancel_backend(pid)` cancels the statement and is almost always the right
 first move; `pg_terminate_backend(pid)` kills the connection and rolls back its transaction.
@@ -81,6 +90,7 @@ SELECT * FROM pg_extension WHERE extname = 'pg_stat_statements';
 -- where the server's time actually goes
 SELECT calls, round(total_exec_time::numeric, 1) AS total_ms,
        round(mean_exec_time::numeric, 2)  AS mean_ms,
+       generic_plan_calls, custom_plan_calls,           -- PG 19+
        rows, left(query, 100) AS query
 FROM pg_stat_statements
 WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
@@ -90,7 +100,8 @@ LIMIT 20;
 
 Rank by `total_exec_time`, not `mean_exec_time`. A 3 ms query called two million times is a
 bigger problem than a 4-second report run nightly, and it is the shape an ORM N+1 takes —
-high `calls`, low `mean_exec_time`, trivial `rows`.
+high `calls`, low `mean_exec_time`, trivial `rows`. On PG 19+, `generic_plan_calls` vs
+`custom_plan_calls` shows directly whether a prepared statement flipped to a generic plan.
 
 Reset after a deploy so the next window is attributable:
 `SELECT pg_stat_statements_reset();`.
@@ -194,20 +205,28 @@ ORDER BY n_dead_tup DESC
 LIMIT 20;
 ```
 
-A vacuum in progress:
-
 ```sql
-SELECT p.pid, c.relname, p.phase, p.heap_blks_scanned, p.heap_blks_total
+-- Vacuum and repack progress, plus PG 19 autovacuum priority scores
+SELECT p.pid, c.relname, p.phase, p.started_by, p.mode,  -- started_by/mode: PG 19+
+       p.heap_blks_scanned, p.heap_blks_total
 FROM pg_stat_progress_vacuum p JOIN pg_class c ON c.oid = p.relid;
+
+SELECT p.pid, c.relname, p.command, p.phase,
+       p.heap_blks_scanned, p.heap_blks_total, p.index_rebuild_count
+FROM pg_stat_progress_repack p JOIN pg_class c ON c.oid = p.relid;   -- PG 19+
+
+SELECT schemaname, relname, score, xid_score, vacuum_score, do_vacuum, for_wraparound
+FROM pg_stat_autovacuum_scores ORDER BY score DESC LIMIT 20;          -- PG 19+
 ```
 
+`pg_stat_user_tables` and `pg_stat_user_indexes` also expose `stats_reset` from PG 19.
 Wraparound headroom:
 
 ```sql
 SELECT datname, age(datfrozenxid) AS xid_age FROM pg_database ORDER BY 2 DESC;
 ```
 
-Tuning and the `VACUUM FULL` decision are in `transactions-and-locks.md`.
+Tuning and the `REPACK (CONCURRENTLY)` / `VACUUM FULL` decision are in `transactions-and-locks.md`.
 
 ## Replication
 
@@ -227,6 +246,42 @@ FROM pg_replication_slots;
 An **inactive replication slot is a disk-space incident waiting to happen**: the primary
 retains WAL for a consumer that is gone. `wal_status` of `extended` or `lost` is the warning.
 Watch both of these during any large backfill.
+
+On **PG 19+**, setting `wal_level = replica` automatically enables logical decoding
+(`SHOW effective_wal_level` switches to `logical`) as soon as a logical replication slot is
+created — no server restart is needed to turn on logical replication or `REPACK (CONCURRENTLY)`.
+Publications can also publish sequences (`FOR ALL SEQUENCES`) and exclude tables (`EXCEPT TABLE`).
+
+**Standby read-your-writes with `WAIT FOR LSN` (PG 19+).** Capture the LSN *after* the
+primary write commits (in a separate statement, not inside the write transaction), then wait
+on the async standby before reading:
+
+```sql
+-- on primary, after COMMIT:
+SELECT pg_current_wal_insert_lsn();   -- e.g. '0/1A2B3C40'
+
+-- on standby, outside a transaction or as the FIRST statement of one:
+WAIT FOR LSN '0/1A2B3C40' WITH (MODE 'standby_replay', TIMEOUT '2s', NO_THROW);
+-- returns 'success' | 'timeout' | 'not in recovery'
+```
+
+Four `WAIT FOR LSN` traps (verified on 19.0):
+
+- **Top-level only, no held snapshot or lock.** Cannot run inside a function, procedure or
+  `DO` block. In standby modes (`standby_replay`, `standby_write`, `standby_flush`), it is
+  rejected if the transaction already holds a snapshot (e.g., after the first query of a
+  `REPEATABLE READ` transaction) or holds **any lock** (even at `READ COMMITTED`, to avoid an
+  undetectable recovery-replay deadlock). Always run it outside a transaction or as its very
+  first statement. (`primary_flush` is valid only on a primary.)
+- **Sub-millisecond timeouts wait forever.** `TIMEOUT` rounds to the nearest millisecond, and
+  `0` means wait indefinitely — so `TIMEOUT '0.4ms'` (any value <= 0.5 ms) silently becomes
+  an indefinite wait.
+- **Use `NO_THROW` inside explicit transactions.** Without `NO_THROW`, a timeout or standby
+  promotion raises an error that aborts the transaction; with `NO_THROW`, check that the
+  returned status is `'success'` before proceeding.
+- **Timeline-blind and conflict-interruptible.** `WAIT` compares numeric LSNs without checking
+  timeline IDs across cascading promotions, and standby waits can be interrupted by recovery
+  conflicts.
 
 ## Settings and their sources
 

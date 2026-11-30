@@ -370,7 +370,7 @@
     },
     {
       "name": "postgres",
-      "description": "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling. Use when writing or reviewing a Postgres schema, migration or query, a query got slow or EXPLAIN shows",
+      "description": "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks, vacuum and connection pooling. Use when writing or reviewing a Postgres schema, migration or query, a query is slow or EXPLAIN shows ",
       "source": "./",
       "strict": false,
       "skills": [

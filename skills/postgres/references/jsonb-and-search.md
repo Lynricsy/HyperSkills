@@ -1,6 +1,6 @@
 # JSONB, full-text search and pgvector
 
-Verified against: PostgreSQL 18.6, pgvector 0.8.6
+Verified against: PostgreSQL 19.0, pgvector 0.8.7
 
 ## Contents
 
@@ -23,7 +23,7 @@ Verified against: PostgreSQL 18.6, pgvector 0.8.6
 | `#>` / `#>>` | `jsonb` / `text` | Path form, `'{a,b}'` |
 | `@>` | `boolean` | Containment; indexable by GIN |
 | `?` `?|` `?&` | `boolean` | Key existence; GIN with the default operator class only |
-| `[...]` | `jsonb` | Subscripting (PG 14+), also assignable |
+| `[...]` | `jsonb` | Subscripting, also assignable |
 
 `->>` returning text is the source of most JSONB bugs: comparisons become lexical, so
 `'9' > '10'` and dates sort by their first character. Cast at the point of use, and remember
@@ -141,7 +141,10 @@ setweight(to_tsvector('english', coalesce(body,  '')), 'B')
 
 Postgres full-text search has no BM25 and no cross-document term statistics; `ts_rank` scores
 within the document. If ranking quality is the requirement rather than "find the rows", that
-is a search engine's job, not this one's.
+is a search engine's job, not this one's. Note when upgrading to PG 19: FTS and `pg_trgm` now
+classify characters with the database's locale provider (e.g., ICU) instead of libc and updated
+several stemmers, so recompute stored `tsvector` columns and `REINDEX INDEX CONCURRENTLY`
+all FTS/`pg_trgm` indexes after `pg_upgrade`.
 
 ## Trigram search for substrings
 

@@ -1,6 +1,6 @@
 # Connections, pooling and ORM side effects
 
-Verified against: PostgreSQL 18.6, PgBouncer 1.21+
+Verified against: PostgreSQL 19.0, PgBouncer 1.21+
 
 ## Contents
 
@@ -21,7 +21,7 @@ parallel worker on top of that, so the realistic figure under load is tens of me
 Beyond a few hundred active backends, context switching and lock-manager contention cost
 more than the extra concurrency buys.
 
-Defaults on 18.6: `max_connections = 100`, `shared_buffers = 128MB`, `work_mem = 4MB`.
+Defaults on 19.0: `max_connections = 100`, `shared_buffers = 128MB`, `work_mem = 4MB`.
 `max_connections` is a postmaster-scope setting — `ALTER SYSTEM SET` it and nothing happens
 until a restart.
 
@@ -133,7 +133,7 @@ application to direct and losing pooling.
 
 ```sql
 ALTER SYSTEM SET idle_in_transaction_session_timeout = '30s';  -- kills lock/vacuum blockers
-ALTER SYSTEM SET idle_session_timeout = '10min';               -- PG 14+, idle outside a txn
+ALTER SYSTEM SET idle_session_timeout = '10min';               -- idle outside a txn
 ALTER SYSTEM SET statement_timeout = '30s';                    -- per statement, not per connection
 ```
 

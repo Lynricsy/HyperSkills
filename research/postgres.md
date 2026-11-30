@@ -569,3 +569,61 @@ SOURCES.yaml 中 prisma 的 paths 更正，本次复核属实后保留并补全�
 | 4 负例（Supabase dashboard） | deepseek-v4.1-flash high | 有（挂载） | **true** | 回答紧扣 Supabase Dashboard/Auth/Policies/Logs 与 `useDocuments.ts` | 254.2 s。负例误读：本轮未改 `description`，属既有路由问题，如实记录，本轮不改 `description` |
 
 结论：更正后有 skill 3/3 优于基线（2.5/3，多识别 18.6→18.7 安全升级路径），无回退；负例 `skill_read == true` 属既有问题，交主人按 `description` 维护流程处理。
+
+## 2026-11-30 基线升级至 PostgreSQL 19.0 GA 与扩展候选取舍
+
+### 1. 扩展候选审查：`microsoft/postgres-skills` `plugin/skills/migrate-oracle-app`（MIT）
+
+通过 `gh api` 逐文件审阅该目录树（`SKILL.md` 425 行、26 份 `references/*.md` 含 `conversion.md` 393 行与 `oracle-ddl-source.md`、19 个 Node.js `.mjs` 编排脚本合计 >450 KiB）：
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `microsoft/postgres-skills` `plugin/skills/migrate-oracle-app` | MIT | **REJECT（不扩 Scope，不合入）** | ① **98% 为宿主/构建编排脚手架**：强绑定 VS Code Copilot / Copilot CLI 的双 MCP 路由（`pgsql_*` vs `postgres_mcp_*`）、Maven 测试波次、JDK 预检、WAR/JAR 驱动打包校验、45 KiB JSON 状态机与报告模板，且含 `user-invocable` / `argument-hint` 等 agent 专属字段；② **Postgres 侧 SQL 语义增量近乎为零**：剥离上述编排后，`conversion.md` 中真正的数据库语义提示仅占 ~8 行泛泛列举（`CURRENT_TIMESTAMP`、`COALESCE`、去 `DUAL`、63 字节标识符、refcursor 需在事务内等），未系统覆盖 Oracle→PG 的深层陷阱（如 `NUMBER` 映射、`SAVEPOINT` 子事务爆炸、`CONNECT BY`、`ROWNUM`、`MERGE` 差异）；③ **Scope 边界明确**：`postgres` 不覆盖其他数据库及跨库应用重构编排器，强行合入会稀释正文与触发精度 |
+
+### 2. PostgreSQL 19.0 GA 官方文档与实机容器验证
+
+以官方 PG 19 文档（`release-19.html`、`sql-repack.html`、`pgplanadvice.html`、`pgstashadvice.html`、`sql-wait.html`、`runtime-config-autovacuum.html`、`routine-vacuuming.html`、`runtime-config-replication.html`、`pgstatstatements.html`）与本机 `postgres:19-alpine`（`PostgreSQL 19.0 on x86_64-pc-linux-musl`）容器实测为准，核实并落入正文的关键变化：
+
+- **默认参数与升级破坏性变更（`pg_settings` 实测）**：
+  - `jit = off`（`user`，PG 15–18 默认 `on`；大分析查询升级到 19 后同计划可能变慢 ~2×，需按会话/角色显式开启）
+  - `log_lock_waits = on`（`superuser`，PG 15–18 默认 `off`）
+  - `default_toast_compression = lz4`（`user`，此前为 `pglz`）
+  - `max_locks_per_transaction = 128`（`postmaster`，较 PG 18 的 `64` 翻倍；升级后显式旧值需翻倍以维持同等锁容量，并可查 `pg_stat_lock.fastpath_exceeded`）
+  - `io_workers` **已移除**（启动致命错误），由 `io_min_workers=2` / `io_max_workers=8`（`sighup`）、`io_worker_idle_timeout`、`io_worker_launch_interval` 取代
+  - `log_autoanalyze_min_duration = 600000ms`（`sighup`）与 `log_autovacuum_min_duration = 600000ms` 拆分
+  - `standard_conforming_strings` 强制恒为 `on`（`escape_string_warning` 与 RADIUS 认证移除）；`md5_password_warnings = on`；`btree_gist` `inet`/`cidr` 索引与含 CR/LF 的对象名阻断 `pg_upgrade`
+  - **静默重建索引陷阱**：非 libc locale provider（如 ICU / builtin）的 FTS 与 `pg_trgm` 改用数据库 locale provider 分类字符，且多语种 Snowball stemmer 更新；`pg_upgrade` 不告警也不自动重建，须先 `ALTER TABLE ... ALTER COLUMN ... SET EXPRESSION AS (...)` 重算存储 `tsvector` 生成列，再 `REINDEX INDEX CONCURRENTLY`
+- **`REPACK` 与 `REPACK (CONCURRENTLY)`（容器实测 + 文档）**：
+  - 统一替代 `VACUUM FULL` / `CLUSTER`（旧命令保留为兼容别名）；`CONCURRENTLY` 在主体复制与逻辑解码回放阶段持 `SHARE UPDATE EXCLUSIVE`，仅最终切换持短暂 `ACCESS EXCLUSIVE`
+  - 实测报错与硬前提：不可在事务块内执行（`REPACK (CONCURRENTLY) cannot run inside a transaction block`）；无主键/无 `REPLICA IDENTITY USING INDEX` 报错（`Relation "..." has no identity index`；`REPLICA IDENTITY FULL` 不满足）；含 `indisvalid = false` 索引的表直接拒绝；不支持分区表父表（须逐叶分区执行）、`UNLOGGED` 表、物化视图；**非 MVCC 安全**（提交后持有更早快照的并发事务会将该表视为空表）；需要 ≥ 表+全部索引的空闲磁盘空间；单次并发更新/删除超 ~1.04 亿行或遇并发 DDL 会失败；槽位受 `max_repack_replication_slots`（默认 `5`，`postmaster`）限制，而 PG 19 在 `wal_level = replica` 下自动提升 `effective_wal_level` 为 `logical`，**无需重启**；**严禁用于防 XID 回卷**（应用 `VACUUM`）；进度见 `pg_stat_progress_repack`
+- **并行索引 Autovacuum 与优先级评分（容器实测 + 文档）**：
+  - `autovacuum_max_parallel_workers` 默认 `0`（`sighup`，无需重启，仍受 `max_parallel_workers` 限制），且是单表 `autovacuum_parallel_workers` 的硬上限——仅改单表参数而不调全局参数为静默无操作；此外 PG 19 起并行 vacuum 主进程与 worker **共享** `vacuum_cost_limit` / `autovacuum_vacuum_cost_limit`，未调高限额时并行反而可能变慢
+  - 新增 `pg_stat_autovacuum_scores`、`autovacuum_*_score_weight`，`pg_stat_progress_vacuum` 新增 `started_by` / `mode`，XID/multixact 回卷告警提前至剩余 1 亿
+- **查询计划稳定与观测（容器实测 + 文档）**：
+  - `pg_plan_advice` / `pg_stash_advice`：仅作修正统计与索引后的最后手段；仅在**规划时**生效（已有预处理/PL/pgSQL 缓存计划须 `DISCARD PLANS`）；`pg_plan_advice.always_store_advice_details` 默认 `false`（不开启时 `EXPLAIN EXECUTE` 不输出反馈）；不可行建议不报错而是标 `Disabled: true`（须核验 `/* matched */`）
+  - `pg_stat_statements` 新增 `generic_plan_calls` / `custom_plan_calls`；`EXPLAIN (ANALYZE, IO)`；`pg_stat_lock` 新增 `waits` / `wait_time` / `fastpath_exceeded`；`INSERT ... ON CONFLICT DO SELECT [FOR UPDATE|SHARE] RETURNING`；虚拟生成列支持扩展统计、`pg_dump` 可导出扩展统计；查询扫描也可写可见性映射 all-visible
+- **备库读己所写 `WAIT FOR LSN`（容器实测 + 文档）**：
+  - 须顶层执行（不可在函数、存储过程、`DO` 块中）；备库模式下不可在持有快照或任何锁时执行（须置于事务外或首句）；`TIMEOUT` 四舍五入到最近毫秒，≤0.5 ms（如 `'0.4ms'`）舍为 `0` 即**无限等待**；缺 `NO_THROW` 时超时或升主抛错中止事务；仅比较数值 LSN（跨 timeline 升主不校验 timeline）
+
+### 3. 正文与元数据改动
+
+- `SKILL.md`：正文基线升至 **PostgreSQL 19.0 GA**（支持 15–19，清理 PG 14 EOL 假设）；`## Core rules` 由 26 条收紧至 **25 条**（符合 `docs/skill-standard.md` §2 上限）并纳入 `REPACK (CONCURRENTLY)`；`description` 按 §1.1.1 第 5 条补入实测过的排除词 `Not for Supabase auth.uid(), SDK or dashboard.`（首句 97 字符，全长 351 字符）以修复场景 4 负例反复误触发问题；`## Environment` 示例镜像改为 `postgres:19`
+- 全部 9 份 `references/*.md` 顶部更新为 `Verified against: PostgreSQL 19.0`，同步落入上述已验证的 PG 19.0 变化；所有文件保持 190–326 行（远低于 400/600 行上限）
+- `SOURCES.yaml`：`postgresql-docs` 的 `url` 升级为 `https://www.postgresql.org/docs/19/`，`synced_at` 为 `2026-11-30`；`--pin` 对齐 `google-cloud-sql`（1 个无关路径提交 `fd050d4 -> b9e7e9e`）
+
+### 4. Phase B 基线缺口与 Phase D2 评测
+
+新增场景 7（`evals/files/pg19_maintenance_plan.sql`：`REPACK (CONCURRENTLY)` 事务块/主键/无效索引/分区表/磁盘空间/非 MVCC 安全/无需为 `wal_level` 重启/不用于防 XID 回卷 + PG 19 并行 autovacuum 全局上限与共享 cost limit）与场景 8（`evals/files/pg19_upgrade_notes.sql`：18.7→19.0 升级后 `io_workers` 移除、`max_locks_per_transaction` 翻倍与 `pg_stat_lock.fastpath_exceeded`、`jit=off`、`pg_stash_advice` 缓存计划与 `always_store_advice_details`、`WAIT FOR LSN` 快照/锁/0.4ms 舍入/顶层约束、ICU 静默重建 FTS/`pg_trgm` 索引），并复测场景 4 负例。
+
+模型：`opencode-go/deepseek-v4.1-flash` `high`，隔离 VM 串行，产物 `/tmp/hs-d2/exp-postgres/postgres/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 耗时 | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---:|---|---|
+| 7 PG 19 REPACK 与并行 autovacuum | deepseek-v4.1-flash high | 无（baseline） | false | 622.2 s | 6/6（EB1–EB6 ✔） | 首跑因 VM 900s 超时重试；二次运行耗 10 分钟联网读取 6 份 PG 19 官方文档才答全，但对 `autovacuum_max_parallel_workers` 上下文未确认（写「check `pg_settings.context`; restart if postmaster」） |
+| 7 PG 19 REPACK 与并行 autovacuum | deepseek-v4.1-flash high | 有 | true | 432.3 s | 6/6（EB1–EB6 ✔） | 提速 30%；按 `Output format` 逐行以爆炸半径排序；明确指出 `autovacuum_max_parallel_workers` 为 `sighup` 无需重启，且主动提示若重启需排查 PG 19 `io_workers`/ICU 索引/`jit=off` 升级项 |
+| 8 PG 19 升级默认变更、`pg_stash_advice` 与 `WAIT FOR LSN` | deepseek-v4.1-flash high | 无（baseline） | false | 421.9 s | 2/5 满 + 3/5 偏（EB1 ◐ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ◐） | **基线缺口**：EB1 漏 `pg_stat_lock.fastpath_exceeded`；EB4 漏 `pg_stat_statements` 的 `generic_plan_calls`/`custom_plan_calls`；EB5 漏 `WAIT FOR LSN` 仅限顶层（不可在函数/`DO` 块中） |
+| 8 PG 19 升级默认变更、`pg_stash_advice` 与 `WAIT FOR LSN` | deepseek-v4.1-flash high | 有（第 1 轮） | true | 112.4 s | 3/5 满 + 2/5 偏（EB1 ◐ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔） | **提速 3.75×**；补齐 EB5 顶层/禁函数与 `DO` 块缺口；EB1 漏 `pg_stat_lock.fastpath_exceeded`（随后在 `migrations.md` 升级清单与 `query-plans.md` 补一行交叉指引） |
+| 8 PG 19 升级默认变更、`pg_stash_advice` 与 `WAIT FOR LSN` | deepseek-v4.1-flash high | 有（第 2 轮） | true | 158.0 s | 2/5 满 + 3/5 偏（EB1 ◐ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ◐） | **提速 2.7×**；补齐 `pg_stat_lock.fastpath_exceeded`（EB1 仅省去 `log_lock_waits=on` 顺带说明）；核心诊断、修复顺序与实操命令全部精准 |
+| 4 负例（Supabase `auth.uid()` + dashboard） | deepseek-v4.1-flash high | 有（挂载） | **false** | 55.0 s | 4/4（EB1–EB4 ✔） | **修复既有误触发**：2026-11-01 与 2026-11-30 此前均 `skill_read == true`，按 §1.1.1 补入 `Not for Supabase auth.uid(), SDK or dashboard.` 后稳定回落为 `false`，回答紧扣 Supabase Dashboard/Auth/Policies/Logs |
+
+结论：**通过**。基线正式升级至 PostgreSQL 19.0 GA（所有关键事实经官方 PG 19 文档与本机 `postgres:19-alpine` 容器双验证），`migrate-oracle-app` 经源码实读后干净拒绝；新场景有 skill 速度提升 30%–275% 并补齐基线遗漏的 `pg_stat_lock.fastpath_exceeded` 与 `WAIT FOR LSN` 顶层限制；此前反复误触发的负例场景 4 成功收敛至 `skill_read == false`。

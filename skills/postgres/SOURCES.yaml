@@ -5,12 +5,12 @@ version: "2026.11.30"           # must equal SKILL.md metadata.version
 upstreams:
   - id: postgresql-docs
     kind: docs
-    url: https://www.postgresql.org/docs/18/
+    url: https://www.postgresql.org/docs/19/
     license: PostgreSQL
     relation: merged
     synced_at: "2026-11-30"
-    contributes: "The final authority for every fact in this skill: ALTER TABLE lock levels and rewrite rules, the table-level lock conflict matrix, RLS semantics (USING versus WITH CHECK, permissive versus restrictive, FORCE and BYPASSRLS, security_invoker views), isolation levels and serialization failures, MVCC, autovacuum and wraparound, index access methods and operator classes, JSONB operators, text search configuration, MERGE, NULLS NOT DISTINCT, generated columns, identity columns, and the PostgreSQL 18 deltas (buffers by default in EXPLAIN ANALYZE, not-null constraints as catalogue objects, B-tree skip scan, uuidv7, VIRTUAL generated columns, autovacuum_vacuum_max_threshold)."
-    notes: "Licence verified by reading postgres/postgres COPYRIGHT: the PostgreSQL License, a permissive BSD-style licence, so this is merged rather than reference. Version currency verified 2026-11-30 against postgresql.org/support/versioning: 19 (19.0, released 2026-11-19) is now the latest GA major, 18 is at 18.7 (body measured on 18.6), supported majors are 15-19, and 14 reached EOL on 2026-11-12. PostgreSQL 19-only features are not yet assumed in the body."
+    contributes: "The final authority for every fact in this skill: ALTER TABLE lock levels and rewrite rules, the table-level lock conflict matrix, RLS semantics (USING versus WITH CHECK, permissive versus restrictive, FORCE and BYPASSRLS, security_invoker views), isolation levels and serialization failures, MVCC, autovacuum and wraparound, index access methods and operator classes, JSONB operators, text search configuration, MERGE, NULLS NOT DISTINCT, generated columns, identity columns, PostgreSQL 18 deltas (buffers by default in EXPLAIN ANALYZE, not-null constraints as catalogue objects, B-tree skip scan, uuidv7, VIRTUAL generated columns, autovacuum_vacuum_max_threshold), and PostgreSQL 19.0 GA deltas (REPACK and REPACK (CONCURRENTLY), pg_plan_advice and pg_stash_advice, parallel index autovacuum and shared parallel vacuum cost limit, autovacuum priority scoring, WAIT FOR LSN, zero-restart logical decoding on wal_level=replica, pg_stat_lock, pg_stat_statements generic/custom plan counts, ON CONFLICT DO SELECT, jit=off and log_lock_waits=on defaults, default_toast_compression=lz4, max_locks_per_transaction=128, io_workers removal, and non-libc FTS/pg_trgm reindex requirements)."
+    notes: "Licence verified by reading postgres/postgres COPYRIGHT: the PostgreSQL License, a permissive BSD-style licence, so this is merged rather than reference. Verified 2026-11-30 against postgresql.org/docs/19/ and a live PostgreSQL 19.0 container (postgres:19-alpine): 19.0 GA released 2026-11-19, supported majors are 15-19, and 14 reached EOL on 2026-11-12."
   - id: neon-postgres-skills
     kind: repo
     repo: neondatabase/postgres-skills
@@ -149,7 +149,7 @@ upstreams:
     url: https://github.com/google/skills
     paths: [skills/cloud/cloud-sql-basics]
     ref: main
-    commit: fd050d40b39995977e21ec979c4420acc6274636
+    commit: b9e7e9e6cded748c521062d531bf2194f2ebed68
     license: Apache-2.0
     relation: reference
     synced_at: "2026-11-30"
