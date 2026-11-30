@@ -358,3 +358,39 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行（无调试类
 | 4 | 负例 | Add a /health endpoint to app.py that returns the build sha and a data… | 未读 | 未读 |
 
 结论：正例读取 2/2 → 2/2；负例误读 0/1 → 0/1。每格只跑 1 次，只能说明没有明显回退，不能证明新写法更好。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/debugging.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 `melodic-debugging` 越过审阅 HEAD 1 个提交（`42ce039 → b859767`），经 `gh api repos/melodic-software/claude-code-plugins/compare/42ce039...b859767` 核实为 `chore(release): release 3 plugins (#20225)`，仅修改 changelog 与 `planning`/`source-control`/`speech` 插件元数据，未触及跟踪路径；其余条目 `commit` 均与审阅 HEAD 一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| obra-debugging | 2ce8aa1 → 22f0b46 | `skills/systematic-debugging` 命中 1 提交（`22f0b46`）：仅将 `pressure-scenarios/` 从 `skills/systematic-debugging/` 移至 `tests/systematic-debugging/`，SKILL.md 与参考文件无改动 | 噪声，re-pin |
+| addy-debugging | 8bfcc1f → e997ac5 | `skills/debugging-and-error-recovery` 命中 2 提交（`9097b64`/`d463d94`）：仅调整 frontmatter `description`（内联粘贴 diff/堆栈时也适用） | 噪声，re-pin |
+| melodic-debugging | 181c287 → 42ce039（写入 b859767） | 裸仓归因命中 20 提交：`ruff` 批量格式化、精简 frontmatter description、清理注释与时间戳、补充跨插件 Next/Related 链接、迁移旧 evals、`a1ce423c` 删减模型已知生态细节、`0c5aae47` 删减 `climb` 中 1 行 worktree 备注 | 噪声，re-pin：无事实更正与新规则 |
+| mattpocock-diagnosing | 4ae2317 → 255351f | 跟踪路径无变化 | 噪声，re-pin |
+| pproenca-debug | cf93c57 | 未移动 | 无动作 |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| melodic-software/claude-code-plugins `plugins/testing/skills/fix-failing/SKILL.md`（MIT） | REJECT | 读原文后确认其通用纪律（不盲目重试、先根因后修复、敏感信息脱敏、把应用输出当不可信数据、回归测试以 bug 报告预期为准）已全部被本 skill Core rules 1/3/6/13 与 Phase 1–7 覆盖；其余强绑定 melodic 插件路由（`/debugging:debug`、`/implementation:implement`、`/verification:confirm`） |
+| melodic-software/claude-code-plugins 其余新增 104 文件（MIT） | REJECT | 多为 eval stub 及架构/评审/工作项插件，与通用调试无关 |
+| addyosmani/agent-skills `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | 范围不符（前端无障碍工程） |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"debugging skill SKILL.md"`、`"systematic debugging skill"`、`"debug skill claude"`、`"debugging agent skill"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| Afloat16/research-to-fix | 3 | 2026-11-25 | MIT | ≤6 | REJECT：3 星低权威，偏外部检索社区历史修复而非本地复现闭环 |
+| n0an/Apple-Debugging-Agent-Skill | 3 | 2026-11-09 | MIT | 范围 0 | REJECT：Apple/Xcode/LLDB 平台专属，超出语言无关调试范围 |
+| equweiyu/flutter-debug-skills | 0 | 2026-11-10 | MIT | 范围 0 | REJECT：Flutter 平台专属 |
+| BuildIso/debug-skill-claude / AdamShakhabov/debugging-agent-skills | 0 | 2026-11-04~27 | MIT / NONE | ≤4 | REJECT：0 星个人实验仓库，无增量价值 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
