@@ -279,12 +279,12 @@ Linux场景只读诊断和方案，没有执行主机变更或生产恢复演练
 
 | 主题 | 线索上游 | 现状 |
 |---|---|---|
-| 第三方 Agent Skill 安装前安全审计与指令面治理 | `NVIDIA/SkillSpector`（28.2k★，Apache-2.0）、`openai/codex-security` `check-skills`（Apache-2.0）、`muratcankoylan/Agent-Skills-for-Context-Engineering` `instruction-surface-security`（MIT） | 超出 `skill-authoring`（编写规范）与 `security-review`（应用代码审计）边界；可独立立项或由主人拍板扩展 `skill-authoring` Scope |
+| 第三方 Agent Skill 安装前安全审计与指令面治理 | `NVIDIA/SkillSpector`（28.2k★，Apache-2.0）、`openai/codex-security` `check-skills`（Apache-2.0）、`muratcankoylan/Agent-Skills-for-Context-Engineering` `instruction-surface-security`（MIT） | **第三方 Skill 安装前只读安全审计已于 2026-11-30 合入 `skill-authoring`**（`NVIDIA/SkillSpector` + `openai/codex-security/check-skills`）；通用上下文/指令面治理（`instruction-surface-security`）暂留观察 |
 | 开源 GIS / 地理空间分析栈 | `jaakla/openmapstack-skills`（81★，MIT，OSM/Overture/STAC/DuckDB/PostGIS/QGIS/MapLibre） | `data-analysis` 与 `postgres` 均不覆盖空间投影、栅格/矢量管线与地图瓦片 |
 | 跨语言迁移到 Rust | `rewrite-rs/skills` `skills/porting/port-to-rust`、`port-from-{c,cpp,go,java,python,typescript}`（32★，BSD-3-Clause） | `rust` 聚焦 Rust 核心契约，不含跨语言移植工作流 |
 | Swift CLI / Linux 服务端工具链 | `TerminalSkills/skills` `skills/swift`（219★，Apache-2.0，SwiftPM / `swiftly`） | `apple` 聚焦 Apple 平台应用开发，不含 Linux/服务端 Swift |
 | 创意展示 / WebGL / GSAP 动效与图标资产生成 | `juliobsz/skills`（1.5k★，MIT，`awwwards`/`jury`）、`sergiobanhos/generate-icons`（212★，MIT） | 超出 `frontend-design` 日常工程界面边界 |
-| Azure Cosmos DB / 华为云平台 | `AzureCosmosDB/cosmosdb-agent-kit`（62★，MIT）、`huaweicloud/huaweicloud-devkit`（71★，Apache-2.0） | 分别为微软 Cosmos DB 专项与华为云官方插件；`azure` 当前不单列 Cosmos DB 细项，无华为云 skill |
+| 华为云平台 | `huaweicloud/huaweicloud-devkit`（71★，Apache-2.0） | 华为云官方插件，当前无华为云 skill（同批检出的 `AzureCosmosDB/cosmosdb-agent-kit` 已于 2026-11-30 合入 `azure`） |
 | 实验与基准测试对照控制 | `laurigates/claude-plugins` `measurement-controls`、`benchmark-controls`（MIT） | `test-driven-development` 聚焦红绿重构循环，不含 A/B 与性能基准实验设计 |
 | Qt 桌面框架 | `TheQtCompanyRnD/agent-skills`（577★，Other） | 无 Qt/C++ 桌面框架 skill |
 | 游戏设计文档（GDD）与程序化 3D 建模 | `gamedev-skills/awesome-gamedev-agent-skills` `workflows/game-docs`（Apache-2.0）、`kevinpbuckley/Vibe3D`（66★，MIT） | `technical-writing` 与游戏引擎代码 skill 均不覆盖 GDD 策划与 3D 资产建模 |
