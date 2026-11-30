@@ -443,3 +443,38 @@ compare API 读 mattpocock/skills、addyosmani/agent-skills 的命中 patch；la
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照（`/tmp/hs-upstream-2026-11-30.json`）、`/tmp/hs-briefs/test-driven-development.json` 及裸仓库缓存 `/tmp/hs-attr/<owner>__<repo>`。`--pin` 后 `laurigates-tripwire` 越过审阅 HEAD 1 个提交（`481c199 → 613d7d9`），经 `gh api repos/laurigates/claude-plugins/compare/481c199...613d7d9` 核实为 `docs(routines): run the issue Routine's prompt from the repo through a pointer (#3921)`，仅触及 `docs/routines/` 与 `scripts/check-routine-prompt*`，未触及跟踪路径；其余条目 `commit` 均与审阅 HEAD 一致。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| addy-tdd | 8bfcc1f → e997ac5 | `skills/test-driven-development` 命中 10 提交：`41a16af` 调整 frontmatter description；`53bd30d` 恢复 #750 崩溃/回滚行（该行已于 2026-11-01 经场景 11 基线检验判为不合入）；其余为 `references/shared/testing-patterns.md` 副本同步 | 噪声，re-pin：无新规则与事实更正 |
+| dotnet-test-value-evidence | 95e7d0c → a273ceb | 裸仓归因 0 命中 | 噪声，re-pin |
+| laurigates-tripwire | 487c10e → 481c199（写入 613d7d9） | 裸仓归因 0 命中（越界 1 提交未触及路径） | 噪声，re-pin |
+| obra-tdd / obra-verification | 2ce8aa1 → 22f0b46 | 跟踪路径无变化 | 噪声，re-pin |
+| mattpocock-tdd / mattpocock-grilling | 4ae2317 → 255351f | 跟踪路径无变化 | 噪声，re-pin |
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 结论 | 理由 |
+|---|---|---|
+| laurigates/claude-plugins `testing-plugin/skills/measurement-controls/SKILL.md`（MIT） | REJECT（范围外） | 读原文后确认聚焦 A/B、A/A′ 对照实验、oracle 校准、汇总相关性与小样本 `x/N` 控制（类似 2026-11-01 拒绝的 `benchmark-controls`），属实验/评测方法而非红-绿-重构 TDD 或单元测试评审；不单方面扩 Scope |
+| laurigates/claude-plugins 其余新增 33 文件（MIT） | REJECT | 范围不符（BIOS/固件、内核、逆向工程、kitty、taskwarrior、Rust CLI 等） |
+| dotnet/skills `find-repeated-work-within-one-build`、`dotnet-breaking-changes`（MIT） | REJECT | .NET 构建/升级专属，超出语言无关 TDD 范围 |
+| addyosmani/agent-skills `skills/accessibility-engineering/SKILL.md`（MIT） | REJECT | 范围不符（前端无障碍工程） |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos` 检索 `"tdd skill SKILL.md"`、`"test-driven-development skill"`（`--updated >=2026-11-01`）。
+
+| 仓库 | stars | pushed | license | 总分 | 结论 |
+|---|---|---|---|---|---|
+| jeremyrdavis/agentic-skills-for-tdd | 0 | 2026-11-14 | Apache-2.0 | ≤5 | REJECT：0 星新仓库，Canon TDD 流程已被 `obra-tdd` / `mattpocock-tdd` / `addy-tdd` 覆盖 |
+| solwhalelabs/her-hack-astron-8 / mataelangsg94-sys/.github-skills-test-driven-development-SKILL.md | 0 | 2026-11-24~29 | NONE | ≤3 | REJECT：0 星参赛样例/无许可 |
+
+## 2026-11-30 文档上游复核
+
+本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
