@@ -501,3 +501,23 @@ dev.epicgames.com 当前仍服务 UE 5.8（各页 title「Unreal Engine 5.8 Docu
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` / `references/` / `scripts/`）本轮无改动（仅版本号、pin 与调研记录），按规范无需重跑 D2。
+
+## 2026-11-30 扩 Scope 候选复核与基线实测
+
+复核三项扩 Scope 候选（`gamedev-skills/awesome-gamedev-agent-skills` `12398★`，Apache-2.0，推送 `2026-11-30`；`kevinpbuckley/unreal-engine-skills` `118★`，无 LICENSE / `NONE`，推送 `2026-11-29`，均经 `gh api` 核实并通读原始 `SKILL.md` 及参考文件）：
+
+| 候选 | 来源 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `skills/unreal/unreal-behavior-trees`（含 `references/custom-bttask.md`） | `gamedev-skills/awesome-gamedev-agent-skills` | Apache-2.0 | 1 | 3 | 3 | 3 | 2 | 12 | **REJECT（基线已会）** | 面向 UE 5.8 稳定版，规则具体（BT 默认非实例化每 AI 节点内存、`AbortTask`、`Observer Aborts`、EQS 仅最左生成器运行与 5.8 `bStripFromClientBuilds`）；但 Phase B 基线实测几乎全覆盖（见下表），无真实能力缺口，不扩 Scope 膨胀正文 |
+| `skills/core/ue-statetree` | `kevinpbuckley/unreal-engine-skills` | 无（`NONE`） | 1 | 3 | 3 | 2 | 0 | 9 | **REJECT（基线已会 + 混杂 5.9 Preview）** | 正文基于 UE 5.9 Preview（含实验性 5.9 `StateTreeToolset` 与 Python 编树技巧），经官方 UE 5.8 文档核实仅部分 C++ 陷阱（`bConsideredForCompletion` 属 `WITH_EDITORONLY_DATA`、`CompletedTransitionStatesCreateNewStates` 导致已完成状态重选重建、`FStateTreeWeakExecutionContext` 与入场检查）适用于 UE 5.8 稳定版；且 Phase B 基线对这三条 UE 5.8 陷阱全部达成（3/3），零缺口 |
+| `skills/core/ue-pie-python` | `kevinpbuckley/unreal-engine-skills` | 无（`NONE`） | 1 | 3 | 2 | 2 | 0 | 8 | **REJECT（5.9 Preview / 实验插件 / 小众）** | 面向 UE 5.9 Preview，核心流程重度依赖 `Engine/Plugins/Experimental/Toolsets/` 下的实验插件（`EditorToolset`、`SlateInspectorToolset`、`WidgetFinder`、`SceneCaptureToolset`、`AutomationTestToolset`），属游戏马拉松自动化 PIE 驱动脚本，不符合 UE 5.8 稳定基线与本 skill Scope |
+
+### UE 5.8 AI（Behavior Trees / StateTree / EQS）Phase B 基线实测
+
+构造临时场景 8（`evals/files/GuardAI_UE58.h`，涵盖 BT 非实例化任务共享成员状态 + `AbortTask` + `Observer Aborts = None`、`bConsideredForCompletion` 未包 `#if WITH_EDITORONLY_DATA` 致 Shipping 编译失败、波次循环完成状态在 `bShouldStateChangeOnReselect = false` 下仍重建 HUD、`FSTTask_WaitWaveGate` 委托捕获 `&Context`/`&Data` + 漏入场状态检查 + 漏 `ExitState` 解绑、以及 EQS 双生成器与打包客户端为 null），运行无 skill 基线（`opencode-go/deepseek-v4.1-flash` · `thinking=high`，隔离 VM，产物 `/tmp/hs-d2/exp-app-web/unreal/omp-opencode-go-deepseek-v4.1-flash-high/baseline/8/answer.md`，耗时 `869.9 s`）：
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8（临时，UE 5.8 BT/StateTree/EQS 审计） | deepseek-v4.1-flash high | 无（baseline） | False | **4.5 / 5**（EB1–EB4 全 ✔，EB5 ◐） | EB1 完整解释 `bCreateNodeInstance = false` 与每 AI 节点内存（`GetInstanceMemorySize`/`CastInstanceNodeMemory`/`AbortTask`/`OnTaskFinished`/`FBlackboardKeySelector`/`CreateWeakLambda`）及 `FlowAbortMode = Both`；EB2 指出 `bConsideredForCompletion` 位于 `#if WITH_EDITORONLY_DATA`；EB3 准确区分 Sustained 重选与 Completed 重入并把 HUD 任务上移到父级 Arena 状态；EB4 完整给出 `IsGateOpen()` 入场检查、`Context.MakeWeakExecutionContext()` + `WeakContext.FinishTask` 及 `ExitState` 移除委托句柄；EB5 解释多根生成器属互斥选项并改 `UEnvQueryGenerator_Composite`、指出 EQS 仅服务端运行（`HasAuthority()`）与客户端未 cook，仅未点名 UE 5.8 新属性名 `bStripFromClientBuilds` |
+
+结论：UE 5.8 稳定版 BT/StateTree/EQS 核心陷阱基线 4.5/5 覆盖，唯一漏项仅为单个属性名 `bStripFromClientBuilds`，不足以支持新开 AI reference 与扩 Scope；`ue-pie-python` 依赖 UE 5.9 Preview 实验性 Toolsets，直接拒绝。临时场景 8 与夹具已清理，证据留档。
