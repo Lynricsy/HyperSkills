@@ -192,7 +192,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`unity`](skills/unity/) | 平台 | Guides Unity 6 game development in C#: MonoBehaviours, serialization, URP and builds | 2026.11.04 | 7 |
 | [`unreal`](skills/unreal/) | 平台 | Guides Unreal Engine 5 gameplay in C++ and Blueprints: reflection, actors and replication | 2026.11.04 | 10 |
 | [`vue`](skills/vue/) | 框架 | Develops Vue 3 and Nuxt web applications with the Composition API, Pinia and Vue Router | 2026.11.30 | 10 |
-| [`web-testing`](skills/web-testing/) | 任务 | Tests web applications in real browsers with Playwright end-to-end automation | 2026.11.04 | 11 |
+| [`web-testing`](skills/web-testing/) | 任务 | Tests web applications in real browsers with Playwright end-to-end automation | 2026.11.30 | 11 |
 | [`wechat-miniprogram`](skills/wechat-miniprogram/) | 平台 | Develops WeChat Mini Programs with WXML, WXSS, Skyline, uni-app and Taro | 2026.11.30 | 11 |
 
 <!-- catalog:end -->

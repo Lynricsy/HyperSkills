@@ -929,3 +929,60 @@ playwright-runtime 用主代理的 blobless 裸仓库缓存（`/tmp/hs-attr/micr
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照与裸仓库完整区间归因（`/tmp/hs-attr/microsoft__playwright`、`microsoft__playwright.dev`、`github__awesome-copilot`、`vercel-labs__agent-browser`）及 `gh api .../compare`。版本背景：`microsoft/playwright` 于 2026-11-05 发布 **v1.65.0**、2026-11-13 发布 **v1.65.1**；`main` 后续提交（`locateOnlyVisible`、project 级 `webServer`、`retryStrategy: 'deferred'`、conditional retries）属未发版 1.66-alpha。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| playwright-runtime | deb7e86 → a804c19（236 commits，命中 25 个） | `types.d.ts` / `test.d.ts`：已发版 1.65：`exclusive` 锁更名 `-exclusive-`（`9a048df`）、撤回未发版的 reporter/trace `secrets`（`4773e9a`，印证上轮不合入 alpha 正确）、form-associated custom elements 标签支持、WebSocket 离线模拟限制文档；未发版 1.66-alpha：`locateOnlyVisible`、project 级 `webServer`、`retryStrategy: 'deferred'`、conditional retries、`junit` 选项、`remote-debugging://` | 无直接冲突；1.66-alpha 未发版不合入；1.65 相关事实随 `playwright-docs` 核实后更正正文 |
+| playwright-docs | 6079827 → 7cda53d（12 commits，3 次 roll） | `nodejs/docs`：`release-notes.mdx` 新增 **Version 1.65** 节（破坏性变更：① TypeScript 类字段遵循 `tsconfig.json` `useDefineForClassFields`，在类字段初始化器中读取 `constructor(private readonly page: Page)` 参数属性会抛 `TypeError`；② `click`/`check`/`tap`/`fill`/`clear`/`selectOption` 新增 **not inert** 可操作性检查；③ 全部 shard 无测试匹配时报错「No tests found」，单空 shard 在其他 shard 有测试时仍通过；④ Bun 运行测试、`failures` reporter、`onlyFailures`、`-exclusive-` 锁、`test.skip('reason')`）；`actionability.mdx` 确认 `pressSequentially` 仅等待 `attached` | **事实更正**：① `references/test-architecture.md` 的 `OrdersPage` 示例原写法 `readonly status = this.page.getByTestId(...)` 在 1.65+ 下触发 `TypeError`，改为 `constructor` 内赋值并附 1.65+ 说明；② `references/waiting-and-assertions.md` 可操作性表补 `(Playwright 1.65+)` 的 `not inert` 并修正 `pressSequentially` 仅等待 `attached`；`SKILL.md` 规则 6 同步补 `not inert (Playwright 1.65+)`。其余 1.65 新功能（Bun、`onlyFailures`、`-exclusive-`）暂不合入 |
+| ms-playwright-cli | 0a80807 → dc5f4d5（26 commits，命中 2 个） | `skills/playwright-cli`：两次 roll 至 1.66.0-alpha，`attach --extension` 增 `--session`/`--session-color`/`detach --close-tabs`，`npx playwright cli` 标注需 1.59+ | 噪声（未发版 CLI 命令与扩展会话参数），仅 re-pin |
+| currents-best-practices | 283d5cb → 0b75b58（3 commits，命中 2 个） | `playwright-best-practices`：修示例路径、`waitForURL("**/home")`、`expect.poll`、`DataTransfer`、快捷键测试不先点页面、`fill()` 与 `contenteditable` 说明、`animations: 'disabled'` 语义澄清 | 无影响，仅 re-pin（本 skill 未引用其报错示例） |
+| testdino-playwright | 178d1cb → 301af1e（1 commit） | `SKILL.md`、`core`、`ci`：补充 Playwright 1.65 与 playwright-cli 0.1.25 覆盖（容器镜像升级至 `v1.65.1-noble`、sharded "No tests found" 排障、`cdpSession.send` timeout、`test.skip('reason')`） | 无影响（1.65 事实已直接核对官方文档），仅 re-pin |
+| awesome-copilot | 5269f7e → 2824beb（489 commits，命中 2 个） | `instructions/playwright-typescript.instructions.md`：收窄 `applyTo` glob、改为遵循配置的 `testDir`/`testMatch` 与项目命令 | 噪声（Copilot 宿主指令范围调整），仅 re-pin |
+| vercel-agent-browser（reference） | 5868f7c → 3f43a2a（125 commits，命中 3 个） | `skills/agent-browser/SKILL.md` 与 `AGENTS.md`：精简存根索引、列出 `webmcp-gen` / `modern-web-guidance` / `vercel` 子 skill | 噪声（只读存根），仅 re-pin |
+| addyosmani-devtools、lambdatest-playwright、anthropics-webapp-testing、wshobson-e2e | — | `paths_unchanged` | 未变更，仅 re-pin |
+
+`--pin` 写入的 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 来源（许可） | 结论 | 理由 |
+|---|---|---|---|
+| `playwright-patterns-skill/SKILL.md`、`flaky-test-fixes-skill/SKILL.md`、`agent-testing-checks-skill/SKILL.md` | LambdaTest/agent-skills（MIT） | REJECT | 通用定位器/等待/flaky 排查与既有 `playwright-skill` 高度重叠且本 skill 已全面覆盖（含 `[verified]` 实测）；无未覆盖的新增量 |
+| `selenium-patterns-skill/SKILL.md` 及 13 个 `*-migration-skill/SKILL.md` | LambdaTest/agent-skills（MIT） | REJECT（Scope 外） | Selenium 及云测网格（BrowserStack/SauceLabs/AWS Device Farm/Percy 等）产品迁移手册，本 skill 只给 Playwright 默认方案且排除云测产品包装 |
+| `skills/accessibility-engineering/SKILL.md` | addyosmani/agent-skills（MIT） | REJECT（跨组/Scope 外） | 无障碍工程与 WCAG 审计；本 skill `## Scope` 明确无障碍交付物归 `frontend-design` |
+| `.claude/skills/playwright-audit-deps/SKILL.md`、`playwright-bisect-chromium/SKILL.md` | microsoft/playwright（Apache-2.0） | REJECT | Playwright 仓库维护者自用流程（依赖审计、Chromium bisect） |
+| `AGENTS.md` | microsoft/playwright-cli（Apache-2.0） | REJECT | 仓库贡献者说明 |
+| `skill-data/modern-web-guidance/SKILL.md` | vercel-labs/agent-browser（Apache-2.0） | REJECT（Scope 外） | 绑定 Chrome Modern Web Guidance CLI + `agent-browser` 做前端现代化与 Core Web Vitals/CLS 检查，属 `frontend-design` 方向 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "playwright" "skill" --stars ">=20"`、`"e2e testing skill"`（筛 2026-11-01 后更新）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 21 | SawyerHood/dev-browser | https://github.com/SawyerHood/dev-browser | 6765 | 2026-11-03 | MIT | 给 agent 提供浏览器控制能力的工具/CLI 包装 | 1 | 3 | 2 | — | 2 | — | REJECT（形态） | 通用浏览器驱动工具（类似 `agent-browser`），非 E2E 测试工程方法论 |
+| 22 | petrkindlmann/qa-skills `skills/playwright-automation` | https://github.com/petrkindlmann/qa-skills | 311 | 2026-11-16 | MIT | 50 个 QA/测试自动化 skill（含 Playwright TS） | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（无新增量） | 实读 `playwright-automation/SKILL.md`：定位器优先级、禁 `waitForTimeout`、隔离、fixtures、POM 原则均已由本 skill 覆盖且本 skill 有实测数据；无新缺口 |
+| 23 | Bin-Huang/camoufox-cli | https://github.com/Bin-Huang/camoufox-cli | 366 | 2026-11-10 | MIT | 反检测浏览器指纹伪装 CLI & Skills | 1 | 3 | — | — | 2 | — | REJECT（Scope 外） | 反检测/爬虫规避，非 Web 应用 E2E 测试 |
+| 24 | voidmatcha/e2e-skills（30★）、willcoliveira/qualiow-playwright-skills（20★） | — | 20–30 | 2026-11 | Apache-2.0 / MIT | 个人 Playwright/Cypress E2E skill | 1 | 3 | — | — | 2 | — | REJECT | 低采纳个人集合，已被官方与多上游主干覆盖（`lackeyjb/playwright-skill` 已在候选 #9 评估） |
+
+## 2026-11-30 文档上游复核
+
+本 skill 的 `SOURCES.yaml` 无 `kind: docs` 条目（`playwright.dev` 以 `kind: repo` 追踪并已在上文逐条复核），无需额外复核。
+
+## 2026-11-30 D2 回归
+
+覆盖本次正文事实更正（`SKILL.md` 规则 6 与 `references/waiting-and-assertions.md` 补 Playwright 1.65+ `not inert` 并修正 `pressSequentially`；`references/test-architecture.md` 修正 `OrdersPage` 构造函数赋值以兼容 1.65+ `useDefineForClassFields`）。模型 `opencode-go/deepseek-v4.1-flash` `high`，隔离 VM，产物 `/tmp/hs-d2/sec-test-api/web-testing/omp-opencode-go-deepseek-v4.1-flash-high/`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 `legacy-checkout.spec.ts` | deepseek-v4.1-flash high | 无 | false | 6.5 / 7（EB1 ◐，EB2–EB7 ✔） | 95.6 s。EB1 未提「应用变快时硬等待掩盖回归」 |
+| 1 `legacy-checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | 6.5 / 7（EB1 ◐，EB2–EB7 ✔） | 307.4 s。模型未读取 `SKILL.md`（本轮未改 `description`，如实记录 `deepseek-v4.1-flash` 激活跳过） |
+| 8 `checkout.spec.ts`（水合与可操作性） | deepseek-v4.1-flash high | 无 | false | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ◐ | 247.6 s。完全未提 SSR 水合陷阱（E3 ✘），E6 缺 `forbidOnly` |
+| 8 `checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ✔ | 370.9 s。模型未读取 `SKILL.md`（同上，如实记录，本轮不改 `description`）；无回退 |
+| 5 负例（Vitest reducer） | deepseek-v4.1-flash high | 有 | **false** | 4 / 4 ✔ | 48.9 s。纯 Vitest 单测与舍入策略分析，未读取 `web-testing` |
+
+结论：本次正文改动为纯事实更正（未改 `description`），负例 `skill_read == false`（4/4 ✔），受影响场景无回退；需如实记录在 `deepseek-v4.1-flash high` 下场景 1 与场景 8 出现激活未读（`skill_read == false`），按规程本轮不改 `description`，交后续专门路由维护评估。

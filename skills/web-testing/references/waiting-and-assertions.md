@@ -71,14 +71,12 @@ until the test or action timeout. This is why no pre-action visibility assertion
 
 | Action | Waits for |
 |---|---|
-| `click`, `dblclick`, `tap` | attached, visible, stable (not animating), enabled, receives events (not obscured) |
-| `fill` | attached, visible, enabled, editable |
-| `type`, `pressSequentially` | attached, visible, enabled, editable |
-| `check`, `uncheck` | attached, visible, stable, enabled, receives events |
-| `selectOption` | attached, visible, enabled |
+| `click`, `dblclick`, `tap` | attached, visible, stable (not animating), enabled, receives events (not obscured); not inert (Playwright 1.65+) `[official]` |
+| `fill`, `clear` | attached, visible, enabled, editable; not inert (Playwright 1.65+) `[official]` |
+| `check`, `uncheck` | attached, visible, stable, enabled, receives events; not inert (Playwright 1.65+) `[official]` |
+| `selectOption` | attached, visible, enabled; not inert (Playwright 1.65+) `[official]` |
 | `hover` | attached, visible, stable, receives events |
-| `focus`, `blur`, `dispatchEvent` | attached only |
-| `setInputFiles` | attached only |
+| `focus`, `blur`, `dispatchEvent`, `press`, `pressSequentially`, `setInputFiles` | attached only `[official]` |
 
 So this pair is redundant, and the first line buys nothing:
 

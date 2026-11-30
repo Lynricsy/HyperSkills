@@ -125,10 +125,13 @@ object has a real cost: an indirection that has to be read to understand any tes
 
 ```ts
 export class OrdersPage {
-  readonly status = this.page.getByTestId('order-status');
-  readonly cancelButton = this.page.getByRole('button', { name: 'Cancel order' });
+  readonly status: Locator;
+  readonly cancelButton: Locator;
 
-  constructor(private readonly page: Page) {}
+  constructor(private readonly page: Page) {
+    this.status = page.getByTestId('order-status');
+    this.cancelButton = page.getByRole('button', { name: 'Cancel order' });
+  }
 
   async goto(id: string) {
     await this.page.goto(`/orders/${id}`);
@@ -141,6 +144,11 @@ export class OrdersPage {
   }
 }
 ```
+
+Assign locator fields inside `constructor` rather than as class field initializers reading
+`this.page`: from Playwright 1.65+, TypeScript class fields follow `useDefineForClassFields` from
+`tsconfig.json` (on by default for `ES2022+` and unset `target`), so field initializers run before
+constructor parameter properties exist and throw `TypeError` `[official]`.
 
 Two things make this one worth its indirection: the methods express *intent* (`cancel()`, not
 `clickButton('Cancel order')`), and the locators are exposed so tests can assert on them directly
