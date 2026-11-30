@@ -50,9 +50,11 @@ runtime code generation do not work under IL2CPP at all.
 
 ## Managed code stripping and link.xml
 
-Stripping levels are Disabled → Minimal → Low → Medium → High. The linker keeps what it can
-*see*; reflection, JSON deserialization into a type never constructed in code, and types
-resolved by name are all invisible to it.
+Stripping levels are `Disabled` (Mono only — unavailable under IL2CPP) → `Minimal`
+(the IL2CPP default) → `Medium` → `High`; `Low` is marked for future deprecation in
+Unity 6.3, so skip it in favour of `Minimal` or `Medium`. `[official]` The linker keeps
+what it can *see*; reflection, JSON deserialization into a type never constructed in
+code, and types resolved by name are all invisible to it.
 
 ```xml
 <!-- Assets/link.xml -->

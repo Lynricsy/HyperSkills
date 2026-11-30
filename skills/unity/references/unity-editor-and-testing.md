@@ -51,10 +51,11 @@ and is referenced by none — so code there cannot be depended on from an `.asmd
 
 ## Domain reload and static state
 
-Entering Play mode reloads the scripting domain by default: statics reset, `[RuntimeInitializeOnLoadMethod]`
-runs, event subscriptions from the Editor session are dropped. **Enter Play Mode Options**
-(Project Settings > Editor) can disable domain reload and/or scene reload to make entering
-Play mode near-instant — and then:
+On Unity 6.3 LTS entering Play mode reloads the scripting domain by default (from **Unity
+6.6**, new projects default to Reload Domain **off**): when reload is on, statics reset,
+`[RuntimeInitializeOnLoadMethod]` runs, and event subscriptions from the Editor session are
+dropped. **Enter Play Mode Options** (Project Settings > Editor) toggles domain reload and/or
+scene reload to make entering Play mode near-instant — when domain reload is off:
 
 - `static` fields keep their values from the previous Play session;
 - `static` event subscriptions survive and fire twice;

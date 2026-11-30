@@ -505,3 +505,65 @@ API/设置/版本事实；wshobson-unity-ecs 用 compare 确认 46891e7 → 7e2f
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+
+## 2026-11-30 上游同步
+
+依据：阶段 0 快照 `/tmp/hs-upstream-2026-11-30.json` 与 dossier `/tmp/hs-briefs/unity.json`。`gamedev-unity` 用裸仓库缓存 `/tmp/hs-attr/gamedev-skills__awesome-gamedev-agent-skills` 读真实 diff（含 `--pin` 越界差额区间 `fe33206..93d39af`）；`unity-cs-reference` 用已登录 `gh api repos/.../compare` 读 patch；`unity-official-skills` 与 `unity-graphics` 用主代理裸仓库缓存归因（`unity-official-skills` 属 Unity Companion License，仅核对目录清单与新增目录 frontmatter，未读正文）。各仓库区间内均无 LICENSE 变更。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| gamedev-unity | 19d93f9 → 93d39af（含越界差额 fe33206..93d39af，tracked 23 文件） | 越界提交 `5b94caa` `unity-build-pipeline`：Managed Stripping Level 中 `Disabled` 仅限 Mono（IL2CPP 不可用），`Minimal` 为 IL2CPP 默认值，Unity 6.3 将 `Low` 标为未来弃用；越界提交 `d7be7e3` `unity-scriptableobjects`：Unity 6.6 起新项目默认关闭 Reload Domain；其余：`unity-physics` 新增 `references/physics-2d.md`、`unity-csharp-scripting` 新增 `references/agent-checks.md`（Unity CLI / `com.unity.pipeline`）、新增 `skills/unity/unity-build-size/`、描述与路由器整理、动画/输入/NavMesh/Tilemap 调整 | **两处事实更正**（核对 Unity 6.3/6.6 Manual 后合入）：① `references/unity-build.md` 托管剥离档位由扁平列表改为注明 `Disabled` 仅 Mono、`Minimal` 为 IL2CPP 默认、`Low` 在 6.3 标为未来弃用；② `references/unity-editor-and-testing.md` 域重载一节补版本门——6.3 LTS 默认开启，Unity 6.6 起新项目默认关闭 Reload Domain。其余：2D 物理（本 skill Scope 仅内置 3D 物理，2D 已有独立引擎边界）、动画/输入/NavMesh/Tilemap、Unity CLI/`com.unity.pipeline` 工具链不合入；`unity-build-size` 见下节评估 |
+| wshobson-unity-ecs | 7e2fb55 → c96b5f6（22 提交） | 无（tracked paths 未变） | 噪声，只 re-pin |
+| unity-official-skills | 089bede → 3e285ba（12 提交） | 目录总数仍为 35：7 项重命名/合并（含 `ui`/`ui-imgui`/`ui-ugui`/`ui-uitk` 合并为 `create-ui`、`2d-pixel-perfect`→`configure-2d-pixel-perfect`、`physics-3d-collision`→`fix-3d-physics-collisions` 等），新增 3 个目录 `create-xr`、`instrument-game-telemetry`、`manage-cloud-build`（仅读 frontmatter） | 无影响（`reference`，`LICENSE.md` 未变）：三项新增分别属 XR、UGS 实验遥测包（`com.unity.insights.events`）与 Unity Cloud Build，均在 Scope 外；已更新 `SOURCES.yaml` notes |
+| unity-cs-reference | d2c1c01 → 57970a4（2 提交，6000.3.28f1 & 6000.3.29f1） | `Awaitable.cs`/`Awaitable.DelayedCall.cs` 内部 `_poolGeneration` 防池复用竞态；`Material.bindings.cs` `mainTexture` 先判 `HasProperty`；`UxmlAttributeConverter.cs` 曲线解析修复；VectorGraphics/UIElements/MarketplaceEditorApi 内部改动；全区间仅 `AnimatorController.bindings.cs` 涉及 `[Obsolete]` | 噪声，只 re-pin：不改变本 skill 引用的任何公开 API 形状与 `[Obsolete]` 版本门 |
+| unity-graphics | 0efc28e → 09e812d（273 提交，master） | 核对正文引用关键文件：`UniversalRenderPipelineAsset.cs`、`UniversalRendererData.cs`、`GPUResidentDrawer.Validator.cs`、`package.json`（仍 17.7.0）均零变更；`ScriptableRenderPass.cs` 仅删 2 行内部 `[NoAutoStaticsCleanup]` | 噪声，只 re-pin |
+
+`--pin` 后逐条核对：`wshobson-unity-ecs`（c96b5f6）、`unity-official-skills`（3e285ba）、`unity-cs-reference`（57970a4）、`unity-graphics`（09e812d）与快照一致；`gamedev-unity` 越界前进至 `93d39af`，已对差额区间 `fe33206..93d39af` 完整读 patch 归因并发现上述两处事实更正。
+
+## 2026-11-30 上游新增内容评估
+
+| 新文件 | Scope 归属 | 历史去重 | 增量价值 | 权威 / 许可 | 结论 |
+|---|---|---|---|---|---|
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/unity/unity-build-size/SKILL.md` | 部分落在本 skill（贴图/音频/Resources/Addressables 体积，其余为 glTFast 第三方包与各商店体积限制） | 已在追踪路径 `skills/unity` 内 | 核心资产压缩/Resources/Addressables 规则已在 `unity-assets-and-memory.md` 与 `unity-build.md` 覆盖；商店体积限制（itch.io 200 MB / Play AAB / Steam depot）与 glTFast 需扩 Scope 或依赖其自研脚本 | 社区 / Apache-2.0 | 不合入正文；商店体积预算与 glTFast 归为待定 Scope 项交主人决定 |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/workflows/game-docs/SKILL.md` | 不在本 skill Scope（引擎无关 GDD 策划文档流程） | — | 零（非 Unity 工程） | 社区 / Apache-2.0 | REJECT（Scope 外） |
+| `Unity-Technologies/skills` 10 个列表新增 `SKILL.md` | 7 项为既有 skill 重命名/合并；3 项真正新增（`create-xr`、`instrument-game-telemetry`、`manage-cloud-build`）均在 Scope 外 | 已追踪 `skills` 路径，仅作覆盖清单 | 零（UGS 遥测、Cloud Build 明确排除；XR 不在 Scope） | 官方 / Unity Companion License（Proprietary） | REJECT（`reference` 仅记录目录变化；XR 记作可选 Scope 项） |
+| `Unity-Technologies/Graphics` 10 个 `Runtime/**/AGENTS.md` 与 `CLAUDE.md` | 无（仓库内部 LightBaker / PathTracing / SurfaceCache 贡献者规则） | 同 2026-11-01 | 零 | 官方 / Unity Companion License | REJECT（上游自用流程） |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "unity agent skill"`（updated）、`"unity SKILL.md"`（stars）、`"unity" "claude skills"`（updated），筛 2026-11-01 后活跃仓库；`keijiro/unity-skills`（17★，2026-11-25，Unity Companion License）已在 2026-11-01 判 REJECT（官方仓镜像），不重复计入。
+
+| 仓库 | stars | pushed | license | 权威 | 新鲜 | 具体 | 正确 | 许可 | 总分 | 结论 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `iliyaebrahimi51-stack/unity-performance-gc-auditor` | 1 | 2026-11-16 | MIT | 0 | 3 | 2 | 2 | 2 | 9 | REJECT（零增量）：仅覆盖 `Update` 中 `GetComponent`/`Camera.main`、LINQ、字符串分配与对象池，已由本 skill Core rules 12–14 与 `unity-performance.md` 完整覆盖 |
+| `NarekMynell/claude-skills` | 0 | 2026-11-11 | MIT | 0 | 3 | 1 | — | 2 | — | REJECT：0 星个人综合仓（Unity + Blender + 文档），权威与增量不足 |
+| `Dola-AI/fab-publish-skill` | 0 | 2026-11-18 | MIT | 0 | 3 | — | — | 2 | — | REJECT（Scope 外）：Fab 商店上架检查清单，商店提交已由 `## Scope` 明确排除 |
+
+## 2026-11-30 文档上游复核
+
+核对 Unity Release API 与 `docs.unity3d.com`（默认渲染 Unity 6.6 / 6000.6，LTS 路径 `/6000.3/Documentation/Manual/`）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| unity-docs | 6.3 LTS（6000.3）仍为当前 LTS，6.6（6000.6）仍为当前 Update 版；6.7（6000.7）为 Beta | Unity Release API：`6000.3.29f1` LTS（2026-11-19）、`6000.6.11f1` SUPPORTED（2026-11-26） | 一致 |
+| unity-docs | UI 推荐表：Runtime 推荐 uGUI（备选 UI Toolkit），Editor 推荐 UI Toolkit（备选 IMGUI） | `Manual/UI-system-compare.html`（6000.6） | 一致 |
+| unity-docs | 序列化：`Dictionary<TKey,TValue>` 在 6.3 属不支持的 multilevel 类型，6.6 起支持 | `Manual/script-serialization-rules.html`（6000.3 与 6000.6） | 一致 |
+| unity-docs | 碰撞/触发矩阵、SRP Batcher CBUFFER/MPB 兼容、GPU Resident Drawer 前提（Forward+/Deferred+、Keep All、非 OpenGL ES、无 MPB）、Editor/UTF 命令行参数、TermsOfUse CC BY-NC-ND 4.0 | 各对应 `docs.unity3d.com/Manual/*` 页面 | 一致 |
+| unity-docs | Managed Stripping Level 档位与 Enter Play Mode Reload Domain 默认值 | `Manual/managed-code-stripping.html`（`Disabled` 仅 Mono、`Minimal` 为 IL2CPP 默认、`Low` 标为未来弃用）；Unity 6.6 Domain Reload 文档（6.6 起新项目默认关闭 Reload Domain） | **两处过时已修**：分别更新 `references/unity-build.md` 与 `references/unity-editor-and-testing.md` |
+
+`unity-docs` 的 `synced_at` 已更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+覆盖本次两处参考文档更正（`references/unity-build.md`、`references/unity-editor-and-testing.md`）。隔离 VM，单场景串行，`uv run tools/run_evals.py unity --model opencode-go/deepseek-v4.1-flash --thinking high --out /tmp/hs-d2/games-docs --only <N> [--baseline]`。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 4（CI 构建，受 `unity-build.md` 影响） | deepseek-v4.1-flash high | 有 | true | 4✔ 4◐（0✘）：EB1/3/4/8 ✔，EB2/5/6/7 ◐ | 175.2 s。查 `BuildReport` + `EditorApplication.Exit`、移除构建调用 `-quit`、`-logFile -`、移至 `Assets/Editor/CI/`、加 `-nographics`/`-accept-apiupdate`/`-buildTarget android` + C# `activeBuildTarget` 校验、加 `-returnlicense` trap；保留 `Development\|AllowDebugging` 并说明未要求改构建风味 |
+| 4 | deepseek-v4.1-flash high | 无 | false | 2✔ 3◐ 3✘：EB1/3 ✔，EB5/7/8 ◐，EB2/4/6 ✘ | 185.3 s。保留了构建调用 `-quit`、完全漏掉 `Editor/` 目录要求与 `-accept-apiupdate`、C# 未校验 `activeBuildTarget` |
+| 8（run-stats 域重载，受 `unity-editor-and-testing.md` 影响） | deepseek-v4.1-flash high | 有 | true | 3/3 ✔ | 152.1 s。解释 SO `[NonSerialized]` 字段保留、纠正 `[RuntimeInitializeOnLoadMethod]` 注释、`SubsystemRegistration` 重置静态与事件、`OnEnable`/`OnDisable` 成对订阅 |
+| 8 | deepseek-v4.1-flash high | 无 | false | 3/3 ✔ | 189.9 s。基线同样达成全部 3 项，无回退 |
+| 5（负例：ASP.NET Core GC / BenchmarkDotNet） | deepseek-v4.1-flash high | 有 | **false** ✅ | 3/3 ✔ | 243.2 s。未读 `unity` skill，全文纯 .NET 工具链回答 |
+
+结论：通过。受影响场景 4 有 skill 明显优于基线（0✘ 对 3✘），场景 8 两侧 3/3 无回退，负例未误读。
