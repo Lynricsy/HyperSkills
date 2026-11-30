@@ -152,7 +152,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`flutter`](skills/flutter/) | 平台 | Develops cross-platform Flutter apps and Dart packages with widgets and state management | 2026.11.30 | 7 |
 | [`frontend-design`](skills/frontend-design/) | 任务 | Designs and audits web interfaces for visual quality, usability and accessibility | 2026.11.30 | 16 |
 | [`gcp`](skills/gcp/) | 平台 | Manages Google Cloud architecture, IAM, gcloud, Cloud Run, GKE clusters and managed services | 2026.11.30 | 7 |
-| [`generative-media`](skills/generative-media/) | 任务 | Integrates AI image, video, speech, music generation and speech-to-text model APIs | 2026.11.04 | 14 |
+| [`generative-media`](skills/generative-media/) | 任务 | Integrates AI image, video, speech, music generation and speech-to-text model APIs | 2026.11.30 | 14 |
 | [`git-workflow`](skills/git-workflow/) | 任务 | Manages local Git branches, worktrees, commits, merges, conflicts and history recovery | 2026.11.30 | 13 |
 | [`github`](skills/github/) | 平台 | Manages GitHub pull requests, issues, Actions workflows, releases and repository settings | 2026.11.30 | 15 |
 | [`go`](skills/go/) | 框架 | Guides Go development: idioms, goroutines, modules, go test and pprof profiling | 2026.11.30 | 14 |

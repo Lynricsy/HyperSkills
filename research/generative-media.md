@@ -668,3 +668,46 @@ Gemini TTS 的约束是 **「A TTS session has a context window limit of 32k tok
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+`--pin generative-media` 写入 11 条可达仓库上游 commit（`replicate-skills` 报 `MISSING`，按 Phase B 裁决保留于 `2f36e41`）。2 条在快照与 `--pin` 之间各前进 1 提交，均已用 `gh api compare` 核实未命中 tracked paths：
+- `whisper-cpp` 越界 1 提交（`79b1191..9f255e3`）：仅 `src/whisper.cpp`，未碰 `README.md`。
+- `google-skills-gemini-api` 越界 1 提交（`fd050d4..b9e7e9e`）：仅 `skills/cloud/google-cloud-networking-observability/`，未碰 `skills/cloud/gemini-api`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `replicate-skills` | `2f36e41` → **MISSING** | `gh api repos/replicate/skills` 返回 HTTP 404；核查 `orgs/replicate/repos`（仅余 `cog`、`all-the-public-replicate-models` 等 10 仓库，无 skills 改名项）及 `gh search repos` / `gh search code`，均无官方替代仓库 | **Phase B 重新裁决 → 保留条目**：原为 `relation: merged`（Apache-2.0），4 份 reference 引用其已合入内容；参照 `git-workflow/parham-worktree` 先例，Apache-2.0 署名义务不因上游消失而终止，故保留条目于 `2f36e41` 并在 `SOURCES.yaml` `notes` 记明 2026-11-30 404 核实结果 |
+| `google-genmedia-skills` | `0ed98d5 → 4fd418d`（90 commits） | `59bdd67` / `52c6998` / `29c977e` / `e5f007c`：将默认视频生成更新至 Gemini Omni 1.2（`reference_to_video`、`edit`、`extend`、`upscale`、`3–15s`、`360p–4k`），Veo 3.1 退作备选 | 无影响：本 skill `references/video-generation.md` 已按 2026-11-01 复核写明新默认模型的上采样与扩展模式，并按 ruling 2 不写死具体模型 ID，仅 re-pin |
+| `google-skills-gemini-api` | `bb9b3f4 → b9e7e9e`（160 commits，`reference`） | `dbabd35` / `3ae864a`：压缩 token 体积、`media_generation.md` 切至 `gemini-nano-banana-2.1` 与 `gemini-omni-1.2-flash`（3–15s、Interactions API）、Live API 更新至 3.8 | 噪声（`reference` 仅核覆盖面，且本 skill 不记录厂商模型 ID），仅 re-pin |
+| `whisper-cpp` | `482279b → 9f255e3`（379 commits） | `7f3cd94` 仅将 `README.md` 中的 "Ascend NPU" 改称 "Huawei Ascend NPU" | 噪声，仅 re-pin |
+| `comfyui` | `6d35280 → 77a66bf`（179 commits，`reference`，GPL-3.0） | 27 提交：MiniMax-H3 / PH3Image / WeVisOne-VL / Video Deflicker / SPZ v4 等新节点，移除 DirectML 支持 | 噪声（GPL-3.0 `reference` 仅核节点图覆盖面），仅 re-pin |
+| `fal-community-skills` | `9ca8504 → ca79376`（13 commits，`reference`） | 新增仓库根 `LICENSE`（**MIT**），整合 19 个创意工作流 skill 与多平台插件包 | 元数据更新：`SOURCES.yaml` `license` 由 `NONE` 更正为 `MIT` 并更新 `notes`，仍保持 `relation: reference`（内容仍为单厂商 CLI 与硬编码端点目录） |
+| `diffusers-docs` | `86ef420 → 08d5de3`（80 commits） | 裸仓库归因为空（`hit_commits: []`） | 未变更，仅 re-pin |
+| `c2pa-spec` | `66ee450 → d936d1f`（6 commits） | paths 未变更 | 未变更，仅 re-pin |
+| `openai-skills-{transcribe,speech,imagegen}` / `openai-whisper` | `49f948f` / `8609812` | — | `up_to_date` |
+
+## 2026-11-30 上游新增内容评估
+
+- `fal-ai-community/skills`（MIT）新增 19 个 skill（`branded-graphics`、`character-sheet`、`ecommerce-product-photography`、`fal-audio-generation`、`fal-video-generation`、`product-ad-campaign`、`reels-creator` 等）：均为单一厂商（fal.ai）创意制作与广告营销工作流，不属本 skill 跨厂商工程集成边界 → **REJECT**。
+- `google/skills`（Apache-2.0）新增 46 个云基础/数据库/设备/Agent Platform 文件：无生成式媒体集成增量 → **REJECT**。
+- `NVIDIA/skills`（全仓其他 skill 追踪）新增 `skills/fastgen-*`（扩散蒸馏训练框架，偏 `ml-training` 单工具）与 `skills/vss-*`（Video Search & Summarization 产品手册） → **REJECT**。
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`"image generation OR video generation OR text to speech OR whisper skill"` 及 `elevenlabs`、`stability-ai`、`black-forest-labs`、`runwayml`、`fal-ai`、`Comfy-Org`、`google-gemini` 官方组织，`--updated >=2026-11-01`）。
+
+| 仓库 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `google-gemini/gemini-skills` (`skills/gemini-omni-flash-api`、`gemini-api-dev`) | 4,945 | 2026-11-19 | Apache-2.0 | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（单厂商 SDK）** | Google 官方 Gemini Developer API 多模态/视频/语音模型 ID 与 SDK 手册；本 skill 依 ruling 1/2 不写死单厂商模型 ID，底层限制事实已直接由 CC-BY-4.0 `google-gemini-docs` 覆盖 |
+| `elevenlabs/skills` (`text-to-speech`、`speech-to-text`、`dubbing`、`music` 等) | 601 | 2026-11-26 | MIT | 3 | 3 | 2 | 3 | 2 | 13 | **REJECT（单厂商 SDK）** | ElevenLabs 官方 SDK / `@elevenlabs/cli` 接入与模型快速入门，无跨厂商工程陷阱增量 |
+| `Comfy-Org/comfy-skills` | 271 | 2026-11-23 | MIT | 3 | 3 | 1 | — | 2 | 9 | **REJECT（单商业云产品）** | Comfy Cloud 托管服务的 slash command 与产品技能，非本地/跨厂商工程规则 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `google-gemini-docs` | 视频固定 24 fps、新默认模型（Omni 1.2 Flash）支持 3–15s 片段与 3–10s 扩展、360p/720p 原生生成 + 1080p/4K 上采样、对话式编辑；语音非流式 WAV vs 流式裸 PCM；seed 不保证确定性 | https://ai.google.dev/gemini-api/docs（Video / Omni / Speech） | 一致 |
+| `openai-docs` | 转写 25 MB 单请求上限、>30 s 切片策略；TTS 4,096 字符上限与 AI 声音终端用户披露要求；图像生成指南可达 | https://developers.openai.com/api/docs/guides/{image-generation,speech-to-text,text-to-speech} | 一致 |
+
+全部 2 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文与参考文件无改动，无需 D2 回归。
