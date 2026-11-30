@@ -544,3 +544,62 @@ RFC 为不可变文档，核对点同上轮：rfc-editor `rfc<N>.json` 的当前
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照与裸仓库完整区间归因（`/tmp/hs-attr/Jeffallan__claude-skills`、`yonatangross__orchestkit`、`AsyrafHussin__agent-skills`、`Redocly__redocly-cli`、`borghei__Claude-Skills`）。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| jeffallan-api-designer | 078a25c → f0bd7ca（322 commits） | `c9bb262`：目录整体迁至 `plugin/skills/api-designer`（6 文件重命名，0 行内容变更），此后至 HEAD 无新提交 | **路径迁移，无内容变更**：`SOURCES.yaml` 中 `paths` 更新为 `plugin/skills/api-designer` 并 re-pin |
+| orchestkit-api-design | 3722977 → 1a688a5（433 commits，命中 3 个） | `plugins/ork/skills/api-design/SKILL.md`：仅更新 `compatibility` 版本下限至 `Claude Code 2.1.328+` 并精简 frontmatter `description` | 噪声，仅 re-pin |
+| asyrafhussin-patterns | 1aa0ff7 → 54030f9（41 commits，命中 2 个） | `skills/api-design-patterns`：`66926fd` 升至 v2.1.0，补上 RFC 9457 Problem Details 备选段、RFC 9745 Deprecation、OpenAPI 3.2.1 示例、移除 `X-XSS-Protection`、注明 `RateLimit` 仍为草案 | 无影响，仅 re-pin（本 skill 早已全部覆盖上述 RFC 与规范事实） |
+| redocly-cli（reference） | 6fd4857 → 423409b（124 commits，命中 27 个） | `packages/core/src/rules`：新增多条 Arazzo 规则、Respect OAuth2/querystring 支持、OpenAPI 3.2 `components.mediaTypes` `$ref` 修复、colorette 2 迁移 | 无影响，仅 re-pin（lint 门退出码与 3.1/3.2 校验语义未变） |
+| borghei-api-design-reviewer（reference，Proprietary） | 2c12c7e → 0337fda（14 commits，命中 1 个） | `engineering/api-design-reviewer`：`6ac3bdb` 精简 `SKILL.md` 与示例脚本适配推理模型 | 无影响，仅 re-pin（专有许可，只读） |
+| google-aip、wshobson-openapi-spec-generation、prism-cli、lambdatest-api-skill、samber-developer-platform | — | `paths_unchanged` | 未变更，仅 re-pin |
+| zalando-guidelines、microsoft-azure-guidelines、bm629-rest-api-design | — | `up_to_date` | 不动 |
+
+`--pin` 写入的 commit 与审阅 HEAD 逐条一致，无越界差额。
+
+## 2026-11-30 上游新增内容评估
+
+| 来源 | 新增文件 | 结论 | 理由 |
+|---|---|---|---|
+| borghei/Claude-Skills（Proprietary） | `engineering/interface-refinement/SKILL.md` 等 18 个新增 skill | REJECT | `interface-refinement` 是前端 UI 视觉精修而非 API 契约；其余均为产品/UI/工程流程，且仓库为 Commons Clause 专有许可 |
+| AsyrafHussin/agent-skills（MIT） | `skills/test-slop/{SKILL,AGENTS}.md` | REJECT | 测试质量反模式检查，非 API 契约设计 |
+| Jeffallan/claude-skills（MIT） | `plugin/skills/{firebase,flask,nuxt}-expert`、`ticket-guard` | REJECT | 框架实现与工单工作流，非 HTTP 契约设计 |
+| LambdaTest/agent-skills（MIT） | 17 个测试/云测迁移 skill | REJECT | 全部属测试/云测迁移，与 API 契约无关 |
+| samber/developer-platform-skills（MIT） | 4 个应用商店上架 playbook | REJECT | Chrome Web Store / Workspace / HubSpot / WordPress 市场分发手册，Scope 外 |
+| yonatangross/orchestkit（MIT） | `ork-commit`、`ork-create-pr`、`disk-cleanup` | REJECT | Git/磁盘工具，非 API 契约 |
+| google/skills（跨组，Apache-2.0） | `skills/cloud/api-gateway-openapi-spec-authoring/SKILL.md` | REJECT（跨组/Scope 外） | Google Cloud API Gateway 专有扩展（`x-google-api-management`/`x-google-backend`）迁移手册，属 `gcp` 范围 |
+| github/awesome-copilot（跨组，MIT） | `skills/openapi-to-application-java-spring-boot/SKILL.md` | REJECT（跨组/Scope 外） | 从 OpenAPI 生成 Java Spring Boot 业务代码，属 `java-spring` 实现层 |
+
+## 2026-11-30 新候选检索
+
+检索：`gh search repos "api design skill"`、`"openapi skill"`、`"rest api" "skill" --stars ">=15"`（筛 2026-11-01 后更新）。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 31 | GMGNAI/gmgn-skills（750★）、webull-inc/webull-openapi-skills（14★）、TickDB（949★）、GPUtw-ai/GPUtw-Skill（118★）、didit-protocol/skills（30★）等 | — | 14–949 | 2026-11 | MIT / Apache-2.0 | 单一商业产品 API 调用 skill | 1 | 3 | — | — | 2 | — | REJECT（产品包装） | 均为调用特定商业 REST API 的客户端包装 skill，非 HTTP API 契约设计方法论 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| openapi-spec | 3.1.2 与 3.2.1 为当前最新补丁版；`nullable` 移除、单数 `example` 弃用、`discriminator`/`xml`/`externalDocs` 保留 | `gh api repos/OAI/OpenAPI-Specification/releases` | 一致：最新 release 仍为 `3.2.1`（2026-09-10）与 `3.1.2`（2025-09-19），无新补丁 |
+| rfc9457 | Problem Details 五成员、`application/problem+json`、`about:blank` | `rfc-editor.org/rfc/rfc9457.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+| rfc9110-http | HTTP 方法语义、状态码、条件请求、`Retry-After` | `rfc-editor.org/rfc/rfc9110.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+| rfc9111-caching | `Cache-Control` 与 `Vary` 响应侧缓存契约 | `rfc-editor.org/rfc/rfc9111.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+| rfc9745-deprecation | `Deprecation` Structured Field Date、与 `Sunset` 关系 | `rfc-editor.org/rfc/rfc9745.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+| rfc8594-sunset | `Sunset` HTTP-date 格式 | `rfc-editor.org/rfc/rfc8594.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+| rfc7396-merge-patch | `application/merge-patch+json` 与 `null` 删除语义 | `rfc-editor.org/rfc/rfc7396.json` | 一致：`obsoleted_by=[]`、`updated_by=[]` |
+
+七个 `kind: docs` 条目均无过时项，`synced_at` 更新为 `2026-11-30`。
+
+## 2026-11-30 D2 回归
+
+本轮 `SKILL.md` 仅更新 `metadata.version`，`references/` 与 `scripts/` 均无改动，正文未变；按规程无需运行 D2 回归。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
