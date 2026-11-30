@@ -389,3 +389,49 @@ SOURCES：五个 docs 条目 `synced_at` 改为 2026-11-01；nodejs-docs `notes`
 
 依据：`docs/skill-standard.md` 1.1.1（首句自足并点名领域，随后用 `Use when` 列具体触发场景；`Not for` 只保留实测过的排除词）；调研来源与冲突裁决见该节依据表。A 复核 `## Scope` 与 2026-09-12 压缩前的长描述作为触发词来源；C 只改 description 与版本号，正文与上游 pin 不变；D 静态门 `uv run --locked tools/check_repository.py` 通过。
 路由对照：本 skill 不在本轮抽样内（抽样 9 个 skill，见 `research/python.md` 同日记录），未测量新描述的选择率。
+
+## 2026-11-30 上游同步
+
+依据 2026-11-30 快照（`/tmp/hs-briefs/nodejs-backend.json`）与裸仓库归因。`--pin` 写入的 commit 与审阅 HEAD 逐条一致（无越界差额）。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| amirtaherkhani-nestjs | 31f798a → 8272374（2 提交命中：fccfa6f、61a3b88） | `SKILL.md` 许可从 `MIT` 改为 `Apache-2.0`（仓库引入可选商业许可，开源部分仍为 Apache-2.0）；`evals/evals.json` 删除 `"version": "1.2.0"` 字段 | 无正文影响：更新 `SOURCES.yaml` `license: Apache-2.0` 与 `notes`，re-pin |
+| secondsky-hono | 8837836 → 14966c3（13 提交） | 无（裸仓库 `git log` 命中的 `87015e9` 系浅克隆 graft 伪命中；`git diff 8837836..14966c3 -- plugins/hono-routing/skills/hono-routing` 为空，且 `gh api` 核对两端 tree SHA 同为 `6066b43`） | 噪声，仅 re-pin |
+| awesome-copilot | 5269f7e → 2824beb（489 提交） | 无（裸仓库全区间归因 `instructions/nestjs.instructions.md` 为空） | 噪声，仅 re-pin |
+| myatminlu-nestjs | 8ade058 → 13c8d65（2 提交） | 无（`paths_unchanged`） | 噪声，仅 re-pin |
+
+其余 repo 条目（`mcollina-skills`、`kadajett-nestjs`、`thecodepace-fastify`、`giuseppe-developer-kit`）均 `up_to_date`，随 `--pin` 更新 `synced_at`。
+
+## 2026-11-30 上游新增内容评估
+
+| 候选 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| amirtaherkhani/nestjs-agent-skills `skills/nestjs-features-performance/references/queue-workers.md` | Apache-2.0 | REJECT（范围） | 队列 worker 指南；本 skill 已在首轮裁定放弃消息队列与 outbox 完整实现 |
+| github/awesome-copilot `skills/polytype-middleware/SKILL.md` 及同仓其余 32 个新增文件 | MIT | REJECT（范围） | `polytype-middleware` 是 .NET `PolyType.IShapeable<T>` 中间件；其余为 Java Spring / .NET / Power Apps / SAP / Adobe / New Relic / Godot / Bulma 等，不在 Node 后端范围 |
+| myatminlu/vector-skills `skills/app-store-play-store-submission/SKILL.md`、`skills/react-native-expo-app-builder/*` | MIT | REJECT（范围） | 移动应用商店提交与 React Native Expo，不在范围 |
+| secondsky/claude-skills `plugins/clefcut-cloudflare-{remotion-,}video/*` | MIT | REJECT（范围） | Cloudflare Workers AI 视频质量检测工具，不在范围 |
+| TerminalSkills/skills `skills/node/SKILL.md`、`skills/express/SKILL.md`（跨仓核查） | Apache-2.0 | REJECT（定位/重复） | `node` 为 Node 内置模块教程级概览（已覆盖）；`express` 以 Express 5 为新服务目标，与裁决 9（Express 仅作迁移来源）冲突 |
+
+## 2026-11-30 新候选检索
+
+途径：`gh search repos`（`nestjs skill`、`fastify skill`、`hono skill`、`nodejs backend skill`，限 2026-10-15 之后创建）与重评上次待定项 `honojs/skills`。
+
+| # | 仓库/路径 | URL | Stars | 最近推送 | 许可 | 范围 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 21（重评） | honojs/skills `skills/hono` | https://github.com/honojs/skills | 21 | 2026-10-15 | MIT | Hono 官方 skill + Hono CLI 工作流 | 3 | 2 | 1 | 2 | 2 | 10 | 待定（Hono 5 GA / CLI 1.0 后重评） | 10-15 后无新推送；Hono 最新仍为 v4.13.23，v5 尚未 GA |
+| 24 | saizul/nodejs-backend-skills | https://github.com/saizul/nodejs-backend-skills | 0 | 2026-11-28 | MIT | Node 后端（Express/Fastify/NestJS/Hono/BullMQ/部署） | 0 | 3 | 2 | — | 2 | 7 | REJECT | 零采纳，覆盖面与已有主干高度重叠；正确性未抽查 |
+| 25 | z-ey3eiei/nestjs.skill | https://github.com/z-ey3eiei/nestjs.skill | 0 | 2026-11-20 | MIT | NestJS | 0 | 3 | 0 | — | 2 | 5 | REJECT | 零采纳、无描述 |
+| 26 | AI-SDK-PRO/nestjs.skill | https://github.com/AI-SDK-PRO/nestjs.skill | 0 | 2026-11-20 | NONE | NestJS | 0 | 3 | 0 | — | 0 | 3 | REJECT | 零采纳、无许可、无描述 |
+
+## 2026-11-30 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| nodejs-docs | LTS 计划（v26 Active LTS、v24 Maintenance 至 2028-04-30、v20 EOL）；`--unhandled-rejections` 默认 `throw`；`AsyncLocalStorage` `run`/`withScope`；`--env-file`；type stripping；`pipeline` 与 `node:test` | `nodejs/Release` `schedule.json`；`nodejs/node` 最新 v26.13.1 / v24.22.3（v26.13.0..v26.13.1 仅改 `doc/api/http2.md`） | 一致 |
+| fastify-docs | 默认错误处理器原样外发、response schema 裁剪、`FST_ERR_DEC_REFERENCE_TYPE`、`close()` 与 `forceCloseConnections`/`handlerTimeout`、Ajv 基线 `removeAdditional: true` | `fastify/fastify` 最新 5.x 为 v5.12.8（v6 仍 alpha.6）；v5.12.7..v5.12.8 仅增 `onClose` `Symbol.asyncDispose`、`routerOptions.compile` 及 `maxParamLength`/ReDoS 澄清，不改变正文任一事实 | 一致 |
+| nestjs-docs | REQUEST 作用域冒泡与禁用位置、NestJS 12 gateway 连接级作用域、生命周期与 `enableShutdownHooks()`、`ValidationPipe` 选项、全局 filter 不捕获进程级错误 | `@nestjs/core` 最新 v12.6.3；`nestjs/docs.nestjs.com` 11 月新增 `maxErrorMessagesLength`（默认 1000000）、`@IsOptional()`/`PartialType()` 跳过 `null` 警告、并明文确认 catch-all filter 不处理进程级错误（与本 skill 盲点 3 一致） | 一致 |
+| hono-docs | `validator`/`zValidator`、content-type 要求、header 小写键、流式 helper、`contextStorage`、Mount Middleware、`@hono/node-server` 2.x 需 Node 20+ | Hono 最新 v4.13.23（v5 未 GA），`@hono/node-server` v2.1.11；`honojs/website` 11 月提交未改上述事实 | 一致 |
+| express-docs | Express 5 破坏性变更清单（路径语法、`req.params`/`body`/`query`、`urlencoded` `extended: false`、`static` dotfiles、移除签名、`res.status` 100–999、async 错误转发） | Express 最新 v5.3.0；`expressjs/expressjs.com` #2582/#2581 澄清 `urlencoded({ extended: false })` 仍用 `qs`（禁用嵌套）且 `res.sendStatus()` 委托 `res.status()`（100–999），与正文一致 | 一致 |
+
+结论：正文与 references 未变（仅更新版本号、`SOURCES.yaml` 中 `amirtaherkhani-nestjs` 许可为 `Apache-2.0` 及 `docs` `synced_at`），未触发 D2 回归。
