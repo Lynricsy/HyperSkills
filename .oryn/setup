@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# HyperSkills orb 环境：对齐 .github/workflows/ci.yml 的两个 job。
+#   repository：uv run --locked tools/check_repository.py（Python 3.11 / 3.14 矩阵 + node）
+#   workflows ：actionlint v1.7.12 + zizmor 1.30.1
+# 基础镜像已带 git / node / go / uv / python3.14，~/.local/bin 与 ~/go/bin 已在登录 shell 的 PATH 中。
+# tools/vm.py 需要 docker + msb（KVM），orb 无 Docker daemon，不在此安装。
+set -euo pipefail
+
+ACTIONLINT_VERSION=1.7.12
+ZIZMOR_VERSION=1.30.1
+
+export PATH="$HOME/.local/bin:$(go env GOPATH)/bin:$PATH"
+
+step() {
+  printf '\n==> %s (t=%ss)\n' "$1" "$SECONDS"
+}
+
+step "检查基础工具"
+for cmd in git node bash uv go; do
+  command -v "$cmd" >/dev/null || { echo "缺少 $cmd" >&2; exit 1; }
+done
+
+step "安装 CI 矩阵中的 Python 3.11（3.14 由系统提供）"
+uv python install 3.11
+
+step "预热脚本依赖（按 tools/check_repository.py.lock）"
+# 脚本环境按脚本路径缓存、换解释器会重建，因此只预热默认解释器；
+# 需要复现 3.11 矩阵时：uv run --locked --python 3.11 tools/check_repository.py
+uv sync --script tools/check_repository.py --locked --quiet
+# 其余 tools/*.py 都只依赖 pyyaml>=6，无锁文件，预热一次即可
+uv sync --script tools/validate_skills.py --quiet
+
+step "安装 actionlint v${ACTIONLINT_VERSION}"
+if [[ "$(actionlint -version 2>/dev/null | head -n1)" != "v${ACTIONLINT_VERSION}" ]]; then
+  go install "github.com/rhysd/actionlint/cmd/actionlint@v${ACTIONLINT_VERSION}"
+fi
+actionlint -version | head -n1
+
+step "安装 zizmor ${ZIZMOR_VERSION}"
+if [[ "$(zizmor --version 2>/dev/null)" != "zizmor ${ZIZMOR_VERSION}" ]]; then
+  uv tool install --force "zizmor==${ZIZMOR_VERSION}"
+fi
+zizmor --version
+
+step "完成"
