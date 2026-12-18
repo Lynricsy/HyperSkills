@@ -4,7 +4,7 @@ Verified against: ffmpeg N-126134-gc48230eb86-20260814
 
 ## Contents
 
-- [Loudness normalisation takes two passes](#loudness-normalisation-takes-two-passes)
+- [Linear loudness correction takes two passes](#linear-loudness-correction-takes-two-passes)
 - [`loudnorm` silently changes the sample rate](#loudnorm-silently-changes-the-sample-rate)
 - [Loudness targets are per destination](#loudness-targets-are-per-destination)
 - [Mixing: sample rates first, then levels](#mixing-sample-rates-first-then-levels)
@@ -14,20 +14,19 @@ Verified against: ffmpeg N-126134-gc48230eb86-20260814
 - [Channel layout and downmixing](#channel-layout-and-downmixing)
 - [Processing order in an audio chain](#processing-order-in-an-audio-chain)
 
-## Loudness normalisation takes two passes
+## Linear loudness correction takes two passes
 
 `loudnorm` implements EBU R 128: integrated loudness in LUFS, loudness range
 (LRA) in LU, and true peak in dBTP. `[official]`
 
-Single-pass `loudnorm` is not normalisation. Its `linear` option defaults to
+Single-pass `loudnorm` uses dynamic gain. Its `linear` option defaults to
 true, but linear scaling needs all four `measured_*` values, a target LRA no
 lower than the source LRA, and a gain change that keeps the true peak within
 the target TP; if any condition fails, the filter reverts to dynamic mode.
 `[official]` `[verified]` The dynamic path applies gain that varies over time
-and rewrites LRA — so the output does not have the dynamics of the input, and
-the LRA it reports is not the LRA it produced. With `print_format=json` on pass
-2, the report's `normalization_type` says which path actually ran; parse it and
-fail the job when it reads `dynamic`.
+and can change the loudness range. With `print_format=json` on pass 2,
+check `normalization_type`. When preserving dynamics is required, fail
+the job if it reads `dynamic`.
 
 When pass 1 shows a condition cannot hold, change the inputs so linear scaling
 can happen, rather than accepting the fallback or refusing the file. Set the
@@ -46,14 +45,17 @@ ffmpeg -i in.wav -af loudnorm=I=-16:LRA=11:TP=-1.5:print_format=json -f null - 2
 
 # pass 2 - feed the measured values back, and pin the sample rate
 ffmpeg -i in.wav -af "loudnorm=I=-16:LRA=11:TP=-1.5:\
-measured_I=-21.34:measured_LRA=8.70:measured_TP=-3.10:measured_thresh=-31.86:\
-offset=0.42:linear=true,aresample=48000" -ar 48000 -c:a aac -b:a 192k out.m4a
+measured_I=-21.34:measured_LRA=8.70:measured_TP=-7.10:measured_thresh=-31.86:\
+linear=true:print_format=json,aresample=48000" -ar 48000 -c:a aac -b:a 192k out.m4a
 ```
 
-Copy all five printed values, including `offset`. Dropping one puts the filter
-back on the dynamic path with no warning.
+Use the four measurements from your own pass 1. Here +5.34 dB of gain
+puts the peak at -1.76 dBTP, within the -1.5 limit. Linear mode calculates
+gain from the integrated target and measurement. The `offset` option
+cannot make an infeasible gain pass the peak check.
 
-Single-pass is acceptable only for a rough preview that nobody delivers.
+For a live feed, use single-pass dynamic mode because a measurement pass
+over the complete programme is unavailable.
 
 ## `loudnorm` silently changes the sample rate
 
@@ -99,10 +101,9 @@ encoding will clip after it. `[official]`
 
 ## Mixing: sample rates first, then levels
 
-Mixing streams at different sample rates without resampling changes pitch and
-speed of the mismatched input, and the result sounds broken rather than
-erroring. `[official]` Resample every input to a common rate as the first step
-of the mix graph.
+FFmpeg normally negotiates a common rate and inserts resampling when
+needed. Pin the rate explicitly for predictable delivery. Changing only
+the declared rate with `asetrate` changes playback speed and pitch.
 
 ```bash
 ffmpeg -i voice.wav -i music.mp3 -filter_complex \

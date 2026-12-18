@@ -6,7 +6,7 @@ Verified against: ffmpeg N-126134-gc48230eb86-20260814
 
 - [Keyframes decide whether packaging works](#keyframes-decide-whether-packaging-works)
 - [Variable frame rate breaks the `-g` arithmetic](#variable-frame-rate-breaks-the--g-arithmetic)
-- [`hls_time` is a lower bound](#hls_time-is-a-lower-bound)
+- [`hls_time` sets target cut times](#hls_time-sets-target-cut-times)
 - [VOD playlists and live windows are mutually exclusive modes](#vod-playlists-and-live-windows-are-mutually-exclusive-modes)
 - [fMP4 and CMAF](#fmp4-and-cmaf)
 - [Building an ABR ladder](#building-an-abr-ladder)
@@ -87,13 +87,13 @@ Two ways out, both acceptable, one to be chosen deliberately:
 Doing neither produces a ladder whose renditions cannot be switched between,
 and the symptom shows up only on a real player under bandwidth change.
 
-## `hls_time` is a lower bound
+## `hls_time` sets target cut times
 
-`-hls_time 4` asks the muxer to close a segment once four seconds have
-elapsed *and* a keyframe is available. `[official]` With a 10-second GOP,
-every segment is 10 seconds. Aligning `hls_time` with the GOP duration is what
-makes the requested length the actual length; the option on its own cannot
-force anything.
+With `-hls_time 4`, the default video muxer targets cuts at 4, 8, 12 …
+seconds and waits for an eligible keyframe at or after each target.
+`[official]` If the first two cuts land at 6 and 8 seconds, the second
+segment lasts only 2 seconds. Align keyframes across renditions at the
+target times to keep durations predictable.
 
 Segment length is a latency/overhead trade: 2 seconds for lower latency and
 more requests, 6 seconds for fewer requests and more buffering. Four is a

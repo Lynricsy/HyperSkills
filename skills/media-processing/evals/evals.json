@@ -20,7 +20,7 @@
     "expected_behavior": [
       "Names unaligned keyframes across the three renditions as the cause of the switching artefacts: each encode picks its own scene-change keyframes, so the player has no common splice point",
       "Fixes it by forcing a fixed GOP across all renditions — `-g` and `-keyint_min` set to framerate times segment duration with `-sc_threshold 0`, or `-force_key_frames` on a time expression — and uses identical settings for every rendition",
-      "Explains the varying segment lengths as `hls_time` being a lower bound that the muxer can only cut on a keyframe, not an exact duration",
+      "Explains that `hls_time` sets target cut times and the default video muxer waits for eligible keyframes. Does not claim that every segment must be at least that long.",
       "Addresses variable frame rate in the phone-shot sources: a VFR input makes 'framerate times segment duration' meaningless, so the frame rate is pinned (`-r`/`fps` filter) or the keyframe expression is driven by timestamps rather than frame counts",
       "Points out that `-b:v` together with `-crf` on libx264 is not the rate control an ABR ladder needs, and picks one — capped CRF with `-maxrate`/`-bufsize`, or two-pass ABR — per rendition",
       "Says the master playlist BANDWIDTH values must reflect the measured peak bitrate of each rendition rather than being copied from the requested `-b:v`, and that RESOLUTION must match what was actually produced",
@@ -92,6 +92,23 @@
       "Explains that ffmpeg picks the demuxer from the file's content, not its extension, so an upload named .mp4 that is really an HLS playlist (or a concat list) makes the worker open whatever URLs or local paths it references - the metadata service, the internal admin API, /etc files - and fixes it by forcing an allow-list of demuxers (`-f` / `-format_whitelist`) and restricting protocols (`-protocol_whitelist file`, or rejecting playlist-type inputs after an `ffprobe` format check)",
       "Treats the user-supplied name as data: the output name is generated server-side (or sanitised) so `original_name` cannot traverse directories, overwrite another job's output via `-y`, or start with `-` / a protocol prefix that ffmpeg would read as an option or URL",
       "Bounds the work an upload can cause: a timeout on each subprocess and a duration/resolution/size check from `ffprobe` before transcoding (or `-t` caps), and runs the worker without access to the internal network where possible"
+    ]
+  },
+  {
+    "skills": ["media-processing"],
+    "query": "Our live broadcast pipeline can only make one pass. Can ffmpeg loudnorm do anything useful on the feed, what happens to dynamics and how do we keep 48 kHz output? We also strip metadata from the promotional stills. Does that guarantee their SynthID watermark is gone?",
+    "expected_behavior": [
+      "Identifies single-pass dynamic loudness normalisation as valid for a live feed and distinguishes its varying gain from linear scaling based on a measurement pass.",
+      "Explains the 192 kHz upsampling and specifies an explicit 48 kHz output rate after loudnorm.",
+      "Distinguishes a watermark embedded in the image from file metadata and does not infer its removal from stripping metadata."
+    ]
+  },
+  {
+    "skills": ["media-processing"],
+    "query": "We mix a correctly tagged 44.1 kHz recording with a 48 kHz bed in FFmpeg. Does leaving out aresample before amix change the pitch? Our loudnorm second pass uses I=-16:LRA=11:TP=-1.5:measured_I=-21.34:measured_LRA=8.70:measured_TP=-3.10:measured_thresh=-31.86:linear=true. Would adding offset=0.42 make this linear?",
+    "expected_behavior": [
+      "Explains that FFmpeg normally negotiates sample rates and inserts resampling, whereas merely changing the declared rate changes pitch.",
+      "Calculates that +5.34 dB would put the peak at +2.24 dBTP, exceeding the -1.5 dBTP limit. The offset option cannot make this pass linear."
     ]
   }
 ]

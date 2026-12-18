@@ -775,3 +775,71 @@ kajisho 逐项：
 | `ebu-r128` | LUFS / LRA / dBTP 定义、−23.0 LUFS 与真峰值门限 | https://tech.ebu.ch/publications/r128（R 128 标准定义未变） | 一致 |
 
 全部 11 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `kajisho-ffmpeg` | `6337b6e0..cd9c68ee` | `SKILL.md`、`docs/contract.md`、`scripts` | 增加剪辑时间线导出、精确分数帧率和 Matroska 附件识别。未改变探测、回读和画面核验，剪辑项目导出不引入。 |
+| `vertex-genmedia-av` | `4fd418dd..689d535a` | — | 完整区间核对，追踪路径无净变化。 |
+| `media-os-ffmpeg` | `5014c1e8` | — | 提交未变，更新复核日期。 |
+| `n0an-ffmpeg` | `452914a1` | — | 提交未变，更新复核日期。 |
+| `terminalskills-ffmpeg` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `terminalskills-imagemagick` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `terminalskills-sharp` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `maxazure-video` | `2a5fc0a7` | — | 提交未变，更新复核日期。 |
+| `dabrlin-ffmpeg` | `8fd7496e` | — | 提交未变，更新复核日期。 |
+| `sakydev-ffmpeg` | `3b403bcb` | — | 提交未变，更新复核日期。 |
+| `cutcraft` | `535a1176..151b09c5` | `skills/cutcraft` | 字体检查增加 Windows 字体枚举、fontconfig 与字幕路径转义。保留在原片预览并经人工挑选样式的门槛。 |
+| `einverne-imagemagick` | `2c95ea8d` | — | 提交未变，更新复核日期。 |
+| `dcloud-ffmpeg` | `5b008bbe..1419ba41` | — | 未命中，更新 pin。 |
+
+修正 HLS 累计切点、x264 预设、loudnorm 线性条件与示例、采样率和水印说法。SynthID 嵌入图像见 https://deepmind.google/models/synthid/ 。场景 2 修改预期，新增 9、10。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `TerminalSkills/skills` `skills/obs-studio/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | OBS Studio 通过 websocket 脚本控制录制与推流，单产品自动化，范围外偏窄。 |
+| `Unity-Technologies/skills` `skills/transform-cli/SKILL.md` | 官方 | Proprietary | 未命中 | REJECT | Asset Transformer(Pixyz)的CLI转换CAD/3D文件，属单产品宿主流程。含会话、还原点、不覆盖源文件等做法，范围偏外。 |
+| `chang416/cutcraft` `AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `wshobson/agents` `plugins/motion-design/skills/shot-sheet-qc/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 为视频渲染写的镜头表规划加联系表抽检流程，偏特定产品和泛泛流程。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `ffmpeg-filters-docs` | loudnorm 模式、采样率、amix、concat、比例与色调滤镜 | <https://ffmpeg.org/ffmpeg-filters.html> | 核对单遍动态、四项测量和峰值条件、192 kHz、采样率协商与几何滤镜。结合 af_loudnorm.c 修正 offset、示例峰值和音高说法。 |
+| `ffmpeg-formats-docs` | HLS 分片与 fMP4、DASH 模板与时间线、segment、tee、faststart | <https://ffmpeg.org/ffmpeg-formats.html> | 结合 libavformat/hlsenc.c 的累计目标时间修正单段下限，默认在合适的关键帧切分。其余封装选项一致。 |
+| `ffmpeg-h264-docs` | x264 CRF、预设、双遍 ABR、faststart、无损配置 | <https://trac.ffmpeg.org/wiki/Encode/H.264> | 17–28、默认 medium、veryslow 约 280% 用时及无损与 profile 限制一致。修正把 veryslow 称为最慢预设的说法。 |
+| `ffmpeg-av1-docs` | SVT 与 libaom 码率控制 | <https://trac.ffmpeg.org/wiki/Encode/AV1> | SVT 默认 CRF 35，关键帧约两三秒。libaom 在 FFmpeg 4.3 前需配零码率。 |
+| `ffmpeg-vp9-docs` | VP9 恒定质量与受限质量 | <https://trac.ffmpeg.org/wiki/Encode/VP9> | 显式 -b:v 0 配合 -crf、非零码率的受限质量、CBR 和 row-mt 仍适用。 |
+| `ffmpeg-seeking-docs` | 输入定位与复制剪切 | <https://trac.ffmpeg.org/wiki/Seeking> | 2.1 起转码时可精确定位，流复制受关键帧约束，核对 avoid_negative_ts 与 -t 优先。 |
+| `sharp-docs` | 输出元数据、方向、fit 和 composite | <https://sharp.pixelplumbing.com/api-output/> | 默认转 sRGB 并剥离元数据，keepMetadata 与 withMetadata 保留范围不同。无角度 rotate 调用 autoOrient，cover 居中。 |
+| `imagemagick-docs` | 几何后缀、方向、裁切、密度与颜色 | <https://imagemagick.org/command-line-options/> | ^ 按最小覆盖等比缩放，裁切需 gravity 和 extent。magick 下 auto-orient 先于 strip。 |
+| `libvips-docs` | thumbnail、smartcrop、ICC、arrayjoin 和顺序访问 | <https://www.libvips.org/API/current/ctor.Image.thumbnail.html> | 文件入口可利用加载时缩小，已有图像入口不能。核对 ICC 转换、关注区裁切和 across 排列。 |
+| `pillow-docs` | 方向、JPEG 草稿解码、thumbnail 和保存参数 | <https://pillow.readthedocs.io/en/stable/reference/Image.html> | exif_transpose 应用方向，draft 可降采样，thumbnail 原地缩小，保存 ICC 与 JPEG 质量参数需显式指定。 |
+| `ebu-r128` | 节目响度、LRA、真峰值与门限 | <https://tech.ebu.ch/docs/r/r128.pdf> | 介绍页 403，改查 EBU R 128 正文。目标 −23 LUFS，线性制作真峰值 −1 dBTP，相对门限 −10 LU。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、4、7（共 7 项） | 改用scale -2并前移-ss，但用reset_sar破坏DAR，未加faststart，也未提preset |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 七项齐备：-b:v 0、-2、去setsar、前移-ss、提示veryslow、faststart、实测探测 |
+| 2 | deepseek-flash high | 无 | false | 1、2、7（共 7 项） | 关键帧对齐与固定GOP正确，但未处理VFR、保留b:v加crf、带宽非实测 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 覆盖对齐、VFR、码控、实测带宽与探测验证，遗漏hls_time语义说明 |
+| 6 | deepseek-flash high | 无 | false | 1、4（共 4 项） | 解释了回退动态与192kHz并加重采样，但弃用loudnorm线性模式，未检查normalization_type |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 说明LRA与峰值双失败，先限峰并抬高LRA，检查normalization_type并固定48k |
+| 9 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 未将单遍动态增益与基于测量的线性缩放对立说明。且称默认输出沿用输入采样率，未明确192kHz上采样后需显式指定48kHz。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 明确动态模式随时间变化增益，不同于需测量值的线性模式。说明192kHz上采样并用aresample与-ar固定48kHz。区分水印与元数据。 |
+| 10 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 答案A解释了自动协商重采样且仅改标称采样率才变调，并算出+2.24 dBTP超限，说明offset无法使其线性。 |
+| 10 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 答案B同样解释了自动插入重采样不变调，并算出+2.24 dBTP超限，指出offset无法改变线性检查。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+场景 6 的初次运行超时。双方改用相同的静态审阅约束，只依据所给脚本和首遍测量数据作答。
+场景 6 两侧允许读取、搜索、写入及编辑。场景 10 初次合成演示音频超时，两侧仅开放读取工具，对照峰值和重采样计算。

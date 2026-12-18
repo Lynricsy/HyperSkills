@@ -4,7 +4,7 @@ description: "Processes existing video, audio and images with ffmpeg, libvips, s
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -73,18 +73,18 @@ is violated.
    control, the effective default is 35, and the `default 0` that
    `ffmpeg -h` prints is a wrapper sentinel, not a value. `[official]`
 10. Pick the preset from the job, not from a habit: a fast preset for
-    intermediates, the default for delivery, a slow one for archive — the
-    slowest preset costs roughly 2.8x the encode time of the default for a
-    few percent of quality. `[official]`
+    intermediates, the default for delivery, a slow one for archive. For
+    x264, `veryslow` takes roughly 2.8x as long as `medium` for a small
+    quality gain. `[official]`
 11. Add `-movflags +faststart` to MP4 and MOV meant for progressive download
     — without it the index sits at the end of the file and playback cannot
     start until the download does. Segmented delivery does not need it.
-12. Normalise loudness in two passes, and follow `loudnorm` with an explicit
-    `aresample` — one pass runs the dynamic path and rewrites the loudness
-    range, and the dynamic path silently resamples its output to 192 kHz.
+12. Use two passes for linear loudness correction on files. A live feed
+    can use single-pass dynamic `loudnorm`, which varies gain and upsamples
+    to 192 kHz. Set the output rate explicitly with `aresample` or `-ar`.
     `[verified]`
-13. Resample every track to a common rate before `amix` or `concat` — mixing
-    mismatched rates shifts pitch, and nothing in the output warns you.
+13. Pin a common rate with `aresample` before `amix` or `concat` when the
+    delivery rate matters. `asetrate` relabels samples and changes pitch.
 14. Fix the GOP and align it across every rendition of an ABR ladder
     (`-g` and `-keyint_min` at framerate times segment duration, plus
     `-sc_threshold 0`) — without a shared splice point the player stalls or
@@ -105,9 +105,9 @@ is violated.
 19. Convert or attach a colour profile deliberately for wide-gamut sources —
     a discarded ICC profile makes Display-P3 pixels get read as sRGB, which
     is exactly the washed-out look people report. `[verified]`
-20. Preserve provenance metadata (C2PA manifests, SynthID-bearing chunks)
-    through any resize or format change, or state that you are dropping it —
-    the default strip in every image tool destroys it silently.
+20. Check provenance after a resize or conversion. Report dropped or invalid
+    C2PA credentials. Stripping file metadata alone tells you nothing about
+    the survival of a watermark embedded in the image, such as SynthID.
 21. Re-probe the produced file and compare it against the request before
     reporting success — a zero exit status, a written file and a correct
     command are all compatible with a wrong result.
