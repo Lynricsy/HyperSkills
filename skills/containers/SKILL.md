@@ -4,7 +4,7 @@ description: "Builds Docker images and writes Compose files, Kubernetes manifest
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -19,7 +19,7 @@ manifests, Helm charts and Kustomize overlays, `devcontainer.json`, and the diag
 of a workload that will not start or will not drain.
 
 Written against Docker Engine 29 with BuildKit, the Compose Specification as shipped in
-Compose v5, **Kubernetes 1.37** (current stable), Helm 4 and Kustomize 5. Rules needing
+Compose v5, **Kubernetes 1.38**, Helm 4 and Kustomize 5. Rules needing
 a server newer than 1.29 carry a gate such as `(1.33+)`.
 
 Not covered:

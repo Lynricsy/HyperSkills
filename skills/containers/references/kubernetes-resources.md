@@ -1,6 +1,6 @@
 # Resources, scheduling and disruption
 
-Verified against: Kubernetes 1.37. Gates such as `(1.35+)` mark the minimum server version.
+Verified against: Kubernetes 1.38. Gates such as `(1.35+)` mark the minimum server version.
 
 ## Contents
 
@@ -122,9 +122,8 @@ Memory usually needs `RestartContainer` because shrinking a limit below current 
 cannot be honoured otherwise. Do not build workflows on this for clusters older than
 1.33.
 
-Pod-level `spec.resources` (requests and limits for the pod as a whole) is beta from
-1.34 — useful where sidecars make per-container accounting wasteful, but not something
-to depend on yet.
+Pod-level `spec.resources` is stable in 1.38 (beta in 1.34–1.37). Use it to set requests
+and limits for the whole pod when sidecars can share a resource budget.
 
 ## Namespace guardrails
 
@@ -176,7 +175,7 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 spec:
   maxUnavailable: 1
-  unhealthyPodEvictionPolicy: AlwaysAllow     # 1.27+
+  unhealthyPodEvictionPolicy: AlwaysAllow     # beta 1.27–1.30, stable 1.31+
   selector:
     matchLabels:
       app.kubernetes.io/name: checkout

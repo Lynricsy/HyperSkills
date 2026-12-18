@@ -1,6 +1,6 @@
 # Kubernetes API versions and offline validation
 
-Verified against: Kubernetes 1.37 (current stable), kubectl 1.34, kubeconform, Helm 4.2, Kustomize 5.7.
+Verified against: Kubernetes 1.38, kubectl 1.34, kubeconform, Helm 4.2, Kustomize 5.7.
 
 ## Contents
 
@@ -32,9 +32,8 @@ Both are cheap to catch and expensive to discover during a deploy. Check the
 
 ## Removed API versions, by the release that stopped serving them
 
-The most recent removal was in **1.32**. Releases 1.33 through 1.37 removed no API
-versions, so a manifest that is valid on 1.32 is valid on 1.37 as far as `apiVersion`
-goes. [official]
+The most recent removal listed in the deprecation guide is in **1.32**. It lists
+no further removals through 1.38. Check the target cluster's served APIs. [official]
 
 | Removed in | Kind | Dead version | Use instead |
 |---|---|---|---|
@@ -109,8 +108,8 @@ Taken from each feature gate's own stage table, not from memory. [official]
 | `initContainers[].restartPolicy: Always` (sidecar containers) | **1.33** | Beta and on by default from 1.29. This is how a sidecar gets started before, and terminated after, the app container. |
 | `spec.hostUsers: false` (user namespaces) | **1.36** | Beta and on by default from 1.33. Maps container root to an unprivileged host uid. |
 | In-place resize (`resizePolicy`, the `pods/resize` subresource) | **1.35** | Beta and on by default from 1.33; alpha 1.27–1.32. Lets CPU and memory change without recreating the pod. |
-| Pod-level `spec.resources` | beta since **1.34** | Requests and limits for the pod as a whole rather than per container. Treat as not-yet-stable. |
-| `unhealthyPodEvictionPolicy` on PodDisruptionBudget | **1.27** | `AlwaysAllow` lets unready pods be evicted so a drain is not wedged by them. |
+| Pod-level `spec.resources` | **1.38** | Beta from 1.34 through 1.37. Sets requests and limits for the pod as a whole. |
+| `unhealthyPodEvictionPolicy` on PodDisruptionBudget | **1.31** | Beta from 1.27. `AlwaysAllow` permits eviction of unhealthy running pods so a drain can proceed. |
 | Pod Security Admission (`pod-security.kubernetes.io/*` labels) | **1.25** | Replaces PodSecurityPolicy, which was removed in the same release. |
 | `seccompProfile.type: RuntimeDefault` required by restricted PSS | **1.19** field, **1.25** enforcement | The restricted profile tightened in 1.25; a manifest written for the 1.24 profile is rejected. |
 

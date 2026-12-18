@@ -162,5 +162,21 @@
       "Points out that the rewrite-target annotation is specific to that controller and not portable, so the /api prefix strip has to be re-expressed for the replacement (for example a Gateway API URLRewrite filter, or the chosen controller's own mechanism)",
       "Flags the TLS Secret location: an Ingress can only use a `kubernetes.io/tls` Secret in its own namespace, so the certificate Secret must live in the shop namespace (or, with Gateway API, be referenced from the Gateway listener with a ReferenceGrant when it stays in cert-store)"
     ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "Our Kubernetes admission policy blocks beta features. We are upgrading from 1.37 to 1.38. Can we now admit Pod spec.resources and GPU DRA sharedCounters and allowMultipleAllocations? Can the same exception cover device compatibility groups and PodGroup-level claims?",
+    "expected_behavior": [
+      "Identifies PodLevelResources, DRAPartitionableDevices and DRAConsumableCapacity as beta in 1.37 and stable in 1.38",
+      "Keeps device compatibility groups (alpha) and workload ResourceClaims (beta) outside the exception and notes both are disabled by default in 1.38"
+    ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "The SRE team wants unhealthyPodEvictionPolicy: AlwaysAllow on our Kubernetes PodDisruptionBudgets for safer node drains. We only permit stable fields and run 1.27 and 1.31 clusters. Where can we use it?",
+    "expected_behavior": [
+      "Separates beta availability in 1.27 from stability in 1.31",
+      "Explains that AlwaysAllow permits eviction of unhealthy running pods when a drain would otherwise block on the disruption budget"
+    ]
   }
 ]

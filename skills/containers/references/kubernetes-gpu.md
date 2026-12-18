@@ -1,6 +1,6 @@
 # GPUs in containers and on Kubernetes
 
-Verified against: Kubernetes 1.37, NVIDIA k8s-device-plugin, NVIDIA GPU Operator,
+Verified against: Kubernetes 1.38, NVIDIA k8s-device-plugin, NVIDIA GPU Operator,
 NVIDIA Container Toolkit, CUDA Compatibility guide, ROCm k8s-device-plugin.
 
 Getting a GPU into a container — device plugin resource names, MIG and
@@ -309,16 +309,16 @@ semantics themselves are in `references/kubernetes-workloads.md`.
 | `ResourceClaimTemplate` | Generates per-Pod claims that die with the Pod; referencing auto-generated claims is an anti-pattern [official] |
 | Claim absent from namespace | Pod remains unscheduled, like a missing PVC [official] |
 
-Feature maturity as of 1.37, because the sub-features are not all on: [official]
+Check individual feature gates even when DRA itself is stable. [official]
 
-| Feature | State in 1.37 |
+| Feature | State in 1.38 |
 |---|---|
 | Prioritized list (`requests[].firstAvailable[]`) | Stable since 1.36, on. **Selection is per-Pod**, so replicas of one ReplicaSet may land on different subrequests — the workload must tolerate heterogeneity |
-| Partitionable devices (`sharedCounters` / `consumesCounters`) | 1.36 beta, on by default. The CounterSet must live in a *different* ResourceSlice from the device but the same pool |
-| Consumable capacity (`allowMultipleAllocations`) | 1.36 beta, on by default |
+| Partitionable devices (`sharedCounters` / `consumesCounters`) | Stable in 1.38 (beta and on by default in 1.36–1.37). The CounterSet must live in a *different* ResourceSlice from the device but the same pool |
+| Consumable capacity (`allowMultipleAllocations`) | Stable in 1.38 (beta and on by default in 1.36–1.37) |
 | Device taints and `DeviceTaintRule` | **Stable since 1.37**, gates locked |
-| Device compatibility groups | 1.37 **alpha, off**; also requires `DRAPartitionableDevices` |
-| Workload ResourceClaims (PodGroup-level) | 1.37 **beta, off**. With the gate off, a matching template creates **no** claims rather than falling back to per-Pod ones |
+| Device compatibility groups | **Alpha, off** since 1.37. Requires partitionable devices |
+| Workload ResourceClaims (PodGroup-level) | **Beta, off** since 1.37. With the gate off, a matching template creates **no** claims rather than falling back to per-Pod ones |
 
 | Device taint effect | Behaviour |
 |---|---|

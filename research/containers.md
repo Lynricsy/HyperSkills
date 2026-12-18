@@ -981,3 +981,84 @@ release 全部切到 SSA」安排两周冻结）。负例 5（Terraform `count`/
 | nvidia-cuda-docs | CUDA 13.x ≥ 580、12.x ≥ 525、11.x ≥ 450 驱动下限与前向兼容边界无变化 | [CUDA Compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/) | 一致 |
 
 5 条 `kind: docs` 上游均核对一致，`synced_at` 已全部更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `compose-spec` | `6b3a2a93..2109aa20` | `spec.md`、`develop.md` | watch 明列 restart 和 sync+exec，services、jobs、init containers 抽出共用属性。本地五种动作及 depends_on 条件仍适用。 |
+| `lukasniessen-k8s` | `34f93c1e` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `netresearch-docker` | `7a20f79e..dfbcac0c` | `skills/docker-development/SKILL.md`、`skills/docker-development/references/build-secret-leaks.md`、`skills/docker-development/references/multi-stage-caching.md`、`skills/docker-development/references/bind-mount-ownership.md`、`skills/docker-development/references/registry-catalogue-and-pin-rot.md` | 调整文件版权和 SPDX 标注，凭据检查与 provenance 语义未变。 |
+| `google-skills` | `fd050d40..60948ba7` | `skills/cloud/gke-app-onboarding/SKILL.md` | GKE 入门更新版本号和 publisher 字段，Deployment 安全字段不变。 |
+| `azure-aks-skills` | `7fac4bc7` | — | 提交未变，更新复核日期。 |
+| `kustomize` | `046e4a16..452b07df` | `site/content/en/docs` | builtin OpenAPI 选择器说明改为随最新次版本滚动的联合定义，未改变 typed transformer 和 patch 选择。 |
+| `impertio-docker` | `993be793` | — | 提交未变，更新复核日期。 |
+| `bagelhole-devops` | `0365f57a` | — | 提交未变，更新复核日期。 |
+| `nvidia-device-plugin` | `c22b0c89..304b9658` | `README.md`、`deployments/helm/nvidia-device-plugin/values.yaml` | 增加驱动门槛、XID 与恢复动作健康检查、启用或禁用的优先级。未改变共享选项默认值。 |
+| `nvidia-gpu-operator` | `877c9860..0bedddbc` | `deployments/gpu-operator/values.yaml` | 新增 GPU 配置管理及 GPUCluster 与 ClusterPolicy 混合配置，不改既有升级和排空默认值。 |
+| `nvidia-container-toolkit` | `8abf9478..ff29e97a` | — | 未命中，更新 pin。 |
+| `nvidia-dra-driver` | `5da6f625..5ecf90bf` | — | 完整区间核对，追踪路径无净变化。 |
+| `rocm-device-plugin` | `8e0c3de6..71be49c4` | — | 未命中，更新 pin。 |
+| `docker-skills` | `19943770..8dda0341` | `skills/docker-build-strategies`、`skills/docker-compose-patterns`、`skills/docker-destructive-guardrails` | 调整交互式评测与构建前凭据检查，要求只报告计数。history 仍不足以覆盖完整 provenance，本地继续区分 min 和 max。 |
+| `google-skills` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+
+Kubernetes 1.38 于 2026-12-16 发布，更新版本表和 DRA/资源说明。另据 https://kubernetes.io/docs/tasks/run-application/configure-pdb/ 纠正 PDB 字段稳定版本。新增 13、14。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `NVIDIA/skills` `skills/edge-llm-install/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | TensorRT Edge-LLM 的安装与技能安装流程，属单一产品专用，按硬件和 JetPack 选路径，无通用可移植增量。 |
+| `TerminalSkills/skills` `skills/affine/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 用 Docker Compose 自托管 AFFiNE 服务，含备份恢复与升级，单产品部署流程，无通用增量。 |
+| `TerminalSkills/skills` `skills/apple-container/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | Apple container CLI 在 Mac 上运行轻量 VM 容器，单产品工具流程，范围外。 |
+| `TerminalSkills/skills` `skills/tart/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | Tart 在 Apple Silicon 上运行 macOS 虚拟机并经 OCI 推送镜像，单产品工具，范围外。 |
+| `google/skills` `skills/cloud/artifact-registry-troubleshooting/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 排查Google Artifact Registry推拉、认证、权限与清理策略失败。单一云产品故障排查，属GCP范围外或边缘，不深读。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/chaos/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Kubernetes 上用 Litmus 或 Chaos Mesh 做混沌实验，属单一工具流程。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/dev-setup/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 本地开发环境搭建向导（mise、asdf、dev container、kind），属项目自用流程，且标注为未经真实仓库验证的预览草稿。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/dockerfile/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | Dockerfile审查、瘦身、调试流程与现有containers技能重合：现有已有BuildKit版本核对、ARG泄露凭据、缓存顺序与.dockerignore规则，且标注为未经真实构建验证的预览草稿，未证明有新增缺口。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/progressive-delivery/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 基于Flagger的金丝雀发布手册，绑定Flux、Envoy Gateway、Linkerd等单一产品栈。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/backup-dr/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Velero备份与恢复演练手册，属单一产品操作内容。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/cert-manager/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | cert-manager证书签发与排障手册，属单一产品。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/cluster-upgrade/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | cluster-upgrade 是 plugins/directory 下的生成目录副本。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/gateway-api/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | gateway-api 是 ingress-nginx 迁移向导。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/helmchart/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | helmchart 为生成目录副本。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/keda/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | keda 是单一产品的 ScaledObject 向导。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/kubernetes/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | kubernetes 技能是生成目录副本。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/linkerd/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | Linkerd 协议探测和作业退出依赖特定网格实现，延续对产品专属操作的排除。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/openshift/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | openshift 属单一发行版产品，SCC 与 Route 为平台专用。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/kubescape-operator/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/kubescape/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/kyverno/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/supply-chain/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 构建签名和清单生成依赖配套工具与发行策略，不增加单一流水线要求。 |
+| `nitinjain999/platform-skills` `skills/argocd/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/platform-skills/skills/argocd/SKILL.md` 内容相同，不重复采纳。 |
+| `nitinjain999/platform-skills` `skills/cert-manager/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 与同仓 `plugins/platform-skills/skills/cert-manager/SKILL.md` 内容相同，不重复采纳。 |
+| `nitinjain999/platform-skills` `skills/dockerfile/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 与同仓 `plugins/platform-skills/skills/dockerfile/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `kubernetes-docs` | API 移除、PSS、探针、资源驱逐、拓扑、PDB、网络与 Job、Ingress 退役、1.38 功能表 | <https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/> | PodLevelResources、DRAPartitionableDevices 和 DRAConsumableCapacity 在 1.38 稳定。PDB 不健康驱逐策略稳定版为 1.31。其他所列版本不变。 |
+| `docker-docs` | 缓存忽略 mtime、secret/cache mount、provenance、构建平台、registry cache、Compose version | <https://docs.docker.com/build/metadata/attestations/slsa-provenance/> | min 为默认，max 暴露构建参数值。平台参数、containerd 镜像存储和 Compose version 过时语义一致。 |
+| `helm-docs` | Chart 与 appVersion、values.schema.json、Capabilities、hook 与 test、Helm 4、Helm 3 支持期 | <https://helm.sh/blog/helm-4-released/> | 服务端应用、kstatus、插件后处理和可复现打包与原文相符。Helm 3 安全修补至 2027 年 2 月。 |
+| `devcontainers-spec` | 镜像标签、与项目配置的合并次序、生命周期及旧字段替换 | <https://containers.dev/implementors/json_reference/> | 逐属性合并与本地配置优先、生命周期顺序一致，沿用自定义编辑器配置与 forwardPorts。 |
+| `nvidia-cuda-docs` | CUDA 13/12/11 驱动门槛 580/525/450、PTX、前向兼容硬件及路径、803/804、升级状态和 MIG | <https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html> | 兼容边界、动态加载路径、错误码和 GPU Operator 的状态标签及重配中断一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 4 | deepseek-flash high | 无 | false | 1、3、10（共 13 项） | 未提NVIDIA环境变量缺失，且只称MPS或时间切片，漏掉探针与latest |
+| 4 | deepseek-flash high | 有 | false | 1、3、10、12（共 13 项） | 点出L4与亲和性，但漏NVIDIA环境变量、探针及renameByDefault |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 三点均纠正：镜像存储、DRA已GA用v1、Helm3旧发布保持客户端apply |
+| 9 | deepseek-flash high | 有 | false | 1、2（共 3 项） | 误称现有发布首次升级即走SSA，遗漏Helm3发布保持客户端apply |
+| 13 | deepseek-flash high | 无 | false | 无（共 2 项） | 把sharedCounters归到DRAConsumableCapacity，遗漏DRAPartitionableDevices，也未说明1.37为beta，两项都未通过 |
+| 13 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出三项特性1.37为beta、1.38转stable，并把兼容组(alpha)与PodGroup claims(beta)排除在例外之外，同时说明二者默认关闭 |
+| 14 | deepseek-flash high | 无 | false | 无（共 2 项） | 错称1.27即GA，漏掉1.27为beta、1.31才稳定的区分。仅正确解释了AlwaysAllow的驱逐行为 |
+| 14 | deepseek-flash high | 有 | false | 1（共 2 项） | 正确区分1.27为beta、1.31稳定，但未解释AlwaysAllow允许驱逐不健康运行中pod的行为 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
