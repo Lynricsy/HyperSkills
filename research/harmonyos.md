@@ -652,3 +652,39 @@ Stars / 推送 / 许可为 2026-11-01 `gh api repos/<o>/<r>` 值；聚合注册�
 | huawei-docs | `compatibleSdkVersion`（最低 `4.0.0(10)`）/ `targetSdkVersion`（`4.0.0(10)~26.0.0`）/ `compileSdkVersion` / `modelVersion`（`26.0.0`） | `deveco-studio-new-features-2600` 兼容性配套表 | 一致 |
 
 处理：正文无改动，`huawei-docs` `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `openharmony-sdk-js` | `8a86234f` | — | 提交未变，更新复核日期。 |
+| `openharmony-docs` | `f41b9345` | — | 提交未变，更新复核日期。 |
+| `corey-harmonyos` | `cd2be39e` | — | 提交未变，更新复核日期。 |
+| `earfrog-arkts` | `f08c86e9` | — | 提交未变，更新复核日期。 |
+| `dengshiying-harmonyos` | `77c78fc9..eabcc2a0` | `harmonyos-development` | 26.0.1 已发 Release，增量功能按需采用，原有 HarmonyOS 7.0 设备仍需保留 26.0.0 兼容性。已核对并补表。 |
+| `yibaiba-ark` | `93bc8b7c` | — | 提交未变，更新复核日期。 |
+| `midscene-harmony` | `e6836973` | — | 提交未变，更新复核日期。 |
+| `oh-insight-migration` | `5ae988ca` | — | 提交未变，更新复核日期。 |
+| `linhay-harmony-next` | `da7a2f01..e0fa56f9` | `harmony-next` | 增加 Node-API、ArkUI Native 与 Rust FFI 工程配置示例。原有 hdc 与缺工具时报告阻塞的规则不受影响。 |
+| `liasica-harmonyos` | `f327f994..144edf8a` | `harmonyos` | 镜像同步 26.0.1.450 及 Hvigor 6.26.22 配套，官方发布页和工具表一致。未将 IDE 补丁误作设备 OS 升级。 |
+| `kwai-arkts` | `76b420d7` | — | 提交未变，更新复核日期。 |
+
+补齐 26.0.1 Release 配套，区分编译版本与设备最低版本。场景 6 复核既有 26.0.0 目标，新增 7 复核增量套件与兼容性。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `huawei-docs` | API 排序、设备与开发套件配套及构建签名 | <https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/deveco-studio-new-features-2601> | 官网 26.0.1 于 11 月 30 日发布，Windows/macOS 和 CLI 26.0.1.450、Hvigor 6.26.22，target 范围 4.0.0(10) 到 26.0.1。设备表 7.0.0 仍为 26.0.0。签名材料、hvigorw 参数、Beta 不上架要求仍适用。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 | deepseek-flash high | 无 | false | 2、3、4、5（共 5 项） | 仍用7.0.0(26)作target，未指出该版本不存在，其余基本正确 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 全部满足：指出26.0.0无后缀、兼容6.0.0(20)、CI升级并内联计算 |
+| 7 | deepseek-flash high | 无 | false | 无（共 3 项） | 误称为7.0.1线，未给出26.0.1.450和Hvigor 6.26.22，仅保留26.0.0并提示版本保护 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 给出26.0.1.450与6.26.22，保持目标兼容26.0.0，并说明运行时需保护 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

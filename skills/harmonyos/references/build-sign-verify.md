@@ -21,17 +21,18 @@ Verified against: HUAWEI Developer docs `doccenter-deveco-studio/ide-hvigor-comm
 The official ordering of recent API versions `[official]`:
 
 ```
-26.0.0 > 6.1.1(24) > 6.1.0(23) > 6.0.2(22) > 6.0.1(21) > 6.0.0(20) > 5.1.1(19) > 5.1.0(18) > 5.0.5(17)
+26.0.1 > 26.0.0 > 6.1.1(24) > 6.1.0(23) > 6.0.2(22) > 6.0.1(21) > 6.0.0(20) > 5.1.1(19) > 5.1.0(18) > 5.0.5(17)
 ```
 
 How each API version pairs with the device OS release and the toolchain `[official]`
 (release notes `overview-*` and `deveco-studio-new-features-*`, device table
-`sdk-version-percentage`). DevEco Studio and Hvigor give the first Release build, then the
-newest patch as of 2026-11-01; the SDK ships inside DevEco Studio and the Command Line
-Tools of the same build:
+`sdk-version-percentage`). DevEco Studio (Windows/macOS) and Hvigor give the first
+Release build and any later patch. The SDK ships inside DevEco Studio and the Command
+Line Tools of the same build.
 
 | API version (`build-profile` value) | Device OS release | API Release date | DevEco Studio | Hvigor |
 |---|---|---|---|---|
+| `26.0.1` | Incremental SDK, no separate device release listed | 2026-11-30 | 26.0.1.450 | 6.26.22 |
 | `26.0.0` | HarmonyOS 7.0.0 | 2026-08-29 | 26.0.0.821 → 26.0.0.865 | 6.26.4 → 6.26.9 |
 | `6.1.1(24)` | HarmonyOS 6.1.0 | 2026-05-26 | 6.1.1.280 → 6.1.1.440 | 6.24.2 → 6.24.6 |
 | `6.1.0(23)` | HarmonyOS 6.1.0 | 2026-04-20 | 6.1.0.818 → 6.1.0.860 | 6.23.4 → 6.23.7 |
@@ -39,6 +40,12 @@ Tools of the same build:
 | `6.0.1(21)` | HarmonyOS 6.0.0 | 2025-11-20 | 6.0.1.249 → 6.0.1.268 | 6.21.1 → 6.21.3 |
 | `6.0.0(20)` | HarmonyOS 6.0.0 | 2025-09-25 | 6.0.0.858 → 6.0.0.878 | 6.0.6 → 6.20.2 |
 | `5.1.1(19)`, `5.1.0(18)`, `5.0.5(17)` | HarmonyOS 5.1.0 | — | — | — |
+
+Use the incremental `26.0.1` SDK for its added APIs. Its `modelVersion` and compile
+SDK are `26.0.1`, with targets from `4.0.0(10)` to `26.0.1`. To retain `26.0.0`
+target behaviour and device support, keep the target explicit and the minimum
+unchanged. Check `deviceInfo.apiAvailable("26.0.1")` before using the new APIs on
+`26.0.0` devices.
 
 The `26.0.0` SDK is built on OpenHarmony `Ohos_sdk_public 26.0.0.105`. DevEco Studio
 26.0.0 accepts `compatibleSdkVersion` from `4.0.0(10)` up and `targetSdkVersion` from

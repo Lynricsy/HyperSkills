@@ -74,5 +74,15 @@
       "Explains that `@Computed` recomputes on the next frame rather than at the assignment, so reading `this.totalCents` in the same click handler right after setting `couponPercent` returns the old cached value while the Text, rendered later, shows the new one",
       "Fixes the charge by computing the discounted amount directly in the handler (an inline calculation or a plain method) instead of reading the `@Computed` value there, not by deferring the charge with a timer"
     ]
+  },
+  {
+    "skills": ["harmonyos"],
+    "query": "Our HarmonyOS app currently sets compatibleSdkVersion and targetSdkVersion to \"26.0.0\". We need to compile against API 26.0.1 on macOS and CI, keep our existing target behavior and still install on the same 7.0.0 phones. Is there a Release toolchain for this? Give the matching IDE, CLI and Hvigor builds and the SDK settings.",
+    "files": [],
+    "expected_behavior": [
+      "Identifies the 26.0.1 Release Windows/macOS DevEco Studio and Command Line Tools build 26.0.1.450 with Hvigor 6.26.22",
+      "Uses the bundled 26.0.1 compile SDK while explicitly keeping targetSdkVersion and compatibleSdkVersion at 26.0.0",
+      "Distinguishes the incremental development SDK from the API available on existing 7.0.0 devices and accounts for missing 26.0.1 functionality at runtime"
+    ]
   }
 ]
