@@ -73,8 +73,8 @@ short deterministic suffix on every globally-unique name.
 
 ## Resources that forbid hyphens
 
-Storage accounts, container registries and Data Explorer clusters take lowercase alphanumerics
-only. This is the single most common template bug, because the general pattern produces
+Use lowercase alphanumerics for storage accounts and Data Explorer clusters. Container
+registries allow uppercase letters too. The general pattern produces
 `st-orders-prod-001` and the compiler accepts it - the failure arrives from ARM at deployment, and
 only after the rest of the deployment has partially run.
 
@@ -139,8 +139,8 @@ dev and test only.
 | Template parameters / variables / resources / outputs | 256 / 256 / 800 / 64 |
 | Template size / parameter file size | 4 MB each |
 
-The 800-outputs-per-history and 64-outputs-per-template limits are what force a large landing zone
-into several deployments rather than one giant template.
+A template can return 64 outputs. Group related values into objects or use separate modules.
+The 800-entry limit counts deployment records in a scope's history.
 
 ## Tags
 

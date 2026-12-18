@@ -34,8 +34,8 @@ It does **not** catch, and you must therefore check by other means:
 
 The gap between "compiles" and "deploys" is what `what-if` and preflight validation close.
 
-Name rules are the most common of these. Storage accounts and container registries are 3-24 and
-5-50 characters of **lowercase letters and digits only** - no hyphens - while nearly every other
+Storage accounts take 3-24 lowercase letters and digits. Container registries take 5-50
+alphanumeric characters. Neither allows hyphens, while nearly every other
 resource type does allow hyphens. A template that builds `'st-${workload}-${uniqueString(...)}'`
 compiles cleanly and fails at deployment for two independent reasons. Use
 `'st${replace(workload, '-', '')}${uniqueString(resourceGroup().id)}'` and truncate with `take()`.
@@ -69,7 +69,7 @@ With that file present the same template exits 1. Rules worth knowing:
 
 | Rule | Default | Why it matters |
 |---|---|---|
-| `outputs-should-not-contain-secrets` | warning | Outputs land in the deployment history, readable by anyone with read access on the scope |
+| `outputs-should-not-contain-secrets` | warning | Ordinary outputs land in deployment history, readable by anyone with read access on the scope |
 | `secure-parameter-default` | warning | A default on a `@secure()` parameter is a credential in source control |
 | `no-hardcoded-env-urls` | warning | Breaks in sovereign clouds; use `environment()` |
 | `use-resource-symbol-reference` | warning | `resourceId()`/`reference()`/`listKeys(resourceId(...))` hide edges from the dependency graph |
@@ -118,9 +118,10 @@ type checking on the properties you read.
 
 Three separate rules, often conflated:
 
-1. **Nothing sensitive in outputs.** Deployment outputs are persisted in the resource group's
-   deployment history. `@secure()` on an output does not remove it from there; it only masks it in
-   CLI output. Return the resource ID and let the consumer read the secret with its own identity.
+1. **Prefer returning a resource ID.** Let the consumer read the secret with its own identity.
+   ARM saves ordinary outputs in deployment history. If a module must pass a secret, mark the
+   string or object output `@secure()` (Bicep 0.35.1+) to omit its value from history and
+   keep the receiving module from logging it or exposing it in an ordinary output.
 2. **Nothing sensitive in parameter files.** A `.bicepparam` file is source. Use
    `getSecret()` against an existing Key Vault, which is resolved by ARM at deployment and never
    materialises in the template:

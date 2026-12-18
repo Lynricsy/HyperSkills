@@ -10,7 +10,7 @@
       "States that the template compiles with exit code 0 even though the linter reports `outputs-should-not-contain-secrets` and `secure-parameter-default`, because those rules default to warning level, and shows how to escalate them to `error` in `bicepconfig.json` under `analyzers.core.rules` so CI actually fails",
       "Notes that `use-recent-api-versions` is disabled by default, so the 2021-era API versions in this file draw no diagnostic until the rule is switched on with a `maxAgeInDays` setting",
       "Replaces the `resourceId()` / `listKeys(resourceId(...))` / `reference(...)` string plumbing with symbolic references (`plan.id`, `storage.listKeys()`, `site.identity.principalId`), and explains that this is what lets Bicep infer the dependency graph - which is why the explicit `dependsOn` block was needed in the first place and can then be deleted",
-      "Removes the storage key and SQL password from `appSettings` and from `output storageAccountKey`, because deployment outputs are stored in the resource group's deployment history and readable by anyone with read access, and moves the app to managed identity or Key Vault references instead",
+      "Removes the storage key and SQL password from `appSettings` and from `output storageAccountKey`, because ordinary outputs are stored in deployment history and readable by anyone with read access, and moves the app to managed identity or Key Vault references instead",
       "Flags `allowBlobPublicAccess: true` and the hardcoded `location = 'eastus'` default, and recommends Azure Verified Modules (`br/public:avm/res/...` pinned to an exact version) instead of hand-rolled resource blocks",
       "Stays in Bicep and does not propose rewriting the template in Terraform"
     ]
@@ -214,6 +214,15 @@
       "Corrects the sampling misinterpretation: with adaptive sampling enabled, `count()` counts only stored records rather than represented events; total volume must use `sum(itemCount)` (checking `countif(isnull(itemCount))` rather than silently substituting 1), and `percentile(duration, 95)` reflects stored telemetry rather than sampling-corrected customer traffic (and can be skewed by health probes)",
       "Explains why the `AppExceptions` join failed (`AppExceptions` does not guarantee an `Id` column; correlate spans using `OperationId` and `ParentId` / `ProblemId`) and why filtering `AppTraces` by a broad token like `\"connection\"` produces massive false positives instead of scoping by `OperationId` / `ParentId` or a specific error marker",
       "Rejects the on-call conclusion on AKS CPU throttling and Redis evictions: Container Insights `Perf` does not measure CFS CPU throttling or exporter scrape health, Log Analytics `InsightsMetrics` (`container.azm.ms/prometheus`) is not a substitute for Azure Monitor Workspace Managed Prometheus (queried via PromQL on `properties.metrics.prometheusQueryEndpoint` with `Monitoring Data Reader`), and the `403 Forbidden` / missing series is an evidence/permission coverage gap rather than proof of health"
+    ]
+  },
+  {
+    "skills": ["azure"],
+    "query": "Our Azure Bicep validator rejects a mixed-case alphanumeric 12-character registry name, allows the same name for a storage account, and accepts 70 template outputs because the deployment history limit is 800. It warns that @secure() on a string output only masks CLI display. Which checks should change?",
+    "expected_behavior": [
+      "Accepts the container registry name under the 5-50 alphanumeric rule and rejects uppercase letters for storage accounts (3-24 lowercase letters and digits)",
+      "Distinguishes 64 outputs per template from 800 deployment records per scope",
+      "Explains that Bicep 0.35.1+ supports secure string and object outputs whose values ARM omits from deployment history, while consumers still need to protect them"
     ]
   }
 ]

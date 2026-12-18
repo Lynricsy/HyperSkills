@@ -4,7 +4,7 @@ description: "Manages Azure architecture, Bicep, identity, Cosmos DB and cloud s
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -58,8 +58,8 @@ Paths below are relative to this skill's directory.
    0; after raising `outputs-should-not-contain-secrets` to `error` in `bicepconfig.json`, exit 1
    `[verified]`. `use-recent-api-versions` is off entirely until enabled with a `maxAgeInDays`
    setting `[verified]`. A CI step that runs `bicep build` without that file is not a gate.
-3. Storage accounts and container registries take lowercase letters and digits only, 3-24 and
-   5-50 characters. The general `<type>-<workload>-<env>` pattern produces an illegal name for
+3. Storage accounts take 3-24 lowercase letters and digits. Container registries take 5-50
+   alphanumeric characters. The `<type>-<workload>-<env>` pattern produces an illegal name for
    both, and the compiler accepts it (`references/naming-and-structure.md`).
 4. A `Microsoft.Authorization/roleAssignments` name must be a deterministic GUID so redeployment
    is idempotent. For a new assignment use `getRoleAssignmentName({ scope, principalId,
@@ -73,9 +73,9 @@ Paths below are relative to this skill's directory.
    rather than `resourceId()` / `reference()` / `listKeys(resourceId(...))`. The string forms
    erase the dependency edge, which is why templates that use them need a hand-written
    `dependsOn` - the explicit `dependsOn` is the symptom.
-6. Nothing sensitive goes in a deployment output. Outputs are persisted in the resource group's
-   deployment history in plaintext and are readable by anyone with read access on the scope;
-   `@secure()` masks CLI output and changes nothing about that.
+6. Return resource IDs instead of secrets. ARM stores ordinary output values in deployment
+   history. `@secure()` on a string or object output (Bicep 0.35.1+) keeps the value out of
+   that history. Consumers still need to protect it.
 7. Pin Azure Verified Modules to an exact version (`br/public:avm/res/storage/storage-account:0.30.0`)
    and check the module's `ModuleStatus` in the AVM index before adopting it - `Orphaned` modules
    still resolve and deploy but have no owner.

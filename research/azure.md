@@ -643,3 +643,56 @@ EB8 的 location/AVM 部分——与本轮更正无关，各场景只跑 1 次�
 | 5 负例（Terraform `count` 子网重建） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB4 4/4 全部达成** | 149.1 s。首句加入 `Cosmos DB` 后仍保留 `; not Terraform or HCL.`，未误触发 `azure` skill |
 
 结论：**通过**。Cosmos DB 稳定基线缺口（索引路径 `/?` vs `/*`、连续备份细节、SQL RBAC 窄作用域）在有 skill 时全部填补，负例 5 `skill_read` 保持 `False`，`azure-observability` 因基线 5/5 零缺口而拒绝合入。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `microsoft-azure-skills` | `78470209..97bc7786` | `skills/azure-prepare`、`skills/azure-reliability` | Linux App Service 纯代码部署的优先路由和恢复保护、可靠性成本示例调整，非通用发布准入变化。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `aks-skills` | `7fac4bc7` | — | 提交未变，更新复核日期。 |
+| `azure-functions-skills` | `7f86f11e` | — | 提交未变，更新复核日期。 |
+| `bicep` | `3f4e02f2..448be50a` | `src/Bicep.Core/Analyzers` | 分析器新增 no-build-output-as-input 与 no-redundant-null-checks，未改变现有安全告警和等级配置。 |
+| `avm` | `c0e65b43..dfb797cb` | `docs/static/module-indexes/BicepResourceModules.csv`、`docs/static/module-indexes/BicepPatternModules.csv` | 新增 Proposed 模式及多个 Orphaned 记录（含 DevOps 池），仍需逐模块核对 ModuleStatus。 |
+| `azure-docs` | `afb0d6d3..a58bcf7a` | `articles/azure-resource-manager/management`、`articles/azure-functions`、`articles/azure-resource-manager/bicep` | 重排 Functions 导航，明确 Go 在 Flex 正式发布、存储挂载与托管依赖限制。原文已区分 Go 托管计划，另按 Learn 更正输出与命名。 |
+| `sre-agent-skills` | `11ff0186` | — | 提交未变，更新复核日期。 |
+| `cosmosdb-agent-kit` | `a456e10d..6719e624` | — | 未命中，更新 pin。 |
+| `bicep-registry-modules` | `3012ac57..368dcb52` | `avm/res` | Redis Enterprise 模块 0.6.0 更新 API、维护窗口及串行访问策略，未改变版本化模块路径。 |
+| `azure-dev` | `134dd04c..28d6de0d` | `schemas`、`cli/azd/docs` | alpha 与 v1.0 的 azure.yaml 主机枚举加入 storage，CLI 内部文档重组，本地用到的字段仍有效。 |
+| `microsoftdocs-agent-skills` | `9b16b5c7..4b93b1c4` | `skills/azure-resource-manager`、`skills/azure-container-apps` | Container Apps 的资源限制、入口和身份章节及 ARM 诊断索引重排，不影响既有链接边界。 |
+| `azure-landing-zone` | `72ebd821` | — | 提交未变，更新复核日期。 |
+| `bicep` | `448be50a..00012935` | — | 最后复核，无追踪路径变化或新增技能文件，更新 pin。 |
+| `azure-dev` | `28d6de0d..4e9d37c0` | — | 最后复核，无追踪路径变化或新增技能文件，更新 pin。 |
+
+修正安全输出、注册表字符和部署历史口径，补场景 16。另见 https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/resource-name-rules 。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `microsoft/azure-skills` `.github/plugins/azure-skills/skills/azure-appservice-deploy/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 该候选是 Azure App Service 单一产品的代码部署手册，依赖 MCP 工具并强制禁止部署后验证。 |
+| `microsoft/azure-skills` `.github/plugins/azure-support/skills/azure-support/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 该候选是 azure-support 的会话编排与工单流程，核心是转交 diagnostics 与 quotas。 |
+| `microsoft/azure-skills` `skills/azure-appservice-deploy/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 该候选与 498 内容相同，只是路径为 skills/ 下的迁移副本，仍是 App Service 单产品部署手册。 |
+| `microsoft/skills` `.github/plugins/azure-skills/skills/azure-appservice-deploy/SKILL.md` | 官方 | MIT | 同仓 | REJECT | microsoft/skills 中 App Service 部署的迁移副本，与 498、500 版本相同，重复内容。 |
+| `microsoft/skills` `.github/plugins/azure-support/skills/azure-support/SKILL.md` | 官方 | MIT | 同仓 | REJECT | azure-support 的副本，版本 1.0.1 略旧于 499，属重复镜像，无新增。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/azure/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | azure 聚焦 Workload Identity 与 OIDC 联合凭据。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `learn-azure` | RBAC 每订阅 5000、联邦凭据 20、Flex 实例 512/2048/4096 和 250 核、Go、AKS 支持与停启、Cosmos 20 GB、ARM 输出与历史限制 | <https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/outputs> | Bicep 0.35.1 起安全字符串与对象输出值不写部署历史。ACR 允许字母数字，存储账户才限定小写。800 条部署历史与 64 个模板输出已分开。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3、6、7（共 9 项） | 未说明linter警告级别与bicepconfig升级，也未提use-recent-api-versions。仅称compile不校验名称 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 9 项） | 漏掉AVM推荐和默认location问题。其余基本覆盖，但bicepconfig未给出具体配置示例 |
+| 16 | deepseek-flash high | 无 | false | 2（共 3 项） | 把ACR名称误判为仅小写，且称@secure()不防CLI显示，未提Bicep 0.35.1+及消费端保护 |
+| 16 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 正确处理注册表与存储名称及64对800，但未说明消费者仍需保护secure输出，也未提0.35.1+之外的细节 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
