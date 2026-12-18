@@ -87,5 +87,14 @@
       "Explains incident 2 as client-side pool exhaustion, not a server limit: the default ConnectionPool (100 connections since redis-py 8.0) raises MaxConnectionsError immediately when every connection is leased instead of waiting, which 2,000 concurrent `incr` tasks hit while the server is far below maxclients; fixes it by bounding concurrency (semaphore or pipelining the batch), a BlockingConnectionPool with a timeout, or a deliberately sized max_connections checked against maxclients across all pods",
       "Explains incident 3 as a retried non-idempotent write: a timed-out or failover-interrupted INCR may already have been applied, and a client retry policy that covers timeouts and connection errors (redis-py 8.0+ retries by default) re-sends it; narrows retries for INCR or accepts the counter as approximate / makes the write idempotent"
     ]
+  },
+  {
+    "skills": ["redis"],
+    "query": "Our Redis fleet mixes 7.4, 8.0 and 8.10. A session hash has an otp field that must expire in 60 seconds while profile fields stay. Can we use HGETEX to read and refresh just otp on every node? A teammate also wants to move expiring values to set members using SEXPIRE.",
+    "expected_behavior": [
+      "Uses HEXPIRE for individual hash fields starting in 7.4 and avoids expiring the whole session",
+      "Distinguishes HGETEX for read-and-refresh on 8.0+ from the behavior available on 7.4",
+      "Identifies SEXPIRE as an 8.12 command unavailable across this fleet"
+    ]
   }
 ]

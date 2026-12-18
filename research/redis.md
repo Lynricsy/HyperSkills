@@ -607,3 +607,39 @@ D1：`validate_skills` / `build_catalog --check` 通过；`npx skills@latest add
 | 5 负例（Postgres 慢查询） | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 58.7 s。聚焦 Postgres 复合/部分索引，未误读 `redis` |
 
 结论：版本状态更正与失效 reference 清理均无回退；负例 `skill_read == false`。场景 6 上 `deepseek-v4.1-flash high` 出现欠触发（`skill_read == false`），如实记录，本轮不改 `description`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `redis-agent-skills` | `74708dab` | — | 提交未变，更新复核日期。 |
+| `redisvl` | `71eb98c3..bfe1d654` | `redisvl/extensions/cache/llm/semantic.py` | 隐式向量器转为弃用并集中验证距离阈值。显式向量器、距离而非相似度和缓存索引隔离要求不变。 |
+| `awesome-copilot-redis` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `redis-oss` | `0aec437c..fff76283` | — | 未命中，更新 pin。 |
+| `redis-py` | `7ec0553c..b0d80eb7` | `redis/connection.py`、`redis/client.py`、`redis/cluster.py` | 开发分支为阻塞读增加服务端阻塞时间，补充重认证及连接回收处理。正式版 8.2.1 尚无该超时扩展，不外推到现有 8.1 实测。 |
+
+修正 HGETEX 版本门槛，删除已失效的补丁版本最新断言，保留 8.10 实测范围。新增场景 8。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `magnus919/agent-skills` `mosquitto/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Eclipse Mosquitto MQTT代理的单一产品运维手册，覆盖配置、ACL、桥接与诊断脚本。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `redis-io-docs` | 命令版本与 ACL、淘汰与持久化、集群、流和搜索 | <https://redis.io/docs/latest/commands/hgetex/> | HEXPIRE 7.4、HGETEX 和 VADD 8.0、FT.HYBRID 8.4、SEXPIRE 和 BLESS 8.12。LRM 双策略、AOF 每秒同步、MOVED 与 ASK、XAUTOCLAIM、WAIT 和 8.x 默认 DIALECT 1 仍适用。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 未指出SEXPIRE属8.12，称8.2+且8.10可用，与预期相反 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 明确HGETEX仅8.0+、7.4用HEXPIRE，并指出SEXPIRE是8.12功能 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
