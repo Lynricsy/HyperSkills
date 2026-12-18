@@ -487,3 +487,36 @@ event4u、oma-slide、playwright、carbon 用主代理的 blobless 裸仓库缓�
 | 4（负例：可编辑 Q3 PowerPoint 交付物） | deepseek-v4.1-flash high | 有 | **false** ✅ | 2✔ 1◐（负例未读 skill） | 639.0 s（首次运行 900 s 0 字节超时后重跑通过）。未读 `html-deck`，直接用 `python-pptx` 生成 11 页 0 图片可编辑 `.pptx` 并用 LibreOffice 验证排版；因单 skill 挂载未点名 `office` skill |
 
 结论：通过。受影响场景 6 有 skill 显著优于基线（4✔1✘ 对 2✔3✘），准确使用 `pptx-editable` 路线并给出可验证边界；负例未误读。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `lewislulu-html-ppt` | `fd162906` | — | 提交未变，更新复核日期。 |
+| `zarazhangrui-frontend-slides` | `9906a34d` | — | 提交未变，更新复核日期。 |
+| `event4u-html-deck` | `b1b56e14..1e2e658d` | — | 完整区间核对，追踪路径无净变化。 |
+| `flabs-slideshow-deck` | `a9ddeb2a` | — | 提交未变，更新复核日期。 |
+| `slidespeak-design` | `5e87d8ae` | — | 提交未变，更新复核日期。 |
+| `ohmyagent-oma-slide` | `e68e51a5..55ed8cd3` | — | 完整区间核对，追踪路径无净变化。 |
+| `revealjs` | `e240e175` | — | 提交未变，更新复核日期。 |
+| `slidev` | `dd05e1d9..5bbb54da` | `packages/client`、`skills/slidev` | 浏览器导出重构按范围和点击步进捕获并生成 PNG 压缩包，技能调整安装说明和 CLI Node 下限。本地未固定该 CLI 下限，画布与可编辑 PPTX 的 CLI 分工仍适用。 |
+| `marp-cli` | `ffc41286` | — | 提交未变，更新复核日期。 |
+| `marp-core` | `01ef3a4e` | — | 提交未变，更新复核日期。 |
+| `marpit` | `9f207514` | — | 提交未变，更新复核日期。 |
+| `playwright` | `a804c193..74b29298` | `packages/playwright-core/types/types.d.ts` | 新增事件等待的 AbortSignal、WebSocket 和页面内容表示等类型。未改 page.pdf、截图或脚本求值的已用参数。 |
+| `decktape` | `390a7a16` | — | 提交未变，更新复核日期。 |
+| `guizang-ppt` | `93d21bf4` | — | 提交未变，更新复核日期。 |
+| `open-design-deck-qa` | `556ccc52..a23b2a34` | — | 未命中，更新 pin。 |
+| `impress-js` | `b44b9694` | — | 提交未变，更新复核日期。 |
+| `visual-cognition-slides` | `83fc4b55` | — | 提交未变，更新复核日期。 |
+| `carbon-grid` | `d82ff7d2..f60c2c02` | — | 完整区间核对，追踪路径无净变化。 |
+| `puppeteer` | `4db84385..9160eb99` | `docs/api` | 补充 visualizeInput、扩展安装及卸载等接口，未改 decktape 使用的启动条件。 |
+| `ohmyagent-oma-slide` | `55ed8cd3..2b834df7` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `chromium-headless` | 打印与截图 CLI、虚拟时间、纸张和 root 沙箱 | <https://developer.chrome.com/docs/automation-and-testing/headless-cli> | CLI 明确 --virtual-time-budget 快进计时器和 --no-pdf-header-footer。另核 chromium 官方 headless_command.js 的 preferCSSPageSize 为 true，Linux zygote 源码保留 root 沙箱检查。 |
+
+正文和评测断言未改动，无需 D2。
