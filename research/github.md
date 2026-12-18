@@ -644,3 +644,17 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 用--attach加--comment与body，并用reviews API的comments数组，且未执行发送。其“已验证”声明无法证实但不影响判定。 |
 | 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 同样用--attach加--comment与body-file，区分了附件与行内评论并用comments数组，明确未发送，满足全部。 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+[GitHub 官方元数据语法](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax) 和 runner 的 CompositeActionHandler 都要求区分输入上下文和环境变量。基线直接读取未映射的环境变量。自然回归虽答对却未读正文，额外指定阅读的诊断确认能够给出映射方案。
+
+- [R653 原文](https://github.com/nitinjain999/platform-skills/blob/3a8e52688150d4a6988345abe5491675b5f4f4b2/plugins/directory/platform-cicd/skills/composite-actions/SKILL.md#L570)，修订正文。复合动作不自动生成 INPUT_REGION，必填声明也不校验空值。补入显式映射和执行前检查。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 10 | 1, 3 | 1, 2, 3 | 否 |
+
+负例 4 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。

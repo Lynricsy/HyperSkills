@@ -3,6 +3,17 @@
 skill: github
 version: "2026.12.18"
 upstreams:
+  - id: platform-composite-inputs
+    kind: repo
+    repo: nitinjain999/platform-skills
+    url: https://github.com/nitinjain999/platform-skills/tree/main/plugins/directory/platform-cicd/skills/composite-actions
+    paths: [plugins/directory/platform-cicd/skills/composite-actions/SKILL.md]
+    ref: main
+    commit: 3a8e52688150d4a6988345abe5491675b5f4f4b2
+    license: Apache-2.0
+    relation: reference
+    synced_at: "2026-12-18"
+    contributes: "Composite action input validation and the absence of automatic INPUT_* variables, checked against the GitHub metadata syntax."
   - id: awesome-copilot
     kind: repo
     repo: github/awesome-copilot

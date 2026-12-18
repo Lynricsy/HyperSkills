@@ -16,6 +16,7 @@ This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
 Reference-only sources (no content copied):
 
+- nitinjain999/platform-skills (Apache-2.0) — https://github.com/nitinjain999/platform-skills/tree/main/plugins/directory/platform-cicd/skills/composite-actions
 - cli/cli (MIT) — https://github.com/cli/cli
 - actions/starter-workflows (MIT) — https://github.com/actions/starter-workflows
 - ossf/scorecard (Apache-2.0) — https://github.com/ossf/scorecard

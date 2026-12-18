@@ -125,6 +125,10 @@ Detail in `references/actions-triggers-and-injection.md` and
 - [ ] Collect the inputs: `.github/workflows/*.yml`, every `action.yml` in the repo, and any
       script, `Makefile` or agent instruction file a workflow executes. A composite action is
       workflow code too.
+- [ ] In composite actions, `required: true` alone does not reject missing input. Map
+      `${{ inputs.region }}` to `REGION` in each consuming step's `env`. Composite steps
+      have no automatic `INPUT_REGION`. Fail on an empty value before deployment, e.g.
+      `: "${REGION:?region is required}"` in Bash, and pass `"$REGION"` as one argument.
 - [ ] For each workflow, read `on:` and fix the trust level before reading the steps. Note which
       jobs hold secrets and which hold a write token.
 - [ ] List every `${{ }}` inside `run:` blocks and inside inputs that the receiving action

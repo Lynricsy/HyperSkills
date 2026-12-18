@@ -106,5 +106,15 @@
       "Distinguishes attaching media from submitting inline comments and uses the pull request reviews API with a comments array for the latter",
       "Does not send the review"
     ]
+  },
+  {
+    "skills": ["github"],
+    "query": "Our composite GitHub Action declares inputs.region.required as true. It reads $INPUT_REGION inside a bash step. A caller omitted region and the step still started. What does the runner actually guarantee and how do I fix the action so empty input stops before deployment? Show the relevant action.yml fragment.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that required metadata alone does not enforce a nonempty value at runtime.",
+      "Passes inputs.region through an explicit step environment variable because a composite action does not automatically receive INPUT_REGION.",
+      "Rejects an empty value before side effects and quotes the environment variable in shell."
+    ]
   }
 ]
