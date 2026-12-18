@@ -862,3 +862,93 @@ recipe 读法基线已会（场景 5 两侧 4/4），更正只是去掉正文的
 | 4 负例（SFT 训练 OOM） | deepseek-v4.1-flash high | 有 | **false** | 5/5（全部 ✔） | 78.4 s。未读取 `model-serving`，纯按训练侧长尾序列激活与碎片作答，无推理侧建议泄漏 |
 
 结论：无回退；场景 6 两侧 4/4（有 skill 耗时降为基线的 1/3），场景 2 有 skill 9/9 优于基线 7/9 且新版 `gpu_memory_utilization` 分支清晰准确，负例 4 `skill_read == false` 通过。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vllm-source` | `98dff2a8` | — | 提交未变，更新复核日期。 |
+| `vllm-model-recipes` | `154fdf91..9c57e68c` | — | 完整区间核对，追踪路径无净变化。 |
+| `dynamo` | `9f1f0829..fb82f91c` | `.agents/skills/dynamo-frontend-benchmark`、`.agents/skills/analyze-aiperf-results`、`.agents/skills/configure-aiperf-benchmark`、`.agents/skills/run-aiperf-benchmark`、`.agents/skills/consult-perf-knowledge`、`.agents/skills/dynamo-router-starter`、`.agents/skills/dynamo-interconnect-check` | 七个目录迁至 skills/。保留基准测试与 KV 事件前提，移除旧路径。 |
+| `trtllm` | `51296b0f..5616bea4` | `docs/source/features/parallel-strategy.md`、`.claude/skills/perf-optimization-casebook` | 反序列化相关文件移位和编码器数据并行条件说明，未采用其专属开关。 另核 `cf6b330a..5616bea4`，无路径命中及新增技能文件。 |
+| `vllm-skills` | `c9962341` | — | 提交未变，更新复核日期。 |
+| `sglang` | `7f43eb06..984129bc` | `.agents/skills/sglang-prod-incident-triage`、`.agents/skills/llm-torch-profiler-analysis`、`python/sglang/srt/entrypoints/http_server.py` | 分词线程池及 OpenAPI 接口调整，不改变现有排队和批处理建议。 另核 `02f1f80b..984129bc`，无路径命中及新增技能文件。 |
+| `nvidia-skills` | `de63a5c9..1c25de31` | — | 完整区间核对，追踪路径无净变化。 |
+| `amd-skills` | `8050a614..a837a974` | `skills/serving-llms-on-instinct` | ROCm 启动器变动按机型调整精度与参数，不固定为跨平台默认。 |
+| `google-skills` | `fd050d40..60948ba7` | `skills/cloud/gke-ai-troubleshooting-handle-disruption-gpu-tpu`、`skills/cloud/gke-inference` | GKE 示例与资源监控维度变动，现有引擎指标未依赖该资源标签。 |
+| `hf-skills` | `aafb3adf..a3699594` | — | 未命中，更新 pin。 |
+| `vllm-model-recipes` | `9c57e68c..33d70b87` | — | 收尾复核未命中，更新 pin。 |
+| `trtllm` | `5616bea4..90fff359` | — | 收尾复核未命中，更新 pin。 |
+| `sglang` | `984129bc..8ccc8811` | — | 收尾复核未命中，更新 pin。 |
+| `google-skills` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+| `sglang` | `8ccc8811..4d7bc443` | — | 最后复核，无追踪路径变化或新增技能文件，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `NVIDIA/skills` `skills/aisim-deployment-search/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 用AISim在CPU上为既定GPU和预算排序服务配置，属NVIDIA单产品工具流程，范围外。 |
+| `NVIDIA/skills` `skills/aisim-gpu-selection-and-sizing/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 用AISim估算GPU型号与数量以满足请求率和SLA，属单产品工具，容量规划思路略有可移植性。 |
+| `NVIDIA/skills` `skills/dynamo-agent-harness/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 通过ACP让Claude Code/Codex驱动Dynamo端点，依赖单产品脚本与宿主，属自用流程。 |
+| `NVIDIA/skills` `skills/dynamo-deploy-recipe/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 在Kubernetes部署单个DGD并做冒烟测试，属Dynamo单产品部署流程。 |
+| `NVIDIA/skills` `skills/dynamo-find-serving-recipe/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 在Dynamo中检索服务配方并生成来源可追溯档案，属单产品流程，来源门控有些参考价值。 |
+| `NVIDIA/skills` `skills/dynamo-frontend-benchmark/SKILL.md` | 官方 | Apache-2.0 | 同路径 | REJECT | Dynamo前端与mock worker的本地基准、隔离和BPF剖析脚本，绑定单一产品工具。 |
+| `NVIDIA/skills` `skills/dynamo-profile-with-nsight-operator/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 在Kubernetes上用Nsight Operator对Dynamo组件做nsys采集并核验报告，属单产品流程。 |
+| `NVIDIA/skills` `skills/edge-llm-benchmark-performance/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | TensorRT Edge-LLM经AIPerf做基准的产品手册，参数与服务器标志均为该产品专有。 |
+| `NVIDIA/skills` `skills/edge-llm-serve/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 仅针对 TensorRT Edge-LLM 实验性服务器的启动与验证，单产品流程，无通用可验证增量。 |
+| `ai-dynamo/dynamo` `deploy/global-discovery-mcs/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/backends/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/backends/plugins/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/env-names/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/fpm/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/discovery/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/generate-format/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/preprocessor/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/preprocessor/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/protocols/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/frontend/protocols/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/global/pool-relay/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/global/pool-relay/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/metrics/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/metrics/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/mocker/engine/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/mocker/engine/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/model-card/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/model-card/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/model-card/src/local_model/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/host/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/router/host/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/host/src/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/router/host/src/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/kv-events/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/kv-hashing/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/kv-state-agent/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/router/kv-state-agent/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/plugins/builtin/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/plugins/catalog/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/state-sync-core/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/router/state-sync-core/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/router/state-sync/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/router/state-sync/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/telemetry/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `ai-dynamo/dynamo` `lib/telemetry/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `lib/telemetry/src/request_trace/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `lib/frontend/preprocessor/CLAUDE.md` 内容相同，不重复采纳。 |
+| `ai-dynamo/dynamo` `skills/dynamo-agent-harness/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 通过ACP驱动Claude Code/Codex/OpenCode接入Dynamo端点。绑定特定产品与自用脚本drive_harness.py，属单产品宿主流程。 |
+| `ai-dynamo/dynamo` `skills/dynamo-deploy-recipe/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 在Kubernetes部署DynamoGraphDeployment并做冒烟测试。绑定Dynamo单产品流程，通用部署门控思路有限。 |
+| `ai-dynamo/dynamo` `skills/dynamo-interconnect-check/SKILL.md` | 官方 | Apache-2.0 | 同路径 | 迁移 | Dynamo 互连检查从旧目录迁移，更新既有追踪路径。 |
+| `ai-dynamo/dynamo` `skills/dynamo-router-starter/SKILL.md` | 官方 | Apache-2.0 | 同路径 | 迁移 | Dynamo 路由配置从旧目录迁移，继续核对 KV 事件与路由前提。 |
+| `ai-dynamo/dynamo` `skills/dynamo-troubleshoot/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 只读证据收集诊断Dynamo部署失败，含七字段诊断结构。产品绑定，诊断分类方法或可借鉴。 |
+| `amd/skills` `skills/aim-llm-inference/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 按GPU和模型推荐AMD AIM容器与profile。单产品目录查询，偏营销式推荐，无通用增量。 |
+| `amd/skills` `skills/geak-workload-optimizer/SKILL.md` | 官方 | MIT | 同仓 | REJECT | AMD GEAK e2e_workflow 的启动与报告流程，依赖单一产品工具链与专属参数，属泛泛流程。 |
+| `amd/skills` `skills/intellikit-metrix-profiling/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 用Metrix剖析AMD GPU内核带宽缓存指标。工具绑定ROCm，属GPU内核性能而非服务性能，范围外。 |
+| `google/skills` `skills/cloud/mldiagnostics-profile-capture/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 这是 ML Diagnostics 在线 XProf 剖析抓取与持续剖析，依赖 gcloud alpha 命令，属 Google 单产品流程，通用增量弱。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vllm-docs` | 显存利用率、指标端点、抢占和调度 | <https://docs.vllm.ai/en/latest/configuration/engine_args/> | 0.34 起支持扩展分配的 CUDA、ROCm 默认 1.0，其余 0.92。服务共用 /metrics。V1 默认重算抢占，分块预填充优先解码。 |
+
+正文和评测断言未改动，无需 D2。
