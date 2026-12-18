@@ -38,7 +38,7 @@ When a skill genuinely targets one host, keep the extension and say so in the
 ## Claude Code extensions
 
 Accepts every specification field (`license` and `compatibility` are accepted
-but not acted on) plus the following. None of these work anywhere else.
+but not acted on) plus the following host-specific behaviour.
 
 | Field | Effect |
 |---|---|
@@ -182,15 +182,12 @@ Tier-1 metadata is a shared budget, and hosts enforce it differently:
 | Host | Budget | Behaviour when exceeded |
 |---|---|---|
 | Codex | 2% of the context window, or 8,000 characters when the window is unknown; changed with `skills.max_context_tokens` (up to 10,000 tokens) | Shortens descriptions first; may omit skills entirely and warn |
-| Claude Code | Whole listing: 1% of the context window (8,000 characters as the fallback), changed with the `skillListingBudgetFraction` setting or a fixed `SLASH_COMMAND_TOOL_CHAR_BUDGET`. Per entry: 1,536 characters of description plus its extra triggering field (`skillListingMaxDescChars`) | Each entry is cut at its cap. Over the whole budget, every name stays but whole descriptions are dropped, starting with the least-invoked skills |
-| omp (oh-my-pi) | Per entry: 100 characters, after collapsing whitespace. Descriptions of 100 characters or less render verbatim without compression; longer ones are compressed by a fast (`smol`) model into a one-line routing hint (12-word target, 160-character hard limit), cached in `skill-descriptions.db` under a hash of name, description and prompt | Longer descriptions are shown as their first sentence, if it ends inside the first 99 characters and is at least 40 long, otherwise cut at a word with an ellipsis. Later sessions show the cached hint instead of the original |
+| Claude Code | Whole listing defaults to 1% of the context window, changed with `skillListingBudgetFraction` or a fixed `SLASH_COMMAND_TOOL_CHAR_BUDGET`. Per entry, `description` plus `when_to_use` defaults to 1,536 characters (`skillListingMaxDescChars`) | Each entry is cut at its cap. Over the whole budget, every name stays but whole descriptions are dropped, starting with the least-invoked skills |
+| omp (oh-my-pi 19.8.1) | No per-entry cut in the system prompt renderer | The renderer collapses whitespace and shows the complete authored description without model compression |
 
 Per-entry caps cut from the end. This is the entire justification for
 front-loading the key use case and the trigger words — text at the tail of a
-long description may never reach the model that has to choose. omp is the
-extreme case: until its hint is cached, the model sees only the first sentence
-of a long description, so that sentence must name the domain and the key
-technology by itself.
+long description may never reach the model that has to choose.
 
 Claude Code's whole-listing overflow is different: a rarely invoked skill keeps
 its name and loses its entire description, so the model can still call it by
@@ -199,7 +196,8 @@ description does not protect it from that; what helps is spending less of the
 shared budget or raising it: trim `description` and `when_to_use` at the source
 (key use case first), raise the budget fraction, install fewer skills, or mark
 low-priority skills `"name-only"` in `skillOverrides` so they stop spending
-budget. `/doctor` estimates the listing's cost, `/context` reports its size after
+budget. Marketplace plugin skills ignore `skillOverrides`. Manage those through
+`/plugin`. `/doctor` estimates the listing's cost, `/context` reports its size after
 the budget is applied, and a debug-log warning records the overflow.
 
 ## Capability differences worth knowing

@@ -4,7 +4,7 @@ description: "Authors, reviews, audits and evaluates Agent Skills and SKILL.md f
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: meta
 ---
 
@@ -392,7 +392,7 @@ edit the files directly instead of returning a report.
 ## Environment
 
 - Validate a skill's frontmatter and naming with the reference validator:
-  `npx skills-ref validate ./<skill-dir>`, or the equivalent check in the
+  `skills-ref validate ./<skill-dir>`, or the equivalent check in the
   repository that holds the skill. Line budgets are a `wc -l` away and belong
   in the same check.
 - Install and update skills with `npx skills@latest`; its subcommands and its

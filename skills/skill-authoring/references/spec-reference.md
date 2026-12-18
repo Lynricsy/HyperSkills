@@ -178,10 +178,10 @@ on Unix hosts, and the agent has no way to know which one it is running on.
 
 ## Validation
 
-The specification ships a reference validator:
+After installing the specification's Python reference validator, run
 
 ```bash
-npx skills-ref validate ./my-skill
+skills-ref validate ./my-skill
 ```
 
 It checks frontmatter validity and the naming conventions. It does not check

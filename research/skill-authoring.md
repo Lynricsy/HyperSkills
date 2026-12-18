@@ -805,3 +805,122 @@ hyperskills-self 用 `gh api .../compare/<旧pin>...<审阅HEAD>` 读 patch；me
 - 新增 `references/security-auditing.md`（104 行，含 `## Contents` 与 `<!-- sources: openai-check-skills, nvidia-skill-inspector -->`）。
 - 更新 `SKILL.md`（402 行）：扩充 `description`（两层合规）、`## Scope`（增预安装审计及与 `security-review` 边界）、`## Core rules` 新增规则 21–23（总计 23 条 ≤25）、`## Workflows` 新增 `### audit-third-party-skill`、`## Topic router` 新增路由行。
 - 更新 `SOURCES.yaml` 新增 `openai-check-skills` 与 `nvidia-skill-inspector` 并执行 `--pin`；通过 `uv run tools/build_catalog.py && uv run tools/validate_skills.py --strict skills/skill-authoring`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-skill-creator` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `obra-writing-skills` | `22f0b463..522986da` | `skills/writing-skills` | 修订 description 的 1024 字符上限和官方链接，改用启动技能 500 词、按需技能 20000 字节的内部预算。沿用本仓库规范。 |
+| `vercel-skills-cli` | `28162321..97dc0683` | `README.md`、`docs/agents.md`、`docs/commands.md`、`docs/creating-skills.md`、`docs/troubleshooting.md` | install、sync 转正，check 的退出码 1 也覆盖本地修改和无法检查的来源。更新命令和退出语义，下载和解包上限仍为 10、25 MiB 及 1000 文件。 |
+| `grafana-skill-authoring` | `8fb72a52` | — | 提交未变，更新复核日期。 |
+| `getsentry-skill-writer` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `mgechev-skill-creator` | `a0bfa56b` | — | 提交未变，更新复核日期。 |
+| `hyperskills-self` | `ddf44571..4b4d0094` | — | 未命中，更新 pin。 |
+| `openai-aspnet-core` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `ronifue-skill-authoring` | `9be5e4c5` | — | 提交未变，更新复核日期。 |
+| `melodic-audit-skill-visibility` | `1c5be660..9a574d1e` | `plugins/harness-ops/skills/audit-skill-visibility` | 新增审计预算、作用域和插件例外。对照 Claude Code 官网，纠正 Marketplace 插件不受 skillOverrides 控制的限制，不采用推算评分。 |
+| `oh-my-pi-skill-descriptions` | `fd3ff7cd..9c981a2d` | `packages/coding-agent/src/extensibility/skill-descriptions.ts`、`packages/coding-agent/src/prompts/skills/compress-description.md` | 19.8.1 的 renderSkillDescriptions 仅压缩空白，删除旧的百字符预览和模型摘要提示，已同步两处引用。 |
+| `openai-check-skills` | `4370dd37..9fa33337` | — | 完整区间核对，追踪路径无净变化。 另核 `5f523404..9fa33337`，无路径命中及新增技能文件。 |
+| `nvidia-skill-inspector` | `aadffa3c..7f92245f` | — | 完整区间核对，追踪路径无净变化。 |
+| `melodic-audit-skill-visibility` | `9a574d1e..b9c664d7` | — | 收尾复核未命中，更新 pin。 |
+| `oh-my-pi-skill-descriptions` | `9c981a2d..e685ac70` | — | 收尾复核未命中，更新 pin。 |
+| `openai-check-skills` | `9fa33337..21ef2bc7` | — | 收尾复核未命中，更新 pin。 |
+
+修正 omp 列表、Claude Code 预算与插件边界、skills-ref 和 skills CLI。场景 6 预期调整，新增 9、10。
+
+同步修订仓库的首句写作依据及路由评测限制。仓库仍保留 40–99 字符的首句约束。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/converted_skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 仅是计数文本词数的示例转换技能夹具，无实质工程内容，属自用测试素材，无可验证增量。 |
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/flawed_skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 故意缺少 agents/openai.yaml 的缺陷示例，是单产品测试夹具，无可移植细节。 |
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/malformed_skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 没有 frontmatter 的一行畸形文件，仅作转换失败测试素材，无增量。 |
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/sample_skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 与同仓 `engineering/codex-cli-specialist/assets/converted_skill/SKILL.md` 内容相同，不重复采纳。 |
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/skills_library/alpha-check/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 索引构建器测试用占位技能，正文只有 Body，无任何实质内容。 |
+| `borghei/Claude-Skills` `engineering/codex-cli-specialist/assets/skills_library/beta-notes/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 索引构建器测试用占位技能，仅元数据不同，无实质内容。 |
+| `borghei/Claude-Skills` `engineering/skill-tester/assets/flawed-skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 正文仅为 hi 的缺陷测试夹具，没有可用内容。 |
+| `borghei/Claude-Skills` `engineering/write-a-skill/assets/flawed_skill/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 故意写成营销空话描述的反例夹具，只有简短引言，可作反面示例但增量很小。 |
+| `can1357/oh-my-pi` `site/AGENTS.md` | 官方 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `github/awesome-copilot` `.github/skills/awesome-copilot-plugin-review/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 审查awesome-copilot插件投稿的仓库内部维护准入标准，属单仓库流程，有供应链边界评估点。 |
+| `langchain-ai/langchain-skills` `skills/.legacy/langchain-managed-deep-agents/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 已退役的重定向技能，只告诉代理改用 langchain-managed-agents，无实质内容，属迁移残留。 |
+| `melodic-software/claude-code-plugins` `plugins/corrections/evals/codify-taste-named-project-reads-machine-scope/session-flow-stub/skills/audit-sessions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 会话审计技能的评测替身桩文件，属 melodic 自用宿主与评测夹具，无通用增量。 |
+| `melodic-software/claude-code-plugins` `plugins/corrections/evals/codify-taste-named-session-keeps-only-its-lines/session-flow-stub/skills/audit-sessions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 会话审计技能的评测替身桩，与上条同属自用评测夹具副本，无可移植内容。 |
+| `melodic-software/claude-code-plugins` `plugins/corrections/evals/codify-taste-no-excerpts-goes-on-with-the-branch/session-flow-stub/skills/audit-sessions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 会话审计技能的评测替身桩，同一夹具的重复副本，无独立增量。 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/docs-sync-plugin/fixture/SKILL.md` | 社区 | MIT | 同名 | REJECT | 长任务评测夹具里的简单 tidy-md 技能，仅为测试用示例，无实际增量。 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/docs-sync-plugin/solution/SKILL.md` | 社区 | MIT | 同仓 | REJECT | docs-sync 评测任务的参考解答副本，与夹具配对，仅为测试示例，无增量。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/harness-config/skills/audit-instructions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测桩，对臃肿过期指令文件只返回占位候选，属单产品宿主测试，没有审计方法细节。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-dimension-narrows-stage2/stubs/harness-config/skills/audit-instructions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/harness-config/skills/audit-instructions/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-two-stage-bounded-cap/stubs/harness-config/skills/audit-instructions/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/harness-config/skills/audit-instructions/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/session-flow/evals/re-design-corrections-route-to-codify-taste/corrections-stub/skills/codify/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测桩，codify 只提议不编辑，taste 调用时仅转述设计纠正，属自用宿主流程，无可移植细节。 |
+| `melodic-software/claude-code-plugins` `plugins/session-flow/evals/re-design-session-words-stay-session-mode/corrections-stub/skills/codify/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/session-flow/evals/re-design-corrections-route-to-codify-taste/corrections-stub/skills/codify/SKILL.md` 内容相同，不重复采纳。 |
+| `openai/plugins` `plugins/defense-factory/skills/check-skills/SKILL.md` | 官方 | NONE | 同名 | REJECT | 已有 openai/codex-security 的 check-skills 来源。该插件分发版不重复引入。 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/analytics/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/api-design/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/assess/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/auto/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/brainstorm/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/browser-tools/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/business-case/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/chain-patterns/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/ci-debug/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/commit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/component-search/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/conduct/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/cover/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/create-pr/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/design-to-code/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/dev/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/devops-deployment/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/disk-cleanup/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/doctor/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/expect/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/fix-issue/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/glyph/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/help/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/implement/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/memory/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/page-serve/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/paired-probe/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/python-backend/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/review-pr/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/security-patterns/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/setup/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/testing-unit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/verify/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/visualize-plan/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork-agy/skills/write-prd/SKILL.md` | 社区 | MIT | 未命中 | REJECT | OrchestKit 内部命令及角色编排，依赖该宿主工具集 |
+| `yonatangross/orchestkit` `plugins/ork/skills/conduct/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 与同仓 `plugins/ork-agy/skills/conduct/SKILL.md` 内容相同，不重复采纳。 |
+| `yonatangross/orchestkit` `src/skills/conduct/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 与同仓 `plugins/ork-agy/skills/conduct/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `anthropic-best-practices` | 分层披露、引用深度、评测与脚本 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> | 核对三种自由度、一级引用、先评测、协作迭代和常量说明。 |
+| `agentskills-spec` | 名称、描述、正文建议、验证器 | <https://agentskills.io/specification> | 名称至多 64、描述至多 1024、正文建议低于 5000 token。确认官方 Python 工具为 skills-ref validate，已移除 npx。 |
+| `claude-code-skills-docs` | 专属字段、名称保留、可见性与预算 | <https://code.claude.com/docs/en/skills> | 核对 1536 字符与 1% 默认预算、最少使用优先丢描述、名称保留及压缩时 5000 与 25000 token。删除现文不再说明的 8000 回退，补明插件例外。 |
+| `cursor-skills-docs` | 目录与字段 | <https://docs.grok.com/build/agents-window/skills> | 原链接重定向至 Grok Build 的 Agents Window 文档，仍列 .cursor/skills、递归范围、paths 兼容 globs、手动调用、图标与颜色。 |
+| `codex-skills-docs` | 预算、查找顺序和 openai.yaml | <https://learn.chatgpt.com/docs/build-skills> | 2% 与未知窗口时 8000 字符，最多配置 10000 token。逐级扫描至仓库根目录，同名不合并。 |
+| `claude-prompting-best-practices` | 工具过触发 | <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices> | 原文仍指出 Opus 4.5 和 4.6 对强烈措辞敏感，保留具体触发条件。 |
+| `scottspence-skill-activation` | Sonnet 4.5 的两组沙箱样本 | <https://scottspence.com/posts/measuring-claude-code-skill-activation-with-sandboxed-evals> | 对照 12/22、11/22，强制评估两次均 22/22，困难集 18/24 且负例全部正确。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 | deepseek-flash high | 无 | false | 3、4（共 4 项） | 未讲明1%总预算与1,536字符单条上限，也未提skillOverrides name-only、预算参数。还称Codex同名技能会被覆盖去重 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 完整覆盖预算溢出机制、各项修复与/doctor、/context确认，Codex同名并存需改名，保留词规则也正确 |
+| 7 | deepseek-flash high | 无 | false | 无（共 5 项） | 未给出5000/25000令牌再附加机制，未指定skills.sh.json的paths，且check与退出码均只是推测 |
+| 7 | deepseek-flash high | 有 | true | 3、4、5（共 5 项） | 正确给出skills.sh.json、回退发现和skills check，但未说明5000令牌的再附加预算，也未把重新调用定为权宜之计 |
+| 9 | deepseek-flash high | 无 | false | 3（共 3 项） | 未说明19.8.1完整列出描述。check退出1的多种原因及npx skills install均遗漏，仅给出校验命令 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：完整描述并规范空白、退出1多种原因、npx skills install恢复，并给出skills-ref命令 |
+| 10 | deepseek-flash high | 无 | false | 无（共 2 项） | 误称改成插件限定名即可生效，未说明插件技能忽略skillOverrides，也没提/plugin或预算设置 |
+| 10 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 明确指出插件技能不受skillOverrides影响，并给出/plugin管理及预算设置，满足两项 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

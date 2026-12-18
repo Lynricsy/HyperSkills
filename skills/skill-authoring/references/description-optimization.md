@@ -50,15 +50,9 @@ Detailed coverage and exclusions belong in `## Scope`.
 
 Hosts do not all show the whole description:
 
-- **omp** (oh-my-pi) renders a description of 100 characters or less
-  verbatim without compression. A longer one is replaced by a preview: the first sentence, if it
-  ends with a full stop, exclamation mark or question mark followed by a space
-  inside the first 99 characters and is at least 40 characters long;
-  otherwise a word-boundary cut with an ellipsis. A fast model later
-  compresses longer descriptions (>100 characters) into a one-line routing hint (a 12-word
-  target, at most 160 characters), cached in `skill-descriptions.db` and used
-  by later sessions instead of the original.
-- **Claude Code** cuts each entry at 1,536 characters and, when the whole
+- **omp** (oh-my-pi 19.8.1) shows the complete description in the system
+  prompt after collapsing whitespace, without a preview or cached summary.
+- **Claude Code** defaults to 1,536 characters per entry and, when the whole
   listing exceeds about 1% of the context window, drops entire descriptions of
   the least-invoked skills.
 - **Codex** spends at most 2% of the context window on the listing and
@@ -66,9 +60,8 @@ Hosts do not all show the whole description:
 
 So the first sentence carries the domain and the key nouns, and it must not
 break early. `Node.js` and `.NET` are safe (no space after the dot), but
-`e.g.`, `i.e.` and `vs.` end the sentence on omp; keep them out of the first
-sentence. HyperSkills enforces a 40–99 character first sentence for exactly
-this reason.
+`e.g.`, `i.e.` and `vs.` can end the sentence early under HyperSkills'
+40–99 character first-sentence rule.
 
 ## Voice, length and ordering
 

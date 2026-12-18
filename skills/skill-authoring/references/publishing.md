@@ -88,11 +88,11 @@ Useful flags: `--list` to enumerate without installing, `--skill <name>` (repeat
 directory), `-g` for user scope, `--copy` instead of symlinking, `-y` for
 non-interactive use.
 
-Other subcommands: `use` (generate a prompt for one skill without installing),
-`list`, `find [query] [--owner org]`, `check` (reports available updates
-without reinstalling and exits 1 when any skill has one, so it can gate CI),
-`update`, `remove`, `init`. Commands prefixed `experimental_` are previews whose
-names and behaviour may change; do not build on them.
+Use `npx skills install` to restore `skills-lock.json` and `npx skills sync`
+to sync skills from npm packages. `npx skills check` reports changes without
+reinstalling. Exit 1 can mean updates, local changes or uncheckable sources,
+so read the report before updating. Other subcommands include `use`, `list`,
+`find [query] [--owner org]`, `update`, `remove` and `init`.
 
 Direct download URLs also work, pointing at a single `SKILL.md` or an archive.
 Limits apply: 10 MiB download, 25 MiB extracted, 1000 files, each overridable by

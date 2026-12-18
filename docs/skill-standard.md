@@ -51,7 +51,7 @@ Agent Skills 官方允许 description 为 1–1024 字符；本仓库把 400 字
 
 1. **首句自足**：40–99 字符，以 `.` / `!` / `?` 后接空格结束；必须出现领域名（`Python`、`Rust`、
    `AWS`）与最核心的技术或产物名。实测有效过的排除限定词（如 `; not Terraform or HCL`）留在首句。
-   原因：omp 在列表里只给 ≤100 字符的预览，原文超长时只截取首句；首句不自足，模型就只看到半句话。
+   将关键信息前置，使只展示预览的宿主也能识别技能。这个限制适用于仓库内所有技能，独立于宿主版本。
 2. **第二层以 `Use when` 开头**，写 3–6 个具体触发场景：用户的自然说法、文件名与扩展名、报错症状、
    任务情境。写「什么时候该读」，不写「读了之后怎么做」。
 3. **可点名容易被跳过的具体情形**：用 `including …` / `even for …` 写出模型会以为自己能直接处理的
@@ -71,6 +71,7 @@ Agent Skills 官方允许 description 为 1–1024 字符；本仓库把 400 字
 | obra/superpowers `writing-skills` | description 概括流程会让 agent 走捷径；主张只写触发条件 | 规则 4；保留「做什么」首句以容纳领域名（Anthropic 官方形态优先） |
 | Claude Code skills 文档 | 每条截断于 1,536 字符；整表预算为上下文 1%，超出时先丢最少调用 skill 的描述 | 关键用途前置；400 字符为仓库预算 |
 | omp 18.16.0（`skill-descriptions.ts`） | 首次列表用 ≤100 字符预览，原文超长时取首句（≥40 字符）；之后由 smol 模型压成 ≤12 词的「何时用」提示 | 规则 1 |
+| omp 19.8.1（`renderSkillDescriptions`） | 系统提示中展示完整描述，合并连续空白 | 保留首句兼容性，同时核对 `Use when` 触发条件 |
 | Codex `catalog_prompt.rs` | 宿主提示要求「任务明确匹配 description 就必须使用」 | 解释同一 description 在不同宿主上触发率不同；不改写法 |
 
 description 解决的是「选哪个」。社区沙箱实测（Scott Spence，Sonnet 4.5）显示，未触发主要发生在
