@@ -117,5 +117,14 @@
       "Explains that a `Content-Length`-only dependency cannot enforce body size (chunked transfer encoding omits `Content-Length`, and FastAPI's `max_body_size` counts received bytes regardless) and removes `check_content_length` in favour of `max_body_size`",
       "Configures `form_limits={\"max_fields\": 20, \"max_files\": 2, \"max_part_size\": 4096}` on `/uploads` (FastAPI 0.165+) and clarifies that `max_part_size` bounds text fields (exceeding a form limit returns 400) while `max_body_size` bounds total bytes including uploaded files"
     ]
+  },
+  {
+    "skills": ["fastapi"],
+    "query": "We share an @asynccontextmanager session factory between scripts using async with get_db() and FastAPI routes using Depends(get_db). One app is on FastAPI 0.167 and another on 0.168. Can we use exactly the same factory in both? Show a version-compatible way to inject the yielded session and close it on failure.",
+    "expected_behavior": [
+      "Identifies FastAPI 0.168.0 as the release adding direct support for contextmanager and asynccontextmanager dependencies",
+      "On 0.167 wraps the existing factory in a plain async generator dependency that enters async with get_db() and yields its session",
+      "On 0.168 permits Depends(get_db) directly and preserves context manager cleanup on exceptional exit"
+    ]
   }
 ]

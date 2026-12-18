@@ -564,3 +564,37 @@ OpenTelemetry configuration fails」——`_runtime.lifespan` 把 `_configure_fr
 | sqlmodel-docs | 仅作 SQLModel 推荐适用条件参考（ORM 不在范围） | https://sqlmodel.tiangolo.com （最新 `0.0.50`，2026-11-13） | 一致 |
 
 结论：正文与 references 未改（仅更新版本号、`SOURCES.yaml` `synced_at` 及保留哨兵场景 8），未触发 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `fastapi-official-skill` | `05e6df7e..be154114` | `fastapi/.agents/skills/fastapi` | 按依赖、参数模型、升级和流式响应拆分说明，明确可直接注入装饰后的上下文管理器。按官方发布说明更正 0.168.0 门槛，保留已有 Annotated、响应过滤和遥测配置。 |
+| `pydantic-official-skill` | `d9c7ac50..a723ef56` | — | 未命中，更新 pin。 |
+| `zhanymkanov-best-practices` | `5e00aa60` | — | 提交未变，更新复核日期。 |
+| `kludex-fastapi-tips` | `a263df9b` | — | 提交未变，更新复核日期。 |
+| `microsoft-skills-py` | `47eb3888..a50fc3f3` | — | 未命中，更新 pin。 |
+| `wshobson-fastapi-templates` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `fastapi-full-stack-template` | `f8c6c147..a79cf1cd` | — | 未命中，更新 pin。 |
+
+新增场景 9，对照 FastAPI 0.167 与 0.168 的依赖包装及异常退出清理。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `fastapi-docs` | 依赖生命周期、异常处理、测试、OpenAPI 与遥测 | <https://fastapi.tiangolo.com/release-notes/> | 核对 yield 重新抛出、覆盖和 lifespan、ASGITransport、Starlette 异常注册、输入输出拆分及响应后任务。0.122 改用 401，0.143 起自动导出需显式启用，0.168 支持上下文管理器依赖。 |
+| `pydantic-docs` | Pydantic v2 配置与别名 | <https://docs.pydantic.dev/latest/api/config/> | 2.11 起建议 validate_by_name 和 validate_by_alias，from_attributes、输入输出别名及字段验证器的类方法用法一致。 |
+| `starlette-docs` | TestClient、线程池、任务与 ASGI | <https://starlette.dev/testclient/> | TestClient 需上下文管理器运行 lifespan，支持 httpx2。线程池使用 AnyIO，后台单任务和多任务、流响应及 ASGI 接口一致。 |
+| `ruff-fast-rules` | FAST 规则 | <https://docs.astral.sh/ruff/rules/#fastapi-fast> | FAST001 检查冗余响应模型，FAST002 检查未用 Annotated 的依赖且可修复，FAST003 检查遗漏路径参数。 |
+| `sqlmodel-docs` | SQLModel 适用范围 | <https://sqlmodel.tiangolo.com/tutorial/fastapi/> | 官方说明 SQLModel 整合 Pydantic 和 SQLAlchemy，适用于 SQL 数据库示例，未强制替换已有 ORM。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 2（共 3 项） | 只说0.168有特殊处理，未明确其新增直接支持。0.167包装器正确，但未说明0.168可直接Depends(get_db)及其清理。 |
+| 9 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 指出0.168新增直接支持且给出0.167包装器，但未展示0.168直接Depends(get_db)及其异常清理。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

@@ -1,6 +1,6 @@
 # Dependency injection
 
-Verified against: FastAPI 0.141.
+Verified against: FastAPI 0.141 and 0.168.0.
 
 ## Contents
 
@@ -73,8 +73,11 @@ def get_db():
 DbSession = Annotated[Session, Depends(get_db)]
 ```
 
-Yield exactly once per dependency. FastAPI wraps the function in a context manager internally, so
-do not add `@contextmanager` yourself; a `with` block *inside* the dependency is fine.
+Yield exactly once. For a dependency used only by FastAPI, leave the generator undecorated.
+FastAPI 0.168.0+ also accepts `@contextmanager` and `@asynccontextmanager` factories directly
+in `Depends(get_db)` so scripts can share the factory. On older releases, use a plain generator
+dependency that enters `with get_db() as db` (or `async with` for an async factory) and yields
+`db` inside the block. That keeps cleanup tied to dependency exit, including on errors.
 
 Sub-dependencies with `yield` unwind in the right order automatically: an outer dependency's exit
 code still sees the inner values it depended on.

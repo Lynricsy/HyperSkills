@@ -148,7 +148,7 @@ Kimi Code CLI、OpenCode、Zed），`npx skills@latest ls --json` 会列全。
 | [`data-analysis`](skills/data-analysis/) | 任务 | Analyzes tabular data from CSV, Parquet or dataframes with pandas, Polars and DuckDB | 2026.12.18 | 14 |
 | [`debugging`](skills/debugging/) | 任务 | Diagnoses and fixes software bugs, test failures, regressions, flaky tests and slowdowns | 2026.12.18 | 5 |
 | [`elasticsearch`](skills/elasticsearch/) | 框架 | Designs and tunes Elasticsearch mappings, analyzers, Query DSL, ES|QL, relevance and indexes | 2026.12.18 | 9 |
-| [`fastapi`](skills/fastapi/) | 框架 | Guides Python FastAPI services with Pydantic v2, dependency injection and async handlers | 2026.11.30 | 12 |
+| [`fastapi`](skills/fastapi/) | 框架 | Guides Python FastAPI services with Pydantic v2, dependency injection and async handlers | 2026.12.18 | 12 |
 | [`flutter`](skills/flutter/) | 平台 | Develops cross-platform Flutter apps and Dart packages with widgets and state management | 2026.12.18 | 7 |
 | [`frontend-design`](skills/frontend-design/) | 任务 | Designs and audits web interfaces: visual craft, motion, gestures and accessibility | 2026.12.18 | 16 |
 | [`gcp`](skills/gcp/) | 平台 | Manages Google Cloud (GCP) architecture, IAM, gcloud, Compute Engine VMs, Cloud Run and GKE | 2026.12.18 | 7 |
