@@ -4,7 +4,7 @@ description: "Guides Godot 4 game development in GDScript: scenes, nodes, signal
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 

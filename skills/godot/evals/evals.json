@@ -172,5 +172,15 @@
       "Identifies that GdUnitCmdTool.gd has no --run-tests option and that gdUnit4 refuses to run under --headless unless --ignoreHeadlessMode is passed; gives a command of the form godot --headless --path . -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode (or runtest.sh with GODOT_BIN)",
       "Reads GD0001 as Godot's source-generator analyzer reporting that MainMenu derives from GodotObject but is not declared partial - the error names the type directly - and fixes it with public partial class MainMenu"
     ]
+  },
+  {
+    "skills": ["godot"],
+    "query": "In Godot 4.7 our HUD script uses `@onready var bar: ProgressBar = %HealthBar`. The bar has Access as Unique Name enabled. Moving it under a new Panel worked, but after renaming the bar to Vitality we now get Node not found. Why did only one change break the lookup? Would extracting the Panel to its own scene affect the fix?",
+    "files": [],
+    "expected_behavior": [
+      "Explains that a scene-unique lookup uses the current node name, so moving the bar while retaining its scene owner works but renaming the bar breaks the literal %HealthBar",
+      "Changes the lookup to %Vitality or restores the node name and keeps the unique-name flag",
+      "Explains that a nested scene has its own owner and resolves the unique name within that scene, for example via a method on the Panel scene root"
+    ]
   }
 ]

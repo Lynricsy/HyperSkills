@@ -82,11 +82,12 @@ not see or delete.
 var maybe := get_node_or_null("Optional/Thing")         # null instead of an error
 ```
 
-`$Path` is sugar for `get_node(NodePath)`. It breaks on rename or reparent. A
-scene-unique name (`%Name`, set with `Access as Unique Name` on the node) survives both,
-because it is resolved through the owning scene's unique-name map rather than by path —
-which is also why `%Name` returns `null` on a node whose `owner` is not set, for example
-one built with `Node.new()` and never saved into a scene.
+`$Path` is sugar for `get_node(NodePath)`. Renaming or moving a node along the path
+can break it. A scene-unique lookup (`%HealthBar`, set with `Access as Unique Name`)
+survives moves within the same owner because it uses the owning scene's name map.
+Renaming the bar itself requires updating `%HealthBar` to its new name. If the bar
+moves into a separate scene, resolve it from that scene's root. A dynamically added
+bar with no `owner` has no entry in the scene's map.
 
 Reaching *upward* or *sideways* with a path (`get_parent().get_parent().hud`,
 `/root/Main/UI/HUD`) couples a scene to its position in a tree it does not own. Emit a

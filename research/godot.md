@@ -882,3 +882,31 @@ awesome-gamedev-godot、godot-prompter、gd-agentic-skills 均用已登录 `gh a
 | 5（负例：Unity `PlayerController.cs`） | deepseek-v4.1-flash high | 有 | **false** ✅ | 4/4 ✔ | 78.1 s。未读 `godot` skill，纯 Unity 6 修复方案（`FixedUpdate` + `linearVelocity`、`OnEnable`/`OnDisable` 成对退订、`Awake` 缓存），无 Godot 概念混入 |
 
 结论：通过。受影响场景 3 有 skill 显著优于基线（7✔1◐0✘ 对 4✔1◐3✘）；负例未误读；场景 4 记录到 `deepseek-v4.1-flash` 未触发读取的路由观察项（本轮未改 `description`）。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `godot-engine` | `c230cbeb..2e740b94` | — | 未命中，更新 pin。 |
+| `godot-docs` | `0bf02948..a272665d` | `tutorials/rendering`、`tutorials/migrating`、`tutorials/export`、`tutorials/ui`、`tutorials/networking` | 4.7→4.8 新指南列出 .NET 10 下限、移除 Node3D 的两个未公开回调和新工程焦点、手柄、AO 默认值。现有 4.7 默认基线不直接套用。 |
+| `awesome-gamedev-godot` | `93d39af1..70affc74` | `skills/godot` | 示例和无头测试迁至 4.8，旧版唯一名说明有误。官方 Scene Unique Nodes 与 Node.unique_name_in_owner 以当前名字和场景归属解析，已更正。 |
+| `haxqer-godot` | `037c03e9` | — | 提交未变，更新复核日期。 |
+| `wshobson-godot` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `abagames-headless-godot` | `d6716856` | — | 提交未变，更新复核日期。 |
+| `godot-prompter` | `b24a33b7..27fb5b28` | `skills/csharp-godot`、`skills/rendering-pipeline` | 补充 4.8 生成 net10.0，4.4 到 4.7 桌面项目仍用 net8.0。保留 4.7 基线，工具链升级另行评估。 |
+| `zimo-godot-ui` | `346fa171` | — | 提交未变，更新复核日期。 |
+| `gd-agentic-skills` | `db004d74` | — | 提交未变，更新复核日期。 |
+| `randroids-godot` | `335df5d3` | — | 提交未变，更新复核日期。 |
+| `dsh-godot` | `5ff40843` | — | 提交未变，更新复核日期。 |
+
+场景唯一名依赖目标当前名称，重命名后必须更新引用。新增场景 11 覆盖移动、改名和分离场景。
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 说明了改名失效并改为%Vitality，但嵌套场景方案写错：%Panel/Vitality 不成立，也没给根节点方法。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：解释了改名原因，改为%Vitality，并说明可通过 Panel 场景根节点调用解析。 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
