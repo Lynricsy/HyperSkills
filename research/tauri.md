@@ -444,3 +444,29 @@ NSIS 在 MSI 已装更新版本时阻止降级、文件关联注册表路径加�
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `hairyf-tauri` | `ffa1f904` | — | 提交未变，更新复核日期。 |
+| `nodnarbnitram-tauri-v2` | `35e7f7de` | — | 提交未变，更新复核日期。 |
+| `pinkpixel-tauri` | `99697aa3` | — | 提交未变，更新复核日期。 |
+| `full-stack-skills-tauri` | `77b57c49..ec476b09` | — | 未命中，更新 pin。 |
+| `epicenter-tauri` | `f40bb3b8..0dd8d821` | `.agents/skills/tauri` | 移除其浏览器兼容层 native.ts/browser.ts 选路与路径 API 约定。未影响 Rust 文件系统边界、devCsp 或二进制 IPC。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `full-stack-skills/tauri-skills` `AGENTS.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `tauri-docs` | IPC 线程、状态、能力、配置、sidecar、签名与迁移 | <https://v2.tauri.app/develop/calling-rust/> | 非异步命令默认在主线程，借用参数有约束，状态类型错误在运行时暴露。核对命令清单、CSP、隐藏路径、隔离和 JSON Merge Patch。sidecar 需目标三元组，更新需签名且无更新用 204，平台签名、mockIPC、v1 allowlist 迁移语义一致。 |
+
+正文和评测断言未改动，无需 D2。
