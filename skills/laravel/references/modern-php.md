@@ -1,6 +1,6 @@
 # Modern PHP in a Laravel application
 
-Verified against: PHP 8.3–8.5, Laravel 13.
+Verified against: Laravel 13's PHP 8.3–8.6 support matrix.
 
 ## Contents
 
@@ -16,7 +16,7 @@ Verified against: PHP 8.3–8.5, Laravel 13.
 
 ## Version floor
 
-Laravel 13 requires PHP 8.3 and supports up to 8.5; Laravel 12 accepts 8.2–8.5. Read
+Laravel 13 supports PHP 8.3–8.6. Laravel 12 supports PHP 8.2–8.5. Read
 `composer.json` before using anything newer than the floor the project declares — `"php": "^8.3"`
 means 8.3 is a legal deploy target even if your machine runs 8.5, so a property hook or a pipe
 operator in application code is a production fatal error, not a style choice. `composer show

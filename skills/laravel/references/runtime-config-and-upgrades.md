@@ -113,7 +113,7 @@ it multiplies existing state bugs rather than creating new performance headroom 
 
 ## Upgrading 12 to 13
 
-Laravel 13 (March 2026) requires PHP 8.3–8.5. Laravel 12 accepts PHP 8.2–8.5; its bug fixes ended
+Laravel 13 (March 2026) supports PHP 8.3–8.6. Laravel 12 supports PHP 8.2–8.5. Its bug fixes ended
 on 13 August 2026 and it now gets security fixes only, until 24 February 2027. The upgrade is
 deliberately small; `laravel/boost` ^2 exposes an `/upgrade-laravel-v13` prompt that automates
 most of it.

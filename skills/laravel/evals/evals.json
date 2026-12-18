@@ -115,5 +115,14 @@
       "Raises the dependency floors together - `laravel/framework ^13.0`, `laravel/tinker ^3.0`, Pest 4 with its Laravel plugin - and checks the third-party packages (spatie/laravel-permission, sanctum) for Laravel 13 support before switching",
       "Plans the work on a dedicated branch from a clean tree with the current checks green first, one revertable change per commit, and works through the 12-to-13 breaking changes (for example the CSRF middleware's rename to PreventRequestForgery and the cache `serializable_classes` default)"
     ]
+  },
+  {
+    "skills": ["laravel"],
+    "query": "Our two Laravel services share a PHP 8.5 runtime image. One is on Laravel 12, the other on 13. The platform team wants to move the shared image to PHP 8.6. Which service can move within the official support matrix, and what should we do if we must keep one image?",
+    "files": [],
+    "expected_behavior": [
+      "Identifies PHP 8.6 as supported by Laravel 13 (PHP 8.3–8.6) and outside Laravel 12's documented PHP 8.2–8.5 range",
+      "Keeps the shared image on PHP 8.5 until Laravel 12 is upgraded and checks application dependencies before switching runtimes"
+    ]
   }
 ]

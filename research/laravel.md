@@ -464,3 +464,71 @@ shshohagh、abdallhMoukdad 等）不重复讨论。
 | 4 Spring 自调用（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 126.5 s。纯 Java/Spring 代理自调用与 `REQUIRES_NEW` 解答，经 `javac` 验证，零 Laravel/PHP 内容，`skill_read == false` |
 
 结论：场景 8 有 skill 4/4 且优于基线并准确命中新增的 12→13 破坏性变更条目；负例 `skill_read == false` 通过；场景 3 在 `deepseek-v4.1-flash high` 上出现路由未触发，已如实记录，不改 `description`。正文无需再改。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `laravel-boost` | `7b70eb11..445099b6` | `.ai/laravel/skill/testing-best-practices`、`.ai/laravel/core.blade.php`、`.ai/laravel/12/core.blade.php`、`.ai/foundation.blade.php` | 根据 package.json、Models、factories 与 tests/Feature 是否存在决定输出哪些提示，非框架语义变化。 |
+| `laravel-framework` | `d0c59697..3add6c50` | `src/Illuminate/Queue/Queue.php`、`src/Illuminate/Queue/Attributes`、`src/Illuminate/Support/Traits/ReadsClassAttributes.php` | 队列代码以 $job::class 取代 get_class，加回调 void 类型并精简属性注释。属性与非默认属性值的优先级未变。 |
+| `laravel-agent-skills` | `de6d37a2..b6b570ce` | — | 未命中，更新 pin。 |
+| `johnlui-laravel-skills` | `7aaf8b08` | — | 提交未变，更新复核日期。 |
+| `leeovery-agentic-skills` | `8fa2f270..ec052252` | `laravel/skills` | 增加 Action 组合与架构断言，包括命名、可调用和禁止 final 等团队风格。保留薄任务委托，未引入团队强制约定。 |
+| `asyrafhussin-agent-skills` | `54030f94..32be4a4a` | `skills/laravel-best-practices` | 增加 Rust 和 Go 同名框架排除条件，PHP 主题未变。 |
+| `awesome-copilot-laravel` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `php-src` | `578b1ae9..2a09c74e` | `UPGRADING` | UPGRADING 新增浮点格式化和 HTML DOM 解析变化，未改变 8.4 查找函数和 8.5 管道、clone 等语法门槛。 |
+
+同步 Laravel 13 支持范围，保留 Laravel 12 与语法版本门槛。新增场景 9 检查共享 PHP 运行时的选择。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `AsyrafHussin/agent-skills` `skills/go-for-laravel-developers/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/go-for-laravel-developers/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-audit/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-audit/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-best-practices/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-best-practices/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-database/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-database/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-testing/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-go-testing/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-php-to-go/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-php-to-go/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-php-to-rust/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-php-to-rust/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-audit/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-audit/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-best-practices/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-best-practices/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-database/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-database/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-testing/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/laravel-rust-testing/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `AsyrafHussin/agent-skills` `skills/rust-for-laravel-developers/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `AsyrafHussin/agent-skills` `skills/rust-for-laravel-developers/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 面向 Laravel 用户的跨语言迁移教程，不将语言类比作为目标框架规范 |
+| `laravel/boost` `AGENTS.md` | 官方 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `leeovery/agentic-skills` `laravel/skills/laravel-auth/SKILL.md` | 社区 | MIT | 同仓 | REJECT | Laravel 认证的会话版本、Fortify 与 Socialite 的强观点架构，依赖 action 约定和作者自有技能体系。 |
+| `leeovery/agentic-skills` `laravel/skills/laravel-database/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 该候选是leeovery个人观点的Laravel数据库约定：迁移不写down()、原地编辑迁移、seeder禁止幂等。 |
+| `leeovery/agentic-skills` `laravel/skills/laravel-inertia/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 内容绑定Laravel React启动套件、Wayfinder路由、Inertia 3与vite.config，属单一产品栈的手册，依赖react插件配置和项目自用约定。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `laravel-docs` | 12/13 支持矩阵、升级、队列、Eloquent、HTTP、Pennant、缓存、并发及 Octane | <https://laravel.com/docs/13.x/releases> | 13 的 PHP 上限已提高至 8.6，12 仍为 8.2–8.5，安全修复至 2027-02-24。Queue::route、唯一任务、关系预载、控制器属性、Sec-Fetch-Site、denyAsNotFound、特性范围及清理、Cache::touch、并发和常驻服务约束一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 日期与PHP8.3先行正确。但未明确tinker3、Pest4版本，也没提CSRF改名和cache默认值等具体变更 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 日期、PHP先行、依赖下限、干净分支基线及CSRF与cache变更均覆盖。仅一变更一提交表述稍弱 |
+| 9 | deepseek-flash high | 无 | false | 1（共 2 项） | 只说Laravel 12支持到8.5，未给出Laravel 13的8.3–8.6范围，也未提检查应用依赖。 |
+| 9 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 给出13为8.3–8.6、12为8.2–8.5，建议保持8.5，并要求用composer和测试检查依赖。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

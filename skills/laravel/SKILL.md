@@ -4,7 +4,7 @@ description: "Guides Laravel PHP applications: Eloquent, queues, Blade, Livewire
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -19,7 +19,7 @@ layer, Eloquent and the database, queues and background work, authorization, Bla
 Pennant feature flags, the Pest test suite, Artisan and the toolchain, and the modern PHP the
 framework assumes.
 
-Written against **Laravel 13** (March 2026, PHP 8.3–8.5) with the rules that also hold on
+Written against **Laravel 13** (March 2026, PHP 8.3–8.6) with the rules that also hold on
 **Laravel 12** left unmarked. Always confirm the installed versions before applying a
 version-sensitive rule: `composer show --direct`.
 
