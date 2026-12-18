@@ -582,3 +582,45 @@ Learn 文档读源仓库（`gh api 'repos/dotnet/docs/commits?path=<file>&since=
 | 4 Go 协程泄漏（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔（4/4） | 211.7 s。纯 Go 诊断与 `go test -race` 实测，无 .NET 内容，`skill_read == false` |
 
 结论：更正后的 .NET 10 LTS / .NET 11 GA / .NET 8&9 EOL 事实在有 skill 时全部正确输出，且在升级工序与验证门上优于基线；负例 `skill_read == false`。正文无需再改。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `dotnet-official` | `a273ceb8..fba15567` | `plugins/dotnet-msbuild/skills/directory-build-organization`、`plugins/dotnet-msbuild/skills/msbuild-antipatterns`、`plugins/dotnet-aspnetcore/skills/dotnet-webapi`、`plugins/dotnet-blazor/skills/create-blazor-project`、`plugins/dotnet-test/skills/run-tests`、`plugins/dotnet-test/skills/test-anti-patterns`、`plugins/dotnet-test/skills/detect-static-dependencies`、`plugins/dotnet-test/skills/platform-detection`、`plugins/dotnet-upgrade/skills/migrate-dotnet9-to-dotnet10`、`plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11`、`plugins/dotnet-upgrade/skills/dotnet-aot-compat`、`plugins/dotnet-data/skills/optimizing-ef-core-queries` | 补齐 .NET 11 升级流程，OpenApi v3、EF Design 需显式引用、Virtualize OverscanCount 3→15 已在 upgrade.md。测试命令参考调整后以 Learn 为准，原生 MTP 的额外 -- 可选，现有示例可用。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `aaronontheweb` | `02ff3c2a..a84071d3` | — | 未命中，更新 pin。 |
+| `kevintsengtw-testing` | `39614757` | — | 提交未变，更新复核日期。 |
+| `soltes-perf` | `cef013dc` | — | 提交未变，更新复核日期。 |
+| `csharpguidelines` | `bbb924f8` | — | 提交未变，更新复核日期。 |
+| `rider-skills` | `f8cd02e3..3d333c97` | `skills/refactoring-code` | 增加 Rider 重构请求 rootFolder 参数及工具路由，非运行时诊断内容。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `Aaronontheweb/dotnet-skills` `skills/csharp-unsafe-code/SKILL.md` | 专家 | MIT | 同仓 | 范围待决 | 指针互操作与不安全代码的版本迁移超出现有 .NET 应用指导深度，单列待决。 |
+| `JetBrains/rider-skills` `skills/dottrace-analyze/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 基于JetBrains dotTrace分析已有快照，依赖Rider与许可工具，属单产品流程，可移植细节少。 |
+| `JetBrains/rider-skills` `skills/dottrace-capture/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 通过Rider MCP启动dotTrace采集.NET性能快照，绑定单一产品与宿主，通用增量有限。 |
+| `codewithmukesh/dotnet-claude-kit` `skills/api-hardening/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 反向代理信任网络迁移是 ASP.NET 单一中间件专题，未证明需要新增规则。 |
+| `codewithmukesh/dotnet-claude-kit` `skills/rate-limiting/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 分区限流、拒绝状态和多副本是具体框架策略，不能作为跨部署的统一默认。 |
+| `codewithmukesh/dotnet-claude-kit` `skills/resource-authorization/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 对象所有权和 EF 过滤器需要业务授权模型，不把特定的 404 响应策略推广成默认行为。 |
+| `dotnet/skills` `plugins/dotnet-blazor/skills/add-aspire-to-blazor/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 该候选仅针对Aspire与Blazor的集成，属单一产品手册，要求.NET 11与Aspire 17。 |
+| `dotnet/skills` `plugins/dotnet-test-migration/skills/migrate-runsettings-to-testconfig/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 专用于.runsettings迁移到testconfig.json，属迁移类单一流程。 |
+| `dotnet/skills` `plugins/dotnet-test/skills/dotnet-test-runner/SKILL.md` | 官方 | MIT | 同仓 | 迁移 | 测试运行器合并运行命令与平台检测说明，更新对应路径。 |
+| `dotnet/skills` `plugins/dotnet-test/skills/dotnet-testability/SKILL.md` | 官方 | MIT | 同仓 | 迁移 | 静态依赖检查并入可测试性说明，更新对应路径。 |
+| `dotnet/skills` `plugins/dotnet-test/skills/test-authoring/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 测试编写指引主要负责 .NET 测试框架接线和路由，保留运行器及评审来源。 |
+| `dotnet/skills` `plugins/dotnet-test/skills/test-review/SKILL.md` | 官方 | MIT | 同仓 | 迁移 | 测试反模式归入评审目录，迁移旧追踪路径。 |
+| `github/awesome-copilot` `skills/d2-erd-to-entities/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 将D2 ER图转成EF Core实体，是特定图格式到代码的转换流程，且依赖姊妹技能efcore-d2-db-diagram。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `dotnet-docs` | DI 处置、TFM 与语言、MTP、异步选项及诊断工具 | <https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-with-dotnet-test> | 容器保留可处置瞬态，所有者级联释放。net10/net11 对应 C# 14/15。MTP 支持 .NET 8+ 和 Framework 4.6.2+，SDK 10 原生模式由 global.json 选择。SuppressThrowing 和 ForceYielding 语义、计数和跟踪工具一致。 |
+| `aspnetcore-docs` | 中间件作用域和 Blazor 呈现模式 | <https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes?view=aspnetcore-11.0> | 传统中间件按请求从 InvokeAsync 注入 scoped 服务，交互组件默认预渲染，RendererInfo 和 AssignedRenderMode 仍可区分阶段与模式。 |
+| `dotnet-releases` | 支持渠道与终止日期 | <https://github.com/dotnet/core/blob/main/release-notes/releases-index.json> | 官方发布索引显示 10 LTS 与 11 STS 均活跃至 2028-11-14，8 和 9 均于 2026-11-10 结束支持。 |
+
+正文和评测断言未改动，无需 D2。
