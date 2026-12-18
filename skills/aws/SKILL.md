@@ -4,7 +4,7 @@ description: "Designs and operates AWS architecture, IAM, Lambda, CloudFormation
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -73,17 +73,17 @@ Paths below are relative to this skill's directory.
 7. A trust policy with a service principal and no `aws:SourceAccount` / `aws:SourceArn`, or
    with `arn:aws:iam::<account>:root` and no `sts:ExternalId`, is a confused-deputy hole: the
    whole external account, not one role, can assume it.
-8. Prove a permission change instead of reasoning about it: `aws iam simulate-principal-policy`
-   or `simulate-custom-policy` answers "can this principal do this" offline, and IAM Access
-   Analyzer generates a least-privilege policy from CloudTrail rather than from imagination.
+8. Test proposed grants with `aws iam simulate-principal-policy` or `simulate-custom-policy`.
+   Both call IAM with credentials. They simulate the action without executing it, and results
+   can differ from live authorization. Access Analyzer can draft a policy from CloudTrail.
 9. An `AWS::Serverless::HttpApi` is API Gateway v2, whose maximum integration timeout is
    **30 seconds and is not increasable**. A REST API defaults to 29 seconds and can be raised
    only on Regional and private endpoints — not edge-optimized — and the increase may cost
    Region-level throttle quota. Anything slower belongs off the request path
    (`references/serverless.md`).
-10. Lambda's function timeout is 900 seconds; only Lambda Managed Instances functions invoked
-    asynchronously or through an event source mapping (except Amazon MQ and DocumentDB) reach
-    5,400 seconds. Design against 900 unless you have deliberately chosen Managed Instances.
+10. Lambda's function timeout defaults to 3 seconds and tops out at 1,800 seconds. Only Lambda
+    Managed Instances functions invoked asynchronously or through an event source mapping
+    (except Amazon MQ and DocumentDB) reach 5,400 seconds.
 11. Every Lambda invocation can be delivered more than once, and every retrying client
     produces the same effect. Idempotency keyed on a business identifier is part of the
     handler's contract, not a hardening pass.
@@ -144,12 +144,12 @@ Paths below are relative to this skill's directory.
     `String`, or a resource `Metadata` block — all three are readable by anyone with describe
     permission on the resource. Use Secrets Manager or SSM `SecureString`, referenced
     dynamically (`{{resolve:secretsmanager:...}}`).
-26. Finish with the gate that runs without an account: `cfn-lint` (or `sam validate --lint`)
-    on every template, `cdk synth --strict` and `cdk diff` on every CDK change, and a policy
-    scan such as `cfn-guard`. These catch schema and rule violations — they do not catch the
-    architecture, so a clean run is a precondition, not a verdict.
 
 ## Workflows
+
+Run `cfn-lint` (or `sam validate --lint`) and a policy scan such as `cfn-guard` on each
+template. For CDK changes, run `cdk synth --strict` and compare against the deployed stack
+with authenticated `cdk diff`. A clean schema or policy check cannot validate the architecture.
 
 ### review-an-iam-policy-or-role
 
@@ -297,14 +297,13 @@ not how I would have done it". A `RestApi` where an `HttpApi` would also work is
   an access key, that is usually a missing role, not a missing key.
 - `cfn-lint` runs entirely offline and validates templates against the resource provider
   schemas, including the SAM transform. Verified against **cfn-lint 1.56.3**: it catches a
-  misspelled property on a native resource (`E3002`) and an out-of-range
-  `AWS::Lambda::Function` `Timeout` (`E3717`), but it does **not** flag the same out-of-range
-  timeout on an `AWS::Serverless::Function`, nor a `MemorySize` above the 10,240 MB ceiling on
-  either. Treat a clean run as "the schema is satisfied", not "the values are legal".
+  misspelled property on a native resource (`E3002`) and flags `Timeout: 901` (`E3717`)
+  on `AWS::Lambda::Function` only. That linter predates the 1,800-second limit. It also
+  misses `MemorySize` above 10,240 MB on both native and SAM functions.
 - `sam validate --lint` wraps cfn-lint and adds SAM-specific checks; `sam local invoke` and
-  `sam local start-api` need a container runtime. `cdk synth` and `cdk diff` need no
-  credentials once `cdk.context.json` is committed — that file is what keeps a synth
-  deterministic, so it belongs in version control.
+  `sam local start-api` need a container runtime. Commit `cdk.context.json` to cache lookups.
+  `cdk synth` can run offline when all inputs are local. Comparing with a deployed stack
+  still requires AWS access, even for a template-only diff.
 - `cfn-guard` evaluates policy-as-code rules against a template offline and is the right place
   for organisational rules (no public S3, encryption required) that cfn-lint does not know
   about.

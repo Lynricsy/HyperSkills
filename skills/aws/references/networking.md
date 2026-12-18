@@ -116,9 +116,9 @@ to it, and never widen ingress to `0.0.0.0/0` to make a test pass.
 - **Gateway Load Balancer** only for inserting third-party inline appliances.
 - Both ALB and NLB bill an hourly charge plus capacity units; an idle load balancer per
   environment is a recurring cost that dev accounts forget.
-- ALB has an idle timeout (60 seconds by default) that must be *longer* than the backend's
-  keep-alive, or the load balancer reuses a connection the backend has already closed and the
-  client sees a 502. This is the most common "intermittent 502" cause.
+- Keep the backend's idle keep-alive timeout **longer** than the ALB idle timeout (60 seconds
+  by default). If the backend closes first, the ALB can send a request before it learns of
+  the close and return an intermittent 502.
 - Cross-zone load balancing is on by default for ALB and off by default for NLB; turning it on
   for NLB evens out the load and adds cross-AZ data transfer charges.
 

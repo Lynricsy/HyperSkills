@@ -79,6 +79,10 @@ What layer 1 does not catch, measured with **cfn-lint 1.56.3** `[verified]`:
 | `AWS::Lambda::Function` with `MemorySize: 12000` (ceiling is 10,240) | **no finding** |
 | A SAM template whose HTTP API timeout is unreachable and whose SQS visibility timeout is below the consumer's function timeout | **no finding** |
 
+The `901` finding above reflects that linter version's old 900-second check. Lambda now
+accepts up to 1,800 seconds on standard functions. Check the service quota before rejecting
+a value on the strength of an older schema.
+
 So a clean `cfn-lint` run means "the schema is satisfied". It is a precondition for review,
 never a substitute for one.
 

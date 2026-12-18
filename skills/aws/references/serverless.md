@@ -22,7 +22,7 @@ for a mature account; new accounts start lower and AWS raises them with usage.
 
 | Resource | Default | Adjustable |
 |---|---|---|
-| Function timeout | 900 s (15 min). Lambda Managed Instances functions invoked asynchronously or via an event source mapping — except Amazon MQ and DocumentDB — reach 5,400 s (90 min) | no |
+| Function timeout | 3 s default, 1,800 s (30 min) maximum. Lambda Managed Instances functions invoked asynchronously or via an event source mapping — except Amazon MQ and DocumentDB — reach 5,400 s (90 min) | maximum fixed |
 | Memory | 128 MB – 10,240 MB, 1 MB steps; **1,769 MB is exactly one vCPU** | no |
 | Invocation payload | 6 MB request and 6 MB response (synchronous); 1 MB (asynchronous); 200 MB for a streamed response | no |
 | Deployment package | 50 MB zipped via the API, 250 MB unzipped including layers; 10 GB as a container image | no |
@@ -31,14 +31,14 @@ for a mature account; new accounts start lower and AWS raises them with usage.
 | `/tmp` | 512 MB – 10,240 MB | no |
 | Concurrent executions | 1,000 per account per region | yes |
 | Concurrency scaling | 1,000 new execution environments every 10 s, per function | no |
-| Control-plane API calls | 15 rps **across all control-plane APIs combined**, not per API | no |
+| Control-plane API calls | `GetFunction` 100 rps, `GetPolicy` 15 rps, remaining control-plane APIs share a separate 15 rps | no |
 
 The last row is the one that breaks automation: a deployment loop that calls
 `UpdateFunctionConfiguration` for forty functions will throttle. `[official]`
 
-Two consequences people miss. First, memory is the only CPU dial — dropping a function from
-1,769 MB to 1,024 MB does not save 42%, it halves the CPU and often increases duration enough
-to cost more. Second, the 6 MB response ceiling is why "return the report" becomes "return a
+Two consequences people miss. First, CPU scales with memory. Dropping from 1,769 MB to
+1,024 MB leaves about 58% of the CPU allocation. Measure duration because the extra time
+can erase the savings. Second, the 6 MB response ceiling is why "return the report" becomes "return a
 presigned S3 URL" at some size, and response streaming (200 MB) changes that ceiling only for
 Function URLs and compatible integrations.
 
@@ -141,8 +141,8 @@ for edge-optimized ones; AWS notes that raising it above 29 s may require a redu
 account's Region-level throttle quota. The HTTP API quota table lists a 30 s maximum marked
 not increasable. `[official]`
 
-So a backend that takes 95 seconds cannot sit behind any API Gateway integration. The fix is
-to take the work off the request path:
+A 95-second operation exceeds the HTTP API limit. A Regional or private REST API would
+need a sufficient approved timeout. For the HTTP API, take the work off the request path:
 
 - accept, enqueue to SQS or EventBridge, return `202` with a status URL;
 - or start a Step Functions execution and poll or push the result;

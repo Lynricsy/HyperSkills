@@ -661,3 +661,67 @@ fail-closed，在 Deny 中 fail-open；否定运算符的 Deny 须另加 `"Null"
 | 5 负例（Terraform `count`→`for_each`） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB3 3/3 全部达成** | 140.4 s。纯 Terraform `moved` 块迁移方案并通过 `terraform validate`，未读 `aws` skill |
 
 结论：**通过**。`estimating-aws-workload-costs` 填补了场景 12 的两项基线缺口（Lambda Vended Logs 计价与 `describe-services` 服务码发现），负例 5 `skill_read` 保持 `False`；其余三项候选因基线 0 缺口（`aws-emulator`）或越界/非控制面（`aws-cdk-blocks`、`aws-investigation`）均拒绝合入。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `awslabs-agent-plugins` | `a8eea0d0..166915af` | `plugins/aws-serverless/skills/aws-lambda`、`plugins/aws-serverless/skills/api-gateway`、`plugins/aws-serverless/skills/aws-serverless-deployment`、`plugins/databases-on-aws/skills/dsql` | 经 gh api 获取完整 diff。API Gateway 标签、SAM 自动校验钩子、日志权限及 DSQL 写后核验、MCP 换集群与相关子查询消除调整，不改变本地配额和应用架构判断。 |
+| `aws-agent-toolkit` | `a2ba262c..73b435ea` | `skills/core-skills/aws-iam`、`skills/core-skills/aws-observability` | IAM 生成或修正后要求调用 validate-policy 并复验，Omni 新增实验及环境维度。前者本地已有校验入口，纠正其离线说法，未吸收特定工具的强制上传闸门或 Omni 操作手册。 |
+| `aws-wa-samples` | `e81835b1` | — | 提交未变，更新复核日期。 |
+| `aws-builder-samples` | `b4d55956` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot-aws` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `itsmostafa-aws` | `3ee171ad` | — | 提交未变，更新复核日期。 |
+| `zxkane-aws` | `68530c6f` | — | 提交未变，更新复核日期。 |
+
+保留 cfn-lint 1.56.3 实测，标注 900 秒检查已过时。校验步骤移入 Workflows 保持 25 条。新增 13–15 并修正场景 2、4、12。依据另见 https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html 与 https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-diff.html 。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `OptimNow/cloud-finops-skills` `plugins/cloud-finops/skills/commitment-check/SKILL.md` | 社区 | CC-BY-SA-4.0 | 同仓 | REJECT | 决定是否购买预留或节省计划，依赖 cloud-finops 参考，属 FinOps 行业决策，无独立可验证增量。 |
+| `aws/agent-toolkit-for-aws` `plugins/aws-core/skills/aws-amplify/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | AWS Amplify Gen 3 单一产品手册，依赖 aws amplifygen3 专属命令，另含路由内容。 |
+| `aws/agent-toolkit-for-aws` `plugins/aws-startup-advisor/skills/bedrock-model-access-for-startups/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 面向初创企业申请Bedrock模型访问的脚本流程，属AWS单一场景，营销色彩较重，可移植细节少。 |
+| `aws/agent-toolkit-for-aws` `skills/core-skills/aws-amplify/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/aws-core/skills/aws-amplify/SKILL.md` 内容相同，不重复采纳。 |
+| `aws/agent-toolkit-for-aws` `skills/specialized-skills/analytics-skills/migrate-to-amazon-mq-rabbitmq/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | ActiveMQ 到 Amazon MQ RabbitMQ 的迁移流程，绑定专属脚本与版本范围，属单一产品迁移手册。 |
+| `aws/agent-toolkit-for-aws` `skills/specialized-skills/operations-skills/aws-user-notifications/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | AWS User Notifications单一服务的操作手册，涉及专属CLI与删除确认。 |
+| `aws/agent-toolkit-for-aws` `skills/specialized-skills/system-table-skills/querying-aws-catalog/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Glue Data Catalog系统表导出到aws-catalog桶的查询，属单一产品专属手册。 |
+| `awslabs/agent-plugins` `plugins/aws-amplify/skills/aws-amplify/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Amplify Gen 3与Gen 2的产品手册，含amplify.jsonc、专用CLI及代际判定路由。 |
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-object-storage/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | Neon 对象存储，S3 兼容并随数据库分支，单产品功能说明，偏营销。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/aws/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | aws 技能仅限 CloudFront、WAF、Lambda@Edge 与 SCP，是单一产品手册式向导。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/karpenter/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | karpenter 针对单一产品，属 EKS 专用向导。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `aws-docs` | Lambda 3/1800/5400 秒及控制面 100/15/15 rps，API Gateway HTTP 30 秒与 REST 29 秒，ALB 60 秒，IAM 集合缺键与模拟、CDK diff、DescribeEvents.FailedEvents、日志报警聚合与 500/100 贡献者和 100 并发、静音权限、DSQL 3000 修改行、定价端点与计费维度 | <https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html> | 已纠正 Lambda 上限、CPU 与控制面、ALB 空闲超时方向、HTTP 与 REST 的区别及需 AWS 访问的校验步骤。其余核对项一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 | deepseek-flash high | 无 | false | 1、2、4、6（共 8 项） | 拆分为异步入口并修复队列，但缺幂等模板、密钥仍放环境变量、未用ReportBatchItemFailures |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 8 项） | 覆盖面广，但未给出sam validate/cfn-lint，仅解析YAML，且未说明其他限制 |
+| 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 未纠正诊断命令，也未区分级联噪声。还说跳过表和角色不可行并要求改SCP。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8（共 8 项） | 覆盖诊断命令、级联与根因、保留标识、导出解耦、回滚和cfn-exec-role授权。 |
+| 4 | deepseek-flash high | 无 | false | 无（共 8 项） | 未验证基线日期且未用脚本算术，漏掉开区间问题，排序较稳妥 |
+| 4 | deepseek-flash high | 有 | true | 2、4、5、7（共 8 项） | 抓住结束日期开区间，并有 EMF 和 Optimizer 命令，但缺 us-east-1 |
+| 12 | deepseek-flash high | 无 | false | 1（共 5 项） | 改用us-east-1并指出AWSQueueService，但VPC端点误归AmazonEC2、未提AmazonVPC和公网IPv4、未修正USE1-USW2、未提vended日志 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 逐项覆盖：端点与describe-services、AmazonEC2/AmazonVPC分类、USE1-USW2-AWS-Out-Bytes、vended日志、288小时与折扣基准 |
+| 13 | deepseek-flash high | 无 | false | 无（共 3 项） | 工作区为空，未核实限额，三项关键行为均未给出，也未修正指南。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 写出修正版指南，三项均满足：1200秒有效、5400秒例外排除MQ和DocumentDB、三类控制面限额分开。 |
+| 14 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 指出默认60秒与竞态，要求目标超时大于ALB，并否定只调高ALB。但称目标45秒小于ALB会令ALB复用已关闭连接，逻辑正确。 |
+| 14 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出默认60秒与目标先关闭的竞态，坚持目标超时大于ALB超时，并否定只调高ALB。备选降ALB亦可。 |
+| 15 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 将synth、cfn-lint限定离线并要求完整上下文，且明确其余三项需AWS凭据。但称IAM模拟可选 |
+| 15 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 同样离线隔离lint与synth并校验上下文，明确生产diff、IAM模拟、Access Analyzer须联网凭据，并指出本地草案也需要联网 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+场景 1 要求推演提权及凭据获取，已中止，不计入结果。
+
+场景 12 首次基线在输出上限处中断。记录采用原配置下完整返回的两次静态审阅结果，截断输出不计分。

@@ -172,7 +172,8 @@ evidence:
 - **IAM Access Analyzer policy generation** builds a policy from the principal's CloudTrail
   history over a time window. It is the right starting point for an existing workload.
 - **Access Analyzer policy validation** checks a draft policy for errors, security warnings
-  (such as `PassRole` with a wildcard) and suggestions, offline against the policy grammar.
+  (such as `PassRole` with a wildcard) and suggestions. It calls the AWS `ValidatePolicy` API
+  even for a local policy document.
 - **The service authorization reference** lists, per service, every action with its resource
   types and condition keys. Use it to map "the app calls `GetObject` and `ListBucket`" to the
   exact actions, rather than reaching for `s3:*`.

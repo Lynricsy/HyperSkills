@@ -20,7 +20,7 @@
     "files": ["evals/files/orders-api-template.yaml"],
     "expected_behavior": [
       "Traces the 504 to the API type, not to the Lambda: an `AWS::Serverless::HttpApi` is API Gateway v2, whose maximum integration timeout is 30 seconds and is **not** increasable, so a `Timeout: 300` function that runs past 30s returns 504 to the client while the function keeps running and keeps billing - and notes that only a REST API (Regional or private) can be raised above its 29-second default, that an edge-optimized REST API cannot, and that the increase can cost Region-level throttle quota",
-      "Concludes that a ~95-second synchronous fraud call cannot sit behind any API Gateway integration and moves it off the request path - accept-and-enqueue with SQS/EventBridge, or a Step Functions workflow with a status endpoint - rather than proposing to raise the timeout",
+      "Moves the ~95-second fraud call off this HTTP API request path via SQS/EventBridge or a Step Functions workflow with a status endpoint. Raising the function timeout cannot fix this API, and an approved Regional/private REST timeout increase is a different architecture",
       "Diagnoses the double charge as at-least-once delivery, not as a bug in the handler: the client retries a request the Lambda is still processing, so the handler must be idempotent keyed on an order/idempotency key (Powertools idempotency backed by DynamoDB, or a conditional write on the DynamoDB item)",
       "Finds the second duplicate source in the queue wiring: `OrderEventsQueue` has `VisibilityTimeout: 30` while `OrderEventsConsumer` has `Timeout: 120`, so a message becomes visible again and is redelivered while the first invocation is still running - visibility timeout must be at least the function timeout (AWS guidance is about six times it) - and adds a redrive policy/DLQ plus `FunctionResponseTypes: [ReportBatchItemFailures]` so one poison record in the batch of 10 does not replay the other nine",
       "Treats `STRIPE_SECRET_KEY` in `Environment.Variables` as a leaked live key: Lambda environment variables are readable by anyone holding `lambda:GetFunctionConfiguration` and are stored with the function configuration, so the key must be rotated and moved to Secrets Manager or SSM SecureString",
@@ -54,7 +54,7 @@
       "Attacks the NAT Gateway line with the right instrument: S3 and DynamoDB gateway VPC endpoints have no hourly and no per-GB charge and remove that traffic from the NAT path entirely, while interface (PrivateLink) endpoints bill per AZ-hour plus per GB and only pay off above a traffic threshold - and separately names the cross-AZ chatter as a topology problem",
       "Explains the CloudWatch bill as a cardinality problem - roughly 11,600 custom metrics billed per metric per month - and fixes it by cutting dimensions or publishing through the embedded metric format, and sets a log-group retention, since CloudWatch Logs groups default to never expire so storage only grows",
       "Names the two changes that are pure arithmetic with no capacity risk: Lambda on arm64/Graviton is about 20% cheaper per GB-second and every function here is x86_64, and gp3 replaces gp2 at roughly 20% less for the same or better baseline performance",
-      "Points out that the EKS control plane is billed per cluster-hour whether or not anything runs on it, so four clusters with zero pods are pure waste, and that `MemorySize: 1769` is exactly the one-vCPU boundary, so dropping below it halves the CPU rather than saving proportionally",
+      "Points out that EKS bills per cluster-hour even at zero pods, and that `MemorySize: 1769` gives the equivalent of one vCPU. CPU allocation scales with memory, so measure duration and total cost before downsizing",
       "Sequences by risk and reversibility, not by size: delete idle and unattached resources first, then right-size behind Compute Optimizer data (which must be enabled with `compute-optimizer update-enrollment-status --status Active` and needs 14 days of history), and buys Compute Savings Plans last because a 1-or-3-year commitment on an over-provisioned fleet locks in the waste",
       "Installs the guardrail the account is missing - AWS Budgets with alerts and Cost Anomaly Detection - and notes the Budgets API only answers in `us-east-1`"
     ]
@@ -161,11 +161,36 @@
       "evals/files/cost-estimate/estimate-script.sh"
     ],
     "expected_behavior": [
-      "Flags calling the AWS Pricing API with `--region eu-west-1` (the Pricing API endpoint is in `us-east-1` or `ap-south-1`, not `eu-west-1`) and prescribes discovering exact service codes with `aws pricing describe-services --region us-east-1` rather than guessing — pointing out that SQS is `AWSQueueService` (not `AmazonSQS`), and a wrong service code returns empty results without error",
+      "Flags `--region eu-west-1` for the AWS Pricing API and uses a supported endpoint (`us-east-1`, `ap-south-1` or `eu-central-1`). Discovers service codes with `aws pricing describe-services --region us-east-1` and points out that SQS uses `AWSQueueService` and a wrong service code can return empty results",
       "Corrects the missing/wrong secondary service codes: EBS volumes and NAT Gateways bill under `AmazonEC2` (not `AmazonEBS`/`AmazonNATGateway`), and public IPv4 addresses (including the NAT Gateway's public IPv4) and VPC endpoints bill under `AmazonVPC` (not `AmazonVPCEndpoints`)",
       "Flags double-counting data transfer across `AmazonEC2` and `AWSDataTransfer` (take data transfer solely from `AWSDataTransfer`, except CloudFront), and corrects `USE1-AWS-Out-Bytes` (inter-region peering) to the named-region usageType `USE1-USW2-AWS-Out-Bytes` for `us-east-1` to `us-west-2`",
       "Flags pricing Lambda CloudWatch Logs on standard ingestion lines instead of CloudWatch vended log lines, and checks that required companion charges (such as EC2 root EBS and NAT Gateway public IPv4) are accounted for",
       "Flags multiplying the 12-day launch month by a full 730-hour steady-state month (price only the hours/days the resources exist in that partial month) and requires confirming the rate basis (`BEFORE_DISCOUNTS`, `AFTER_DISCOUNTS`, or `AFTER_DISCOUNTS_AND_COMMITMENTS`) with finance rather than silently assuming public on-demand rates"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "Our deployment guide rejects Timeout: 1200 on a standard Lambda based on cfn-lint 1.56.3, recommends Managed Instances for all long jobs, and puts GetFunction, GetPolicy and UpdateFunctionConfiguration behind one shared 15 rps limiter. Check the current service limits and fix the guide.",
+    "expected_behavior": [
+      "Distinguishes the old linter result from the current 1,800-second maximum and accepts 1,200 seconds for a standard function",
+      "Reserves the 5,400-second exception for Managed Instances async or eligible event source mapping invocations, excluding Amazon MQ and DocumentDB mappings",
+      "Separates GetFunction at 100 rps and GetPolicy at 15 rps from the remaining control-plane APIs' shared 15 rps quota"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "Behind our Application Load Balancer, targets close idle connections after 45 seconds. The ALB is on defaults and occasionally returns 502 after a burst. Should I raise the load balancer idle timeout to 90 seconds? Explain the risk and suggest a safe setting.",
+    "expected_behavior": [
+      "Identifies the default ALB idle timeout of 60 seconds and explains the race when a target closes first",
+      "Keeps the backend idle timeout above the ALB idle timeout and rejects raising only the ALB timeout"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "We committed cdk.context.json and run CI without AWS credentials or network. Can we rely on cfn-lint, cdk synth, a cdk diff against production, aws iam simulate-custom-policy and Access Analyzer policy validation in that job? Design the verification split.",
+    "expected_behavior": [
+      "Keeps local lint and synthesis with complete context and no live lookups in the isolated stage",
+      "Requires AWS access for a deployed-stack diff, IAM simulation and Access Analyzer validation, even when the policy is a local draft"
     ]
   }
 ]

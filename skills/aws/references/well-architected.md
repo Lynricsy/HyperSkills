@@ -104,7 +104,8 @@ that multi-AZ cannot meet — not an aspiration.
 The questions that matter:
 
 - Is the instance or memory size a measurement or a guess? Lambda memory in particular is a
-  CPU dial: 1,769 MB is one vCPU, so halving memory below it more than halves throughput.
+  CPU dial. At 1,769 MB the function gets the equivalent of one vCPU. Halving memory halves
+  CPU allocation, while the effect on throughput depends on the workload.
 - Is the architecture right for the load *shape*? Steady load rewards provisioned capacity
   and commitments; spiky load rewards serverless and on-demand; unpredictable load rewards
   scale-to-zero.
