@@ -484,3 +484,28 @@ other merchant product APIs」。CloudBase-AI-Toolkit 区间内新增 67 个 `SK
 | miniprogram-ci | npm `latest` 版本仍为 `2.1.31`（upload/preview/packNpm 与 robot 1–30 选项） | `https://registry.npmjs.org/miniprogram-ci/latest` → `2.1.31` | 一致 |
 
 处理：正文无改动，`wx-official-docs` 与 `miniprogram-ci` 的 `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `wx-api-typings` | `e5dc50cc..f0ebbc33` | `types/wx` | 更新音频缓冲区、设备折叠状态及异步组件错误等类型，未改正文使用的 API。另查 5a74a8f8 的组件声明写明 1024 kB，现行组件声明仍保留 JSON 和 undefined 限制，已删容量字样，不能据此推定运行时取消限制。 |
+| `wx-glass-easel` | `447803a1..bc0ff693` | — | 未命中，更新 pin。 |
+| `wx-skyline-skills` | `8da05072` | — | 提交未变，更新复核日期。 |
+| `wx-miniprogram-simulate` | `3ac907bf` | — | 提交未变，更新复核日期。 |
+| `dcloud-uni-app` | `99b7d6f7..41715c48` | `docs/mp` | 新增 Vue 3 自定义组件显式 emit click 与原生 tap 的区别，未改条件编译或 glass-easel 配置。 |
+| `taro` | `056ffb90..233faf8d` | `packages/taro-cli` | 补充 shared-runtime-mode 非 split 和未配共享运行时的失败检查，不影响本地项目结构、目标和 pxtransform。 |
+| `wx-ai-mode-skills` | `9bd1f25a` | — | 提交未变，更新复核日期。 |
+| `cloudbase-ai-toolkit` | `fda85d39..d9efeea6` | `config/.claude/skills/miniprogram-development` | 补充平台版统一账号和普通开发者工具绑定环境的区别，未变更本地采用的结构与 CI 流程。 |
+| `sonofmagic-skills` | `ff0afc29..fc295cf4` | `skills/weapp-vite` | 新增上游技能自检脚本和文档发布流程，WXSS 类名转义和 rpx 策略不受影响。 |
+
+单次 setData 1024 kB 见官方 api-typings 历史版本 5a74a8f8，本次现行声明与数据更新文档中未找到该数字，尚不能确认现行运行时是否继续强制此限制。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `wx-official-docs` | 数据更新、同层渲染、页面栈与启动、分包、授权和隐私 | <https://developers.weixin.qq.com/miniprogram/dev/framework/component-framework/data-update-strategy.html> | glass-easel 单字段且不涉 wx:if、wx:for、let: 子树才用绑定映射。聚焦 input 例外。分包总计 30 MB，代开发 20 MB，单包 2 MB。独立分包推迟 App 初始化，隐私接口从 2.32.3 支持。 |
+| `miniprogram-ci` | miniprogram-ci 2.1.31 的 upload、preview、packNpm 和 robot | <https://developers.weixin.qq.com/miniprogram/dev/devtools/ci.html> | npm 网页受限，改读注册表官方发布包 dist/@types。核实上传与预览选项、二维码参数和 packNpm(project, opts)，微信 CI 文档明确 robot 1–30。 |
+
+正文和评测断言未改动，无需 D2。
