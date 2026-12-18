@@ -435,3 +435,28 @@ SOURCES：五个 docs 条目 `synced_at` 改为 2026-11-01；nodejs-docs `notes`
 | express-docs | Express 5 破坏性变更清单（路径语法、`req.params`/`body`/`query`、`urlencoded` `extended: false`、`static` dotfiles、移除签名、`res.status` 100–999、async 错误转发） | Express 最新 v5.3.0；`expressjs/expressjs.com` #2582/#2581 澄清 `urlencoded({ extended: false })` 仍用 `qs`（禁用嵌套）且 `res.sendStatus()` 委托 `res.status()`（100–999），与正文一致 | 一致 |
 
 结论：正文与 references 未变（仅更新版本号、`SOURCES.yaml` 中 `amirtaherkhani-nestjs` 许可为 `Apache-2.0` 及 `docs` `synced_at`），未触发 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mcollina-skills` | `c75d70db..3a0074d0` | — | 未命中，更新 pin。 |
+| `kadajett-nestjs` | `3986e0ce` | — | 提交未变，更新复核日期。 |
+| `myatminlu-nestjs` | `13c8d653..232cea7c` | — | 未命中，更新 pin。 |
+| `amirtaherkhani-nestjs` | `82723748..9de1bf52` | `skills/nestjs-architecture-principles` | 扩展描述并新增是否拆分订单服务的评测。启动入口和模块图优先、按业务划分及循环依赖处理未变。 |
+| `thecodepace-fastify` | `374e800d..a94084c7` | — | 未命中，更新 pin。 |
+| `secondsky-hono` | `14966c30..6ca28ba0` | — | 未命中，更新 pin。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `giuseppe-developer-kit` | `fe73fb33` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `nodejs-docs` | Node 24/26 LTS、拒绝处理、异步上下文、流、环境变量、性能与测试 | <https://nodejs.org/docs/latest-v24.x/api/> | v15 起默认 throw，优先 run，24.20 引入实验性 withScope。对应流的 drain/pipeline、环境文件、monitorEventLoopDelay 和 mock API 仍在。 |
+| `fastify-docs` | 错误序列化、装饰器、关闭、handlerTimeout、Ajv 和响应模型 | <https://fastify.dev/docs/latest/Reference/Errors/> | 默认 500 仍暴露 message/code，响应 schema 改用专用序列化器。请求装饰器拒绝引用，超时需配合 signal，正常 Node 服务关闭默认 idle、503，removeAdditional=true。 |
+| `nestjs-docs` | 注入作用域、网关、生命周期、ValidationPipe 与平台 | <https://docs.nestjs.com/websockets/gateways> | REQUEST 沿依赖链上浮，持久 provider 可复用，Passport 与 cron 限制仍在。12 的网关允许按连接作用域，关闭钩子需启用，close 不终止进程。 |
+| `hono-docs` | 验证、流、上下文、挂载与 Node 适配器 | <https://hono.dev/docs/guides/validation> | 缺匹配 Content-Type 得空对象，header 键小写，流内异常绕过 onError。Workers 可用 nodejs_als，hono/mount 接 fetch 处理器。npm 发布包核实 node-server 2.x 需 Node 20+。 |
+| `express-docs` | Express 5 路由、请求属性、静态文件、响应和错误链 | <https://expressjs.com/en/guide/migrating-5/> | 命名通配和可选花括号、字符串路径的空原型 params、未解析 body、简单 query、extended=false、隐藏目录、100–999 状态、listen 错误和异步拒绝均一致。 |
+
+正文和评测断言未改动，无需 D2。
