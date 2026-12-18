@@ -679,3 +679,43 @@ openai/skills、SlideSpeak、ourarash 本就 up to date）。十条 docs 为 man
 - `uv run tools/check_upstream.py --pin office`：9 条仓库上游均 `up to date`（`anthropic-*` ×4 锁定 `e4bb5d9`），10 条 `docs` 为 `2026-11-30`。
 - `uv run tools/build_catalog.py`：自动更新 `skills/office/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md`。
 - `uv run tools/validate_skills.py --strict skills/office`：`0 error(s), 0 warning(s)`（`SKILL.md` 241 行、16 条 Core rules，全部 `references/*.md` ≤ 299 行）。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-docx` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `anthropic-pptx` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `anthropic-xlsx` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `anthropic-pdf` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `openai-pdf` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `copilot-md-to-docx` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `open-design-pptx` | `556ccc52..a23b2a34` | — | 未命中，更新 pin。 |
+| `slidespeak-design` | `5e87d8ae` | — | 提交未变，更新复核日期。 |
+| `ourarash-md-docx` | `4456f825` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `github/awesome-copilot` `skills/adobe-after-effects-integrations/SKILL.md` | 官方 | MIT | 同仓 | REJECT | Adobe After Effects的CEP、UXP、C++插件与桥接集成，属单一产品手册。 |
+| `github/awesome-copilot` `skills/adobe-after-effects-scripting/SKILL.md` | 官方 | MIT | 同仓 | REJECT | After Effects的ExtendScript、表达式与aerender脚本手册，属单一产品。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `docx-js-docs` | Document、sections、段落、文本、图片、表格、域 | <https://docx.js.org/api/> | 官网 API 及官方 image-in-table-cell 和 fields 示例与现有构造方式一致。 |
+| `pptxgenjs-docs` | 母版、文本、图片、表格、图表及演讲者备注 | <https://github.com/gitbrent/PptxGenJS/blob/master/types/index.d.ts> | 经 gh 读取官方 types/index.d.ts。defineSlideMaster、各 add 方法及 addNotes(string) 一致。 |
+| `openpyxl-docs` | 公式缓存、VBA、合并区域、格式、图表及流式模式 | <https://openpyxl.readthedocs.io/en/stable/tutorial.html> | 不计算公式，data_only 读上次缓存，keep_vba 保留宏，合并区左上角持值，只读需关闭，流式写按行追加。 |
+| `python-openxml-docs` | Word 与 PowerPoint 载入模板再保存 | <https://python-docx.readthedocs.io/en/latest/user/documents.html> | 分别核对 python-docx 与 python-pptx 官方示例，Document 和 Presentation 可重新打开和另存，保留回读门槛。 |
+| `pypdf-docs` | PdfWriter 的复制、元数据、旋转、加密和表单 | <https://pypdf.readthedocs.io/en/stable/modules/PdfWriter.html> | clone_from 仍可用，append 整体导入，rotate 按 90 度，AES 需额外依赖，填表建议 auto_regenerate=False。 |
+| `pdfplumber-docs` | 按位置提取文字与表格边界 | <https://github.com/jsvine/pdfplumber> | 经 gh 读取官方 README，extract_words、文字容差、线条策略及显式边界参数一致。 |
+| `reportlab-docs` | canvas 原点、注册字体、段落标记、TableStyle 与表单 | <https://docs.reportlab.com/reportlab/userguide/ch2_graphics/> | 核对官方手册第 2、3、4、6、7 章，默认左下原点、注册字体、段内标记、表格样式和交互表单均支持。 |
+| `pandoc-docs` | docx 修订与自定义样式 | <https://pandoc.org/MANUAL.html> | accept、reject、all 三种修订视图及 reference-doc、custom-style 指令一致。 |
+| `libreoffice-docs` | 无头转换、独立用户目录和打开时重算 | <https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html> | 核对 --headless、--convert-to、-env:UserInstallation 文件 URI 与 Calc 可配置的加载重算选项。 |
+| `ecma-376` | 第 1 部分标记与第 2 部分包关系 | <https://ecma-international.org/publications-and-standards/standards/ecma-376/> | ECMA 第五版分册仍在。结合 Microsoft Open XML 对应条目核对段落标记修订、ins、del、delText、rPrChange 与独立评论部件。 |
+
+正文和评测断言未改动，无需 D2。
