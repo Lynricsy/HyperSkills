@@ -124,8 +124,9 @@ otherwise:
 - `type` is `modules`, `components`, or `all` when the package ships both.
 - `jsSrcsDir` is the directory codegen scans. A spec outside it is invisible,
   which looks exactly like a codegen bug.
-- iOS runs codegen from the CocoaPods script phase, so `pod install` is what
-  regenerates it. Android runs it as part of the build, or directly:
+- On iOS, sync native dependencies with `pod install` for CocoaPods or
+  `npx react-native spm update` for SwiftPM. Android runs codegen as part of
+  the build, or directly:
   `./gradlew generateCodegenArtifactsFromSchema`.
 - Read the generated interface before writing native code, and after every spec
   change. It is the only authoritative statement of the method signatures the

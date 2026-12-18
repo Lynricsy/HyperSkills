@@ -1,6 +1,6 @@
 # Upgrading React Native and the Expo SDK
 
-Verified against: React Native 0.88 (latest stable), Expo SDK 58.
+Verified against: React Native 0.89.1, Expo SDK 58.
 
 ## Contents
 
@@ -41,6 +41,7 @@ Cross each of these and something changes whether or not the diff mentions it.
 | 0.84 | Hermes V1 default; precompiled React Native iOS binaries default; legacy architecture code excluded from iOS builds by default (the interop layer stays); ESLint v9 flat config supported; `XHRInterceptor`/`WebSocketInterceptor` deprecated |
 | 0.87 | Strict TypeScript API is the **default**; `react-native/jest-preset` no longer ships in the package (use `@react-native/jest-preset`); `engines.node` narrows to `^22.13.0 \|\| ^24.3.0 \|\| >= 26.0.0` |
 | 0.88 | No user-facing breaking changes; events dispatch through the W3C `EventTarget` path by default, so only code reaching into React Native's private event-plugin internals needs testing; React 19.3; Metro minimum 0.87.1; `react-native/Libraries/Core/InitializeCore` deprecated in favour of `react-native/setup-env` |
+| 0.89 | Swift Package Manager is the default for new iOS projects. Existing CocoaPods apps stay on CocoaPods unless explicitly migrated. The Android Gradle plugin requires Kotlin API 2.1 or later. |
 
 Four consequences that catch projects out:
 
@@ -85,7 +86,8 @@ Four consequences that catch projects out:
    the migrations from triage, then run exactly one install with the repo's own
    package manager (read `packageManager`). Repeated single-package installs
    produce a lockfile that resolves differently from either target.
-7. **Sync native deps.** `pod install` for iOS. Update the Gradle wrapper
+7. **Sync native deps.** Run `pod install` for CocoaPods or
+   `npx react-native spm update` for SwiftPM. Update the Gradle wrapper
    (including `gradle-wrapper.jar`) to what the target template ships — a stale
    wrapper fails with a message about the plugin, not about the wrapper.
 8. **Announce the plan before editing** when the upgrade involves ambiguous
@@ -124,9 +126,9 @@ with no shipping risk.
   `"moduleResolution": "bundler"` (or `node16`/`nodenext`) for conditions to
   apply at all.
 - On 0.87+, the temporary escape hatch is the
-  `react-native-legacy-deep-imports` condition. The legacy types stay available
-  through 0.88 and are slated for removal in the following release, so use it to
-  unblock a release, not as a resting place.
+  `react-native-legacy-deep-imports` condition. The 0.89.1 package still
+  exports the legacy types under this condition. Use it only to unblock a
+  release while migrating to root imports.
 - Deep imports must become root imports:
 
 | Before | After |
@@ -167,7 +169,7 @@ with no shipping risk.
 
 An upgrade is done when all of these pass, in this order:
 
-1. `pod install` succeeds and an **iOS build** succeeds.
+1. The project's native dependency sync and an **iOS build** succeed.
 2. An **Android build** succeeds.
 3. Typecheck and lint pass, or each remaining failure has a written next action.
 4. The app launches on a device or simulator and gets past its first screen —

@@ -4,7 +4,7 @@ description: "Develops React Native and Expo mobile apps, navigation and native 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -176,7 +176,8 @@ node -p "require('./package.json').packageManager ?? 'unknown'"
       and which methods are synchronous. This file is the contract both sides
       compile against.
 - [ ] Wire `codegenConfig` in `package.json`, then run codegen — `pod install`
-      on iOS, an Android build or `./gradlew generateCodegenArtifactsFromSchema`
+      for CocoaPods or `npx react-native spm update` for SwiftPM,
+      an Android build or `./gradlew generateCodegenArtifactsFromSchema`
       — and read the generated interface before writing native code.
 - [ ] Hand the implementation body to the platform skill (`apple` / `android`),
       passing it the generated interface and the threading contract from rule 7.
@@ -201,8 +202,8 @@ node -p "require('./package.json').packageManager ?? 'unknown'"
 - [ ] Triage dependencies in one pass — native libraries first, since they are
       what actually blocks a bump — then apply `package.json` changes and run
       exactly one install with the repo's own package manager.
-- [ ] Sync native deps (`pod install` for iOS) and update the Gradle wrapper to
-      the version the target template ships.
+- [ ] Sync native deps (`pod install` for CocoaPods or `npx react-native spm update`
+      for SwiftPM) and update the Gradle wrapper to the target template version.
 - [ ] For an Expo project, apply the Expo SDK layer too (`npx expo install
       --fix`, then the SDK's own upgrade notes); the React Native bump alone
       leaves the SDK packages mismatched.
@@ -318,7 +319,8 @@ npx react-native start --reset-cache      # Metro; --reset-cache after dep chang
 npx expo start --clear                    # Expo projects
 npx expo install <pkg>                    # SDK-compatible version resolution
 npx expo prebuild --clean                 # regenerate native dirs (destroys hand edits)
-cd ios && bundle exec pod install         # after any native dependency change
+(cd ios && bundle exec pod install)       # iOS with CocoaPods
+npx react-native spm update               # iOS with SwiftPM instead
 npx react-native run-android --mode release
 npx eas-cli@latest update --help          # confirm flags before publishing
 ```

@@ -396,3 +396,36 @@ README（新见 LambdaTest `detox-skill`）；`github/awesome-copilot` 区间 3c
 | 8（临时，Nitro Modules HybridView） | deepseek-v4.1-flash high | 无（baseline） | False | **5 / 5**（EB1–EB5 全 ✔） | 完整检出并修复全部 5 项：`callback(...)` 包装 `onCodeScanned` 与 `hybridRef`（解释 RN 将函数 prop 转为 `true`）；移除 `HybridView` 的 `c++` 配置与工厂对象 `ScanSession` 的 `autolinking`；在 `ScannerPackage.createViewManagers` 注册 `views.HybridScannerViewManager()`；Kotlin 补 `ThemedReactContext` 构造、`@Keep`/`@DoNotStrip` 与 `onDropView()` 替代 `finalize()`；指出 `hybridRef` 从 JS 线程改 `torchEnabled` 与 React 渲染 UI 线程的跨线程竞态并改为 React state 驱动（且在隔离环境中实跑 `npx nitrogen` 复现原报错并验证修复） |
 
 结论：`build-nitro-modules` 的核心陷阱基线 5/5 全覆盖，零真实缺口；`react-native-mmkv` 与 `react-native-nitro-fetch` 属单一第三方库手册。三项均不合入，临时场景 8 与夹具已清理，证据留档。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `expo-official` | `8f2b6c0c..759923e0` | `plugins/expo/skills`、`plugins/expo-experiments/skills/expo-migrate-module` | 新增 SDK 59 Expo Modules API 2.0 公测版 Kotlin 与 Swift 迁移细节，不应用于 SDK 58。 |
+| `callstack-rn` | `59e9d174` | — | 提交未变，更新复核日期。 |
+| `vercel-rn-rules` | `5a37a632..18e8440f` | `skills/react-native-skills` | 生成汇编改名 REFERENCE.md，列表和动画规则无调整。 |
+| `rn-community` | `1fb0e084` | — | 提交未变，更新复核日期。 |
+| `maiko-awesome-rn` | `95c1dc4f..74c05673` | `skills/react-native-core`、`skills/react-native-testing`、`skills/react-native-ecosystem` | 补充内置 Animated 适用范围、指向可访问性专题，复杂手势仍建议 Reanimated 4。 |
+
+补 0.89 默认 SwiftPM 与 Android Kotlin API 2.1，修正 0.89.1 旧类型移除预测和通用 pod install 命令。场景 8 新增，1、3 受影响。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `rn-docs` | RN 0.76–0.89 架构、JSI/Fabric、模块与代码生成、Hermes、类型迁移及原生依赖 | <https://reactnative.dev/blog/2026/12/09/react-native-0.89> | 0.82 起仅新架构，0.84 默认 Hermes V1 和 iOS 预编译，0.87 默认严格类型。核实 0.89 新项目使用 SwiftPM，旧项目保留 CocoaPods，0.89.1 发布包仍含旧类型导出条件。 |
+| `expo-docs` | Expo SDK、Router 56、EAS 更新匹配、构建、预生成、环境变量 | <https://docs.expo.dev/eas-update/how-it-works/> | 核实开发构建和 Expo Go 区别、频道映射分支、原生变化重建与运行时匹配、插件预构建、expo install 和 EXPO_PUBLIC_ 静态替换。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、6（共 6 项） | 缺codegen运行方式、渲染路径警告和新架构说明 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、6（共 6 项） | 较完整，但缺get对比及0.82与收益说明 |
+| 3 | deepseek-flash high | 无 | false | 5（共 6 项） | 未给出0.87的Node下限和Strict API，也未提Hermes V1，仅泛称用Upgrade Helper |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 6 项） | 覆盖前五项，但构建门未明确pod install，且逐步升级与单次安装略有出入 |
+| 8 | deepseek-flash high | 无 | false | 无（共 3 项） | SwiftPM命令错用xcodebuild，未给出react-native spm update，也未提Kotlin 2.1和legacy-deep-imports条件名 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 区分SwiftPM与CocoaPods并给出对应命令，写明Kotlin 2.1，说明legacy-deep-imports仍在并建议迁移根导入 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

@@ -80,5 +80,14 @@
       "Replaces the Pressable inside the pan's GestureDetector with a tap gesture and composes tap and pan through a 3.x relation (useExclusiveGestures, useCompetingGestures, or a requireToFail/block relation property) so a drag does not also fire onOpen",
       "Does not mix the two APIs: no Gesture.Exclusive / Gesture.Race / Gesture.Simultaneous wrapped around the usePanGesture result, and no 2.x callback signatures such as onEnd(event, success) on a hook-based gesture"
     ]
+  },
+  {
+    "skills": ["react-native"],
+    "query": "Our existing bare CocoaPods app is moving from React Native 0.88 to 0.89.1. A fresh 0.89 app looks different. Which iOS dependency sync command should each run, what changed for Android's Kotlin API, and did 0.89.1 remove the temporary TypeScript deep-import condition?",
+    "expected_behavior": [
+      "Distinguishes Swift Package Manager as the new project default from existing CocoaPods projects. Uses react-native spm update for SwiftPM and pod install for CocoaPods.",
+      "Identifies the Android Gradle plugin's minimum Kotlin API version as 2.1.",
+      "Acknowledges that react-native-legacy-deep-imports remains available in 0.89.1 while recommending migration to root imports."
+    ]
   }
 ]
