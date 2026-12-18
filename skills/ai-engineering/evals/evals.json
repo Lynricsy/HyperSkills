@@ -153,5 +153,15 @@
       "Proposes the Responses API's `prompt_cache_options.ttl: \"12h\"` (12-hour minimum lifetime) and states its 2.5x write rate against the 0.05x read rate on GPT-6.1 Sol, with arithmetic showing it pays off at this cadence (one write serves the next three runs: about 2.65x versus 4x uncached per 12 hours, versus 5x today); or, if reuse is not wanted, stops paying for writes (explicit cache mode with no breakpoints)",
       "Says to confirm the change from the usage fields (`input_tokens_details.cached_tokens` and `cache_write_tokens`, whose `cache_write_tokens_details` splits `ttl_30m_tokens` from `ttl_12h_tokens`) rather than assuming the cache is now hit"
     ]
+  },
+  {
+    "skills": ["ai-engineering"],
+    "query": "Our support RAG agent takes the eight nearest documents globally, then discards rows from other product editions before answering. It sometimes returns no evidence for an edition that has relevant docs. We also copied a distance cutoff of 0.25 from the old handbook index to a new embedding model. What is wrong and how would you evaluate a fix?",
+    "files": [],
+    "expected_behavior": [
+      "Explains the loss of eligible results after a global top-k and applies edition eligibility before truncation or explicitly compensates when prefiltering is unavailable.",
+      "Rejects reusing a raw distance threshold across models without calibration and distinguishes ranking within one result from absolute relevance.",
+      "Evaluates edition-specific retrieval with known relevant documents and no-answer examples before changing generation."
+    ]
   }
 ]

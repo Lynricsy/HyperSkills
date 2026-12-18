@@ -600,3 +600,17 @@ openai-agents-python（7b27134 → 3590e5d）、github-awesome-copilot（997e95a
 | `openai-alignment-compaction-report` | 模型自写摘要与后续指令遵从 | <https://alignment.openai.com/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/> | 报告的 27 条案例支持在压缩后保留信息来源和指令边界，不作一般发生率估计。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+将 BigQuery 特定语法拆成检索资格过滤、距离校准和分版本召回验证。双方均给出可用方案。
+
+- [R208 原文](https://github.com/google/skills/blob/60948ba761a0047bf5b5dd1bb81da830e584422b/skills/cloud/bigquery-search/SKILL.md#L171)，保留哨兵。抽离产品语法，测试版本过滤前置和模型切换后的距离阈值校准。基线已有对应策略。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 12 | 1, 2, 3 | 1, 2, 3 | 是 |
+
+负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
