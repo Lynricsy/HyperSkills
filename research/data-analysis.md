@@ -545,3 +545,44 @@ blobless 归因确有 2 个提交命中 paths。用其裸仓库缓存 `/tmp/hs-a
 | scipy-ttest | `equal_var`（Welch）、`nan_policy`、`confidence_interval` | https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html（v1.18.0） | 一致 |
 
 10 条全部一致，正文未改，全部 `kind: docs` 条目 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `polars-official` | `7d58a5df..2a54e745` | `skills/polars/SKILL.md` | 上游扩展 Nanook 集群、Iceberg 和 MCP 读取性能剖析的导航。未改变 scan、惰性计划、join、sink 的本地约定，保留物理计划诊断。 |
+| `duckdb-official` | `44dfbbb4` | — | 提交未变，更新复核日期。 |
+| `anthropic-data` | `5e504ae1..8c4d3998` | — | 未命中，更新 pin。 |
+| `kdense-eda` | `c21d13b3..157fc7be` | — | 未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `OptimNow/cloud-finops-skills` `plugins/cloud-finops/skills/bill-review/SKILL.md` | 社区 | CC-BY-SA-4.0 | 未命中 | REJECT | 审阅云账单导出并给出三大成本驱动，依赖 cloud-finops 技能，属 FinOps 行业流程，范围外。 |
+| `anthropics/knowledge-work-plugins` `partner-built/common-room/skills/contact-actions/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Common Room销售联系人批量动作，属单产品CRM营销销售流程，范围外。 |
+| `anthropics/knowledge-work-plugins` `partner-built/common-room/skills/manager-report/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Common Room销售经理团队报告，属单产品销售流程与行业场景，范围外。 |
+| `anthropics/knowledge-work-plugins` `partner-built/common-room/skills/roi-attribution/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Common Room活动与Salesforce结果归因，单产品销售ROI流程，仅先约定口径有一点通用性。 |
+| `anthropics/knowledge-work-plugins` `partner-built/common-room/skills/watchlist/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Common Room账户与champion监控，属销售行业单产品流程，范围外。 |
+| `borghei/Claude-Skills` `data-analytics/data-storytelling/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 数据叙事文案核对的专用脚本包，含数字追溯与图表推荐。 |
+| `borghei/Claude-Skills` `data-analytics/survey-analyzer/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 问卷CSV分析与问卷检查的专用脚本，属行业性调研场景。 |
+| `magnus919/agent-skills` `ontology-engineering/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 本体工程：SKOS、OWL、SHACL、能力问题。属范围外的知识工程领域，无对应技能。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `pandas-csv` | 标识符 dtype、转换器、缺失符与分块 | <https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html> | 转换器优先于 dtype。keep_default_na=False 仅用指定缺失符，chunksize 返回分块读取器。 |
+| `pandas-merge` | 空连接键及基数 | <https://pandas.pydata.org/docs/reference/api/pandas.merge.html> | 双侧空键会匹配，m:1 检查右侧唯一性。 |
+| `pandas-time` | 本地化、时区换算与 DST | <https://pandas.pydata.org/docs/user_guide/timeseries.html> | tz_localize 定义墙上时间所在时区，ambiguous、nonexistent 处理回拨和跳时，tz_convert 保持瞬间。 |
+| `polars-streaming` | 2.0 默认引擎及物理计划 | <https://docs.pola.rs/user-guide/concepts/streaming/> | collect 的 auto 无显式偏好时默认 streaming，部分算子可回退内存，show_graph(plan_stage="physical") 可检查。 |
+| `polars-map-batches` | map_batches 承诺 | <https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.map_batches.html> | 函数须纯且输出 schema 正确，三种下推和 streamable 默认均关。 |
+| `polars-join` | 1.24 参数更名、合并键与顺序 | <https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.join.html> | nulls_equal 替代 join_nulls，默认空键不等、m:m 不校验，full 默认不合并键，未指定顺序无保证。 |
+| `duckdb-csv` | CSV 列类型、缺失与拒绝行 | <https://duckdb.org/docs/current/data/csv/overview> | 可显式指定 columns，force_not_null 排除特定列，store_rejects 会跳过错误行，union_by_name 按名对齐。 |
+| `duckdb-aggregates` | 聚合粒度与空集 | <https://duckdb.org/docs/current/sql/functions/aggregates> | DISTINCT 去重值，空集 sum 返回 NULL，list、first、last 不忽略 NULL，需明确顺序。 |
+| `duckdb-workloads` | 临时空间及查询计划 | <https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads> | 可落盘但多阻塞算子和复杂聚合仍可能耗尽内存。EXPLAIN ANALYZE 会执行查询。 |
+| `scipy-ttest` | 独立样本 Welch 检验和区间 | <https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html> | equal_var=False 选 Welch，统计量按 a 减 b，nan_policy 可取 raise，confidence_interval 自 1.11 可用。 |
+
+正文和评测断言未改动，无需 D2。

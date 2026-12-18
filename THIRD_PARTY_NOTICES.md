@@ -294,10 +294,10 @@ Reference-only sources (no content copied):
 
 This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
-- polars-inc/skills (MIT) — https://github.com/polars-inc/skills @ 7d58a5df7829aa784d4ebb3fa9360aadc95ca0db — paths: skills/polars/SKILL.md, skills/polars/references/lazy-api.md — Rewritten scan, expression naming, lazy-plan, join and sink guidance in references/polars.md and the scale workflow.
+- polars-inc/skills (MIT) — https://github.com/polars-inc/skills @ 2a54e745c96793b10e4db3031af868a507b72d7c — paths: skills/polars/SKILL.md, skills/polars/references/lazy-api.md — Rewritten scan, expression naming, lazy-plan, join and sink guidance in references/polars.md and the scale workflow.
 - duckdb/duckdb-skills (MIT) — https://github.com/duckdb/duckdb-skills @ 44dfbbb414e54187964a2212eae28495f6ae21d9 — paths: skills/query/SKILL.md, skills/read-file/SKILL.md, skills/convert-file/SKILL.md — Rewritten schema-first local SQL, bounded presentation and derived-file export workflow in references/duckdb.md and SKILL.md.
-- anthropics/knowledge-work-plugins (Apache-2.0) — https://github.com/anthropics/knowledge-work-plugins @ 5e504ae11498f2b8daa30d86b7dab97b2ecd8092 — paths: data/skills/analyze/SKILL.md, data/skills/validate-data/SKILL.md, data/skills/statistical-analysis/SKILL.md — Rewritten population, join-grain, denominator, independent reconciliation, evidence and reproducibility guidance across SKILL.md and analytical references.
-- K-Dense-AI/scientific-agent-skills (MIT) — https://github.com/K-Dense-AI/scientific-agent-skills @ c21d13b3cc2894680229ba9959a53281acb9200e — paths: skills/exploratory-data-analysis/SKILL.md — Rewritten observation hierarchy, missingness distinctions, raw-data preservation and exploratory-claim limits in SKILL.md and references/statistical-design.md.
+- anthropics/knowledge-work-plugins (Apache-2.0) — https://github.com/anthropics/knowledge-work-plugins @ 8c4d3998a134409430a7596fff7167de6260ed16 — paths: data/skills/analyze/SKILL.md, data/skills/validate-data/SKILL.md, data/skills/statistical-analysis/SKILL.md — Rewritten population, join-grain, denominator, independent reconciliation, evidence and reproducibility guidance across SKILL.md and analytical references.
+- K-Dense-AI/scientific-agent-skills (MIT) — https://github.com/K-Dense-AI/scientific-agent-skills @ 157fc7be3a4b6784821be0b58fa19d69b26990e0 — paths: skills/exploratory-data-analysis/SKILL.md — Rewritten observation hierarchy, missingness distinctions, raw-data preservation and exploratory-claim limits in SKILL.md and references/statistical-design.md.
 
 Reference-only sources (no content copied):
 
