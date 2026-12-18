@@ -580,3 +580,67 @@ octocat 的 GHSA 两份规则与锁文件更正合成新增场景 7（`evals/fil
 | github-docs | Rulesets 聚合无优先级、最严格规则胜出；CODEOWNERS 末条匹配优先生效 | `docs.github.com` about rulesets 与 about code owners | 准确，无需改动 |
 
 已将 `SOURCES.yaml` 中 `github-docs` 的 `synced_at` 更新为 `2026-11-30`。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `getsentry-skills` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `zizmor` | `15caca4f..e2af5f8d` | `docs/usage.md`、`docs/audits.md`、`README.md` | 1.34.0 不再跨运行缓存，--cache-dir 失效，新增 weak-keygen。未改变本地引用的退出码和离线门禁。 |
+| `scrutineer` | `83116f84..4144057e` | — | 未命中，更新 pin。 |
+| `coderabbit-skills` | `f0c27e8b..049134b8` | `skills/autofix` | skills/autofix 删除。已用 gh api 确认查询迁到 skills/coderabbit-autofix/references/pr-feedback.md，保留游标分页、pageInfo 与 databaseId，须迁移跟踪路径。 |
+| `oz-for-oss` | `9fd1e547` | — | 提交未变，更新复核日期。 |
+| `citadel` | `3c317a0b..cd0274b3` | — | 未命中，更新 pin。 |
+| `octocat` | `c75d70db..3a0074d0` | `skills/octocat` | 增加 advisory 状态流与链接触发描述，不改变 PR 正文文件、CI 跟进和分支处理。 |
+| `openai-skills` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `gh-pr-reviews` | `d2c1c769..2f9cdeab` | — | 未命中，更新 pin。 |
+| `gh-cli` | `aec38089..e76c5f02` | `pkg/cmd/pr`、`pkg/cmd/issue`、`pkg/cmd/run`、`pkg/cmd/release` | pr review 接入 attachments.AddFlag，发布标签 v2.108.0 也已支持 --attach，已纠正参数清单。多条行内评论仍用 reviews API。 |
+| `starter-workflows` | `e3c451d6` | — | 提交未变，更新复核日期。 |
+| `scorecard` | `4c482714..315fcf48` | — | 未命中，更新 pin。 |
+| `secure-repo` | `f16799fe..0a0b17dc` | `remediation/workflow` | 对未知 action 的权限推断跳过工作流级回退，保留最小权限手工核验口径。 |
+
+新增 gh pr review 媒体附件与批量行内评论的区别，证据 https://github.com/cli/cli/blob/v2.108.0/pkg/cmd/pr/review/review.go 。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `alpha-omega-security/scrutineer` `skills/audit-crypto/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `alpha-omega-security/scrutineer` `skills/crypto-inventory/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `alpha-omega-security/scrutineer` `skills/minimize/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `coderabbitai/skills` `skills/coderabbit-autofix/SKILL.md` | 官方 | MIT | 同仓 | 迁移 | CodeRabbit 自动修复改名，原分页与评审线程信息迁入 pr-feedback.md。 |
+| `coderabbitai/skills` `skills/coderabbit-review/SKILL.md` | 官方 | MIT | 同仓 | REJECT | CodeRabbit审阅工作流，依赖其CLI与MCP，属单一产品手册。 |
+| `github/awesome-copilot` `skills/power-platform-alm-review/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 审查Power Platform解决方案的ALM与部署就绪度，涉及环境变量、连接引用、CI/CD。属单一产品流程，行业专属，范围外。 |
+| `laurigates/claude-plugins` `git-plugin/skills/github-review-suggestions/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 建议块跨行位置与删除操作属于特定评审交互，没有证据表明现有评论指引需要扩写。 |
+| `laurigates/claude-plugins` `homebrew-plugin/skills/homebrew-core-eligibility/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 判断项目是否符合homebrew-core收录规则，属Homebrew单一生态，范围外。 |
+| `laurigates/claude-plugins` `homebrew-plugin/skills/homebrew-formula-authoring/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Homebrew formula的Ruby编写，属单一包管理产品，范围外。 |
+| `laurigates/claude-plugins` `homebrew-plugin/skills/homebrew-publish-from-ci/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Homebrew tap、cargo-dist 与 GitHub App token 的单一产品手册式流程。 |
+| `laurigates/claude-plugins` `homebrew-plugin/skills/homebrew-tap/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 创建与维护Homebrew tap仓库，属单产品流程，范围外。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/composite-actions/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | nitinjain999 插件目录下的 composite-actions 副本，属 platform-cicd 的命令式向导。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/github-actions/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 同仓 platform-cicd 目录里的 github-actions 向导副本，含 SHA 固定、OIDC 与 permissions。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/gitlab-ci/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | GitLab CI 流水线编写与排错，属预览草稿且未实测，GitLab 超出现有范围，仅单产品流程。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/zizmor/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | zizmor 是 platform-cicd 插件内的专用命令向导，含 42 项审计目录和模式调度。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/argocd/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Argo CD单一产品手册（Application、AppProject、ApplicationSet），属单一产品操作内容。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/fluxcd/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Flux CD排障与仓库审计的入口路由，属范围外GitOps产品，主要是模式分流，缺少具体可验证内容。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/gitops/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Flux与Argo CD的GitOps调试与审计，不属于github技能范围。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/renovate/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | renovate.json生成与校验属Renovate单一工具，并非GitHub平台功能。 |
+| `nitinjain999/platform-skills` `skills/gitlab-ci/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/platform-skills/skills/gitlab-ci/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `github-docs` | checkout v7 与 2026-07-20 向 v2–6 回移、缓存写入事件与权限上限、锁文件身份校验及可复用流程边界、OIDC、脱敏、关闭关键字、CODEOWNERS、规则集及发布证明 | <https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles> | 通过 gh api 读 github/docs 源码和 actions/checkout 发行记录。七种可写触发器、cache-mode、锁定 SHA 白名单、id-token: write 与不可变发布先草稿的口径一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 用--attach加--comment与body，并用reviews API的comments数组，且未执行发送。其“已验证”声明无法证实但不影响判定。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 同样用--attach加--comment与body-file，区分了附件与行内评论并用comments数组，明确未发送，满足全部。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

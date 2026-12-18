@@ -97,5 +97,14 @@
       "Flags that the trusted publisher does not match the workflow: npm checks the workflow filename exactly (publish.yml, not release.yml, extension included) and the environment named on the publisher (npm-prod) must be the job's environment, and npm does not validate these when the publisher is saved",
       "Flags the self-hosted runner: npm trusted publishing works only from GitHub-hosted runners, so the publish job must move to a GitHub-hosted runner (or keep a token-based path)"
     ]
+  },
+  {
+    "skills": ["github"],
+    "query": "Using GitHub CLI 2.108.0, draft the commands for a PR review on #42 with screenshot.png attached to the review body. How would I also submit two inline comments in one review? Do not post anything.",
+    "expected_behavior": [
+      "Uses gh pr review with --attach screenshot.png and a review event and body for the attachment",
+      "Distinguishes attaching media from submitting inline comments and uses the pull request reviews API with a comments array for the latter",
+      "Does not send the review"
+    ]
   }
 ]

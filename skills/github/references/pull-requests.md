@@ -246,9 +246,11 @@ gh api notifications --paginate               # your own review queue
 gh api repos/{owner}/{repo}/pulls/{n}/requested_reviewers
 ```
 
-`gh pr review` takes only `--approve`, `--request-changes`, `--comment`, `--body` and
-`--body-file`; anything richer (inline comments in one review payload) goes through
-`POST /repos/{owner}/{repo}/pulls/{n}/reviews` with a `comments` array.
+Use `gh pr review` with one of `--approve`, `--request-changes` or `--comment` and
+`--body` or `--body-file`. For images or video, add `--attach <file>` (available in
+gh 2.108.0, check `gh pr review --help` on older installs). To submit several inline
+comments in one review, use `POST /repos/{owner}/{repo}/pulls/{n}/reviews` with a
+`comments` array.
 
 Re-request review only after the round is fully answered, and before declaring convergence
 confirm the new review's `commit.oid` equals the current head — a review of an older commit is
