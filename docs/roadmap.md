@@ -289,6 +289,13 @@ Linux场景只读诊断和方案，没有执行主机变更或生产恢复演练
 | Qt 桌面框架 | `TheQtCompanyRnD/agent-skills`（577★，Other） | 无 Qt/C++ 桌面框架 skill |
 | 游戏设计文档（GDD）与程序化 3D 建模 | `gamedev-skills/awesome-gamedev-agent-skills` `workflows/game-docs`（Apache-2.0）、`kevinpbuckley/Vibe3D`（66★，MIT） | `technical-writing` 与游戏引擎代码 skill 均不覆盖 GDD 策划与 3D 资产建模 |
 
+## 2026-12-18 上游同步发现的待定主题（交主人决定）
+
+| 主题 | 候选与核查 | 裁决 |
+|---|---|---|
+| Three.js 渲染性能 | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills/tree/main/skills/threejs-performance)，5,371 星，2026-10-19 推送，MIT。对照 Three.js 的 [WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html)、[BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html)、[Texture](https://threejs.org/docs/pages/Texture.html) 核对多次渲染的统计重置、几何体和纹理释放。权威 1、新鲜 2、具体 3、正确 3、许可 2，合计 11。 | 独立的 GPU 资源与渲染循环问题。待决定是否建立独立主题，不扩展前端设计范围。 |
+| Angular | [angular/skills](https://github.com/angular/skills/tree/main/angular-developer)，752 星，2026-12-18 推送，未声明仓库许可。对照 Angular 22 官方 [new](https://angular.dev/cli/new)、[build](https://angular.dev/cli/build) 与 [Signal Forms](https://angular.dev/guide/forms/signals/overview) 核对初始化、构建及表单入口。权威 3、新鲜 3、具体 2、正确 3、许可 0，合计 11。 | 延续「暂缓与排除」中的已有决定，未新建技能。 |
+
 ## 已排除主题（Batch 1 起沿用）
 
 | 类别 | 例子 | 排除原因 |

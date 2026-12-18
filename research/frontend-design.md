@@ -929,3 +929,82 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 
 备注：首轮（修改 description 首句与场景 20 措辞前）`skill/20-r1` 与旧基线 `baseline/20-r1` 亦留存于同产物目录（旧基线同样在 EB2/EB3/EB5 失败）；收紧 `description` 首句加入 `motion, gestures` 并在场景 20 自然表述为 Web UI 审计后，正例 `skill_read == true` 且 5/5 闭合全部缺口，负例 `skill_read == false`。结论：**通过**。
 
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-frontend-design` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `vercel-wig` | `434b7f91` | — | 提交未变，更新复核日期。 |
+| `addy-frontend-ui` | `e997ac5b..57d90c8b` | — | 未命中，更新 pin。 |
+| `addy-performance` | `e997ac5b..57d90c8b` | `skills/performance-optimization` | 只扩展性能排查的 description，测量和回归流程未改。 |
+| `antfu-design` | `0ecc25a6..33347c73` | — | 未命中，更新 pin。 |
+| `leonx-taste` | `952435f6..bada7b70` | `skills/taste-skill` | 2.6 改为按需求选视觉方向、分析同行并使用 Node 22 工具和样例资产。既有版式预算是本地启发式，无需迁入整套工具。 |
+| `emil-animations` | `cdc447ac..82d613b2` | `skills/review-animations`、`skills/emil-design-eng`、`skills/break-ui/SKILL.md`、`skills/gestures`、`skills/choreograph` | 加入空请求提示、前后对照评审格式和示例链接。自定义缓动在本地已有，手势和时长无需调整。 |
+| `uiux-pro-max` | `8dcc92c1..b8120d26` | `.claude/skills/ui-ux-pro-max/references/quick-reference.md`、`.claude/skills/ui-ux-pro-max/references/pro-rules.md` | 增加目录、重指 Quick Reference，移动端与 Web 分工不变，未改表单和图表语义。 |
+| `chrome-mwg` | `2b4aa13a..f86bda73` | `skills/modern-web-guidance` | 更新检索版本和弱结果重试措辞，将强制披露章节改为一句归因。未改变 Baseline 降级策略，不引入上游宿主流程。 |
+| `wshobson-a11y` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `addy-web-quality` | `afa8da94` | — | 提交未变，更新复核日期。 |
+| `oil-ui` | `f0febceb..456e6cf2` | `SKILL.md`、`references/design-direction.md`、`references/visual-language.md`、`references/reviewer-manual.md`、`scripts/shoot.mjs` | 收紧落地页字阶、调整中性色和机械检查流程。中文断行、字距和遮名检查已覆盖，不引入特定风格倍率。 |
+| `dashboard-design` | `57f96688..16253ae8` | `skills/dashboard-design` | 新增数值缩写截断及仅在数据变化时过渡等建议，未否定小基数显示绝对值或 KPI 只保留一次比较。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `EpicenterHQ/epicenter` `.agents/skills/web-design/SKILL.md` | 社区 | AGPL-3.0 | 同名 | REJECT | 面向公开网站的设计思路，围绕访客发现与交互叙事，含Epicenter自家美术方向，偏自用，通用细节有限。 |
+| `TerminalSkills/skills` `skills/openui/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | OpenUI单一生成式UI框架手册，内容多为包版本、API与提示生成。 |
+| `borghei/Claude-Skills` `product-team/ux-writing/SKILL.md` | 社区 | Proprietary | 同名 | REJECT | UX文案审计脚本，涉及术语表与翻译溢出，偏专项流程。 |
+| `emilkowalski/skills` `skills/fix-layout-shift/SKILL.md` | 专家 | MIT | 同仓 | REJECT | 慢网、两档视宽和交互录屏是复测手段，布局偏移已有尺寸与字体检查。 |
+| `emilkowalski/skills` `skills/interrupt-ui/SKILL.md` | 专家 | MIT | 同仓 | REJECT | 中断动画的处理绑定位移库和组件生存期，未证明需要把守卫和淡出策略定为通则。 |
+| `emilkowalski/skills` `skills/ui-research/SKILL.md` | 专家 | MIT | 同仓 | REJECT | 构建前 UI 调研流程：打开优秀产品与组件、度量状态键盘动效文案并给出建议，偏通用调研流程，增量有限。 |
+| `first-fluke/oh-my-agent` `.agents/skills/oma-unslop/SKILL.md` | 社区 | MIT | 同仓 | REJECT | oh-my-agent的文案审查技能，覆盖页面层级与重复措辞，偏自家流程和命令，属营销文案范围外。 |
+| `first-fluke/oh-my-agent` `.claude-plugin/directory/skills/oma-unslop/SKILL.md` | 社区 | MIT | 同仓 | REJECT | oma-unslop在Claude插件目录下的迁移副本，内容与其他副本相同，无新增。 |
+| `first-fluke/oh-my-agent` `.claude-plugin/domains/frontend/skills/oma-unslop/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `.claude-plugin/directory/skills/oma-unslop/SKILL.md` 内容相同，不重复采纳。 |
+| `first-fluke/oh-my-agent` `com.github.copilot/agents/design-reviewer.agent.md` | 社区 | MIT | 同仓 | REJECT | oh-my-agent生成的Copilot代理壳，仅路由到oma-design技能并引用项目内路径。 |
+| `first-fluke/oh-my-agent` `skills/oma-unslop/SKILL.md` | 社区 | MIT | 同仓 | REJECT | oma-unslop的主副本，与迁移副本内容一致，偏文案评审且依赖自家体系。 |
+| `github/awesome-copilot` `skills/web-performance-investigation/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 关键路径余量和渲染帧归因需浏览器性能专项分析，不扩展当前设计审查范围。 |
+| `google/skills` `skills/ads/google-publisher-tag-migrate-to-setconfig/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 把GPT广告标签弃用的setter/getter迁移到setConfig/getConfig。仅限Google广告单一产品API迁移，范围外。 |
+| `huggingface/skills` `mcp-skills/legacy/hf-space-static/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 把静态页面发布到 Hugging Face Space，属单平台部署流程，仅有 sdk static 与免构建等平台细节，无通用增量。 |
+| `huggingface/skills` `mcp-skills/ptc/hf-space-static/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 与 hf-space-static 同类的 PTC 版本，工具名不同，属迁移副本，单平台静态 Space 发布，无独立增量。 |
+| `huggingface/skills` `mcp-skills/review/legacy/hf-space-artifact/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 发布 Hugging Face Space 的 create_repo 加 hf_fs_write 流程，含 README frontmatter，单平台部署，通用增量弱。 |
+| `huggingface/skills` `mcp-skills/review/ptc/hf-space-artifact/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | Hugging Face Space 发布的 PTC 版本，工具换为 hf_repo_create 与 hf_repo_write_files，属迁移副本。 |
+| `leonxlnx/taste-skill` `skills/taste-copywriting/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/brand-mark/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/character/SKILL.md` | 社区 | MIT | 同名 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/data-picture/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/illustrate/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/image-direction/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/index/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/mascot/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/objects/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/operations/SKILL.md` | 社区 | MIT | 同名 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/photographic/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/print/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/signal/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/space/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/type/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `leonxlnx/taste-skill` `skills/taste-skill/subskills/workspace/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 视觉创作与品牌风格规则，无法作为通用前端行为门槛 |
+| `melodic-software/claude-code-plugins` `plugins/playgrounds/evals/use-medium-auto-offers-publish/playground-stub/skills/playground/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测桩，只声称会写出 playground.html 而不写文件，属单产品宿主替身，无设计方法增量。 |
+| `melodic-software/claude-code-plugins` `plugins/playgrounds/evals/use-medium-file-skips-publish-offer/playground-stub/skills/playground/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/playgrounds/evals/use-medium-auto-offers-publish/playground-stub/skills/playground/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/visualization/evals/viz-figjam-hosted-canvas-deny/figma/skills/figma-generate-diagram/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测用 FigJam 占位桩，仅回复固定一行，无实际内容，属自用评测宿主。 |
+| `oil-oil/oil-ui` `skills/oil-ux/SKILL.md` | 社区 | MIT | 同仓 | REJECT | oil-ux是以中文写的产品流程方法，未涉及通用可验证缺口，且路由到oil-ui/oil-motion-effect。 |
+
+## 2026-12-18 新候选检索
+
+结合 skills.sh、VoltAgent 列表、addyosmani/agent-skills、github/awesome-copilot、官方组织与 GitHub 搜索，按仓库名对照既有调研。星数、推送时间和许可取自已登录的 GitHub API。
+
+| 仓库与路径 | 星数 | 推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|
+| `CloudAI-X/threejs-skills` `skills/threejs-performance/SKILL.md` | 5371 | 2026-10-19 | MIT | 1 | 2 | 3 | 3 | 2 | 11 | 范围外，GPU 资源释放与渲染统计待独立定题。三项抽查见[路线图](../docs/roadmap.md)。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `w3c-wcag22` | WCAG 2.2 目标、对比、回流、字距、焦点和认证 | <https://www.w3.org/TR/WCAG22/> | 2.5.8 AA 24×24 含例外，2.5.5 AAA 44×44，正文 4.5:1，回流 320 CSS px，字距 0.12em，焦点和认证等级一致。 |
+| `web-dev-vitals` | Web Vitals 良好门槛和分位数 | <https://web.dev/articles/vitals> | 移动和桌面分组取第 75 百分位。LCP 2.5 秒、INP 200 ms、CLS 0.1，均含等号。 |
+| `w3c-clreq` | CLREQ 相邻汉字间距 | <https://www.w3.org/TR/clreq/> | 相邻字原则上密排，汉西混排与标点另论。 |
+
+正文和评测断言未改动，无需 D2。
