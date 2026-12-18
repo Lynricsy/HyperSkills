@@ -193,10 +193,10 @@ It means files exist in that directory and nowhere else. Show `git -C <path> sta
 -uall`, and let the user choose between committing them, moving them out, and deleting them.
 `--force` on your own initiative destroys work that has no other copy.
 
-One more asymmetry: the worktree's reflog dies with its administrative directory. Delete the
-worktree and then the branch, and there is no local record of where the branch pointed — the
-commits are unreachable and the usual `HEAD@{n}` recovery route is gone. Delete the branch first,
-while the worktree still exists, or note the SHA.
+Record the branch tip before removing the worktree. Removal deletes that worktree's HEAD
+reflog. Deleting the branch afterwards removes its own reflog. Other refs may still reach the
+commit. If it is unreachable, a saved SHA or `git fsck --unreachable --no-reflogs` can help
+recover it until Git prunes the object.
 
 ## Parallel agents in one repository
 

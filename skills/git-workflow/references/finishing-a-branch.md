@@ -126,9 +126,8 @@ $ git reflog show doomed
 fatal: ambiguous argument 'doomed': unknown revision or path not in the working tree.
 ```
 
-The commit is still recoverable from the *HEAD* reflog of the worktree where the work was done —
-but only from there. Note the SHA before deleting anything you are not certain about; a one-line
-`git rev-parse <branch>` beforehand costs nothing.
+Record the tip with `git rev-parse <branch>` before cleanup. If the original commits must
+survive, keep a reference to them. A written SHA alone does not protect objects from pruning.
 
 ## Cleaning up the worktree
 
@@ -159,8 +158,9 @@ unrecoverable. `--force` on your own initiative destroys files that exist in no 
 Order: remove the worktree **before** deleting the branch. A branch checked out in a worktree
 cannot be deleted, and if the worktree directory was removed by hand the lock survives until
 `git worktree prune` (verified: `error: cannot delete branch 'feat' used by worktree at ...`).
-And because a worktree's reflog is deleted with its administrative directory, deleting the branch
-after the worktree is gone leaves no local recovery path at all.
+Removal deletes the worktree's HEAD reflog. Branch deletion removes the branch reflog.
+If the commit survives, restore it with `git branch rescue <sha>`. Check surviving refs and
+reflogs or use `git fsck --unreachable --no-reflogs` to find an unreachable tip.
 
 ## Pruning remote-tracking refs
 
@@ -187,9 +187,8 @@ This will permanently delete:
 Confirm by replying: discard
 ```
 
-Then, and only then, remove the worktree and `git branch -D`. Mention that the commits remain in
-the reflog for 30 days by default (`gc.reflogExpireUnreachable`), so the deletion is reversible for
-a while — and that uncommitted files in the worktree are not, which is why they are listed
-separately.
+Only after confirmation, remove the worktree and run `git branch -D <branch>`. Explain that
+there is no guaranteed recovery window for discarded commits. Files never recorded by Git
+need a separate backup before removal.
 
 <!-- sources: obra-finishing, obra-worktrees, parham-worktree, getsentry-commit, git-docs -->

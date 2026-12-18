@@ -66,12 +66,11 @@ has no skill in this library yet, so say so rather than improvising one.
    orphaned by `reset --hard` survives it. Only
    `git reflog expire --expire-unreachable=now --all` followed by `gc --prune=now` destroys it,
    which is why that pair is never suggested while a recovery is open.
-9. **Start every recovery at the reflog, and never at `fsck`.** `git fsck --unreachable` reports
-   nothing while a reflog entry holds the object, because reflogs count as reachable; `--no-reflogs`
-   is what makes it useful. The 30-day default (`gc.reflogExpireUnreachable`) bounds the window.
-10. **`git branch -D` deletes that branch's own reflog.** `git reflog show <branch>` then fails and
-    only the HEAD reflog of the worktree where the work happened remembers. Record the SHA before
-    deleting anything you are not certain about.
+9. **Check surviving refs and reflogs first.** If the tip is unknown and unreachable from refs,
+   use `git fsck --unreachable --no-reflogs` to find candidates. Inspect them before pruning.
+10. **Worktree removal deletes its HEAD reflog. Branch deletion deletes the branch reflog.**
+    Record the tip SHA before cleanup. While the commit still exists, `git branch rescue <sha>`
+    can restore a reference. A saved SHA alone cannot prevent pruning.
 11. **Uncommitted work is the one thing git cannot recover.** `git checkout -- <path>`,
     `git restore`, `reset --hard` and `clean -fd` discard state no object records. A single
     `git add` hashes it and makes it recoverable — do that before running anything destructive on

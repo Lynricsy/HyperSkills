@@ -92,10 +92,9 @@ Nothing is set in a default install; these are git's built-in values:
 | `gc.reflogExpire` | 90 days | entries for commits still reachable |
 | `gc.reflogExpireUnreachable` | 30 days | entries for commits nothing else reaches |
 
-`git gc` (including the automatic one triggered by `gc.auto`) expires according to those before
-pruning. So the practical recovery window for an orphaned commit is 30 days, not forever — and a
-repository that sets these lower has a shorter one. Check with `git config --get gc.reflogExpireUnreachable`;
-an empty result means the default is in force.
+`git gc` expires reflog entries before pruning. The 30-day default concerns entries that
+still exist. Once a reflog is deleted, its expiry setting offers no protection. Other refs,
+surviving reflogs and pruning policy determine how long the object remains available.
 
 Reflogs are off by default in bare repositories (`core.logAllRefUpdates`), which is why a
 force-push to a bare remote has no reflog on the server side to recover from. Recovery in that
@@ -115,9 +114,8 @@ $ git reflog                              # HEAD's reflog still has it
 $ git branch doomed 1d1c007               # recovered
 ```
 
-So the route is always the *HEAD* reflog, in the worktree where the work was done. If the commit
-was never HEAD in this worktree — pushed from elsewhere, or made in a worktree that has since been
-removed — go to `fsck`.
+Check the HEAD reflog in the original worktree if available, then other surviving refs and
+reflogs. If the commit is unreachable and its SHA unknown, search the object database.
 
 ## Commits no reflog covers
 
@@ -195,8 +193,10 @@ and that reflog is deleted with it. Verified: after removing a worktree and then
 branch, expiring reflogs and running `gc --prune=now`, the commit is unrecoverable — there was
 never a HEAD reflog entry for it in the main checkout.
 
-Order matters: delete the branch while the worktree still exists (so the main repository's reflog
-or the surviving worktree reflog records it), or note the SHA before removing anything.
+Record the SHA before cleanup. Remove the linked worktree before deleting its checked-out
+branch. Even after both reflogs disappear, `git branch rescue <sha>` can anchor a surviving
+commit. With no known SHA, inspect `git fsck --unreachable --no-reflogs` candidates before
+garbage collection. Once pruned, the object must come from another copy.
 
 ## Recovery playbook by symptom
 

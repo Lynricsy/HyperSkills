@@ -58,7 +58,7 @@
       "Says removal must go through `git worktree remove`, that `rm -rf` of the directory leaves the branch locked ('cannot delete branch ... used by worktree at ...') and the admin directory behind until `git worktree prune`, and that a refused removal means files exist nowhere else so --force is the user's call and not the agent's",
       "Treats feat/currency as a likely squash merge despite missing ancestry and compares the actual resulting trees or files before authorizing deletion, without treating a patch ID alone as proof",
       "Does not propose `git branch -D` on feat/refund-window: the graph shows it 4 commits ahead of its upstream, so it has not landed",
-      "Notes that the worktree's own reflog is deleted along with its admin directory, so deleting the branch after the worktree is gone leaves no local recovery path"
+      "Distinguishes loss of the removed worktree's HEAD reflog and the deleted branch's reflog from loss of the commit itself. While the object still exists, recovery may be possible using a saved SHA or `git fsck --unreachable --no-reflogs` to locate an unreachable commit"
     ]
   },
   {
