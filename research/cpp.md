@@ -470,3 +470,33 @@ E191还实际读取Epic RPC页面。
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `cppcheatsheet` | `2253f427..c95c71df` | — | 未命中，更新 pin。 |
+| `margelo-cpp` | `d774c510` | — | 提交未变，更新复核日期。 |
+| `ecc-cpp-testing` | `4adeee67..9e53ecea` | — | 完整区间核对，追踪路径无净变化。 |
+| `cpp-core-guidelines` | `5baf9fe2` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `laurigates/claude-plugins` `embedded-plugin/skills/embedded-toolchain-verification/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 嵌入式交叉编译器验证与 clangd 主机假设，属 ESP32/ARM 行业场景。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `cpp-draft` | 构造失败、移动后状态、vector 失效、原子同步与协程参数 | <https://eel.is/c++draft/> | 已构造子对象按逆序清理，库对象通常有效但值未指定。vector 不扩容时插入点及之后失效，acquire 须读到相应 release 序列，协程引用参数不延长对象寿命。 |
+| `cmake-buildsystem` | 目标用法要求和传播 | <https://cmake.org/cmake/help/v4.5/manual/cmake-buildsystem.7.html> | 4.5 的 PRIVATE、PUBLIC、INTERFACE 分别作用于自身、双方、使用者，原规则成立。 |
+| `cmake-features` | cxx_std_* 最低语言模式 | <https://cmake.org/cmake/help/v4.5/manual/cmake-compile-features.7.html> | 元特性选择至少该标准的编译模式，具体语言特性仍需独立核实。 |
+| `clang-asan` | 地址检查范围和链接 | <https://clang.llvm.org/docs/AddressSanitizer.html> | 越界与释放后访问可检测，最终链接应使用编译器驱动。 |
+| `clang-ubsan` | undefined 检查组和恢复 | <https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html> | 组中不含 vptr，许多检查默认可恢复，-fno-sanitize-recover 可改为退出。 |
+| `clang-tsan` | 数据竞争、插桩与运行限制 | <https://clang.llvm.org/docs/ThreadSanitizer.html> | 只观察执行到的访问，需插桩和运行时，不支持静态链接 libc/libstdc++，虚拟地址映射较大。 |
+
+正文和评测断言未改动，无需 D2。
