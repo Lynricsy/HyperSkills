@@ -55,7 +55,7 @@ Two takeaways worth carrying into any review:
 
 The reference implementation and the semantics everything else inherits.
 
-- Version 17 is current (`graphql@17.0.2`). Notable for review purposes: `@oneOf` is a specified
+- In graphql-js 17, `@oneOf` is a specified
   directive; `@defer`/`@stream` directives exist though incremental delivery is not in the
   current specification edition; and the operation-level
   `@experimental_disableErrorPropagation` directive turns null-bubbling off for one operation.
@@ -83,6 +83,9 @@ Cloudflare Workers and other Fetch-based runtimes.
 - Subscriptions default to Server-Sent Events, which needs no extra protocol on the client.
 
 ## Apollo Server
+
+The table above describes Apollo Server 5. Version 6 rejects `hideSchemaDetailsFromClientErrors`
+at construction. Use `validationOptions: { hideSuggestions: true }` on 6 to suppress suggestions.
 
 - Version 5 (`@apollo/server@5.5.1`). `new ApolloServer({ typeDefs, resolvers })` plus a
   framework integration (`startStandaloneServer`, `expressMiddleware`, …).

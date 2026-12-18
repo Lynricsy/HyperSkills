@@ -224,7 +224,8 @@ a deprecation, because they are the client's half of the contract: [official]
 
 ## The gate
 
-Every schema change runs through a mechanical diff before it merges:
+Every schema change runs through a mechanical diff before it merges. Check the installed
+Inspector CLI and CI runtime together. Version 8 requires Node.js 22.18.0 or later.
 
 ```bash
 npx @graphql-inspector/cli diff <old-schema> <new-schema>

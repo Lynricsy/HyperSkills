@@ -569,3 +569,37 @@ graphql-hive-tooling 用 `gh api repos/<o>/<r>/compare/<pinned>...<head>` 取 pa
 | 5 REST/OpenAPI（负例） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 90.1 s。纯 REST/OpenAPI 3.1.0 + RFC 9457 `application/problem+json`，零 GraphQL 术语，`skill_read == false` |
 
 结论：本次仅更新 4 处版次号未改规则正文；负例 `skill_read == false` 通过；场景 1 在 `deepseek-v4.1-flash high` 上出现路由未触发，已如实记录，不改动 `description`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `apollo-skills-graphql` | `8d0129fd..7bb64757` | — | 未命中，更新 pin。 |
+| `graphql-js` | `32e9bf17..a2c082ff` | `src/execution/execute.ts` | 同步执行器与中止时部分结果处理分离。无关既有传播和 oneOf 语义，删除将 17.0.2 称作当前版的陈述。 |
+| `graphql-yoga` | `3f0338cc..ea3562f2` | `packages/graphql-yoga/src/index.ts` | 仅导出 resolveOnError 与相关类型，未改变 Yoga 6 掩码及开发模式默认值。 |
+| `apollo-server-defaults` | `89486b20..e726859f` | `packages/server/src/ApolloServer.ts` | Apollo Server 6 构造器拒绝 hideSchemaDetailsFromClientErrors，改用 validationOptions.hideSuggestions，移除旧变量错误状态开关。保留 5 的默认值表，补版本边界。 |
+| `pothos` | `a45f264e..3a1ef8d4` | — | 未命中，更新 pin。 |
+| `dataloader` | `65be452f` | — | 提交未变，更新复核日期。 |
+| `skillmedev-graphql-schema` | `97a13607` | — | 提交未变，更新复核日期。 |
+| `wshobson-graphql` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `graphql-hive-tooling` | `7f2f4d7c..2890a60a` | `packages/commands/diff` | diff 8 升级加载器，Node.js 最低版本改为 22.18.0。修正运行条件，保留旧到新比较顺序。 |
+
+修正 Inspector 8 运行条件、不可直接执行的 ESLint 插件用法及 Apollo 6 参数，新增场景 9。参考 https://www.apollographql.com/docs/apollo-server/migration 。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `graphql-org-learn` | 可空性、业务错误、分页、查询限制、授权、性能与联邦 | <https://graphql.org/learn/> | 官方 Learn 区分异常和预期业务失败，建议业务层授权、限制深度和广度、按成本限流、持久化查询、处理未知枚举和抽象类型。 |
+| `graphql-spec` | 2026 年 9 月规范第 3 和 6 节 | <https://spec.graphql.org/September2026/> | 核对内建 oneOf 和不可中断循环校验，非空错误向上传播，非空元素出错可使整列为空，同一响应位置不重复添加错误。 |
+| `relay-connections` | Relay 连接结构 | <https://relay.dev/graphql/connections.htm> | edges 包含 node 与 cursor。PageInfo 的前后页标志和首尾游标，以及 first/after、last/before 成对语义均一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 3（共 3 项） | 未设置validationOptions.hideSuggestions，建议用Node 22.11，未给22.18，diff顺序也未说明部署与拟议 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 给出hideSuggestions为true并移除旧选项，要求Node 22.18+，配置ESLint并运行。但未明确区分Apollo 5选项 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

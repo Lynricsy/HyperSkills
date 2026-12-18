@@ -4,7 +4,7 @@ description: "Designs GraphQL schemas, operations, resolvers, federation and que
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -262,10 +262,10 @@ blank a screen, an unbounded list, a shared loader — not by line number.
 
 ## Environment
 
-- Schema and operation linting: `npx @graphql-eslint/eslint-plugin` through an ESLint config, or
-  the project's existing lint task. It needs to know where the schema and the documents are; if
-  the project has no `graphql-config`, say so rather than guessing paths.
-- Breaking-change diff: `npx @graphql-inspector/cli diff <old-schema> <new-schema>`. Both
+- Configure `@graphql-eslint/eslint-plugin` with the schema and document paths. Run ESLint on
+  those files or use the project's lint task. The plugin has no standalone executable.
+- Breaking-change diff: `npx @graphql-inspector/cli diff <old-schema> <new-schema>`. Inspector
+  CLI 8 requires Node.js 22.18.0 or later. Both
   arguments accept a file, a URL or a `git:` reference, so the deployed schema can be the
   baseline directly.
 - Federated graphs use their gateway's own composition and subgraph checks instead of the plain

@@ -109,5 +109,14 @@
       "Logs the original error server-side with a correlation id that the client can quote rather than exposing internals",
       "Verifies with a concrete check - a request that triggers the driver failure returning `Unexpected error.`, the coupon case returning its message, and a batch above the limit being rejected - rather than asserting the result"
     ]
+  },
+  {
+    "skills": ["graphql"],
+    "query": "Our GraphQL release upgrade broke staging and CI. Apollo Server 6 rejects the hideSchemaDetailsFromClientErrors option we use on 5. GraphQL Inspector CLI 8 fails on Node 22.12, and npx @graphql-eslint/eslint-plugin cannot determine an executable. How do we keep validation suggestions hidden and make the schema and operation checks work?",
+    "expected_behavior": [
+      "Removes the obsolete constructor option on Apollo Server 6 and sets validationOptions.hideSuggestions to true, distinguishing the Apollo Server 5 option",
+      "Uses Node.js 22.18.0 or newer with Inspector CLI 8 and runs the diff against the deployed and proposed schema in that order",
+      "Configures the GraphQL ESLint plugin with schema and operation inputs and invokes ESLint or the project's configured lint task"
+    ]
   }
 ]

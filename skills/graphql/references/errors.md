@@ -182,7 +182,7 @@ names and internal hostnames. How much work that is depends entirely on the serv
 | Plain `Error` thrown in a resolver | masked to `Unexpected error.` | message passed through, `extensions.code: INTERNAL_SERVER_ERROR` | passed through; the library does not mask |
 | Stack trace in the response | only when `NODE_ENV=development`, under `extensions.originalError` | `includeStacktraceInErrorResponses` defaults to **true** unless `NODE_ENV` is `production` or `test` | not added |
 | How to expose an intended message | throw `GraphQLError` — its message is not masked | any error; use `formatError` to normalise | throw `GraphQLError` |
-| "Did you mean …" suggestions on validation errors | passed through | `hideSchemaDetailsFromClientErrors` defaults to **false**; Apollo's own docs recommend enabling it in production | `hideSuggestions` execution option |
+| "Did you mean …" suggestions on validation errors | passed through | `hideSchemaDetailsFromClientErrors` defaults to **false** in 5. Version 6 rejects it. Use `validationOptions: { hideSuggestions: true }` on 6. | `hideSuggestions` execution option |
 
 Two consequences:
 
