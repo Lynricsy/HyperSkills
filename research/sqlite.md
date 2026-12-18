@@ -574,3 +574,37 @@ D1场景没有读取cloudflare skill正文，而是查询Cloudflare文档并读�
 | 其余 16 条 sqlite.org 页面 | 上次复核表所列事实 | 13 页最后更新均早于 `2026-11-01`，3 页无页脚（`busy_handler`/`datatype3`/`expridx`）核对无变 | 一致 |
 
 全部 18 条 `kind: docs` 条目的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `terminalskills-sqlite` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `moollm-sqlite` | `6a8e6a47..4ab61006` | — | 未命中，更新 pin。 |
+| `openfang-sqlite` | `acf2587e` | — | 提交未变，更新复核日期。 |
+| `harness-sqlite` | `caa0c9b8` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `sqlite-transactions` | 事务模式与失败恢复 | <https://www.sqlite.org/lang_transaction.html> | COMMIT 遇忙时事务仍可活动，可重试提交。隐式事务取决于语句完成。 |
+| `sqlite-isolation` | 旧快照和同连接可见性 | <https://www.sqlite.org/isolation.html> | WAL 旧快照升级失败要重启事务，同连接扫描期间写入的可见性无保证。 |
+| `sqlite-pragma` | 外键检查与检查点返回值 | <https://www.sqlite.org/pragma.html> | 事务内切换外键无效，foreign_key_check 每个冲突返回一行，检查点有三项结果。 |
+| `sqlite-busy-handler` | 忙处理器 | <https://www.sqlite.org/c3ref/busy_handler.html> | 新处理器替换旧处理器，疑似死锁可直接返回 BUSY。 |
+| `sqlite-wal` | WAL 文件与修补版本 | <https://www.sqlite.org/wal.html> | 读事务可阻止检查点完成，WAL 重置缺陷在 3.51.3、3.50.7、3.44.6 修复。 |
+| `sqlite-backup` | 在线备份 | <https://www.sqlite.org/backup.html> | 增量复制可能重启，完成后才得到一致快照。 |
+| `sqlite-vacuum` | VACUUM INTO | <https://www.sqlite.org/lang_vacuum.html> | 中断可能产生损坏输出，未显式定义 INTEGER PRIMARY KEY 时 rowid 可变。 |
+| `sqlite-types` | 存储类别与亲和性 | <https://www.sqlite.org/datatype3.html> | 五类存储值和亲和性转换规则保持，声明类型不足以保证输入表现。 |
+| `sqlite-strict` | STRICT 类型 | <https://www.sqlite.org/stricttables.html> | 3.37 引入，ANY 保留原始值，其他类型要求无损转换。 |
+| `sqlite-foreignkeys` | 外键启用和比较 | <https://www.sqlite.org/foreignkeys.html> | 逐连接、事务外配置，父键唯一性和排序规则要匹配，子键可为空。 |
+| `sqlite-create-table` | 约束和主键语义 | <https://www.sqlite.org/lang_createtable.html> | CHECK 可接受 NULL，UNIQUE 允许多个 NULL，列内 INTEGER PRIMARY KEY DESC 是 rowid 例外。 |
+| `sqlite-alter` | ALTER 和重建 | <https://www.sqlite.org/lang_altertable.html> | 官方 3.53.0 发布说明确认增删 NOT NULL 和 CHECK，重建时最后再改名。 |
+| `sqlite-autoincrement` | 自增高水位 | <https://www.sqlite.org/autoinc.html> | 仅考虑已提交的历史 ROWID，保留 sqlite_sequence 的高水位。 |
+| `sqlite-eqp` | 计划解释 | <https://www.sqlite.org/eqp.html> | 可从 SCAN、SEARCH、覆盖索引与临时 B 树诊断，文本格式不稳定。 |
+| `sqlite-optimizer` | 复合索引 | <https://www.sqlite.org/optoverview.html> | 左侧连续约束与范围项限制一致，须结合实际计划。 |
+| `sqlite-expression-indexes` | 表达式索引 | <https://www.sqlite.org/expridx.html> | 表达式须匹配且函数确定，代数等价不能保证命中。 |
+| `sqlite-partial-indexes` | 部分索引 | <https://www.sqlite.org/partialindex.html> | 查询谓词须蕴含索引条件，优化器仅实现有限的匹配规则。 |
+| `sqlite-analyze` | 优化统计 | <https://www.sqlite.org/lang_analyze.html> | 3.46 起 PRAGMA optimize 自动限制分析范围，固定统计可用于要求计划稳定的应用。 |
+
+正文和评测断言未改动，无需 D2。
