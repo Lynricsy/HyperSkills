@@ -77,5 +77,13 @@
       "Identifies that the CI job's 22.11.0 is also too old: Nuxt 4.6 needs Node 22.22.3+ on the 22 line (or 24.15+ / 26+), so merely being on Node 22 is not enough",
       "Changes both the Dockerfile (build and runtime stages) and the CI `node-version` to one supported version, rather than fixing only one of them"
     ]
+  },
+  {
+    "skills": ["vue"],
+    "query": "Two components on Nuxt 4.7.1 call useAsyncData with the same key and handler. Only one wraps the request in middleware, and their enabled and serialize options differ. Which differences can cause a consistency warning, and how do I fix it if the wrappers must stay different?",
+    "expected_behavior": [
+      "Identifies middleware as a must-match option for shared keys, while enabled and serialize can differ without the consistency warning.",
+      "Uses a common middleware array when sharing state or separate keys when the handlers must be wrapped differently."
+    ]
   }
 ]

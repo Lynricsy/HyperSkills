@@ -1,6 +1,6 @@
 # Nuxt
 
-Verified against: Nuxt 4.6
+Verified against: Nuxt 4.7.1
 
 ## Contents
 
@@ -85,9 +85,10 @@ pass an explicit key, otherwise every call site gets its own cache entry.
 
 Calls sharing a key share `data`, `error` and `status`, so these options **must
 match** across them: `handler`, `deep`, `transform`, `pick`, `getCachedData`,
-`default`. A mismatch logs a development warning. These may safely differ:
-`server`, `lazy`, `immediate`, `dedupe`, `watch`. Need independent instances?
-Use different keys.
+`default` and `middleware` (4.6+). A mismatch logs a development warning.
+`server`, `lazy`, `immediate`, `dedupe`, `watch`, `enabled` (4.5+) and
+`serialize` (4.6+) can differ without that warning. Use different keys for
+independent instances.
 
 Keys may be refs, computeds or getters — the request re-runs and stale entries
 are cleaned up when the key changes.

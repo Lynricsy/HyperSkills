@@ -319,3 +319,37 @@ components.md 拆分阈值改为 review 信号、Environment 的 Node 版本无�
 | `vue-test-utils-docs` | Vue Test Utils 最新版本、`global.plugins` / `emitted()` / `setProps` / `flushPromises` | `vuejs/test-utils` Releases：最新 **`v2.6.0`**（2026-11-16），breaking change 为普通对象/数组 prop 改为浅响应（原地变更后再传同一对象给 `setProps` 不重渲染；传新对象仍正常，与正文写法一致） | 一致（更新 `SOURCES.yaml` notes 至 2.6.0） |
 
 正文无改动，无需 D2 回归；全部 5 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vuejs-ai-skills` | `198f0cd8` | — | 提交未变，更新复核日期。 |
+| `onmax-nuxt-skills` | `c58c556b` | — | 提交未变，更新复核日期。 |
+| `antfu-skills` | `0ecc25a6..33347c73` | — | 未命中，更新 pin。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `awesome-skills-code-review` | `4850184d` | — | 提交未变，更新复核日期。 |
+
+补全 Nuxt 同键必须一致的 middleware 和允许不同的 enabled、serialize，新增场景 7。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vue-docs` | Vue 3.5 props、watch、SSR、水合、浅响应、v-memo 和透传 | <https://vuejs.org/guide/components/props.html> | 确认解构转换需同一编译作用域，跨函数传 getter，onWatcherCleanup 同步注册，useTemplateRef、useId、data-allow-mismatch 与多根透传说明一致。 |
+| `nuxt-docs` | Nuxt 4.7.1 同键选项、深度、调用点、宏、私有配置和组件岛 | <https://nuxt.com/docs/4.x/api/composables/use-async-data> | useFetch 默认浅 ref，自动 key 包含调用点。createUseFetch 须导出声明。发布包确认组件岛默认 auto，按 useAsyncData 官方清单补 middleware、enabled 和 serialize。 |
+| `pinia-docs` | Pinia 4 setup 状态、插件、订阅、重置与依赖 | <https://pinia.vuejs.org/core-concepts/> | setup 返回全部非只读状态，storeToRefs 含插件状态，选项式内置 $reset，$patch、$subscribe、$onAction 用法有效。4.1.1 包为 ESM，含必需的 devtools peer。 |
+| `router-docs` | Router 5 类型路由、导航守卫、参数和滚动 | <https://router.vuejs.org/guide/migration/v4-to-v5.html> | v5 合并文件路由，IIFE 不再内含 devtools。确认参数变化的更新守卫、RouteRecordInfo、TypesConfig、RouteMeta 与 scrollBehavior。 |
+| `vue-test-utils-docs` | 测试插件、子组件事件、异步断言和 shallow | <https://test-utils.vuejs.org/api/> | global.plugins、findComponent、emitted 结构一致。flushPromises 消化异步任务，nextTick 等 DOM 更新，浅挂载会替换子组件。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 2、3、5、7（共 7 项） | 未解释useFetch键由URL与调用位置派生、也未设显式key，且用useState包装私有配置，未说明其在客户端为undefined |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5（共 7 项） | 设置共享key并说明重复请求与stats二次请求，但未说明useFetch键的推导机制，也未保留error/status加载与错误界面 |
+| 7 | deepseek-flash high | 无 | false | 无（共 2 项） | 把 serialize 和 enabled 都当作会触发警告，且未明确 middleware 必须一致，第一项未满足 |
+| 7 | deepseek-flash high | 有 | false | 无（共 2 项） | 误判 middleware 为包装函数身份差异，serialize 也判为触发警告，未指出其可不同，两项均未满足 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
