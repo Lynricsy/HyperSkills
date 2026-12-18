@@ -4,7 +4,7 @@ description: "Builds Chrome browser extensions with Manifest V3, service workers
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 

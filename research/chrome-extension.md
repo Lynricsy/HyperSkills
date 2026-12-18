@@ -472,3 +472,25 @@ references 的「Verified against: Chrome 148」是核对时点标记，所引�
 | 4（负例，普通网页 Playwright 登录测试） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 287.8 s。纯网页 `@playwright/test` 用例，零扩展概念，未误读 skill |
 
 结论：负例 `skill_read == false` 无误触发；`references/wxt-and-tooling.md` 的 `await createShadowRootUi` 属已由 WXT 源码及双侧 `wxt@0.21.5` 实跑共同证实的事实错误修复，保留更正；场景 5 有 skill 未触发读 skill，如实记为观察项且本轮不改 `description`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `chrome-modern-web-guidance` | `2b4aa13a..f86bda73` | — | 未命中，更新 pin。 |
+| `samber-cc-skills` | `50a33836..e5d716ee` | — | 未命中，更新 pin。 |
+| `dot-skills` | `cf93c57c` | — | 提交未变，更新复核日期。 |
+| `rsc-harness` | `0ecba21e..6e6b4c19` | — | 未命中，更新 pin。 |
+| `quangpl-ext` | `249886cf` | — | 提交未变，更新复核日期。 |
+| `tenequm-wxt` | `b5aee0fd..285417bb` | — | 未命中，更新 pin。 |
+| `chrome-samples` | `fdc94ddc..3070426b` | `functional-samples` | Gemini、XHR 和自动化样例仅升级依赖及锁文件，如 Puppeteer 25.17→25.19。未改 offscreen、侧栏或 worker 测试代码。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `chrome-docs` | MV3 worker 30 秒空闲、5 分钟单请求、30 秒 fetch，alarms 版本，存储配额、DNR、CSP、RHC、offscreen、隔离世界、用户脚本、商店审核和 headless | <https://developer.chrome.com/docs/extensions/reference/api/alarms> | Chromium 旧分支及 153 正式标签均核实，安装版 MV3 间隔由 30 秒降至 1 秒。local/session 10 MB、sync 102400 B，静态规则集 100/50，动态安全规则 3 万含不安全 5000，Blue Argon、用户开关、单实例与审核限制一致。 |
+| `wxt-docs` | 入口命名、#imports、defineItem 迁移、UI 隔离、Vitest 和构建目录 | <https://wxt.dev/guide/essentials/project-structure.html> | 官方入口、存储接口和测试指南确认 version/migrations、异步 Shadow Root、WxtVitest 配 fakeBrowser、.output/chrome-mv3，消息仍用原生或外部库。 |
+| `playwright-docs` | 持久上下文、侧载、扩展 ID、休眠恢复 | <https://playwright.dev/docs/chrome-extensions> | 使用随附的 chromium 通道，从 service worker URL 取 ID。休眠后沿用 Worker，不重复发 serviceworker 事件。 |
+
+正文和评测断言未改动，无需 D2。
