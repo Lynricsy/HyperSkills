@@ -521,3 +521,43 @@ dev.epicgames.com 当前仍服务 UE 5.8（各页 title「Unreal Engine 5.8 Docu
 | 8（临时，UE 5.8 BT/StateTree/EQS 审计） | deepseek-v4.1-flash high | 无（baseline） | False | **4.5 / 5**（EB1–EB4 全 ✔，EB5 ◐） | EB1 完整解释 `bCreateNodeInstance = false` 与每 AI 节点内存（`GetInstanceMemorySize`/`CastInstanceNodeMemory`/`AbortTask`/`OnTaskFinished`/`FBlackboardKeySelector`/`CreateWeakLambda`）及 `FlowAbortMode = Both`；EB2 指出 `bConsideredForCompletion` 位于 `#if WITH_EDITORONLY_DATA`；EB3 准确区分 Sustained 重选与 Completed 重入并把 HUD 任务上移到父级 Arena 状态；EB4 完整给出 `IsGateOpen()` 入场检查、`Context.MakeWeakExecutionContext()` + `WeakContext.FinishTask` 及 `ExitState` 移除委托句柄；EB5 解释多根生成器属互斥选项并改 `UEnvQueryGenerator_Composite`、指出 EQS 仅服务端运行（`HasAuthority()`）与客户端未 cook，仅未点名 UE 5.8 新属性名 `bStripFromClientBuilds` |
 
 结论：UE 5.8 稳定版 BT/StateTree/EQS 核心陷阱基线 4.5/5 覆盖，唯一漏项仅为单个属性名 `bStripFromClientBuilds`，不足以支持新开 AI reference 与扩 Scope；`ue-pie-python` 依赖 UE 5.9 Preview 实验性 Toolsets，直接拒绝。临时场景 8 与夹具已清理，证据留档。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `gamedev-unreal` | `93d39af1..70affc74` | `skills/unreal` | 示例转向 5.9，说明行为树与 StateTree 并存、Windows SDK 最小 10.0.22621.0 和推荐 MSVC 14.50。浏览器 WebAssembly 路径仍属实验，未推广。 |
+| `epic-ue-skills` | `0e27bde2` | — | 提交未变，更新复核日期。 |
+| `kevinpbuckley-ue` | `4cc51e6f..acb94992` | `skills/core` | 5.9 工具从预览版插件迁移，补充检查 TSoftObjectPtr 字段可能触发加载的编辑器脚本场景。没有改变 UObject 生命期、软引用与强引用的基本判断。 |
+| `unrealxu-ue5` | `c21bb876` | — | 提交未变，更新复核日期。 |
+| `maystudios-unreal` | `25145cf8` | — | 提交未变，更新复核日期。 |
+| `quodsoler-ue` | `f3742d7b` | — | 提交未变，更新复核日期。 |
+| `a5c-babysitter` | `feb68abe` | — | 提交未变，更新复核日期。 |
+| `benjaminastera-skills` | `bd3908b0..53571caa` | — | 未命中，更新 pin。 |
+| `fjz13-specifiers` | `38c30241` | — | 提交未变，更新复核日期。 |
+
+将 UE 5.8 参考基线与 5.9 默认文档明确区分。新增场景 8 复核固定项目版本。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `kevinpbuckley/unreal-engine-skills` `skills/core/ue-dynamic-wind-foliage/SKILL.md` | 社区 | NONE | 同仓 | REJECT | 动态风与植被迁移依赖实验功能，未作为稳定引擎约束引入。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `epic-ue-docs` | Epic 默认版、反射与 GC、复制、Tick、输入和 GAS、渲染、UMG、物理、模块、打包和自动化 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-9-release-notes> | 默认文档已转 5.9。5.9 发布说明核实 Windows 平台要求。官方主题页仍以归属判断 RPC，物理后 Tick 使用本帧结果，启用 Lumen 隐藏静态光照贴图，模块公开依赖按头文件使用选择。保留已有 5.8 核验基线。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 坚持5.8并核对EngineAssociation与Build.version，使用5.8文档或源码，但未提及补丁证据 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 同样坚持5.8并检查EngineAssociation与Build.version，要求匹配5.8文档或源码，满足两项 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

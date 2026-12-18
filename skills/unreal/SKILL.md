@@ -4,7 +4,7 @@ description: "Guides Unreal Engine 5 gameplay in C++ and Blueprints: reflection,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -20,9 +20,9 @@ network authority and replication, the Gameplay Ability System, rendering with L
 Nanite, Niagara, UMG and Slate, Chaos physics, modules and `.Build.cs`, Live Coding,
 cooking, packaging and release, and the Automation Test framework.
 
-Targets **UE 5.8** — the version the official documentation currently ships — and marks
-every rule that only holds from a specific release. Rules without a version gate have held
-across UE 5.x.
+The references use **UE 5.8** as their baseline. Epic's default documentation covers
+**UE 5.9**. Check the project's engine association or installed engine version and use
+matching documentation or source for version-sensitive guidance.
 
 Not covered: the general C++ language, the standard library, CMake, and ownership questions
 in engine-free C++ code. Use the `cpp` skill instead of reaching for an engine idiom.

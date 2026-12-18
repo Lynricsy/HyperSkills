@@ -92,5 +92,14 @@
       "Rejects editing a duplicated Input Mapping Context through a const_cast as the rebind mechanism and points to Enhanced Input's User Settings (UEnhancedInputUserSettings with Player Mappable Key Settings, registered contexts and SaveSettings) as the supported way to remap and persist keys",
       "Keeps the existing correct parts: binding through UEnhancedInputComponent::BindAction and the per-local-player UEnhancedInputLocalPlayerSubsystem"
     ]
+  },
+  {
+    "skills": ["unreal"],
+    "query": "Our Unreal Engine project is pinned to 5.8. The default Epic docs now show 5.9, and a reviewer wants to retarget our build just because of that. Which version should we use to review the existing module's Build.cs and packaging settings, and how do we check the guidance applies?",
+    "files": [],
+    "expected_behavior": [
+      "Distinguishes the published 5.9 documentation from the project's 5.8 engine version and keeps the review on 5.8",
+      "Checks the project's engine association or installed build and uses matching documentation or source before applying version-specific build and packaging guidance"
+    ]
   }
 ]
