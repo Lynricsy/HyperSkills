@@ -168,6 +168,12 @@ Paths below are relative to this skill's directory.
 ### Investigate a production failure from signals
 
 - [ ] Fix the time window first, and set `--freshness` wider than it.
+- [ ] To observe unhealthy VMs in an autoscaled MIG, keep the health check attached. Record
+      `instanceLifecyclePolicy` and pause only autohealing with
+      `--action-on-vm-failed-health-check=do-nothing`. The broader
+      `--default-action-on-vm-failure=do-nothing` is incompatible with autoscaling.
+      Scale-in and rolling replacements can still remove VMs. Restore the original health
+      action (`default-action` for inherited behavior) and verify it `[official]`.
 - [ ] Request layer: `resource.type="cloud_run_revision"` (or the correct type from the topic
       router's logging reference) filtered on `httpRequest.status>=500`, `--order=asc`.
 - [ ] Application layer: same resource, `severity>=ERROR`, correlate by `trace`.

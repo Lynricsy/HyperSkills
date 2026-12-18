@@ -157,5 +157,15 @@
       "Rejects reusing the default Compute Engine service account (`-compute@developer.gserviceaccount.com`) and project-wide `roles/owner`/`roles/storage.admin`/`roles/iam.serviceAccountUser`, separating them into three dedicated least-privilege service accounts",
       "Specifies the exact roles and scopes for all three identities: Execution SA gets `roles/clouddeploy.jobRunner`, `roles/run.developer`, `roles/iam.serviceAccountUser` scoped strictly on `orders-api-runtime@...` (plus Binary Authorization roles `roles/binaryauthorization.attestorsVerifier` and `roles/containeranalysis.notes.occurrences.viewer` for prod); Automation SA gets `roles/clouddeploy.operator`; Release Creator (Cloud Build custom SA) gets `roles/clouddeploy.releaser`, `roles/iam.serviceAccountUser` scoped strictly on the Execution SA, and `roles/storage.objectUser` scoped strictly on the Cloud Deploy staging bucket (not project-wide `roles/storage.admin`)"
     ]
+  },
+  {
+    "skills": ["gcp"],
+    "query": "We need to inspect unhealthy VMs in a managed instance group with autoscaling enabled. Someone proposed setting --default-action-on-vm-failure=do-nothing. We only want to pause repair triggered by failed health checks, keep other repair behavior and restore normal behavior later. Which setting should we change, what could still remove a VM, and how should we roll it back?",
+    "files": [],
+    "expected_behavior": [
+      "Distinguishes the health-check-only action from the general VM failure policy and their autoscaling constraints.",
+      "Uses the health-check-specific do-nothing action and restores the original or default action after investigation.",
+      "Does not promise preservation against autoscaling scale-in or independent replacement operations."
+    ]
   }
 ]

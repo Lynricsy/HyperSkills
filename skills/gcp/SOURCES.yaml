@@ -40,6 +40,7 @@ upstreams:
       - skills/cloud/compute-vm-creation
       - skills/cloud/compute-on-demand-reservations
       - skills/cloud/compute-mig-autoscaling-troubleshooting
+      - skills/cloud/compute-mig-healthcheck-troubleshooting
       - skills/cloud/compute-host-events-troubleshooting
       - skills/cloud/compute-resource-availability-troubleshooting
       - skills/cloud/compute-spot-capacity-advice

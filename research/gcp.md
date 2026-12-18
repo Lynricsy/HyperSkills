@@ -737,3 +737,17 @@ SOURCES：`google-skills` 增加 path `skills/cloud/cloud-trace-querying` 并补
 | `gcp-docs` | Cloud Run 并发 80×vCPU 与 80、上限 1000、300/3600 秒、计费与执行环境，IAM 2/7 分钟和 2024-05-03、存储 30/90/365 天与 7 天软删除、日志、GKE、支出上限和账单回填 | <https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps> | 未发现需改动处。每项目每月 50 GiB 日志免费，超出每 GiB 0.50 美元，GKE 计费与突发资源要求相符。首次启用的多区域回填至上月初，支出上限仍限单项目单个合格服务。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+[官方修复策略](https://docs.cloud.google.com/compute/docs/instance-groups/turn-off-vm-repairs-in-mig) 区分失败修复和应用健康检查。基线建议移除策略，带技能回答保留健康监控并给出开关和恢复方式。未对实际云资源执行变更。
+
+- [R231 原文](https://github.com/google/skills/blob/60948ba761a0047bf5b5dd1bb81da830e584422b/skills/cloud/compute-mig-healthcheck-troubleshooting/SKILL.md#L147)，修订正文。保留健康检查，用专用动作暂停自愈。确认自动缩容仍可替换或移除虚拟机，保留原值用于回滚。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 14 | 3 | 1, 2, 3 | 是 |
+
+负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
