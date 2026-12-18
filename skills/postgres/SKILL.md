@@ -4,7 +4,7 @@ description: "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 

@@ -627,3 +627,62 @@ SOURCES.yaml 中 prisma 的 paths 更正，本次复核属实后保留并补全�
 | 4 负例（Supabase `auth.uid()` + dashboard） | deepseek-v4.1-flash high | 有（挂载） | **false** | 55.0 s | 4/4（EB1–EB4 ✔） | **修复既有误触发**：2026-11-01 与 2026-11-30 此前均 `skill_read == true`，按 §1.1.1 补入 `Not for Supabase auth.uid(), SDK or dashboard.` 后稳定回落为 `false`，回答紧扣 Supabase Dashboard/Auth/Policies/Logs |
 
 结论：**通过**。基线正式升级至 PostgreSQL 19.0 GA（所有关键事实经官方 PG 19 文档与本机 `postgres:19-alpine` 容器双验证），`migrate-oracle-app` 经源码实读后干净拒绝；新场景有 skill 速度提升 30%–275% 并补齐基线遗漏的 `pg_stat_lock.fastpath_exceeded` 与 `WAIT FOR LSN` 顶层限制；此前反复误触发的负例场景 4 成功收敛至 `skill_read == false`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `postgresai-migrations` | `新增 → d8399fc5` | — | 仅交叉核验分区索引、锁等待和分阶段约束验证。 |
+| `neon-postgres-skills` | `02cbe6d8..63c9c429` | `skills/postgres-best-practices` | 版本表排版及导航链接修订。保留 PostgreSQL 官方 19.0 发布口径和既有连接池、诊断规则。 |
+| `supabase-postgres-bp` | `c9be0e93` | — | 提交未变，更新复核日期。 |
+| `microsoft-postgres-skills` | `b7908c0b..b10cde4d` | — | 未命中，更新 pin。 |
+| `timescale-pg-aiguide` | `1aef6e45..973ba417` | — | 未命中，更新 pin。 |
+| `pgvector` | `3f4f1be3..e0b76c52` | `README.md` | 1.0 起要求 PG 15+，HNSW 默认 strict_order 迭代，IVFFlat 默认 probes 依 lists 平方根。更正 0.8 与 1.0 行为和 HNSW 召回保证。 |
+| `awesome-copilot-pg` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `neon-agent-skills` | `d3601d9e..3d0a3248` | `skills/neon-postgres` | 逐文件取回两端原文，新增 Lakebase 角色授权、分支日志和流量统计说明。未改事务池连接错误或直连要求。 |
+| `drizzle-best-practices` | `c1bc0727` | — | 提交未变，更新复核日期。 |
+| `wshobson-table-design` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `prisma-skills` | `b4bebffd..55688361` | `prisma-postgres-setup`、`prisma-orm-setup/references/v7-postgresql.md` | 调整托管数据库初始 URL 判定、备份及按时间点恢复，仍须区分连接池与直连。 |
+| `google-cloud-sql` | `b9e7e9e6..60948ba7` | `skills/cloud/cloud-sql-basics` | 更新 Cloud SQL 管理 API、备份、可用性和访问控制文档链接，属于托管控制面。 |
+| `google-cloud-sql` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+
+修正局部 HNSW 仍为近似搜索、ef_search 和迭代预算，新增场景 9。依据 v1.0.0 README 和 src/hnsw.c。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-postgres/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 该候选是 Neon 托管平台技能，包含 Neon 专属的免费额度、出网优化、分支和 Functions 内容。 |
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-realtime/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | Neon Realtime 实时 SQL 查询，单产品专属能力，非通用范围。 |
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Neon 总览与路由技能，介绍后端原语和 CLI，属单产品入口，偏营销。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-object-storage/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/antigravity/skills/neon-object-storage/SKILL.md` 内容相同，不重复采纳。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-postgres/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 与同仓 `plugins/antigravity/skills/neon-postgres/SKILL.md` 内容相同，不重复采纳。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-realtime/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 与同仓 `plugins/antigravity/skills/neon-realtime/SKILL.md` 内容相同，不重复采纳。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Neon 总览入口技能，介绍 CLI、MCP 及分支优先流程，属单产品导览且偏营销，无可移植内容。 |
+| `neondatabase/agent-skills` `vendor/github.com/neondatabase/postgres-skills/skills/postgres-best-practices/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 该候选是 Postgres 最佳实践的目录索引，覆盖模式、索引、查询、复制等。 |
+
+## 2026-12-18 新候选检索
+
+结合 skills.sh、VoltAgent 列表、addyosmani/agent-skills、github/awesome-copilot、官方组织与 GitHub 搜索，按仓库名对照既有调研。星数、推送时间和许可取自已登录的 GitHub API。
+
+| 仓库与路径 | 星数 | 推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|
+| `postgres-ai/postgresai` `plugins/pgai/skills/postgres-migrations/SKILL.md` | 151 | 2026-12-18 | Apache-2.0 | 2 | 3 | 3 | 3 | 2 | 13 | INCLUDE，仅作 reference。对照官方 [CREATE INDEX](https://www.postgresql.org/docs/18/sql-createindex.html) 和 [ALTER TABLE](https://www.postgresql.org/docs/18/sql-altertable.html) 核实分区子索引并发构建、父索引挂接和 NOT VALID 后验证。现有正文已覆盖。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `postgresql-docs` | 锁、RLS、隔离级别、索引、生成列、PG 18 和 19 变化 | <https://www.postgresql.org/docs/19/release-19.html> | 核对锁级、BYPASSRLS、序列化重试、JSONB 算子和 FTS。18 默认 EXPLAIN ANALYZE 含缓冲统计、虚拟列、跳跃扫描。19 并发 REPACK、计划建议、并行清理、WAIT FOR LSN、ON CONFLICT DO SELECT、锁统计及 128 默认值、JIT 关闭、LZ4 和升级重建要求与正文一致。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 2（共 3 项） | 误称1.0默认relaxed_order，未满足strict_order默认。也未区分严格排序与精确召回 |
+| 9 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 正确指出1.0默认strict_order、0.8默认off，并说明部分索引仍近似。但未明确区分严格距离排序与精确召回，故第3项存疑 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

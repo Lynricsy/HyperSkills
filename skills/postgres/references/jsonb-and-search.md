@@ -1,6 +1,6 @@
 # JSONB, full-text search and pgvector
 
-Verified against: PostgreSQL 19.0, pgvector 0.8.7
+Verified against: PostgreSQL 19.0, pgvector 0.8.7 and 1.0.0
 
 ## Contents
 
@@ -224,9 +224,9 @@ per-session GUC, so set it on the connection that serves search:
 SET hnsw.ef_search = 100;
 ```
 
-**A `WHERE` clause is applied after the index walk.** The index returns `ef_search`
-candidates by distance and the filter then removes some of them, so a selective filter can
-return fewer rows than the `LIMIT` asks for. Observed on a filtered top-5 query:
+**PostgreSQL filters candidates as the HNSW scan returns them.** `ef_search` controls
+the initial search breadth. An iterative scan can visit more candidates, but a selective
+filter can still leave fewer rows than `LIMIT` asks for. Observed on a filtered top-5 query:
 
 ```
  Index Scan using emb_cos on emb
@@ -239,10 +239,11 @@ Forty-one candidates discarded to produce five results — and with a more selec
 walk runs out first. Three responses, in order of preference:
 
 1. A **partial HNSW index** per filter value, when the filter takes a handful of known values:
-   `CREATE INDEX ... USING hnsw (...) WHERE tenant_id = 42` — exact, and each index is small.
-2. **Iterative scan** (pgvector 0.8+): `SET hnsw.iterative_scan = strict_order;` lets the scan
-   continue past the first batch until the `LIMIT` is satisfied, bounded by
-   `hnsw.max_scan_tuples`.
+   `CREATE INDEX ... USING hnsw (...) WHERE tenant_id = 42` restricts the graph to that tenant.
+   HNSW remains approximate even with strict distance ordering.
+2. **Iterative scan**. On pgvector 0.8.x opt in with `SET hnsw.iterative_scan = strict_order;`.
+   HNSW defaults to `strict_order` in 1.0. Check `hnsw.max_scan_tuples` (an approximate limit
+   on further visits) and `work_mem` times `hnsw.scan_mem_multiplier` when a scan stops early.
 3. Raise `hnsw.ef_search` so the first batch is bigger — the blunt option, and it costs
    latency on every query, filtered or not.
 

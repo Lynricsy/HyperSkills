@@ -97,5 +97,14 @@
       "Explains why `pg_stash_advice` + `EXPLAIN EXECUTE` did nothing on the already-prepared `q_orders`: plan advice is only consulted at plan time so cached prepared-statement plans ignore it until `DISCARD PLANS` (or a new session), AND `pg_plan_advice.always_store_advice_details` defaults to `false` so `EXPLAIN EXECUTE` hides advice details on prepared statements unless enabled; also notes `pg_stat_statements` PG 19 `generic_plan_calls`/`custom_plan_calls` for diagnosing plan-cache skew and verifying `/* matched */` feedback",
       "Identifies all three `WAIT FOR LSN` bugs on the standby: it cannot execute while the transaction holds a snapshot or a lock in standby modes (must run outside a transaction or as the very first statement before `SELECT count(*)`, and always top-level, never in a function/`DO` block); `TIMEOUT '0.4ms'` rounds to nearest millisecond (`0`), which means wait indefinitely; and omitting `NO_THROW` raises an error on timeout or promotion that aborts the transaction instead of returning a status string"
     ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "Our Postgres pgvector 0.8.7 and 1.0.0 clusters run SELECT id FROM docs WHERE tenant_id = 42 ORDER BY embedding <=> $1 LIMIT 10 with a cosine HNSW index and default settings. On the new cluster we see far more than 40 rows removed by the filter. Can this be normal, what bounds the search, and would a partial HNSW index for tenant 42 guarantee the true nearest ten?",
+    "expected_behavior": [
+      "Distinguishes opt-in iterative scanning on 0.8.x from the strict_order default for HNSW on 1.0",
+      "Explains that ef_search controls the initial search breadth and that post-filtering can drive further scans subject to hnsw.max_scan_tuples and work_mem times hnsw.scan_mem_multiplier",
+      "Explains that a matching partial HNSW index still uses approximate search and distinguishes strict distance ordering from exact recall"
+    ]
   }
 ]
