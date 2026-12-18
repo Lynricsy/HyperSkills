@@ -401,3 +401,38 @@ refresh」），`skills/rsync/SKILL.md` 无提交判噪声。用裸仓库缓存 
 | rsync-manual | `-a` 不含 `-H`/`-A`/`-X`、尾斜杠、`--dry-run`、`--numeric-ids`、`rsync://` 不加密 | https://download.samba.org/pub/rsync/rsync.1（GitHub 最新稳定发布 v3.5.2，2026-11-03，仅修复 CVE 与新增进程优先级控制） | 一致 |
 
 9 条 `kind: docs` 条目 `synced_at` 已更新为 `2026-11-30`，版本号更新为 `2026.11.30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `terminal-systemd` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `terminal-ssh` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `terminal-rsync` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `restic-docs` | `12073885..57c046da` | — | 未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `laurigates/claude-plugins` `reverse-engineering-plugin/skills/embedded-os-feasibility/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评估把Linux、FreeRTOS、Zephyr移植到专有SoC的可行性，属逆向与硬件，范围外。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/linux/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | linux 排障技能内容与现有 linux-ops 技能高度重合，df/inode、lsof deleted、systemd 覆盖等已在现有段落与历史核验中出现，且是生成目录副本，无新增缺口。 |
+| `openai/plugins` `plugins/daybreak-red-team/skills/csr-run-campaign/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 安装并在本地或 SSH 主机运行 Codex Security Red 可执行文件，属单产品宿主部署流程，无可验证的通用增量。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `systemd-exec` | 能力上限和 AmbientCapabilities、NoNewPrivileges、BindPaths、rlimit | <https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html> | 能力上限不授予权限。挂载命名空间逐执行建立，单文件绑定可继续指向旧对象。 |
+| `systemd-service` | notify 与 READY=1、notify-reload、ExecReload 和重启 | <https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html> | notify-reload 从 253 起可用，发送信号不等于重载完成。 |
+| `systemctl-manual` | daemon-reload 与 reload、enable 和 --now | <https://www.freedesktop.org/software/systemd/man/latest/systemctl.html> | 管理器重读定义无法替换运行进程，启用与启动相互独立。 |
+| `linux-unlink` | 末个硬链接和仍在打开的文件 | <https://man7.org/linux/man-pages/man2/unlink.2.html> | 最后一次引用关闭前文件仍占空间。 |
+| `linux-path` | 逐级搜索权限、进程根与挂载命名空间 | <https://man7.org/linux/man-pages/man7/path_resolution.7.html> | 路径解析以进程视图为准，前置目录缺搜索权限返回 EACCES。 |
+| `openssh-sshd` | -t、-T 配合 -C、Match 和端口覆盖 | <https://man.openbsd.org/sshd> | 语法和密钥检查、条件配置输出与实际监听需分开核验。 |
+| `nft-manual` | nft -c -f、inet 族与 list ruleset | <https://netfilter.org/projects/nftables/manpage.html> | 只校验不提交，inet 包含 IPv4/IPv6，导出规则时保留可回载语法。 |
+| `nginx-tls` | 证书链顺序和 SNI | <https://nginx.org/en/docs/http/configuring_https_servers.html> | 服务器证书在前，TLS 握手时选证书，先于 HTTP Host。 |
+| `rsync-manual` | -a、-H、-A、-X、删除预览与传输范围 | <https://download.samba.org/pub/rsync/rsync.1> | 归档为 -rlptgoD，不含硬链接、ACL 或扩展属性，硬链接限传输集合。 |
+
+正文和评测断言未改动，无需 D2。

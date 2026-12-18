@@ -4,7 +4,7 @@ description: "Operates Linux servers: systemd services, permissions, disks, netw
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
