@@ -534,3 +534,38 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行。指标用 `g
 ## 2026-11-30 文档上游复核
 
 本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-writing-plans` | `22f0b463..522986da` | `skills/writing-plans` | 移除执行技能推荐偏好、示例路径行号及提交前缀。模板仍需准确文件与接口，未改变步骤粒度规则。 |
+| `obra-brainstorming` | `22f0b463..522986da` | `skills/brainstorming` | 新增单文件独立工具和能在一条消息中展示完整改动时的轻量流程，另改 Cursor 可视化服务。保留按仓库已有流程和接口影响分级，避免按行数降低结构性改动的门槛。 |
+| `obra-executing` | `22f0b463..522986da` | `skills/executing-plans`、`skills/subagent-driven-development` | 强化主分支保护、任务完成脚本与最终评审包。上游脚本绑定不引入，保留逐步自足、执行前复读与结果验证。 |
+| `addy-planning` | `e997ac5b..57d90c8b` | — | 未命中，更新 pin。 |
+| `copilot-plan` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `speckit-docs` | `f2010547..ef49c038` | — | 未命中，更新 pin。 |
+| `mattpocock-spec` | `255351f0..61703f8f` | — | 未命中，更新 pin。 |
+| `neolab-sdd` | `23e2428e..65cedb27` | `plugins/sdd` | 增加按阶段写草稿、证据与决策表后提取成品的流程。属上游内部记录要求，不改变澄清、规划与执行跟踪的职责区分。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `OptimNow/cloud-finops-skills` `plugins/cloud-finops/skills/where-to-start/SKILL.md` | 社区 | CC-BY-SA-4.0 | 未命中 | REJECT | 通过五个问题评估 FinOps 成熟度并推荐起步工作流，属行业专用和营销倾向，范围外。 |
+| `TerminalSkills/skills` `skills/bmad-method/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | BMad Method 安装规划与交付技能及角色代理，单框架方法论，属产品流程，无独立增量。 |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/workflows/game-loop/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 让代理自主构建并迭代游戏的循环流程，偏游戏创作与自用工作流，无明确可验证增量。 |
+| `github/awesome-copilot` `skills/receipts/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 完成度回执与RECEIPTS.md台账，属项目自用的泛泛流程，含审计深度与只读安全约定。 |
+| `magnus919/agent-skills` `agile/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 敏捷交付与教练通用流程：切片、迭代规划、回顾。范围外的流程方法论，非代码工程技能。 |
+| `magnus919/agent-skills` `houseplants/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 室内植物养护与诊断。属行业范围外内容。 |
+| `melodic-software/claude-code-plugins` `plugins/implementation/evals/im-ready-plan-proceeds/planning-stub/skills/plan/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 计划就绪检查的评测替身桩，硬编码返回通过结果，属自用评测夹具，无可验证增量。 |
+| `melodic-software/claude-code-plugins` `plugins/implementation/evals/im-unready-plan-stops/planning-stub/skills/plan/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 这是评测用的计划技能替身，只固定输出缺少 Approval 行的就绪检查结果，属单产品 PLAN.md 流程，无可移植增量。 |
+| `myatminlu/vector-skills` `skills/decision-making/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 该候选是通用的十二步决策协议，偏泛泛流程与偏见清单，缺少可验证的具体事实。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/incident-response/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 生产事故从告警到复盘的流程，预览草稿未实战，偏流程管理且依赖宿主命令，增量不明。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/product/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | RFC、ADR、事后复盘、摩擦审计的模板，依赖单一插件命令与参考文件，通用部分已有技术写作和规划覆盖。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/start/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 读取仓库跟踪文件并推荐首批命令，只服务本插件的导航，属自用宿主流程，无可移植技术细节。 |
+| `nitinjain999/platform-skills` `skills/start/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/platform-skills/skills/start/SKILL.md` 内容相同，不重复采纳。 |
+
+正文和评测断言未改动，无需 D2。
