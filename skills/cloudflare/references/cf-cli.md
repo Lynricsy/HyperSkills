@@ -1,9 +1,8 @@
 # Wrangler or `cf`: which CLI a project uses
 
-Verified against: the Cloudflare CLI documentation (`developers.cloudflare.com/cf/`, pages
-dated 2026-09-29/30) and the wrangler CHANGELOG through 4.151.0. `cf` was not run locally, so
-everything here is `[official]`. `cf` is in **beta**: commands, configuration and Build Output
-can change before the stable release, so retrieve its documentation instead of recalling it.
+Verified against: Cloudflare CLI 1.0 documentation (`developers.cloudflare.com/cf/`)
+and the Wrangler changelog. `cf` is generally available. Guidance here is `[official]`
+and was not tested locally.
 
 ## Choose the CLI from the project, not from habit
 
@@ -30,13 +29,13 @@ with `npx wrangler` and pass the Worker name, because Wrangler does not read
 
 - Install globally (`npm install --global cf`) **and** as a development dependency of a `cf`
   project. Inside a project that has `cf` as a dependency, the global command runs the
-  project's copy — the same pinning discipline as wrangler, and more important for a beta tool.
+  project's copy, keeping the CLI version consistent with CI.
 - `cf auth login` signs in through a browser approval the user completes. `cf` does **not**
   reuse a Wrangler login. In CI, `CLOUDFLARE_API_TOKEN` takes priority over any stored login,
   and both tools read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - Project configuration is `cloudflare.config.ts`, TypeScript with typed bindings and triggers.
   `cf dev`, `cf build` and `cf deploy` run the framework's own command, the Cloudflare Vite
-  plugin (2.0 beta) or Wrangler, depending on the project; builds write Build Output to
+  plugin or Wrangler, depending on the project. Builds write Build Output to
   `.cloudflare/output/v0/`. `cf build` uploads nothing and needs no credentials.
 
 ## What changes from Wrangler
@@ -52,17 +51,15 @@ with `npx wrangler` and pass the Worker name, because Wrangler does not read
 
 ## Unmigrated Wrangler projects
 
-`cf dev`, `cf build` and `cf deploy` read only `cloudflare.config.ts`. In a project that has a
-Wrangler configuration file but no `cloudflare.config.ts` they fail, or auto-generate a
-configuration without the Worker's entrypoint and bindings and rewrite `package.json` (the
-`deploy` script included), the lockfile, `.gitignore` and `vite.config.ts` — without asking
-when there is no terminal, as in CI. So the project keeps `wrangler dev`/`wrangler deploy`
-until it is migrated, and migration is the user's call: `cf migrate --dry-run`, then
-`cf migrate` (clean working tree; Wrangler 4.136.0+ in the project for the Wrangler bundler),
-then resolve every `TODO(@cloudflare)` item in the generated `cloudflare.config.ts` and change
-`--env` to `--mode` in scripts and CI. If a `cf` project command already ran, restore the
-changed files and delete the new `cloudflare.config.ts`, `wrangler.config.ts` and `.cloudflare/`
-before migrating.
+`cf dev`, `cf build` and `cf deploy` use `cloudflare.config.ts`. If only a Wrangler config
+exists, `cf` 1.0 offers migration in a terminal. Declining or running in CI stops the
+command without changing files. With multiple configs, select one explicitly with
+`cf migrate --wrangler-config <file>`.
+
+Keep Wrangler for project commands until the user chooses migration. For the Wrangler
+bundler, update the project's Wrangler dependency to the latest release. Preview with
+`cf migrate --dry-run` before running `cf migrate` in a clean working tree. Resolve the
+follow-up comments in `cloudflare.config.ts` and change `--env` to `--mode` in scripts and CI.
 
 Wrangler 4.150+ guards the other direction: `wrangler deploy`, `versions upload` and `preview`
 stop when they find `.cloudflare/output` and point at `cf deploy`. If that directory is a stale

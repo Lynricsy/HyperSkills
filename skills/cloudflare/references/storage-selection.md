@@ -28,7 +28,7 @@ KV counter reaches production.
 | Decoupling a slow side effect from a request | Queues | `waitUntil` gives 30 s and no retries |
 | Multi-step, hours-long, resumable process | Workflows | a Queue message retries the whole step, not the remainder |
 | Existing Postgres/MySQL | Hyperdrive | a raw connection per request pays TCP+TLS+auth every time |
-| Per-entity scheduled work | Durable Object alarm | Cron Triggers are per Worker, capped at 250/account |
+| Per-entity scheduled work | Durable Object alarm | Cron Triggers are per Worker, capped per account at 5 Free or 1,000 Paid |
 | HTTP response caching in front of an origin | Cache API or cache rules | KV as a response cache adds a store you must invalidate |
 
 ## Workers KV
@@ -131,7 +131,8 @@ At-least-once delivery, push or pull consumers.
 ## Hyperdrive and external databases
 
 Hyperdrive keeps a regional connection pool in front of an external Postgres or MySQL, removing
-the per-request TCP + TLS + auth handshake (often 300–500 ms). Requires `nodejs_compat`.
+the per-request TCP + TLS + auth handshake (often 300–500 ms). Node-based drivers need
+Node.js compatibility, enabled by default from `compatibility_date` 2026-08-04.
 
 ```ts
 import { Client } from "pg";

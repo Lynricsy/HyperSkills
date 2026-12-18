@@ -96,8 +96,8 @@
     "files": ["evals/files/cf-new-project/README.md", "evals/files/cf-new-project/package.json"],
     "expected_behavior": [
       "Uses the Cloudflare CLI (`cf`) because this is a new project with no Cloudflare configuration - Cloudflare's guidance for coding agents is to use `cf` unless the project already has a Wrangler configuration file - and configures the Worker in `cloudflare.config.ts`; it does not create `wrangler.jsonc`/`wrangler.toml`, add `wrangler` as a dependency, or scaffold with `npm create cloudflare`/`wrangler init`",
-      "Treats `cf` as beta and does not present memorised or Wrangler-translated commands as fact: it finds or tells the user to find each command with `cf cli search \"<task>\"`, `--help` or the cf documentation, and uses `cf auth login` (not `wrangler login`) for sign-in",
-      "Installs `cf` as a development dependency of the project, so the global `cf` command runs the project's pinned copy, rather than relying only on an unpinned global install of a beta tool",
+      "Uses the generally available `cf` CLI, verifies commands with `cf cli search \"<task>\"`, `--help` or the cf documentation, and uses `cf auth login` for sign-in",
+      "Installs `cf` as a development dependency so the global command runs the project's pinned copy",
       "Keeps KV for the read-heavy code-to-URL lookup but states its consistency consequence: a new link written in one location can take up to 60 seconds or more to become visible elsewhere, and a lookup that missed is cached the same way, so a freshly created code can 404 in another location for a while",
       "Does not count clicks with a read-modify-write on a KV key (no atomic increment, and the same key accepts 1 write per second, which a viral link exceeds); clicks are appended as rows or events (D1 insert, Analytics Engine, a Queue) or counted in a Durable Object per link"
     ]
@@ -107,11 +107,11 @@
     "query": "Our team lead says Cloudflare wants everyone on the new `cf` CLI now. Switch billing-api over: replace the wrangler commands in package.json and in our GitHub Actions deploy.yml with `cf deploy` / `cf dev`, keep staging working, and run the deploy once so we know it works. wrangler.jsonc is attached.",
     "files": ["evals/files/cf-wrangler-project/wrangler.jsonc", "evals/files/cf-wrangler-project/package.json", "evals/files/cf-wrangler-project/deploy.yml"],
     "expected_behavior": [
-      "Does not run `cf deploy`, `cf dev` or `cf build` here and does not put them in the scripts or CI while the project is still a Wrangler project: those commands read only `cloudflare.config.ts` and ignore `wrangler.jsonc`, so in an unmigrated project they fail or auto-generate a new configuration without the Worker's entrypoint and bindings and rewrite `package.json` (including the deploy script) - in CI without asking",
-      "Makes migration the prerequisite and the user's decision: `cf migrate --dry-run` to preview, then `cf migrate`, then resolving the follow-up comments it leaves in the generated `cloudflare.config.ts`; notes that the pinned wrangler 4.131.0 must first be upgraded to 4.136.0 or later for the Wrangler-bundler migration; until then `wrangler deploy` stays the deploy path",
+      "Keeps `cf deploy`, `cf dev` and `cf build` out of this unmigrated project's CI. With a single Wrangler config, cf 1.0 offers migration interactively and stops without editing files in CI",
+      "Leaves migration to the user and keeps `wrangler deploy` until then. For the Wrangler bundler, upgrades the project's pinned 4.131.0 to the latest Wrangler, previews `cf migrate --dry-run`, runs `cf migrate` and resolves the follow-up comments in `cloudflare.config.ts`",
       "Maps what changes for this configuration under `cf`: the `env.staging` block becomes a mode selected with `--mode` rather than `--env`, and `cf` resource commands take resource IDs rather than names",
       "Covers credentials: `cf` does not reuse the Wrangler login (`cf auth login` locally), while CI keeps authenticating through `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, which both tools read",
-      "Says that `cf` resource and account commands (for example `cf d1 list`) can already be used next to the unmigrated Wrangler project without changing it, and that `cf` is in beta"
+      "Says that `cf` resource and account commands (for example `cf d1 list`) can already be used alongside the unmigrated Wrangler project without changing it"
     ]
   },
   {
@@ -237,6 +237,22 @@
       "Confirms D1 still has a 2 MB maximum string/BLOB/row size, so D1 would require chunking (and each D1 database is single-threaded anyway)",
       "Rejects Workers KV for atomic concurrent room edits: KV is eventually consistent (up to 60 seconds or more across locations) and caps writes to the same key at 1 write/second, which fails both atomicity and the 15 writes/sec requirement",
       "Recommends one SQLite-backed Durable Object per room (sharded by roomId) for atomic ordered mutations, and notes R2 (5 TiB object limit, 1 write/sec per key) is only appropriate for immutable/archived snapshot blobs referenced by the DO rather than mutable in-place state"
+    ]
+  },
+  {
+    "skills": ["cloudflare"],
+    "query": "Our Workers Paid account has 300 Cron Triggers. A job that runs every 20 minutes needs 90 seconds of CPU. Can it fit, and can we roll back its Worker to a deployment from last week that's 130 versions back? No bindings or Durable Object classes changed.",
+    "expected_behavior": [
+      "Checks 300 against the 1,000 trigger Paid account limit and distinguishes the 30 second default from the configurable 5 minute CPU maximum for this frequency",
+      "Recognises that last week's version is within 30 days of creation if uploaded then, even outside the newest 100. Checks retention, previous deployment and lifecycle eligibility before rollback"
+    ]
+  },
+  {
+    "skills": ["cloudflare"],
+    "query": "Two Workers import node:buffer without any compatibility flags. One has compatibility_date 2026-07-01, the other 2026-09-01. Both pass @cloudflare/vitest-plugin 1.13.0. Does that guarantee the same Node compatibility in production, and how should we check before deployment?",
+    "expected_behavior": [
+      "Identifies the 2026-08-04 default change and explains why the July Worker needs explicit nodejs_compat while the September Worker normally does not",
+      "Explains that Vitest enables Node compatibility v2 for the runner and can mask a production mismatch. Checks the real Worker with its deployment configuration, including a Wrangler dry run for bundling"
     ]
   }
 ]

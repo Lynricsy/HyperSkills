@@ -31,7 +31,7 @@ to, because most of them differ between Free and Paid.
 | Worker size (uncompressed) | 64 MiB | 64 MiB |
 | Worker startup time | 1 s | 1 s |
 | Workers per account | 100 | 500 |
-| Cron Triggers per account | 5 | 250 |
+| Cron Triggers per account | 5 | 1,000 |
 
 The daily-request cap on Free is **Error 1027**, and the route's fail mode decides whether
 exceeding it bypasses the Worker (fail open) or serves the error page (fail closed).
@@ -45,7 +45,7 @@ parsing land around 10–20 ms.
 | Trigger | CPU time | Wall time |
 |---|---|---|
 | HTTP request | 10 ms Free / 30 s default, 300,000 ms ceiling Paid | unlimited while the client stays connected |
-| Cron Trigger | 10 ms Free / 30 s (< 1 h interval), 15 min (≥ 1 h interval) | 15 min |
+| Cron Trigger | 10 ms Free / Paid 30 s default up to 5 min (< 1 h interval), 15 min (≥ 1 h interval) | 15 min |
 | Queue consumer | as HTTP, `limits.cpu_ms` applies | 15 min |
 | Durable Object alarm | as HTTP; each incoming request or WebSocket message resets the budget | 15 min |
 | Durable Object RPC/HTTP | as HTTP | unlimited while the caller stays connected |
@@ -128,14 +128,14 @@ limited to 1,000 characters.
 |---|---|
 | Wrangler 4.153+ | dotenv files passed to `--secrets-file` (`deploy`, `versions upload`, `preview`) expand `$VAR`/`${VAR}`; an unset reference becomes an empty string and process environment values override file keys, so a secret containing a literal `$` is silently truncated unless escaped (`\$`) or supplied as JSON (`references/wrangler.md`) |
 | Wrangler 4.150+ | `wrangler deploy`, `versions upload` and `preview` stop when `.cloudflare/output` exists (a project that builds for `cf`) and point at `cf deploy`; delete a stale directory to deploy with Wrangler again (`references/cf-cli.md`) |
-| Wrangler 4.136+ | required in the project before `cf migrate` can convert it with the Wrangler bundler |
+| `cf migrate` with the Wrangler bundler | install the latest Wrangler in the project before migration |
 | Wrangler 4.135+ | Workers Previews (`wrangler preview`, the `previews` block): isolated per-branch/PR environments under one Worker, the replacement for aliased Version URLs. Open beta since 4.134.0; an older pin labels the commands private beta, so upgrade the project's wrangler instead of building per-PR environments |
 | Wrangler 4.107+ | declarative Durable Object `exports` lifecycle map |
 | Wrangler 3.73+ | versions/gradual-deployment commands without the `--x-versions` flag |
 | Wrangler 3.40+ | gradual deployments at all |
 | `@cloudflare/vitest-plugin` v1 | replaces `@cloudflare/vitest-pool-workers`; same API and Vitest config |
 | `compatibility_date` ≥ 2024-04-03 | Durable Object RPC method calls on a stub |
-| `compatibility_flags: ["nodejs_compat"]` | `node:*` built-ins, and what most npm packages need |
+| `compatibility_date` ≥ 2026-08-04 | Node.js compatibility v2 on by default. Earlier dates may require explicit `nodejs_compat` |
 | API upload with no date | defaults to **2021-11-02**, before any flag took effect |
 
 Version gates for wrangler come from `packages/wrangler/CHANGELOG.md` in

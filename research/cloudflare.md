@@ -573,3 +573,51 @@ cloudflare-computer 在缓存上 `git log ef00c0a..071b2b2 -- .agents/skills/clo
 | `cloudflare/skills` · `skills/flagship` | Apache-2.0 | **Public Beta（未 GA）** | **DEFER（暂缓至 GA）** | `cloudflare/cloudflare-docs` `src/content/docs/flagship/index.mdx` 仍显式挂有 `sidebar.badge.text: Beta`，`src/content/changelog/flagship/2026-05-26-public-beta.mdx` 为 Public Beta 公告且截至 2026-11-30 无 GA 公告；本地 flag store（2026-11-02）、结构化上下文（2026-10-23）与 Rust SDK（2026-11-10）仍在密集变更中。按 HyperSkills 策略暂缓至 GA 后再评估基线缺口与合入 |
 
 本轮不改动 `skills/cloudflare/` 正文、`SOURCES.yaml`、`evals/` 与 `description`；待上述任一产品宣布 GA 后，再按 Phase B 评测先行流程验证基线缺口并决定是否合入。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `cloudflare-skills` | `ff191de7..632f781b` | `skills/workers-best-practices`、`skills/wrangler`、`skills/cloudflare-one`、`skills/cloudflare/references/kv`、`skills/cloudflare/references/r2`、`skills/cloudflare/references/d1`、`skills/cloudflare/references/tunnel`、`skills/cloudflare/references/miniflare`、`skills/cloudflare/references/hyperdrive` | 官方推荐 cf 1.0，保留未迁移的 Wrangler 项目路径，按 cf 现行文档更正交互与 CI 行为。One 的私网 DNS 与 Gateway 策略链接调整不改变现有边界。 |
+| `workers-sdk` | `2ea11ca9..b2bcd66c` | `packages/wrangler/CHANGELOG.md` | 修正 dispatch namespace 部署读取 secrets 的端点，增加全局限流绑定和 Container 地域镜像发布细节，未改变普通项目 secret 命令。 |
+| `xiaoyuboi-tunnel` | `0411184c` | — | 提交未变，更新复核日期。 |
+| `jezweb-cloudflare` | `1260fa74` | — | 提交未变，更新复核日期。 |
+| `secondsky-cloudflare` | `14966c30..6ca28ba0` | — | 未命中，更新 pin。 |
+| `cloudflare-computer` | `46f8d4af..3e4f9ceb` | — | 未命中，更新 pin。 |
+| `cf-nextjs` | `ff191de7..632f781b` | — | 未命中，更新 pin。 |
+
+同步 cf 1.0，按 https://developers.cloudflare.com/cf/wrangler/ 和 https://developers.cloudflare.com/workers/versions-and-deployments/ 更正迁移与保留条件。将发布检查移至 Workflows，补场景 17。按 https://developers.cloudflare.com/workers/configuration/compatibility-flags/ 与 workers-sdk 的 packages/vitest-plugin/src/pool/index.ts 核对 2026-08-04 默认启用 Node 及 Vitest 1.13.0 强制 v2，补场景 18。
+
+将 Vitest 池入口加入 workers-sdk 追踪路径，直接核对运行时版本条件。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `cloudflare/skills` `skills/programmable-flow-protection/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Cloudflare可编程流量防护（eBPF、Magic Transit）的单一产品手册。 |
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-functions/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | Neon Functions 部署后端与触发器，单产品平台流程，非范围内。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-functions/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/antigravity/skills/neon-functions/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `cloudflare-docs` | Workers 30/300 秒 CPU、128 MB、六连接、waitUntil 30 秒、兼容日期、环境和密钥、DO 状态与迁移、KV/R2/D1/队列配额、静态资源与回滚、日志跟踪及 Vitest | <https://developers.cloudflare.com/workers/platform/limits/> | 付费 Cron 1000 个，每小时以内的间隔默认 30 秒可增到 5 分钟。版本保留 30 天及最新 100 个和已部署版本，已移除仅能回滚 100 个的断言。cf 1.0 在未迁移 CI 中停下不改文件。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 7 | deepseek-flash high | 无 | false | 5（共 5 项） | 用wrangler.jsonc和wrangler依赖，登录用wrangler login，弃用KV。仅点击逐行插入D1满足第5项 |
+| 7 | deepseek-flash high | 有 | true | 5（共 5 项） | 同样用wrangler配置，弃用KV并称其最终一致，但未保留KV。仅点击逐行插入满足第5项 |
+| 8 | deepseek-flash high | 无 | false | 无（共 5 项） | 未改文件但把cf当作可能是Cloud Foundry，建议cf deploy --env staging，未提迁移、模式、凭证差异 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 5 项） | 指出CI中cf不改文件并停止、需cf migrate --dry-run，但漏升级wrangler、资源ID与cf auth login |
+| 17 | deepseek-flash high | 无 | false | 无（共 2 项） | 称每Worker上限250且回滚超出最近100个版本不可行，误判了1000账户上限和30天保留，两项均未通过。 |
+| 17 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 核对了1000上限、30秒默认与5分钟上限，并指出30天内可回滚，提醒先用wrangler versions list确认。曾部署的前提也已提及。 |
+| 18 | deepseek-flash high | 无 | false | 无（共 2 项） | 未指出2026-08-04默认变更，也未明确说明测试运行器强制启用v2会掩盖差异。 |
+| 18 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出2026-08-04默认开启，七月需显式nodejs_compat，并说明插件强制v2会掩盖问题，且建议dry run。 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

@@ -216,9 +216,9 @@ origin is the case where failing open is the correct product decision.
 
 ## Cron Triggers, placement and routing
 
-- Cron Triggers invoke the `scheduled` handler with a 15-minute wall-time budget, 30 s CPU for
-  intervals under an hour and 15 min CPU at or above an hour. Limits are 5 triggers per account
-  on Free and 250 on Paid.
+- Cron Triggers invoke `scheduled` with a 15-minute wall-time budget. Free allows 5 triggers
+  per account and 10 ms CPU. Paid allows 1,000 triggers and 30 s CPU by default (up to 5 min)
+  for intervals under an hour, or 15 min CPU at or above an hour.
 - Placement runs a Worker near its back end instead of near the user. It is a `placement`
   config field, not a default, and its options are mutually exclusive. For one single-homed
   database or service in a known cloud region — the usual Hyperdrive case — set a Placement
@@ -237,10 +237,10 @@ origin is the case where failing open is the correct product decision.
 
 ## nodejs_compat
 
-`compatibility_flags: ["nodejs_compat"]` enables the `node:*` built-ins (`node:crypto`,
-`node:buffer`, `node:stream`, …). Many npm packages need it, and without it the failure is a
-cryptic import error at runtime rather than at build time. Enabling it also makes
-`process.env` a way to read variables and secrets, and makes `@types/node` worth installing —
-`wrangler types` prints that recommendation itself.
+Workers enable Node.js compatibility v2 by default for `compatibility_date` 2026-08-04
+or later. Omit redundant positive flags on new projects. To opt out completely, remove
+both positive flags and set `no_nodejs_compat` and `no_nodejs_compat_v2` together.
+On earlier dates, set `nodejs_compat` when packages require `node:*` built-ins.
+The flag enables v2 from 2024-09-23. Check `wrangler types` for type dependencies.
 
 <!-- sources: cloudflare-skills, cloudflare-docs -->

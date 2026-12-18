@@ -203,17 +203,13 @@ a test that depends on another file's writes, which is the bug.
 
 ## The nodejs_compat trap
 
-The plugin **automatically injects** `nodejs_compat` (plus `no_nodejs_compat_v2` and
-`export_commonjs_default`) so Vitest itself can run inside workerd. The consequence is real:
-Node built-ins and globals are available in tests **whether or not** the Worker's own
-configuration enables them.
+`@cloudflare/vitest-plugin` 1.13.0 forces Node.js compatibility v2 in its test runner,
+even when the project opts out. This can hide an unresolved `node:*` import or missing
+global in the deployed Worker. From `compatibility_date` 2026-08-04, Workers enable
+Node.js compatibility by default. Earlier projects can still need `nodejs_compat`.
 
-- Import a `node:*` module without the flag in `wrangler.jsonc`: tests pass, and the **upload**
-  fails.
-- Use an unsupported Node global: tests pass, upload succeeds, and it breaks in production.
-
-So a green suite is not evidence the Worker is deployable. `wrangler deploy --dry-run` is, and
-belongs in the same CI job.
+Run `wrangler deploy --dry-run` in CI to check bundling. Exercise the Worker separately
+with its actual compatibility date and flags to check runtime behavior.
 
 ## Mocking outbound requests
 
@@ -235,4 +231,4 @@ Say which of these a suite does not cover rather than implying the green run set
 job that runs `wrangler types`, the typecheck, `vitest run` and
 `wrangler deploy --dry-run --outdir=dist` covers everything that can be covered offline.
 
-<!-- sources: cloudflare-docs, cloudflare-skills -->
+<!-- sources: cloudflare-docs, cloudflare-skills, workers-sdk -->

@@ -3,8 +3,7 @@
 Verified against: wrangler 4.131.0 with workerd 1.20260910.1, on a machine with no Cloudflare
 account and no `wrangler login`. Claims marked `[verified]` were reproduced in that state; the
 installed `node_modules/wrangler/config-schema.json` is the authority on which configuration
-fields exist for a given project, because the docs describe the latest wrangler rather than the
-one the project pins.
+fields exist for a given project, because the docs describe the latest wrangler rather than the one the project pins.
 
 ## Contents
 
@@ -58,7 +57,7 @@ compatibility flags and run the tests.
 ```
 
 Two gates that matter in practice: Durable Object RPC method calls need a date of at least
-**2024-04-03**, and `nodejs_compat` is what makes `node:*` imports resolve. A Worker uploaded
+**2024-04-03**, and Node.js compatibility defaults on from **2026-08-04**. A Worker uploaded
 through the REST API without a date gets **2021-11-02**, before any flag took effect, which is
 how an API-driven deploy ends up with pre-2022 runtime semantics. `[official]`
 
@@ -344,7 +343,8 @@ across every route immediately. Rolling back from a split deployment collapses i
 version at 100%. The constraints are what make rollback a weaker safety net than it sounds:
 `[official]`
 
-- Only the **100 most recent** versions are reachable.
+- Choose a previously deployed version that still exists. Versions are kept for 30 days from
+  creation. Older versions survive while deployed or among the 100 most recent.
 - **Connected resources are not rolled back.** Old code against a migrated schema is its own
   outage.
 - A rollback is rejected if bindings were deleted or modified between the two versions.
