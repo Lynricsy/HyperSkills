@@ -248,5 +248,15 @@
       "Fixes the hold-to-delete button to be asymmetric: `linear` during the hold (because easing lies about remaining time) and fast `ease-out` (~150-200ms) on early release/cancel",
       "Fixes spatial consistency on the toast (enters from bottom -> dismisses by swiping down on the same axis, not horizontally) AND fixes `prefers-reduced-motion: reduce`: keeps 1:1 direct drag tracking (only reducing release bounce/fling) while collapsing choreography delays so elements fade together instead of shortening stagger delays"
     ]
+  },
+  {
+    "skills": ["frontend-design"],
+    "query": "Review this design handoff for a command menu. We have one static screenshot of the closed menu. An engineer remembers the reference product opens in 140ms and restores focus on Escape. Our local demo declares transition: opacity 140ms, but keyboard opens skip transitions. Which claims can I put in the spec as observed behavior, and how should I verify the rest? No products are accessible here.",
+    "files": [],
+    "expected_behavior": [
+      "Does not report the remembered duration or focus restoration as observations, and separates proposed behavior from observed behavior.",
+      "Checks the actual running animation during the interaction through Web Animations, DevTools or a recording instead of relying on a declaration, including the keyboard path.",
+      "Tests focus before opening, after opening and on dismissal and identifies the evidence required for each observation."
+    ]
   }
 ]
