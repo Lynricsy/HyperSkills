@@ -175,6 +175,11 @@ Paths below are relative to this skill's directory.
 
 - [ ] Use the framework already in the repository. For a new test project, default to
       xUnit v3 on Microsoft.Testing.Platform.
+- [ ] When migrating MSTest to `testconfig.json`, check both Microsoft.Testing.Platform and
+      the MSTest adapter version. In 3.7 and 3.8, `mstest.parallelism.enabled` changes test
+      ordering by mistake. Keep the working `.runsettings` or upgrade to 3.9+ before switching.
+      Set `enabled` explicitly alongside `workers` and `scope`, then measure concurrent execution
+      within one assembly. A passing run alone cannot confirm the setting took effect.
 - [ ] Put pure logic in unit tests, and test the composed application through
       `WebApplicationFactory<TEntryPoint>`, replacing only the boundary the test needs.
 - [ ] Replace ambient state with an injectable abstraction — `TimeProvider` for time,

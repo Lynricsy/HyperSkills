@@ -27,6 +27,7 @@ upstreams:
       - plugins/dotnet-test/skills/dotnet-test-runner
       - plugins/dotnet-test/skills/test-review
       - plugins/dotnet-test/skills/dotnet-testability
+      - plugins/dotnet-test-migration/skills/migrate-runsettings-to-testconfig
       - plugins/dotnet-upgrade/skills/migrate-dotnet9-to-dotnet10
       - plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11
       - plugins/dotnet-upgrade/skills/migrate-nullable-references
@@ -43,7 +44,7 @@ upstreams:
     relation: merged
     synced_at: "2026-12-18"
     contributes: "MSBuild evaluation order (Directory.Build.props imported early by Microsoft.Common.props, Directory.Build.targets late by Microsoft.Common.targets, before the rest of the .NET SDK targets) and the property/item/target anti-pattern catalogue, the silent failure of $(TargetFramework) conditions in .props, Central Package Management conversion and NU1008, incremental-build causes and binlog attribution, Web API and minimal API structure, Blazor component contract, prerendering with [PersistentState] and JS interop lifetime, MAUI lifecycle/compiled bindings/Shell/CollectionView/DI lifetimes, test anti-patterns and dotnet test command shapes, the .NET 9 to 10 to 11 migration sequence with its breaking changes, nullable and AOT/trim migration, diagnostic tool selection with dump and trace collection, EF Core query pitfalls (client evaluation limited to the final projection, tracking only of materialised entities, tracker growth in long imports, ExecuteUpdate against already-tracked entities, constants in dynamic expression trees), and SIMD guardrails."
-    notes: "The repository has over 100 skills; only the 30 directories above are used. Whole-repo tracking would report this skill behind on every unrelated template-engine or skill-authoring commit. plugins/dotnet-aspnetcore/skills/configuring-opentelemetry-dotnet was tracked until upstream deleted it in 8599a06 (2026-09-28, 'Remove weak dotnet-aspnetcore skills'); nothing from it had been merged, so the path was dropped. Upstream frontmatter fields metadata.portability, metadata.binding and metadata.binding-revision were stripped, as were the repository-overlay and bundled-path loading conventions, which are that repository's own distribution mechanism."
+    notes: "Tracks selected directories only, including the MSTest parallelism switch fixed in 3.9.0. plugins/dotnet-aspnetcore/skills/configuring-opentelemetry-dotnet was dropped after its removal in 8599a06. Repository-specific frontmatter and loading conventions are omitted."
   - id: awesome-copilot
     kind: repo
     repo: github/awesome-copilot

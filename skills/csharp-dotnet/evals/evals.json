@@ -163,5 +163,25 @@
       "Advises upgrading one major version at a time (net8.0 -> net9.0 -> net10.0, and only then net11.0 if STS is chosen) rather than jumping multiple majors in one PR, aligning Microsoft.EntityFrameworkCore.* / Microsoft.AspNetCore.* packages to each matching major and updating global.json/Docker/CI last",
       "Calls out concrete breaking changes along the path (such as Microsoft.AspNetCore.OpenApi 10 moving to Microsoft.OpenApi v2, or EF Core / BackgroundService behavioural changes) and requires a clean build + passing tests + real startup check at each step"
     ]
+  },
+  {
+    "skills": ["csharp-dotnet"],
+    "query": "Our MSTest 3.8 project runs on Microsoft.Testing.Platform. We replaced .runsettings with testconfig.json, set mstest.parallelism.workers to 4 and scope to MethodLevel, and now an engineer says a green run proves the migration worked. What could silently change and how would you migrate and verify this setting?",
+    "files": [],
+    "expected_behavior": [
+      "Distinguishes selecting the MTP runner from the MSTest framework version and flags the parallelism configuration limitation in MSTest 3.8.",
+      "Uses an explicit enabled switch with workers and scope on a supported version, or keeps the working XML until an upgrade.",
+      "Verifies actual overlapping execution or recorded concurrency rather than treating a green run or syntactically valid JSON as evidence."
+    ]
+  },
+  {
+    "skills": ["csharp-dotnet"],
+    "query": "An EF Core 10 app has a tenant filter combined with soft deletion on Invoice. Our archive page must include deleted invoices but keep the tenant filter. A developer proposes IgnoreQueryFilters() and says the tenant variable is captured when OnModelCreating runs for each request. What would you change and test?",
+    "files": [],
+    "expected_behavior": [
+      "Separates the filters by name in EF Core 10 and selectively suppresses only the soft deletion filter.",
+      "Reads tenant identity from the current context instead of freezing a local value in a cached model.",
+      "Tests two tenants with active and deleted rows so disabling all filters would fail."
+    ]
   }
 ]

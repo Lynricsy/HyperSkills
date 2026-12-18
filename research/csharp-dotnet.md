@@ -624,3 +624,19 @@ Learn 文档读源仓库（`gh api 'repos/dotnet/docs/commits?path=<file>&since=
 | `dotnet-releases` | 支持渠道与终止日期 | <https://github.com/dotnet/core/blob/main/release-notes/releases-index.json> | 官方发布索引显示 10 LTS 与 11 STS 均活跃至 2028-11-14，8 和 9 均于 2026-11-10 结束支持。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+[MSTest 3.9 修复](https://github.com/microsoft/testfx/pull/5114) 与 3.7.0、3.8.3 源码一致。基线漏掉错误的选项映射，带技能回答给出了修复版本和验证方式。EF Core 10 的命名过滤器已有基线覆盖。
+
+- [R216 原文](https://github.com/dotnet/skills/blob/fba1556753d1beaf23c7469eed70719bdf4cc639/plugins/dotnet-test-migration/skills/migrate-runsettings-to-testconfig/SKILL.md#L10)，修订正文。MSTest 3.7 和 3.8 错将并行开关写入排序选项。补入修复版本、迁移与并发验证条件。
+- [R392 原文](https://github.com/codewithmukesh/dotnet-claude-kit/blob/8a45240877e59bba6420a6d03992f5893d52ccfd/skills/resource-authorization/SKILL.md#L261)，保留哨兵。基线使用命名过滤器仅关闭软删除，并将租户值保留在每个上下文实例上。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 12 | 3 | 1, 2, 3 | 是 |
+| 13 | 1, 2, 3 | 1, 2, 3 | 是 |
+
+负例 4 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
