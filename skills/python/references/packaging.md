@@ -152,8 +152,10 @@ from a tarball with no `.git` has no version, so sdists must carry the resolved
 value, and shallow CI clones need tag fetching (`fetch-depth: 0`).
 
 Version numbers follow PEP 440: `1.2.0`, `1.2.0a1`, `1.2.0rc1`, `1.2.0.post1`,
-`1.2.0.dev3`. PyPI normalises (`1.2.0-alpha1` → `1.2.0a1`) and a version cannot
-be reused or overwritten — a bad upload costs a version number, always.
+`1.2.0.dev3`. PyPI normalises `1.2.0-alpha1` to `1.2.0a1`. A release can contain
+several files. After a partial upload, check the published files and upload only
+missing artifacts from the same release. PyPI forbids reusing a filename even
+after deletion. Publish a new version to correct a broken distribution.
 
 ## Shipping types: `py.typed`
 
@@ -233,8 +235,7 @@ repository secrets is exfiltratable by anything that can run a workflow, and it
 does not expire.
 
 Release order that avoids a published mistake: tag, let CI build, check the
-artifact listing, publish, then verify the install from PyPI. Publishing before
-verifying costs a version number.
+artifact listing, publish, then verify the install from PyPI.
 
 ## Common packaging failures
 
@@ -245,6 +246,6 @@ verifying costs a version number.
 | Data files missing at runtime | not declared as package data; `MANIFEST.in` affects the sdist only |
 | `pip install` builds from source unexpectedly | no wheel published, or platform tags do not match |
 | Version differs between the tag and the metadata | two sources of truth for the version |
-| Upload rejected as an existing file | that version already exists; versions are immutable |
+| Upload rejected as an existing file | Check the filename and digest against the files already published for that version |
 
 <!-- sources: awesome-copilot-python, trailofbits-modern-python, wshobson-python, uv-docs, pypa-docs -->

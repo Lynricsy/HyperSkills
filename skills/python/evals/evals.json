@@ -118,5 +118,14 @@
       "Fixes the unreferenced `asyncio.create_task(fetch_batches(...))` (the loop keeps only a weak reference, and a producer failure is never observed) by running producer and workers in one `asyncio.TaskGroup` instead of `create_task` plus `gather`",
       "Checks the HTTP response status (e.g. `resp.raise_for_status()`) and sets an explicit client timeout, so a failed export page fails the job instead of ending it early with partial results"
     ]
+  },
+  {
+    "skills": ["python"],
+    "query": "Our Python package release to PyPI stopped halfway. The sdist and Linux wheel for 2.4.0 are live. The macOS wheel built from the same tag was never uploaded. Retrying the whole job fails on an existing filename. Do we need 2.4.1? What if we also found a bug in the Linux wheel and want to replace it?",
+    "expected_behavior": [
+      "Distinguishes a PyPI release from the individual files associated with it and allows uploading the missing macOS wheel under 2.4.0",
+      "Checks which artifacts were published and targets only the missing wheel for the retry",
+      "Explains that deleting the published Linux wheel does not make its filename reusable and recommends a new release for the fix"
+    ]
   }
 ]

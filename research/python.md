@@ -635,3 +635,55 @@ N2 总分达 INCLUDE 线但具体性仅 1、无增量内容，按「增量价值
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `trailofbits-modern-python` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `awesome-copilot-python` | `2824beb7..b90a917a` | `skills/pytest-coverage` | 补充未安装根目录模块时 python -m pytest 的覆盖率调用。当前技能验证安装后的包和 src 布局，避免根目录遮蔽打包缺陷。 |
+| `getsentry-typing` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `beagle-python` | `a0c65b6e..5a130a94` | — | 未命中，更新 pin。 |
+| `laurigates-python` | `481c1991..0ba8f2e3` | `python-plugin/skills/pytest-advanced`、`python-plugin/skills/ruff-linting` | 两项仅更新修改日期和宿主 allowed-tools 字段，pytest 与 Ruff 配置、命令均未变。 |
+| `wshobson-python` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `developer-kit-python` | `fe73fb33` | — | 提交未变，更新复核日期。 |
+| `probabl-python-style` | `23ebe656` | — | 提交未变，更新复核日期。 |
+| `gvre-python` | `3165900f` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot-mcp-python` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `getsentry-findbugs` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `terminalskills-uv` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+| `leeovery-python` | `8fa2f270..ec052252` | — | 未命中，更新 pin。 |
+
+修正上传部分失败时的恢复方式，区分补传缺失的 wheel 和更换已发布文件。新增场景 9。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `amd/skills` `skills/quark-onnx-autosearch-pro/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 针对AMD Quark ONNX模型量化超参搜索的单产品流程，含Optuna搜索与审批。 |
+| `amd/skills` `skills/quark-onnx-ptq/SKILL.md` | 官方 | MIT | 未命中 | REJECT | AMD Quark ONNX训练后量化的单产品端到端流程，属特定厂商工具，无对应现有技能，可移植细节少。 |
+| `trailofbits/skills` `plugins/migrate-orjson-to-meteorjson/skills/migrate-orjson-to-meteorjson/SKILL.md` | 专家 | CC-BY-SA-4.0 | 同仓 | REJECT | 把 orjson 迁移到 meteorjson 的具体迁移流程，针对单一分叉库且有时间节点，范围窄，不过含依赖与锁文件排查细节。 |
+| `vllm-project/vllm` `.agents/skills/add-config-field/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | vLLM 配置类新增字段配方：pydantic Field 边界、默认值依赖平台或模型，属单项目约定，部分 pydantic 做法可移植。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `uv-docs` | uv 依赖、锁和脚本 | <https://docs.astral.sh/uv/concepts/projects/sync/> | 核对四类依赖字段、跨平台锁、locked 检查与 frozen 跳过检查，PEP 723 需 dependencies 且忽略项目依赖，构建和发布分开。 |
+| `ruff-docs` | Ruff 配置和格式化 | <https://docs.astral.sh/ruff/configuration/> | 默认行宽 88、缩进 4、双引号，显式配置不推断目标版本，select 与 extend-select、ALL 和格式化冲突处理一致。 |
+| `pytest-docs` | pytest 配置与夹具 | <https://docs.pytest.org/en/stable/reference/customize.html> | 9.0 支持原生 TOML，6.0 支持 ini_options。配置首个命中生效，夹具作用域及严格标记、配置和警告行为一致。 |
+| `typing-docs` | 类型推断、协议和 TypedDict | <https://typing.python.org/en/latest/spec/> | PEP 695 推断型变，运行时协议只检查属性存在，键是否必需与值能否为空独立。 |
+| `python-docs` | asyncio 任务与取消 | <https://docs.python.org/3/library/asyncio-task.html> | 事件循环弱引用任务，gather 默认首错传播，TaskGroup 会取消其余任务。核对取消重抛、超时转换和 to_thread 的阻塞 I/O 用法。 |
+| `pypa-docs` | 打包、类型标记、归一化和文件名复用 | <https://docs.pypi.org/publishing/troubleshooting/> | 核对 SPDX 许可表达式、license-files、py.typed、src 布局和 PEP 440。同一版本可有多个发行文件，已用文件名即使删除也不得复用。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 区分版本与文件，只补传缺失macOS轮子并先核对已发布文件，说明旧文件名不可复用，建议发新版本修复。 |
+| 9 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 说明了版本与文件的区别和文件名不可复用，建议发新版本。但未明确核对已发布文件，只说只传缺失文件，第2项不满足。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
