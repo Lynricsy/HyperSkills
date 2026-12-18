@@ -31,10 +31,12 @@ is 5 primaries. Not "one per node", not "3 because that is the default in the tu
 - Too few shards: a ceiling on query parallelism, slow recovery, and eventually a shard too large
   to relocate.
 - Too many shards: every shard is a full Lucene index with fixed heap and file-handle overhead.
-  Budget **20 shards per GB of heap** as a soft ceiling — 31 GB of heap is about 620 shards per
-  node. The hard stop is `cluster.max_shards_per_node` (default 1000, replicas counted), past which
-  the cluster refuses to create indices at all.
-- Total shards = `indices × primaries × (1 + replicas)`. Replicas count against every budget above.
+  Measure heap pressure and query fan-out under representative load. Elastic retired its fixed
+  shards-per-GB guideline in 8.3.
+- For uniform indices count `indices × primaries × (1 + replicas)`. The normal shard creation
+  limit is `cluster.max_shards_per_node` (default 1000) times the number of non-frozen data
+  nodes. Count all open normal shards, even unassigned copies. Frozen shards have a separate
+  limit (default 3000 per frozen data node). These cluster limits do not cap placement per node.
 - Data that keeps growing gets rollover, not a bigger guess. See `data-lifecycle.md`.
 
 Replicas: 1 is the default and the right answer for anything whose loss would matter. 0 is correct
@@ -43,19 +45,15 @@ rebuildable bulk load. More than 1 buys read throughput at a linear storage cost
 
 ## Heap
 
-```
-Xms = Xmx = min(RAM / 2, 31g)
-```
+Prefer automatic sizing by node roles and available memory. When overriding it:
 
-- The other half of the RAM is the OS page cache, which is what Lucene actually reads from.
-  Starving it costs more than the extra heap gains.
-- Above roughly 32 GB the JVM drops compressed ordinary object pointers, so 33 GB of heap addresses
-  *fewer* objects than 31 GB. Confirm rather than assume: the startup log prints
-  `compressed ordinary object pointers [true]`.
-- A 64 GB machine therefore gets 31 GB, not 48 GB. Two Elasticsearch nodes on one big machine is a
-  legitimate way to use more of it, with `cluster.routing.allocation.same_shard.host: true` so a
+- Set `Xms` equal to `Xmx`. Keep the combined heap of nodes sharing a host within 50% of
+  available memory, accounting for container limits. Lucene relies on the filesystem cache.
+- Stay below the JVM's compressed ordinary object pointer threshold. Even 31 GB can exceed it.
+  Verify `compressed ordinary object pointers [true]` in the startup log or check
+  `jvm.using_compressed_ordinary_object_pointers` in node info.
+- For multiple nodes on one host set `cluster.routing.allocation.same_shard.host: true` so a
   primary and its replica never land on the same physical host.
-- `Xms` must equal `Xmx` so the JVM does not resize the heap under load.
 - Persistent high heap with frequent old-generation GC is usually fielddata, too many shards, or
   aggregation buckets — not a reason to raise the heap.
 
@@ -89,7 +87,7 @@ and the answer is in a specific field. Read in this order:
 
 | Decider / verdict | Cause | Fix |
 |---|---|---|
-| `disk_threshold` NO | A candidate node is above the high watermark | Free disk, add capacity, or move shards; see below |
+| `disk_threshold` NO | The node exceeds the low watermark or allocation would breach the high watermark | Free disk, add capacity, or move shards; see below |
 | `filter` / `awareness` NO | `index.routing.allocation.*` or zone awareness has nowhere to put it | Add a node matching the attributes, or relax the rule |
 | `throttling` | Recovery already in flight | Wait; watch `GET /_cat/recovery` |
 | `same_shard` NO | The only candidate already holds another copy | Add a node |
@@ -104,9 +102,13 @@ to put it. Set `number_of_replicas: 0` for development.
 
 | Watermark | Default | Behaviour |
 |---|---|---|
-| `low` | 85% | No new shards allocated to that node |
+| `low` | 85% | Blocks allocation except for primaries of newly created indices |
 | `high` | 90% | Existing shards are relocated away |
 | `flood_stage` | 95% | Every index with a shard on that node is set read-only (`index.blocks.read_only_allow_delete`) |
+
+With default watermarks on ordinary data nodes, `max_headroom` caps required free space at
+200 GB (low), 150 GB (high) and 100 GB (flood stage). If you explicitly set a percentage,
+its default cap no longer applies.
 
 The flood-stage block is the one that produces "the whole cluster suddenly rejects writes". It
 clears automatically once usage drops below the high watermark. Raising the watermarks buys hours,
@@ -136,7 +138,7 @@ and look for the stack that keeps appearing.
 | `indices.breaker.request` | 60% of heap | One request's aggregation memory |
 | `indices.breaker.fielddata` | 40% of heap | Fielddata on `text` fields |
 | `network.breaker.inflight_requests` | 100% of heap | Request bodies in flight |
-| `indices.breaker.total` | 95% of real memory | Everything |
+| `indices.breaker.total` | 95% of JVM heap with real-memory tracking enabled (default) | Actual heap use |
 
 `circuit_breaking_exception` means a request asked for more heap than it is allowed. Narrow the
 request: smaller aggregation `size`, `composite` pagination, smaller bulk batches, fewer

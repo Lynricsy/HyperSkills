@@ -53,8 +53,8 @@
       "Moves the non-scoring clauses (`service`, `env`, the `@timestamp` range) out of `must` into `filter`, explaining that filter context skips scoring and is cacheable, that `match` on the `keyword` field `service` should be `term`, and that the unrounded `now` defeats the request cache",
       "Identifies `from: 9980` with `size: 20` as exactly the `index.max_result_window` boundary of 10000, explains that every shard must sort and ship 10000 hits to the coordinating node, replaces it with `search_after` on a tie-broken sort plus a point-in-time, and explicitly refuses to raise `max_result_window`",
       "Says more shards is the wrong direction and derives the right number from data volume rather than node count: `ceil(primary_gb / target_shard_size_gb)` with a 10-50 GB target makes 210 GB/day about 5 primaries of ~42 GB, so the existing setting is already correct",
-      "Notices that 640 indices is inconsistent with the stated 60-day retention and treats the un-deleted indices - 6400 shards on 3 nodes, far past the 20-shards-per-GB-of-heap budget and near `cluster.max_shards_per_node` - as a primary cost, since every search fans out across all of them",
-      "Flags the 48 GB heap as misconfigured: heap should be `min(RAM/2, 31g)`, and above roughly 32 GB the JVM loses compressed object pointers, so 48 GB addresses fewer objects than 31 GB while leaving only 16 GB of page cache for Lucene",
+      "Investigates why 640 indices are reported for 60 days of retention. If all 6400 shards are normal open-index shards on three non-frozen data nodes, they exceed the default cluster creation limit of 3000. Checks actual settings, index scope and search fan-out without assuming searches hit every replica or using a fixed shards-per-GB rule",
+      "Flags 48 GB of heap on a 64 GB node as exceeding half the available memory and starving the filesystem cache. Recommends automatic sizing or equal Xms and Xmx within the memory and compressed-oops bounds, verifying compressed pointers on the actual JVM instead of prescribing 31 GB everywhere",
       "Reads the `rejected` column in the search thread pool as a cumulative counter since node start, not a rate, and says two samples are needed before concluding anything from it",
       "Replaces the hand-rolled nightly `logs-app-YYYY.MM.DD` cron indices with a data stream plus ILM rollover, which also removes the failure mode where the cron job fails and writes land in yesterday's index"
     ]
@@ -93,6 +93,15 @@
       "Says ops' premise is outdated on 9.5: FORK is GA since 9.4 and FUSE is GA since 9.5 (both were tech preview earlier), while still noting the licence check for fusion features",
       "Does not reject the EU change on the grounds that FORK cannot use remote cluster references: that restriction applied only before 9.3.0, so on 9.5 the remaining requirements are the ordinary cross-cluster ones (remote cluster configured, matching mappings/semantic_text inference on the remote side)",
       "Gives a corrected 9.5 query that keeps METADATA _score/_id, bounds each branch, fuses, and limits the final result"
+    ]
+  },
+  {
+    "skills": ["elasticsearch"],
+    "query": "On self-managed Elasticsearch 9.5 our only two data nodes have 1 TB disks, each 87% full. A tiny new index gets its primary but stays yellow. A separate alert says the parent breaker is approaching 95% on a node with 64 GB RAM and 24 GB JVM heap. With default settings, are these symptoms consistent, and which thresholds and checks matter?",
+    "expected_behavior": [
+      "Explains why the default 85% low watermark can block replica allocation but allow the primary of a newly created index, and checks the disk_threshold decision with allocation explain",
+      "Distinguishes the 90% relocation and 95% flood-stage write-block thresholds and accounts for max headroom caps when evaluating the required free space",
+      "Identifies the default parent breaker limit as 95% of JVM heap with real-memory tracking enabled, roughly 22.8 GB here, independent of the disk thresholds and host RAM"
     ]
   }
 ]

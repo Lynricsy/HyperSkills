@@ -120,7 +120,7 @@ Buckets are built in heap on the data node and again on the coordinating node.
 |---|---|---|
 | `search.max_buckets` | 65 536 | `too_many_buckets_exception` |
 | Request circuit breaker | 60% of heap | `circuit_breaking_exception` |
-| Parent circuit breaker | 95% of real memory | `circuit_breaking_exception`, often on an innocent request |
+| Parent circuit breaker | 95% of JVM heap with real-memory tracking enabled (default) | `circuit_breaking_exception`, often on an innocent request |
 
 Bucket count multiplies: a `terms` of 1000 with a nested `date_histogram` of 100 is 100 000
 buckets before any metric. Raising `search.max_buckets` converts a rejected request into an OOM;

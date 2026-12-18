@@ -4,7 +4,7 @@ description: "Designs and tunes Elasticsearch mappings, analyzers, Query DSL, ES
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -105,11 +105,11 @@ Paths below are relative to this skill's directory.
     `GET /_inference/_all` lists the preconfigured endpoints, and only the first document indexed
     returns the 403. Prove a gated feature end to end, not by creating the index.
 21. Shard count comes from data volume: `max(1, ceil(primary_gb / target_shard_size_gb))` with a
-    10–50 GB target, never from node count. Budget 20 shards per GB of heap; the hard stop is
-    `cluster.max_shards_per_node` (1000, replicas counted).
-22. Heap is `min(RAM/2, 31g)`. The other half is the page cache Lucene reads from, and above
-    roughly 32 GB the JVM loses compressed object pointers, so 48 GB of heap addresses fewer
-    objects than 31 GB.
+    10–50 GB target. Benchmark the workload. `cluster.max_shards_per_node` times the non-frozen
+    data node count limits creation of normal shards cluster-wide, including replicas.
+22. Prefer automatic heap sizing. For manual sizing keep `Xms = Xmx` within 50% of available
+    memory and the JVM's compressed-oops threshold. Verify compression on the node and leave
+    memory for Lucene's filesystem cache.
 23. Yellow means a replica is unassigned — degraded redundancy, not data loss. Red means a primary
     is unassigned. On a single node, yellow is the expected state. `unassigned_info.reason` is the
     trigger; the decider with `decision: "NO"` in `_cluster/allocation/explain` is the cause.
@@ -196,8 +196,8 @@ Paths below are relative to this skill's directory.
       date maths so the request cache can work (`references/query-dsl.md`).
 - [ ] Check what the response carries: `size` larger than anyone reads, unfiltered `_source`,
       `track_total_hits: true`, deep `from`.
-- [ ] Only now look at shape: shard count against data volume, heap against the 31 GB ceiling,
-      shards per node against the budget (`references/cluster-operations.md`).
+- [ ] Only now compare shard count with volume and measured fan-out, heap with available memory
+      and compressed-oops status, and open shards with the cluster limit (`references/cluster-operations.md`).
 - [ ] **Gate — the profile changed:** re-run with `"profile": true`, quote the old and new top
       node and their `time_in_nanos`, and say explicitly if the result set changed.
 

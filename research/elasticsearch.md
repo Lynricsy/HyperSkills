@@ -507,3 +507,49 @@ marker、HTTP API 遇到多余 Prometheus 参数返回 400、`/api/v1/query_exem
 | elastic-docs | `rrf` / `linear` 检索器 Enterprise 许可门 | `RRFRankPlugin.java` 区间内未改动 | 一致 |
 
 全部事实一致，正文未改，`elastic-docs` 的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `elastic-agent-skills` | `c0a85e3f..de813e53` | `plugins/elasticsearch/skills/elasticsearch-index-design`、`plugins/elasticsearch/skills/elasticsearch-query-optimization`、`plugins/elasticsearch/skills/elasticsearch-search-relevance`、`plugins/elasticsearch/skills/elasticsearch-esql`、`plugins/elasticsearch/skills/elasticsearch-cluster-health`、`plugins/elasticsearch/skills/elasticsearch-ingest`、`plugins/elasticsearch/skills/elasticsearch-reindex` | 七个技能拆分 CLI 和 MCP 操作映射，集群健康注明 Serverless 缺少分片 API，reindex 调整任务查询示例，ES｜QL 压缩参考并补充 9.6 时间窗及近似查询许可。保持 9.5 实测范围，保留分配判定、映射、profile、规则检索及别名切换。 |
+| `clawic-elasticsearch` | `f825206a` | — | 提交未变，更新复核日期。 |
+| `opensearch-launchpad` | `c4f7b1e9` | — | 提交未变，更新复核日期。 |
+| `elastic-rally` | `e9009b46..77cd268a` | — | 未命中，更新 pin。 |
+| `elasticsearch-repo` | `9c5865dc..8e73d16f` | — | 完整区间核对，追踪路径无净变化。 |
+| `vespa-es-migration` | `065d7374` | — | 提交未变，更新复核日期。 |
+| `wshobson-vector-tuning` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `face0b1101-es` | `850bfeff` | — | 提交未变，更新复核日期。 |
+| `elasticsearch-repo` | `8e73d16f..fd618fc7` | — | 收尾复核未命中，更新 pin。 |
+
+场景 4 清除固定分片密度、31 GB 硬上限与副本全查断言，新增场景 8 区分水位与断路器。另核对 https://www.elastic.co/docs/reference/elasticsearch/jvm-settings 、https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/cluster-level-shard-allocation-routing-settings 、https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/circuit-breaker-settings 。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `elastic/elasticsearch` `.buildkite/AGENTS.md` | 官方 | AGPL-3.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `elastic/elasticsearch` `server/src/main/java/org/elasticsearch/index/mapper/AGENTS.md` | 官方 | AGPL-3.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `elastic/elasticsearch` `server/src/test/java/org/elasticsearch/index/mapper/coveringarray/CLAUDE.md` | 官方 | AGPL-3.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `elastic/elasticsearch` `test/framework/src/main/java/org/elasticsearch/test/coveringarray/AGENTS.md` | 官方 | AGPL-3.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `elastic/elasticsearch` `test/framework/src/main/java/org/elasticsearch/test/coveringarray/CLAUDE.md` | 官方 | AGPL-3.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `elastic-docs` | 映射与分析器、查询与聚合、向量检索和许可、ILM、磁盘水位和容量 | <https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards> | 已核对单 tokenizer、1000 字段、terms 分片候选默认 size × 1.5 + 10、384 维量化边界、FORK 9.4 和 FUSE 9.5 正式版及滚动写入。Elastic 8.3 已废止每 GB 20 分片，普通分片创建上限按非冻结数据节点数计算。更正自动堆配置、父断路器基数和低水位例外。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 4 | deepseek-flash high | 无 | false | 2、3、4、5、9（共 9 项） | 抓住通配符、过滤、PIT 与 ILM，但漏了 now 取整，且硬推 31GB 堆。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、8、9（共 9 项） | 整体覆盖较全，但堆建议24-30GB未明确按JVM验证，且漏了对3000上限的检查。 |
+| 8 | deepseek-flash high | 无 | false | 3（共 3 项） | 漏掉新建主分片例外与 max headroom，但堆熔断说明正确 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 完整解释主分片例外、水位与 headroom 上限，并正确计算 22.8GB |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
