@@ -623,3 +623,45 @@ tob-secure-contracts / tob-property-testing（82fe822 → e1f86a3）、erc-7201�
 | 5（负例） | deepseek-v4.1-flash high | 有 | **False** | 4 / 4 ✔ | 57.6 s。未读本 skill；按纯 React 问题修好 `useEffect` 依赖与函数式更新、`onLoaded` ref、稳定 `key` 与 `enabled` 门控，并以 `tsc --strict` + `react-test-renderer` 验证，未触及 Solidity |
 
 结论：文档上游事实更正（`0.8.39` 与 `SOL-2026-8`/`SOL-2026-9`）本身已核实无误；负例 `skill_read == false` 且 4/4 通过。`deepseek-v4.1-flash high` 在场景 7 未主动读取本 skill（因本轮未动 `description`，按规则不顺手修改 `description`），且恰因未读本 skill 查错 tag 而误以为 `0.8.39` 无条目，反向印证了本 skill 强调读最新 `bugs_by_version.json` 的价值。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `pashov-auditor` | `eacfc09b..0e3ab723` | `solidity-auditor` | 审查范围明确排除依赖和构建产物，属上游脚本约定，未改本地防御性不变量。 |
+| `pashov-fizz` | `eacfc09b..0e3ab723` | `fizz` | 修正 Foundry 配置与产物识别及本地界面保存边界，不影响现有测试策略。 |
+| `pashov-xray` | `eacfc09b..0e3ab723` | `x-ray` | 文件路径解析与测试统计调整，未改变协议不变量及覆盖检查。 |
+| `tob-secure-contracts` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `tob-property-testing` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `oz-contracts` | `49b5ab95..391c6c2c` | `contracts/utils`、`contracts/token/ERC20` | ERC20 改用名称和符号 setter，ERC7540 延迟存取按可申领量处理舍入。未改变本地已核对的 5.7.0 接口。 |
+| `oz-skills` | `f82d2d95` | — | 提交未变，更新复核日期。 |
+| `cyfrin-solskill` | `d17bda02` | — | 提交未变，更新复核日期。 |
+| `foundry-book` | `bc8276e8..60c233fb` | — | 未命中，更新 pin。 |
+| `slither` | `97c1d10d..68362dfe` | `slither/utils` | 更正文档生成参数说明及打印器排序，既有固定版本结果与诊断解释不变。 |
+| `erc-7201` | `27a9838e..6c3989e3` | — | 完整区间核对，追踪路径无净变化。 |
+| `crytic-properties` | `5ea14b81` | — | 提交未变，更新复核日期。 |
+| `tenequm-foundry` | `b5aee0fd..285417bb` | — | 未命中，更新 pin。 |
+| `max-taylor-sol` | `2608ae28` | — | 提交未变，更新复核日期。 |
+| `wshobson-solsec` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `layerghost-kit` | `4f7b4c61..b28759b0` | — | 未命中，更新 pin。 |
+| `mariano-audit` | `e64fa2b1` | — | 提交未变，更新复核日期。 |
+| `nuwrldnf8r-audit` | `6fe26cc3` | — | 提交未变，更新复核日期。 |
+| `aderyn` | `a902831f` | — | 提交未变，更新复核日期。 |
+
+保留兼容的 0.8 系列示例，修正已知问题数量和修复版可用性断言，更新场景 7。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `solidity-docs` | 逐项核对 bugs.json 严重性和版本及 bugs_by_version.json 中 0.8.37 至 0.9.0 的记录 | <https://github.com/argotorg/solidity/blob/develop/docs/bugs_by_version.json> | 0.8.39 剩两项。0.9.0 已发布并修复旧编码器问题，Yul 优化项 UnusedStoreEliminatorStaleOverlap 仍在，开发分支所列 0.9.1 尚无正式发布。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 7 | deepseek-flash high | 无 | false | 无（共 4 项） | 只称需复查，未用bugs.json指出0.8.37现有已知漏洞，未升级到0.8.39，也未评估优化器相关条件 |
+| 7 | deepseek-flash high | 有 | false | 无（共 4 项） | 同样只要求发送前核查bugs.json，未列出具体漏洞、未评估via-IR范围、未升级固定版本，也未提及UnusedStoreEliminatorStaleOverlap |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

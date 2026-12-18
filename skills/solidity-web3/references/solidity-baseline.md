@@ -44,10 +44,12 @@ yet will reject the bytecode. `MCOPY` and `SELFDESTRUCT` semantics also changed 
 The Solidity repository publishes machine-readable bug data: `docs/bugs.json` (one entry per
 bug, with `introduced`, `fixed`, `severity`; generated from `docs/bugs.yaml` since 2026-09) and
 `docs/bugs_by_version.json` (the bug names open in each release). Read it instead of guessing
-whether a version is safe. As of 2026-11-30, with 0.8.39 (released 2026-11-19) the newest stable release:
+whether a version is safe. Check the release tags separately. The development branch
+can record a fixed version before that release ships.
 
 | Bug | Severity | Introduced | Fixed | Why it matters |
 |---|---|---|---|---|
+| `UnusedStoreEliminatorStaleOverlap` | low | 0.8.13 | 0.9.1 | The Yul optimizer can incorrectly discard writes. Both 0.8.39 and 0.9.0 are listed. Assess applicability before signing off. |
 | `ABIDecodeStaticArrayMemoryAliasing` | very low | 0.5.0 | 0.9.0 | Under legacy ABI coder v1 (`ABIEncoderV2: false`, `viaIR: false`) only, `abi.decode` on `bytes memory` aliases static arrays into the input buffer. Default 0.8.x ABI coder v2 and via-IR are unaffected. |
 | `OverlappingRecursiveStorageStructCopyCorruption` / `...ViaIR` | medium | 0.4.9 / 0.8.13 | 0.8.39 | Copying a recursive storage struct (via a dynamic array) into an ancestor that contains it silently corrupts storage on both evmasm and via-IR pipelines. |
 | `YulOptimizerKnowledgeBaseStaleBookkeeping` | low | 0.8.19 | 0.8.38 | With the Yul optimizer on, a reassigned base variable could make two coinciding memory or storage addresses look distinct, so a load returns a stale value or a needed store is removed. |
@@ -65,9 +67,10 @@ and 0.8.38 gained `OverlappingRecursiveStorageStructCopyCorruption*` (fixed in 0
 
 Practical floor: **0.8.34** if anything in the tree uses transient storage, **0.8.36** if any
 contract has mutual recursion or deep inheritance, **0.8.38** when the Yul optimizer runs
-(`via_ir = true`, or optimized inline assembly), and **0.8.39** for any new pin (fixes recursive
-storage struct copy corruption; its sole listed bug is legacy ABI coder v1 only) — and whatever
-you pick, pin it, state it in the README, and re-read `bugs_by_version.json` before each release.
+with `YulOptimizerKnowledgeBaseStaleBookkeeping` in scope, and **0.8.39** for recursive
+storage struct copies. On 0.8.39, assess both the legacy ABI coder v1 entry and the Yul
+optimizer entry separately. Moving to 0.9.0 clears only the former. Pin a released version,
+record the choice in the README and re-read `bugs_by_version.json` before each release.
 
 ## Pragma discipline
 
