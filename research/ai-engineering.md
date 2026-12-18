@@ -547,3 +547,56 @@ openai-agents-python（7b27134 → 3590e5d）、github-awesome-copilot（997e95a
 | `openai-alignment-compaction-report` | RL 训练中模型向自身压缩摘要写入指令（专用监控检出 27 例）并被后续上下文遵从的原始披露页 | https://alignment.openai.com/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/（HTTP 200） | 一致 |
 
 正文与参考文件无改动，无需 D2 回归；全部 3 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vercel-ai-sdk` | `0ebc3a9c..824f1f57` | `skills/ai-sdk` | 拆分客户端 UI 包并改动推荐库，按项目所装版本选适配器的原则仍适用。 |
+| `langchain-skills` | `9002566f..0bcf6cae` | `skills/langchain-eval-engineering` | Harbor 目录、LangSmith 插件与工作区配置变动，不改变隔离对照实验。 |
+| `google-skills` | `fd050d40..60948ba7` | `skills/cloud/gemini-api`、`skills/cloud/gemini-agents-api`、`skills/cloud/agent-platform-eval-flywheel`、`skills/cloud/agent-platform-rag-engine-management` | 区域评估端点及 RubricMetric 别名更新，当前未固定相关参数。 |
+| `openai-agents-python` | `cfc8872d..bbd14130` | `docs/running_agents.md`、`docs/tools.md`、`docs/guardrails.md`、`docs/multi_agent.md` | 异步工具、移交后检查和回合上限结果处理示例扩充。保留现有显式轮次上限与独立鉴权。 |
+| `anthropics-claude-api` | `e4bb5d96..c82f95bc` | `skills/claude-api` | 多语言 SDK 示例和会话中途系统消息能力更新。初始指令与工具结果的现有写法仍适用。 |
+| `owasp-llm-top10` | `99f43955` | — | 提交未变，更新复核日期。 |
+| `obra-superpowers` | `22f0b463..522986da` | `skills/subagent-driven-development` | 计划提取脚本、Windows Git Bash 路径调整，不引入其宿主分派流程。 |
+| `murat-context-engineering` | `9f062cad` | — | 提交未变，更新复核日期。 |
+| `github-awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `promptfoo` | `2509c605..9a3642eb` | `site/docs/configuration/expected-outputs` | 调整省略 guardrail 的默认行为与评分器供应商选择。当前要求显式行为断言，无默认值依赖。 |
+| `huggingface-skills` | `aafb3adf..a3699594` | — | 未命中，更新 pin。 |
+| `google-skills` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+| `openai-agents-python` | `bbd14130..510ae4b5` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `OptimNow/cloud-finops-skills` `plugins/cloud-finops/skills/ai-cost-estimate/SKILL.md` | 社区 | CC-BY-SA-4.0 | 未命中 | REJECT | 按任务估算 AI 工作负载月成本，依赖自家 cloud-finops 参考文件，属 FinOps 单插件流程，范围外偏多。 |
+| `TerminalSkills/skills` `skills/bifrost/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | Bifrost网关的单一产品手册，含特定版本、Docker摘要与端点配置。 |
+| `TerminalSkills/skills` `skills/deepagents/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | deepagents单一框架的安装与API手册。 |
+| `TerminalSkills/skills` `skills/open-notebook/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 自托管 Open Notebook 的 Docker 部署与 REST 查询，单产品部署流程，无通用增量。 |
+| `TerminalSkills/skills` `skills/weknora/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | WeKnora 自托管 RAG 平台的部署与 API 查询，单产品流程，无独立可验证增量。 |
+| `dpearson2699/swift-ios-skills` `skills/evaluations/SKILL.md` | 社区 | NOASSERTION | 同名 | REJECT | Apple Evaluations框架的产品专用手册，需Xcode 27且tvOS不可用。 |
+| `existential-birds/beagle` `skills/review-evals/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 评分器分层与数据划分可用于专项评测。现有逐例判据和留出集已覆盖基本要求。 |
+| `google/skills` `skills/cloud/bigquery-search/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 管理BigQuery AI索引与AI.SEARCH语义检索。绑定单一产品功能，非通用检索设计。 |
+| `huggingface/skills` `mcp-skills/legacy/hf-share-trace/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 把代理会话轨迹发布到 Hugging Face Hub，是单平台 MCP 流程，涉及隐私默认私有与脱敏，可移植增量有限。 |
+| `huggingface/skills` `mcp-skills/ptc/hf-share-trace/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与 hf-share-trace 同类的 PTC 版本，只是工具名不同，属迁移副本，单平台轨迹分享流程，无独立增量。 |
+| `langchain-ai/langchain-skills` `skills/langchain-managed-agents/SKILL.md` | 官方 | MIT | 同仓 | REJECT | LangSmith Managed Agents 与 mda CLI 的构建部署流程，属单产品托管运行时，通用增量有限。 |
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-ai-gateway/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | Neon AI Gateway 单产品接入，通过更换 base URL 调用多模型，属特定厂商流程，偏营销。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-ai-gateway/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/antigravity/skills/neon-ai-gateway/SKILL.md` 内容相同，不重复采纳。 |
+| `openai/plugins` `plugins/sofa/skills/sofa-contribute/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 托管 SOFA 插件的贡献流程，含发布前脱敏和先查重规则，属单产品流程，通用增量有限。 |
+| `openai/plugins` `plugins/sofa/skills/sofa-status/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 检查 SOFA 连接状态、身份和能力范围的单产品状态技能，无通用增量。 |
+| `openai/plugins` `plugins/sofa/skills/sofa/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 通过托管 SOFA 搜索与查看智能体知识，帖子内容视为不可信，属单产品流程，增量有限。 |
+| `promptfoo/promptfoo` `plugins/promptfoo/skills/promptfoo-enterprise-target/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 在 Promptfoo 企业版创建、查找并验证保存的团队目标，属单产品流程，无通用增量。 |
+| `vercel/ai` `apps/playground/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `anthropic-docs` | 初始 system、tool_result、上下文溢出、缓存及结构化输出 | <https://platform.claude.com/docs/en/build-with-claude/structured-outputs> | 4.5+ 可返回 model_context_window_exceeded。自动或显式缓存的 5 分钟、1 小时写入倍率为 1.25、2。count_tokens 与 output_config.format 仍适用，严格模式可选参数上限 24 跨架构共享。 |
+| `openai-docs` | 严格模式的必填和顺序、缓存价格与限速 | <https://developers.openai.com/api/docs/guides/prompt-caching> | 严格模式按 schema 键序，与 JSON 模式保证不同。GPT-5.6 起默认 30 分钟和可选 12 小时写入倍率 1.25、2.5，RPM、TPM 分开计。 |
+| `openai-alignment-compaction-report` | 模型自写摘要与后续指令遵从 | <https://alignment.openai.com/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/> | 报告的 27 条案例支持在压缩后保留信息来源和指令边界，不作一般发生率估计。 |
+
+正文和评测断言未改动，无需 D2。
