@@ -394,3 +394,46 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行（无调试类
 ## 2026-11-30 文档上游复核
 
 本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mattpocock-diagnosing` | `255351f0..61703f8f` | `skills/productivity/grilling` | 去掉并发查证时先提其他问题的调度要求，明确收尾须查清事实。本地已要求自查事实，只向用户问决策，编号附推荐答案仍适用。 |
+| `obra-debugging` | `22f0b463..522986da` | `skills/systematic-debugging` | 修正步骤链接、等待函数默认描述和临时目录前缀边界。正文未复用该路径示例，三次失败后重看架构和按条件等待仍一致。 |
+| `addy-debugging` | `e997ac5b..57d90c8b` | `skills/debugging-and-error-recovery` | 新增非交互 CLI 和保留失败状态的证据采集指引，未改四类不可复现分流或 bisect 流程。 |
+| `melodic-debugging` | `b859767a..9a574d1e` | `plugins/debugging/skills/analyze-profile`、`plugins/performance/skills/climb` | retainers 样例改用 profile.db，climb 改为在仓库外建独立工作树并精确清理。本地没有这些脚本和路径，只取剖析及同会话等量测量规则。 |
+| `pproenca-debug` | `cf93c57c` | — | 提交未变，更新复核日期。 |
+| `melodic-debugging` | `9a574d1e..b9c664d7` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `amd/skills` `skills/intellikit-accordo-validation/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 用Accordo对比参考与优化GPU内核输出验证正确性。AMD专用工具链，单产品流程。 |
+| `amd/skills` `skills/intellikit-kerncap-isolate/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 用Kerncap从HIP/Triton应用中隔离内核为独立复现器。AMD专用工具，含最小复现思路但范围偏外。 |
+| `amd/skills` `skills/intellikit-linex-profiling/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 用Linex在AMD GPU上做源码行级周期与停顿剖析。绑定ROCm与特定工具，单产品流程。 |
+| `amd/skills` `skills/intellikit-nexus-trace/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 用Nexus从HSA包提取内核汇编与HIP源码。AMD专用工具，范围外单产品流程。 |
+| `leeovery/agentic-skills` `principles/skills/chestertons-fence/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Chesterton's Fence 原则：改动或删除前先弄清存在原因。通用理念，规则较泛，无可验证的具体命令或工具增量。 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/ci-fix-three-failures/fixture/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/docs-sync-plugin/fixture/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/feature-multi-module/fixture/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/evals/long-tasks/tasks/review-seeded-diff/fixture/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/evals/skills/plugin-eval/scripts/fixtures/select-siblings/plugins/host/skills/lyric/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `melodic-software/claude-code-plugins` `plugins/harness-config/skills/audit-instructions/AGENTS.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/harness-config/skills/audit-instructions/scripts/tests/fixtures/conflict-scope/repo/.claude/skills/alpha/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `melodic-software/claude-code-plugins` `plugins/harness-config/skills/audit-instructions/scripts/tests/fixtures/conflict-scope/repo/.claude/skills/beta/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `melodic-software/claude-code-plugins` `plugins/harness-config/skills/audit-instructions/scripts/tests/fixtures/conflict-scope/repo/.claude/skills/gamma/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/bugs/skills/scan/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测桩，只返回错误处理风险的占位候选，属自用调度测试，没有实际扫描方法或可移植细节。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/performance/skills/go-faster/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 评测桩，针对慢 CI、构建反馈回路只返回占位候选，属自用调度测试，无实际诊断方法。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-dimension-narrows-stage2/stubs/bugs/skills/scan/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/bugs/skills/scan/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-dimension-narrows-stage2/stubs/performance/skills/go-faster/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/performance/skills/go-faster/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-two-stage-bounded-cap/stubs/bugs/skills/scan/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/bugs/skills/scan/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-two-stage-bounded-cap/stubs/performance/skills/go-faster/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/performance/skills/go-faster/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/test/fixtures/skills/served/alpha-guide/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/test/fixtures/skills/served/beta-tips/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 仓库的测试输入，不作为可独立采用的规则来源 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/debug/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 按层分类平台故障并给出修复与回滚，泛化的排障向导，依赖插件宿主流程，增量较少。 |
+
+正文和评测断言未改动，无需 D2。
