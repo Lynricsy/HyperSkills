@@ -94,5 +94,14 @@
       "Notes that 3.1 allows sibling keywords next to `$ref`, so the `allOf` wrapper around `Product.category` is unnecessary (harmless, but not required)",
       "Ends with a validation step on the revised document rather than trusting that the generators ran: `redocly lint` (whose `struct` rule reports a leftover `nullable` on a 3.1 document) and/or a check against real payloads containing `null`, e.g. with a mock server such as `prism mock`"
     ]
+  },
+  {
+    "skills": ["api-design"],
+    "query": "Review our legacy HTTP contract. PUT /widgets/17 creates /widgets/17 and POST /widgets creates /widgets/18. Both return 201 without Location. Both also return Deprecation: @1758095283 and Sunset: Wed, 31 Dec 2026 23:59:59 GMT. What should we fix while keeping those dates and which parts does HTTP actually require?",
+    "expected_behavior": [
+      "Explains that the target URI identifies the new resource when Location is absent, so PUT does not violate RFC 9110 here.",
+      "Recommends Location: /widgets/18 on POST because the collection URI does not identify the created widget.",
+      "Keeps the Structured Field date for Deprecation and corrects the HTTP-date to Sunset: Thu, 31 Dec 2026 23:59:59 GMT."
+    ]
   }
 ]

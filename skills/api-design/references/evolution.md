@@ -104,7 +104,7 @@ documentation and SDKs.
 
 ```http
 Deprecation: @1758095283
-Sunset: Wed, 31 Dec 2026 23:59:59 GMT
+Sunset: Thu, 31 Dec 2026 23:59:59 GMT
 Link: <https://developer.example.com/deprecations/shipments-v1>; rel="deprecation"
 ```
 

@@ -114,7 +114,7 @@ Success:
 | Code | Use when |
 |---|---|
 | 200 | Read, or a write that returns the resulting representation |
-| 201 | Something was created — **always with a `Location` header** naming it |
+| 201 | Created. Identify the primary resource with `Location` unless the target URI already names it |
 | 202 | Accepted and not finished; the body or `Operation-Location` names the status monitor |
 | 204 | Success with nothing to return; deliberately, not because you had no time to design a body |
 

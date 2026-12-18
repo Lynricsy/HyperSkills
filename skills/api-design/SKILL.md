@@ -4,7 +4,7 @@ description: "Designs HTTP REST API contracts: resources, status codes, paginati
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -59,8 +59,8 @@ Paths below are relative to this skill's directory.
 6. Distinguish 400 (could not parse) from 422 (parsed, values unacceptable), 401 (no valid
    credentials) from 403 (authenticated, not allowed), and 409 (conflicts with current
    state) from both. That is what tells a client whether to retry, re-auth or fix its input.
-7. `201` always carries a `Location` header naming what was created. Without it the client
-   has to guess the URI of the thing it just made.
+7. Send `Location` on `201` when the new resource differs from the request target, as on
+   a collection `POST`. Without it RFC 9110 identifies the target URI as the new resource.
 8. Model an operation that does not fit CRUD as a state sub-resource
    (`PUT /orders/{id}/cancellation`) when there is state worth addressing afterwards, and as
    an action endpoint (`POST /orders/{id}/cancel`) when there is not. The sub-resource is
@@ -177,7 +177,7 @@ For an existing surface, a proposed API, or an OpenAPI document under review.
       implies. A surface whose resources cannot be named is the finding.
 - [ ] Check each operation against the rules above and record findings as
       `<location> - <what is wrong> - <what it should be>`: verbs in paths, methods that
-      contradict their semantics, 2xx failures, missing `Location`, undeclared error
+      contradict their semantics, 2xx failures, missing `Location` on collection creates, undeclared error
       responses, missing preconditions on writes.
 - [ ] Check every collection: is it paginated, is there a maximum, does the scheme match the
       write pattern, is the sort a total order, is a total count being paid for.

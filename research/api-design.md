@@ -603,3 +603,61 @@ RFC 为不可变文档，核对点同上轮：rfc-editor `rfc<N>.json` 的当前
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `jeffallan-api-designer` | `f0bd7caf..d1851f38` | — | 完整区间核对，追踪路径无净变化。 |
+| `zalando-guidelines` | `19a1905a..53e29700` | — | 未命中，更新 pin。 |
+| `google-aip` | `b78e92a9` | — | 提交未变，更新复核日期。 |
+| `microsoft-azure-guidelines` | `1c58ca7f` | — | 提交未变，更新复核日期。 |
+| `orchestkit-api-design` | `1a688a57..2e107eb3` | `plugins/ork/skills/api-design` | 改为宿主显式调用，移除能力关键词长表与测试索引。未调整季度退役窗口或版本共存数。 |
+| `asyrafhussin-patterns` | `54030f94..32be4a4a` | — | 完整区间核对，追踪路径无净变化。 |
+| `wshobson-openapi-spec-generation` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `redocly-cli` | `423409ba..c4ea5bc6` | `packages/core/src/rules` | AJV 按方言选实例，新增 Arazzo 消息表达式、JSONPath 等校验。不推翻本地标注版本的引用错误和警告退出码实测，保留 lint 加模拟验证。 |
+| `prism-cli` | `063c5cae..ad635dea` | — | 未命中，更新 pin。 |
+| `bm629-rest-api-design` | `7f3a7ecc` | — | 提交未变，更新复核日期。 |
+| `lambdatest-api-skill` | `298d8688..255b20e6` | `api-skill` | 12 个子技能重命名，包括 api-compliance 与 api-mocking，设计期核规和模拟的职责未变。 |
+| `borghei-api-design-reviewer` | `0337fda0..8af464db` | `engineering/api-design-reviewer` | 计分器区分未过阈值与输入错误，新增好坏样本和退出码契约。本地只借鉴发现列表与计分卡组织，无此脚本依赖。 |
+| `samber-developer-platform` | `c042e5dc..0c4e206b` | — | 未命中，更新 pin。 |
+
+纠正 201 缺少 Location 时的目标 URI 语义及 Sunset 星期，补场景 8。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `borghei/Claude-Skills` `engineering/claude-code-mastery/assets/flawed_project/CLAUDE.md` | 社区 | Proprietary | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `borghei/Claude-Skills` `engineering/claude-code-mastery/assets/sample_project/CLAUDE.md` | 社区 | Proprietary | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `laurigates/claude-plugins` `api-plugin/skills/web-form-replay/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 浏览器表单重放属于客户端集成，超出 REST 契约设计。 |
+| `samber/developer-platform-skills` `skills/api-ephemeral-token-issuance/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 临时令牌发行、撤销与有效期是身份平台接口，超出通用 REST 契约设计。 |
+| `zalando/restful-api-guidelines` `.github/skills/api-review/SKILL.md` | 官方 | CC-BY-4.0 | 同名 | REJECT | Zalando 单一仓库自用的 PR 评审技能，依赖其已发布模型清单和 $ref 路径。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `openapi-spec` | 3.1.2、3.2.1 和 3.1 的 Schema 语义 | <https://spec.openapis.org/oas/v3.1.2.html> | 版本链接、2020-12 方言、Schema 中 $ref 同级关键词、example 弃用及 webhooks 入口一致。 |
+| `rfc9457` | problem+json、五成员、缺省 type 与校验错误扩展 | <https://www.rfc-editor.org/rfc/rfc9457> | type 默认为 about:blank，类型不合忽略，errors 是扩展示例，多问题优先最相关者。 |
+| `rfc9110-http` | 方法语义、201 至 422、条件请求与重试 | <https://www.rfc-editor.org/rfc/rfc9110> | §15.3.2 允许省略 Location 后使用目标 URI，已修正笼统要求。强弱 ETag 比较及 Retry-After 两种格式一致。 |
+| `rfc9111-caching` | Cache-Control 和 Vary | <https://www.rfc-editor.org/rfc/rfc9111> | 核对共享缓存的 private 和 no-store 约束与 Vary 请求字段匹配，保留逐操作声明。 |
+| `rfc9745-deprecation` | Deprecation 与退役时序 | <https://www.rfc-editor.org/rfc/rfc9745> | 结构化日期 @ 加秒数、deprecation 关系与 Sunset 不得更早的约束一致。 |
+| `rfc8594-sunset` | Sunset 的 HTTP-date | <https://www.rfc-editor.org/rfc/rfc8594> | 修正 2026-12-31 的星期为 Thu，保留 GMT 时间。 |
+| `rfc7396-merge-patch` | merge-patch+json 的删除和数组行为 | <https://www.rfc-editor.org/rfc/rfc7396> | 对象成员为 null 表示移除，数组整体替换，不能逐元素操作。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3、4（共 6 项） | 契约完整，但预留释放的重试幂等表述不明确，也缺废弃时间线。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 版本与废弃方案具体，但重复 SKU 用 PUT 加 412，未明确 409。 |
+| 4 | deepseek-flash high | 无 | false | 1、2、3、4、5、6（共 7 项） | 覆盖多数破坏性判断与弃用机制，但未提出校验步骤，也未称分页本身即破坏 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 逐项列出兼容性风险，含改名、分页、弃用头和校验建议，注明离线未跑 lint。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 三项均满足：PUT无需Location，POST需Location，Sunset星期更正且保留Deprecation。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足，另有补充建议，但未发现遗漏核心项。 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
