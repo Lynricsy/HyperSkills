@@ -483,3 +483,34 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 **裁决：4 项候选均不合入**。最具价值的 Boot 4.2 可观测性与 JVM 诊断陷阱在目标模型基线上 5/5 无缺口，供应链与安全事故响应则与既有规则及 `security-review` 边界重叠。临时场景已回退，正文、references 与 `SOURCES.yaml` 不改动。
 
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `rrezart-spring-boot` | `b90c3dbd..073e445f` | `skills/spring-boot-4/testing-pyramid` | 安全 MVC 切片示例同时使用 webmvc-test 与 security-test，并用匿名访问和遗漏 CSRF 令牌验证拒绝。现有测试分层和依赖约束成立。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `pavithraa-springboot` | `08fe41e7..947fbf7b` | `plugins/springboot-architecture/skills/writing-springboot-tests`、`plugins/springboot-architecture/skills/code-reviewer`、`plugins/springboot-architecture/skills/springboot-migration` | 评审补充失败事件重投、外发 outbox 领取和复现命令，增加测试上下文说明。与既有事务后投递、持久事件和上下文缓存建议兼容。 |
+| `spring-testing-skills` | `7e7b3317` | — | 提交未变，更新复核日期。 |
+| `adityamparikh-boot4` | `047c2a93` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `a-pavithraa/springboot-skills-marketplace` `plugins/springboot-architecture/skills/spring-boot-team-harness/assets/project-skills/add-rule/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 为某项目生成ArchUnit规则测试的自用harness流程，含项目占位符与专用守卫机制。 |
+| `rrezartprebreza/spring-boot-skills` `skills/spring-boot-3/api-contract-testing/SKILL.md` | 社区 | MIT | 同仓 | REJECT | Boot3契约测试依赖Spring Cloud Contract 4.x版本配对与固定夹具，属框架版本专属内容。 |
+| `rrezartprebreza/spring-boot-skills` `skills/spring-boot-3/secure-file-storage/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 安全文件存储主要是Spring Boot 3的上传流程与示例授权策略。 |
+| `rrezartprebreza/spring-boot-skills` `skills/spring-boot-4/api-contract-testing/SKILL.md` | 社区 | MIT | 同仓 | REJECT | Boot4契约测试与Boot3版本只是Contract 5.x、starter等版本替换，属迁移副本和版本专属内容。 |
+| `rrezartprebreza/spring-boot-skills` `skills/spring-boot-4/secure-file-storage/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 该候选是Boot3文件存储的Boot4副本，仅换了webmvc starter与测试模块说明。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `spring-docs` | Boot 4.2 系统要求和自动配置、JPA 事务、安全、测试、Modulith 与打包 | <https://docs.spring.io/spring-boot/system-requirements.html> | 4.2.0 要求 Java 17+、Framework 7.1+。核对 relaxed binding、ProblemDetail 开关、只读查询、过滤器链、ServiceConnection、事件重投、Micrometer 与原生镜像入口一致。 |
+| `spring-boot-wiki` | 4.0 迁移和 4.1、4.2 发布说明 | <https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide> | 官方 Wiki 核实 4.0 移除 Undertow/Spock、分技术测试 starter、Jackson 3、迁移器与 RestTestClient。4.1 恢复 Spock，4.2 弃用 RestTemplate 系列与 Pulsar，AMQP 0.9 改名。 |
+| `openjdk-jeps` | JDK 21 至 25 的特性定版 | <https://openjdk.org/projects/jdk/25/> | 21 的 440/441 模式匹配、22 的 456 未命名变量、23 的 474 分代 ZGC 默认、24 的 485/491 和 25 的 506/513 均与官方 JEP 索引一致。 |
+
+正文和评测断言未改动，无需 D2。
