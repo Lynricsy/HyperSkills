@@ -449,3 +449,128 @@ nvidia-skills、pytorch-docs 报告为 too large 但完整区间归因为空（�
 ## 2026-11-30 文档上游复核
 
 本 skill `SOURCES.yaml` 无 `kind: docs` 上游（全部为 `kind: repo`）；正文未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `nvidia-skills` | `de63a5c9..1c25de31` | — | 完整区间核对，追踪路径无净变化。 |
+| `hf-skills` | `aafb3adf..a3699594` | — | 未命中，更新 pin。 |
+| `orchestra-ai-research` | `773a5294` | — | 提交未变，更新复核日期。 |
+| `pytorch-docs` | `d08ee14d..7fff217b` | — | 完整区间核对，追踪路径无净变化。 |
+| `trl-docs` | `528202e2..726b6fdc` | `docs/source/reducing_memory_usage.md`、`docs/source/grpo_trainer.md`、`docs/source/dpo_trainer.md` | 扩充多模态和工具 DPO、GRPO 多节点与填充对齐。单机默认值和现有损失定义无需改变。 |
+| `vllm-docs` | `154fdf91..9c57e68c` | `docs/configuration/conserving_memory.md`、`docs/configuration/optimization.md`、`docs/usage/metrics.md` | 指标查找耗时弃用及推理进程内存配置变动，不能直接改成训练端 OOM 处方。 |
+| `deepspeed-docs` | `c5423193..4d85e081` | — | 未命中，更新 pin。 |
+| `lm-eval-harness` | `d6de8164..3f99f338` | — | 未命中，更新 pin。 |
+| `peft-docs` | `7276f64b..f65931fd` | `src/peft/tuners/lora/config.py` | lora_alpha 注释仍以整数为准，不推广浮点配置。 |
+| `pytorch-docs` | `7fff217b..1e01386d` | — | 收尾复核未命中，更新 pin。 |
+| `vllm-docs` | `9c57e68c..33d70b87` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/boltz2-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/codonfm-embed/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/codonfm-finetune/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/codonfm-score/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/codonfm-setup/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-binder-design/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-design/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-evaluate-pdbs/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-setup/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-sweep/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/complexa-target/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cuequivariance-jax/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cuequivariance-torch/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cuequivariance/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cupotential-benchmark/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cupotential-custom-potentials/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cupotential-install/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cupotential-openmm/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/cupotential-validate/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/diffdock-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/drug-discovery-pipeline/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/evo2-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/genmol-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/genomics-workflow-acceleration/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-add-cmim-pretrain/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-continue-pretrain/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-embed/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-finetune/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-infer/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-monitor/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-pretrain-scratch/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/kermt-setup/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/molmim-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/msa-search-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/msa-structure-prediction-pipeline/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/nvmolkit-usage/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/openfold2-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/openfold3-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/parabricks/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/protein-binder-design/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/proteinmpnn-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/rfd4-proteina-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-bionemo/skills/rfdiffusion-nim/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 领域外的科学计算或生物医学专用流程，ml-training 明确排除 |
+| `NVIDIA/skills` `plugins/nvidia-doca/skills/doca-dms/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `plugins/nvidia-doca/skills/doca-flow-tune/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `plugins/nvidia-doca/skills/doca-telemetry/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `plugins/nvidia-doca/skills/doca-urom-svc/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/accelerated-computing-cugraph/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cudaq-algorithms/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuopt-mip-algorithm-discovery/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuopt/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-align-fits/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-discover/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-measure-signal-delay/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-propagate-uncertainty/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-read-fits/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cuphoton-run-transient-chain/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/cute-dsl-deprecation-migration/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/edge-llm-benchmark-accuracy/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 用NeMo Evaluator对Edge-LLM部署做MMLU等精度评测，绑定单产品，评测方法含少量可移植点。 |
+| `NVIDIA/skills` `skills/edge-llm-convert-model/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 转换并构建Edge-LLM检查点为ONNX与引擎，属NVIDIA单产品流程，范围外。 |
+| `NVIDIA/skills` `skills/enable-monai-mlflow-tracking/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/holoscan-app-lifecycle/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/i4h-workflow-profile/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/nccl-build/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/nccl-docs/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/nccl-tutorial/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/nixl-install/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/nv-monai-autoresearch/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/ovannotators-dataset-capture/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/ovannotators-dataset-quickstart/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/sionna-bench-paper2sionna/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/sionna-install/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/sionna-rt-install/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/skillevaluator/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/ue-profile-gpu/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `NVIDIA/skills` `skills/ue-run/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专用工具或科学计算任务，超出模型训练与推理工程的范围 |
+| `amd/skills` `skills/geak-kernel-optimizer/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 用GEAK优化AMD GPU独立内核。绑定GEAK工具与AMD硬件，属单产品流程，范围外。 |
+| `amd/skills` `skills/quark-onnx-accuracy-tuning/SKILL.md` | 官方 | MIT | 未命中 | REJECT | AMD Quark ONNX 精度调优，绑定单一产品、专用脚本与契约文件。 |
+| `google/skills` `skills/cloud/mldiagnostics-byo-profile/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 导入独立XProf trace到托管Cloud XProf。单产品流程，范围外。 |
+| `huggingface/skills` `mcp-skills/review/legacy/hf-jobs/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 旧版 HF Jobs 的临时磁盘与持久化流程由作业平台决定。 |
+| `huggingface/skills` `mcp-skills/review/legacy/hf-sandbox/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Hugging Face 交互式沙箱的生命周期与成本管理，属单产品工具流程，可移植增量较少。 |
+| `huggingface/skills` `mcp-skills/review/ptc/hf-jobs/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Hugging Face Jobs 的 PTC 版本，规则与 legacy 版高度相近，只是工具名不同，属迁移副本。 |
+| `huggingface/skills` `mcp-skills/review/ptc/hf-sandbox/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Hugging Face 沙箱的 PTC 版本，只是工具名变为 hf_sandbox_*，属迁移副本，单平台流程。 |
+| `huggingface/trl` `.agents/skills/check-new-model/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 检查随机小模型与 TRL 的兼容性用于上游模型接入，超出用户侧训练配置。 |
+| `pytorch/pytorch` `torch/_inductor/AGENTS.md` | 官方 | BSD-3-Clause | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `pytorch/pytorch` `torch/_inductor/CLAUDE.md` | 官方 | BSD-3-Clause | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `vllm-project/vllm` `CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `vllm-project/vllm` `csrc/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `vllm-project/vllm` `rust/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `rust/src/bench/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `tests/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/distributed/kv_transfer/kv_connector/v1/offloading/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `vllm-project/vllm` `vllm/distributed/kv_transfer/kv_connector/v1/offloading/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/models/deepseek_v41/nvidia/specialized_decode/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/models/minimax_m3/nvidia/specialized_decode/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/parser/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/reasoning/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/tool_parsers/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+| `vllm-project/vllm` `vllm/v1/kv_offload/AGENTS.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `vllm-project/vllm` `vllm/v1/kv_offload/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
+
+正文和评测断言未改动，无需 D2。
