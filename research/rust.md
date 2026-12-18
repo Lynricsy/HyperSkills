@@ -621,3 +621,40 @@ unchanged 的 full-stack-cargo / full-stack-unsafe 前移到 b8a6af7）。十四
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `full-stack-cargo` | `b8a6af74..43fa82da` | — | 未命中，更新 pin。 |
+| `full-stack-unsafe` | `b8a6af74..43fa82da` | — | 未命中，更新 pin。 |
+| `github-rust` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `full-stack-skills/rust-skills` `AGENTS.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `tokio-select` | 取消、公平和禁用分支 | <https://docs.rs/tokio/1.53.1/tokio/macro.select.html> | 默认随机先检查某支。禁用分支仍求值但不轮询，取消排队操作会失去位置。 |
+| `tokio-sender` | send 取消与 reserve | <https://docs.rs/tokio/1.53.1/tokio/sync/mpsc/struct.Sender.html> | 取消 send 会丢掉已移入的消息，先 reserve 再交给 Permit 可保留未获准的消息。 |
+| `tokio-tasks` | 句柄释放与取消 | <https://docs.rs/tokio/1.53.1/tokio/task/struct.JoinHandle.html> | 丢弃 JoinHandle 分离任务，借用 &mut JoinHandle 等待具取消安全性。 |
+| `tokio-blocking` | 阻塞工作和关停 | <https://docs.rs/tokio/1.53.1/tokio/task/fn.spawn_blocking.html> | 已经启动的阻塞任务不能被 abort，关停超时只限制等待。 |
+| `tokio-mutex` | 跨等待持锁及中毒 | <https://docs.rs/tokio/1.53.1/tokio/sync/struct.Mutex.html> | 异步守卫允许跨 await，锁遵循 FIFO，持锁者 panic 不使锁中毒。 |
+| `rust-sync` | 引用的线程安全边界 | <https://doc.rust-lang.org/std/marker/trait.Sync.html> | T 为 Sync 等价于 &T 为 Send，&mut T 的 Send 要求 T 为 Send。 |
+| `rust-result` | 可恢复错误与返回值 | <https://doc.rust-lang.org/std/result/index.html> | Result 标注 must_use，支持 ? 传播和显式处理。 |
+| `rust-raw-slice` | 裸切片安全条件 | <https://doc.rust-lang.org/std/slice/fn.from_raw_parts.html> | 单次分配、初始化、对齐、空切片也要非空指针，长度乘元素大小不得超过 isize::MAX。 |
+| `rust-ub` | 安全包装与无效值 | <https://doc.rust-lang.org/reference/behavior-considered-undefined.html> | 对所有安全调用者保证健全性，别名规则仍有未定部分，未定义行为列表不穷尽。 |
+| `rust-ffi-unwind` | FFI 展开边界 | <https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding> | 非展开 ABI 上 Rust panic 中止，外部异常进入 Rust 导致未定义行为。 |
+| `rust-edition-unsafe` | 2024 版 lint | <https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html> | unsafe_op_in_unsafe_fn 默认警告，操作需显式 unsafe 块。 |
+| `cargo-features` | 特性合并与可选依赖 | <https://doc.rust-lang.org/cargo/reference/features.html> | 特性按并集启用，dep: 与弱依赖 ?/ 写法要求 Rust 1.60。 |
+| `cargo-resolver` | 解析器隔离和最低版本 | <https://doc.rust-lang.org/cargo/reference/resolver.html> | 3 自 1.84 可用，默认优先符合 rust-version 的包，fallback 并非硬性拒绝。 |
+| `cargo-workspaces` | 虚拟工作区、默认成员、继承 | <https://doc.rust-lang.org/cargo/reference/workspaces.html> | 虚拟根显式选择解析器，根定义 profiles，成员选择继承，包和依赖 1.64 起、lint 1.74 起。 |
+
+正文和评测断言未改动，无需 D2。
