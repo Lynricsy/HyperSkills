@@ -4,7 +4,7 @@ description: "Integrates AI image, video, speech, music generation and speech-to
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -96,9 +96,10 @@ is violated.
 16. Treat a safety or content-policy refusal as a first-class outcome with
     its own path — it is not a network error, it usually is not billed, and
     it needs a clinical rewrite rather than a synonym shuffle.
-17. Ask the model for clips of the length it actually produces and assemble
-    longer pieces yourself — prompting for a duration the model cannot emit
-    yields a short clip, not an error. `[official]`
+17. Validate duration for the selected operation before submitting a clip.
+    Generation, interpolation and extension can have different limits, and
+    exceeding the total length can invalidate an otherwise valid extension.
+    Check the video reference for Gemini Omni's limits and URI delivery. `[official]`
 18. Split long speech input on sentence or paragraph boundaries, under the
     endpoint's input limit — a cut at a fixed character count lands
     mid-clause and the prosody audibly breaks.

@@ -20,9 +20,9 @@
 | Polling | The default for everything else; simplest thing that works behind a firewall | Polling too fast burns rate limit; polling too slowly adds latency. Back off, and cap total wait |
 | Webhook | High volume, or jobs long enough that holding a poller is wasteful | Requires a public HTTPS endpoint, signature verification, and an idempotent handler, because deliveries repeat |
 
-Video, music and long-form audio are asynchronous by design regardless of
-transport, because the latency distribution rules out blocking: one vendor
-documents 11 seconds to 6 minutes for a single video [official].
+Run video, music and long-form audio in a background worker even when
+the provider offers synchronous transport. Measure latency per model and
+operation before setting deadlines.
 
 Every synchronous path needs a defined fallback: on timeout, convert to
 polling on the same job id rather than re-submitting. Re-submitting doubles
@@ -177,11 +177,9 @@ state has been checked.
 
 ## Download, address by content, and record the link
 
-Provider retention is not storage and the schedules do not agree — output URLs
-that expire an hour after completion, generated video deleted server-side
-after two days, and endpoints that return bytes inline and retain nothing are
-all current behaviour [official]. Downloading and writing to your own storage
-is a step of the generation flow.
+A provider may return bytes inline or a hosted file with a limited lifetime.
+Download and persist the output before marking the job complete. Check the
+current endpoint's retention terms whenever you switch models.
 
 Do it in the same run that created the artefact, before the job is reported
 successful. Then:

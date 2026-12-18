@@ -187,21 +187,19 @@ that most obviously needs it.
 
 ## Recognition: request limits
 
-Hosted transcription endpoints cap a single request at about 25 MB and accept
-a fixed format whitelist — commonly mp3, mp4, mpeg, mpga, m4a, wav and webm
-[official]. Both produce clean request failures, which makes them the easy
-half of the problem.
+OpenAI file transcription accepts up to 25 MB per upload in FLAC, MP3,
+MP4, MPEG, MPGA, M4A, Ogg, WAV or WebM format [official]. Check the actual
+byte length. For ordinary recorded speech use `gpt-transcribe`. A recording
+longer than 30 seconds can still fit in a single request.
 
 ## Recognition: the 30-second window and its three consequences
 
-The open-weights recognition architecture that nearly every hosted
-transcription service is built on consumes audio in a sliding 30-second
-window and decodes each window autoregressively; the low-level path pads or
-truncates the input to exactly 30 seconds before computing features
-[official]. Hosted services inherit the window, which is why "audio longer
-than 30 seconds needs an explicit chunking strategy" appears in vendor docs —
-currently scoped to one vendor's speaker-labelling model — and why omitting it
-returns a truncated transcript rather than an error [official].
+Local Whisper uses sliding 30-second windows. Its low-level `pad_or_trim`
+prepares a single window, whereas `transcribe` iterates over the recording.
+Keep this implementation detail separate from hosted API validation.
+For existing OpenAI `gpt-4o-transcribe-diarize` integrations, recordings
+over 30 seconds require `chunking_strategy="auto"` or a voice activity
+detection configuration. That model is deprecated [official].
 
 Three consequences that get misdiagnosed as model quality:
 

@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [Duration and frame rate are fixed, not requested](#duration-and-frame-rate-are-fixed-not-requested)
+- [Validate duration by operation](#validate-duration-by-operation)
 - [Anything longer is a shot list](#anything-longer-is-a-shot-list)
 - [Holding consistency across shots](#holding-consistency-across-shots)
 - [Writing a shot prompt](#writing-a-shot-prompt)
@@ -13,29 +13,24 @@
 - [Safety rejection is a first-class outcome](#safety-rejection-is-a-first-class-outcome)
 - [Region and person-generation restrictions](#region-and-person-generation-restrictions)
 
-## Duration and frame rate are fixed, not requested
+## Validate duration by operation
 
-Hosted video models emit short clips at a frame rate they choose. One vendor's
-high-fidelity cinematic model accepts only 4, 6 or 8 seconds, runs at a fixed
-24 fps, forces the duration to 8 seconds whenever 1080p, 4K, reference images
-or clip extension are in play, and returns exactly one video per request
-[official]. That vendor has since retired the model's preview from its
-developer API in favour of a newer default with different limits — 720p
-native output with 1080p and 4K only as upscales, and 3–10 second extensions
-[official]. Model turnover of this kind is routine; read the limits of the
-model you actually call.
+Check both the model and the API surface. The Gemini API retired the Veo
+3.1 preview on 2026-10-22. Its 4/6/8-second choices and 24 fps output do
+not describe the replacement. For Gemini Omni 1.2 Flash on the Gemini API,
+set `response_format.duration` to a whole-second string such as `"13s"`
+(default `"10s"`) [official]:
 
-The design consequences arrive before the first call:
+| Operation | Allowed duration |
+|---|---|
+| Ordinary clip generation | 3–15 seconds |
+| First and last frame interpolation | 3–10 seconds |
+| Extend an existing clip | 3–10 seconds added, at most 30 seconds total |
 
-- Duration is an enum, not a number. Code that computes a length and passes it
-  will fail validation on some values and silently round on others.
-- Frame rate is not yours to pick at generation time. Conforming a clip to a
-  project's frame rate is a deterministic retime, done afterwards.
-- One video per request means N variants cost N jobs, and each has its own
-  latency and its own failure mode.
-- Enabling a quality tier can change the accepted duration set. Read the
-  current model version's input schema before assuming last month's
-  combination still validates.
+For a 22-second input, only 3–8 more seconds fit. Above 27 seconds no
+extension fits. Validate both bounds before dispatch. The default resolution
+is 720p. The 1080p and 4K options upscale the result. Conform the delivered
+frame rate to the project's timeline in post-production.
 
 ## Anything longer is a shot list
 
@@ -136,29 +131,27 @@ cropping job, not a re-prompt, and both degrade the frame.
 Design video, music and long-form audio generation as asynchronous jobs from
 the first line of code — submit, persist the request id, poll or receive a
 webhook [official]. This is not a scalability preference; it is what the
-latency distribution forces. One vendor documents a range from 11 seconds to
-6 minutes at peak for a single clip [official].
+latency distribution forces. Measure the current endpoint under load before
+setting the worker deadline.
 
 Synchronous blocking, where a provider offers it, is typically capped in the
 tens of seconds and recommended only for very fast models [official]. Restrict
 it to calls whose p99 you have actually measured below 60 seconds — in
 practice, images and short speech — and give every synchronous path a
 fallback that converts to polling on timeout rather than failing the user's
-request. Even a vendor whose current video model answers a single blocking
-call returns clips above a few megabytes as a hosted file reference that has
-to be polled until it is ready before download [official], so the polling
-step exists either way.
+request. On the Gemini API, request `response_format.delivery="uri"` for
+Omni outputs over 4 MB. For a service-hosted URI set `store=true`, then
+poll the file until `ACTIVE` before downloading. A user-owned `gcs_uri` is
+a separate destination and does not require service storage [official].
 
-A generation call that times out on the client is not a call that did not
-happen. The job is still running and will still be billed.
+After a client timeout, reconcile the original job before retrying. It
+may still be running and billable.
 
 ## Server-side retention is not storage
 
-Providers delete generated media on their own schedule and the schedules do not
-agree: output URLs that expire one hour after the job finishes, and generated
-videos held server-side for two days before deletion, are both documented
-vendor behaviour [official]. Extended clips count as newly generated, with
-their own fresh retention clock.
+Read the retention policy for the selected delivery mode. A signed URL can
+expire before the underlying object is deleted. Check the expiry on each
+new output, including extensions.
 
 So downloading the bytes and writing them to your own storage is a mandatory
 step of the generation flow, not an optimisation. Do it in the same run that

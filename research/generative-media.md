@@ -711,3 +711,62 @@ Gemini TTS 的约束是 **「A TTS session has a context window limit of 32k tok
 | `openai-docs` | 转写 25 MB 单请求上限、>30 s 切片策略；TTS 4,096 字符上限与 AI 声音终端用户披露要求；图像生成指南可达 | https://developers.openai.com/api/docs/guides/{image-generation,speech-to-text,text-to-speech} | 一致 |
 
 全部 2 条 `kind: docs` 上游 `synced_at` 更新为 `2026-11-30`；正文与参考文件无改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `openai-skills-transcribe` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-skills-speech` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-skills-imagegen` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `replicate-skills` | `2f36e415 → 404` | — | MISSING。已登录 API 及所有者仓库与名称检索未找到替代。保留原许可署名、提交及上次可达日期。 |
+| `google-genmedia-skills` | `4fd418dd..689d535a` | `experiments/mcp-genmedia/skills` | 图像模型更新及抠图、分层、放大流程，不固定易变标识。 |
+| `diffusers-docs` | `08d5de30..72a5e37e` | — | 未命中，更新 pin。 另核 `ef7ba9b2..72a5e37e`，无路径命中及新增技能文件。 |
+| `openai-whisper` | `86098128` | — | 提交未变，更新复核日期。 |
+| `whisper-cpp` | `9f255e3b..c331e9ca` | — | 完整区间核对，追踪路径无净变化。 |
+| `c2pa-spec` | `d936d1f0..f7897617` | — | 未命中，更新 pin。 |
+| `google-skills-gemini-api` | `b9e7e9e6..60948ba7` | `skills/cloud/gemini-api` | 新图像模型与实时语音翻译示例，未改变生成与转写的边界。 |
+| `comfyui` | `77a66bf3..c6350a83` | `comfy_extras` | 新增网格后处理与聊天节点，未复用产品节点名。 |
+| `fal-community-skills` | `ca79376d..d002845b` | `skills` | 口型同步版本与广告制作示例变动，仍按在线模型 schema 核实参数。 |
+| `google-skills-gemini-api` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+
+纠正视频退役迁移、文件托管和时长上限，缩小说话人分离参数规则的适用范围。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `fal-ai-community/skills` `distribution/hermes/skills/ecommerce-product-photography/SKILL.md` | 社区 | MIT | 同名 | REJECT | 基于fal MCP的电商产品图流程，绑定单一产品与fal工具，仅有SKU一致性与导出检查等少量可移植点。 |
+| `fal-ai-community/skills` `distribution/hermes/skills/fal-media/SKILL.md` | 社区 | MIT | 同仓 | REJECT | fal媒体生成入口，说明模型选择、schema、定价、上传与任务恢复，属单一供应商宿主适配，无通用增量。 |
+| `fal-ai-community/skills` `distribution/hermes/skills/game-asset-production/SKILL.md` | 社区 | MIT | 同仓 | REJECT | fal单一厂商的2D游戏素材生产流程，依赖fal-media与MCP工具。 |
+| `fal-ai-community/skills` `distribution/hermes/skills/localize-and-repurpose/SKILL.md` | 社区 | MIT | 同仓 | REJECT | fal的本地化与内容再利用流程，涉及翻译配音与字幕，绑定单一产品，增量有限。 |
+| `fal-ai-community/skills` `distribution/hermes/skills/product-ad-campaign/SKILL.md` | 社区 | MIT | 同名 | REJECT | fal的产品广告活动流程，偏营销素材产出，绑定fal宿主，无明显可验证增量。 |
+| `fal-ai-community/skills` `distribution/hermes/skills/storyboard-to-short-film/SKILL.md` | 社区 | MIT | 同仓 | REJECT | fal厂商专用的分镜到短片流程，委托fal-media获取模型与价格。 |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/disciplines/game-visuals/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 游戏视觉的路由式技能，把请求映射到灯光、材质与粒子，正文多为空段落和泛泛步骤。 |
+| `laurigates/claude-plugins` `audio-plugin/skills/audio-local-generation/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 本地音频批处理依赖 MOSS、Dia2 的具体权重和目录约定。 |
+| `laurigates/claude-plugins` `audio-plugin/skills/audio-mlx-eval/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Apple Silicon 上的 mlx-audio 专用量化对照，不推广为通用音频评测要求。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `google-gemini-docs` | 视频时长、存储、图像计费与语音封装 | <https://ai.google.dev/gemini-api/docs/omni> | 开发者 API 的 Veo 预览已于 10 月 22 日退役。普通 3–15 秒，插值及扩展 3–10 秒，总长最多 30 秒。大于 4 MB 需托管 URI。另核 1K 1120 token、SynthID、24 kHz 16 位单声道及流式 PCM 与非流式 WAV。 |
+| `openai-docs` | 图片、转写格式、分块、提示与合成声音披露 | <https://developers.openai.com/api/docs/guides/speech-to-text> | 25 MB 上限，普通转写接受 Ogg、FLAC。超 30 秒分块规则限定在说话人分离模型，不能泛化。合成语音仍须披露。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 8 | deepseek-flash high | 无 | false | 无（共 4 项） | 改用 veo-3.1-generate-001 并限制重试，但未重核新模型限制、未持久化 job id，也未本地归档 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 动态选用新模型并重核参数，持久化任务并归档哈希，同时处理文件轮询 |
+| 9 | deepseek-flash high | 无 | false | 无（共 3 项） | 未给出任何具体检查或设置，三项期望行为全部遗漏，仅称环境中无资料。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：时长范围与扩展上限、URI交付、store与ACTIVE等待均正确。 |
+| 10 | deepseek-flash high | 无 | false | 无（共 3 项） | 未用gpt-transcribe，未指出诊断模型已弃用，且分块用diarized而非auto或VAD。 |
+| 10 | deepseek-flash high | 有 | false | 无（共 3 项） | 用auto分块并通过25MB，但未用gpt-transcribe，也未说diarize已弃用。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+场景 8 的初次联网运行作废。表中仅采用隔离后重跑的结果。场景 10 两侧均漏答模型版本与停用状态。

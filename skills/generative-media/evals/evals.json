@@ -96,5 +96,23 @@
       "Stops retrying blindly: a 404 for a missing model is permanent and is surfaced, the bare `except Exception` retry loop (50 attempts per SKU) is removed or limited to retryable errors, and the job id is persisted so a client timeout is not treated as a call that never happened",
       "Downloads each clip into the company's own storage in the same run and records its hash against the request, instead of relying on the provider's server-side retention for the editor's next-morning download; handles large outputs returned as a hosted file reference that must be polled until ready before download"
     ]
+  },
+  {
+    "skills": ["generative-media"],
+    "query": "On Gemini Omni 1.2 Flash our validator rejects a 13-second text-to-video request but accepts extending a 22-second clip by 13 seconds. We send duration_seconds and assume a large 1080p MP4 always comes back inline. Which checks and response settings should I change?",
+    "expected_behavior": [
+      "Allows whole seconds from 3 to 15 for ordinary generation using response_format.duration such as 13s, and limits first-and-last-frame interpolation to 3 to 10 seconds",
+      "Rejects the extension for both reasons: 3 to 10 seconds per turn and a maximum total of 30 seconds, so only 3 to 8 seconds fit here",
+      "Requests URI delivery above 4 MB, sets store=true for service-hosted URIs and waits for ACTIVE before downloading"
+    ]
+  },
+  {
+    "skills": ["generative-media"],
+    "query": "Our OpenAI file upload gate rejects a 12 MB Ogg meeting recording because it runs 95 seconds. We need an ordinary transcript and still maintain an older gpt-4o-transcribe-diarize integration. Which validations and chunking settings actually belong to each?",
+    "expected_behavior": [
+      "Accepts the Ogg file under the 25 MB upload cap and distinguishes the local Whisper window from an API upload limit",
+      "Uses gpt-transcribe for ordinary recorded speech without requiring manual 30-second splits",
+      "Identifies the diarization model as deprecated and sets chunking_strategy to auto or a VAD configuration for its over-30-second input"
+    ]
   }
 ]
