@@ -107,8 +107,9 @@ Further behaviour that changes how it is configured:
 
 ## Batching and the sending queue
 
-Configure batching on the exporter's `sending_queue`, and give the queue persistent storage when a
-restart must not lose data:
+For an OTLP exporter, connect the queue to the storage extension and enable that extension in
+the service. Merge this fragment with the existing pipelines. Mount a persistent volume at
+`/var/lib/otelcol` and ensure the Collector can write to the queue directory.
 
 ```yaml
 exporters:
@@ -117,6 +118,7 @@ exporters:
     compression: gzip
     sending_queue:
       enabled: true
+      storage: file_storage
       queue_size: 5000
       batch:
         flush_timeout: 200ms
@@ -127,7 +129,16 @@ exporters:
 extensions:
   file_storage:
     directory: /var/lib/otelcol/queue
+
+service:
+  extensions: [file_storage]
 ```
+
+The `prometheus_remote_write` exporter uses a separate `remote_write_queue`. It lives in memory
+and rejects a `storage` key. Set `wal.directory` on that exporter to a dedicated persistent
+path such as `/var/lib/otelcol/prom-rw`. To check replay, disconnect a test destination, send
+identifiable samples, restart the Collector with the same volume, restore connectivity and
+verify the destination receives the queued samples.
 
 The reason to prefer this over the `batch` processor is durability: an in-memory batch is gone
 when the process restarts, while a queue backed by `file_storage` survives it. `sending_queue`

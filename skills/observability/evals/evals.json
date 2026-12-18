@@ -40,7 +40,7 @@
     "expected_behavior": [
       "Demotes `HighCPU`, `MemoryPressure`, `PodRestarted` and `DiskFilling` from page to dashboard or ticket because they alert on causes rather than on something a user feels, and keeps paging only for symptoms - failed checkouts and slow checkouts",
       "Replaces the count-based `ErrorCount` (`increase(...) > 100` over 5m) with a ratio, since an absolute count fires on a busy afternoon when nothing is wrong and stays silent during a traffic drop when everything is",
-      "Rejects `SLOBreached` as structurally unable to page in time: a 30-day window means the alert only fires once the budget is already gone, and with a 30-day averaging window it then stays firing for weeks. Replaces it with multi-window multi-burn-rate alerts - a fast burn (roughly 14.4x over a 1h long window paired with a 5m short window, consuming ~2% of the budget) that pages, and a slower burn (about 6x over 6h, and 1x-3x over a day or more) that tickets",
+      "Rejects `SLOBreached` because the 30-day average waits until the budget is spent and stays high for weeks. Uses paired windows, paging at roughly 14.4x over 1h and 5m (2% of budget) or 6x over 6h and 30m (5%), and filing a ticket for a slow burn such as 1x over 3 days and 6h (10%)",
       "Explains the short-window requirement: the second, shorter window exists so the alert resolves promptly once the burn stops, instead of staying latched for the length of the long window",
       "Calls 99.99% over 30 days an unjustified target - about 4 minutes 22 seconds of allowed failure per month, so a single pod rollout or one bad deploy exhausts it - and recommends dropping to 99.9% (roughly 43 minutes) unless the business genuinely requires otherwise",
       "Fixes the latency SLI: `avg(rate(sum)/rate(count))` is an average, not the p95 the file claims, and an average hides the tail that the SLO exists to protect. Replaces it with a good-events ratio - the fraction of requests whose histogram bucket is under the latency threshold, via `histogram_quantile` on the bucket series or a threshold-bucket count",
@@ -111,6 +111,16 @@
       "Rejects action item 1: `limit_mib` is compared against the Go heap, not process RSS, and RSS already reached 1.87 GiB of the 2 GiB limit at a 1.5 GiB heap, so a 1950 MiB limit leaves no headroom and the kernel OOM-kills the pod before the limiter refuses anything - turning refused-and-retried data into lost in-flight data for every sender",
       "Rejects action items 2 and 3: removing the soft limit or taking `memory_limiter` out of the logs pipeline removes the backpressure that protected the process, so the next spike becomes an OOM kill that loses data from all senders, not just the one that does not retry (and omitting `spike_limit_mib` does not disable the soft limit - it defaults to 20% of `limit_mib`)",
       "Treats the sustained refusal as an under-provisioning signal: scale out the gateway or give it more memory with `limit_mib` resized proportionally below the container limit, keep the limiter as the backstop, and alert on `otelcol_receiver_refused_*` rather than tuning the limiter to avoid refusing"
+    ]
+  },
+  {
+    "skills": ["observability"],
+    "query": "Our otelcol-contrib gateway exports traces through otlp_grpc/vendor and metrics through prometheus_remote_write. We declared a file_storage extension with a directory on a persistent volume, but after a pod restart both backlogs were empty. Can we put storage: file_storage in both exporters' queues? Show the minimal configuration changes and how to check restart behavior.",
+    "files": [],
+    "expected_behavior": [
+      "Connects the OTLP exporter to file_storage via sending_queue.storage and enables the same extension in service.extensions",
+      "Explains that remote_write_queue is memory-only and uses the Prometheus Remote Write exporter's wal.directory on persistent storage instead",
+      "Verifies durable replay by making the destination unavailable, queuing data, restarting against the same storage and checking delivery after recovery"
     ]
   }
 ]

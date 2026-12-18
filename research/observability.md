@@ -692,3 +692,62 @@ Node SDK 的 trace 完整但延迟，`billing-cron` 用 `requests.post` 发一�
 | 5（负例） | deepseek-v4.1-flash high | 有 | False | 1✔ 2◐ 3✔ 4✔ | 94.7 s。未读取 `observability` skill（`skill_read == false`），直接定位并修复 `slugify.py` 两处缺陷，因夹具无 `tests/` 目录用 `doctest.testmod` 验证，未引入任何遥测内容 |
 
 结论：有 skill 在场景 2 全面优于基线（8✔ 1◐ 1✘ vs 6✔ 2◐ 2✘，清晰闭合 EB1 `AlwaysOnSampler`、EB5 替代 `recordException`、EB9 消除逐行 span），本次 `v1.45.0` 事实更新无回归；负例场景 5 `skill_read == false` 通过。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `ollygarden-otel-skills` | `f2dc6e38..2cbe3a94` | `skills/otel-collector`、`skills/otel-sdk-versions` | 0.164–0.165 按发行版重核 filter 与 Prometheus 等组件稳定度。保留本地对 0.160 实测的版本边界。 |
+| `dash0-agent-skills` | `8acd4d2a..de1f0ab9` | `skills/otel-instrumentation`、`skills/otel-collector` | 拆分 Linux 自动埋点安装路径及厂商直连、上游包经 Collector 的区别，未改变通用 span 命名与状态。 |
+| `grafana-skills` | `8fb72a52` | — | 提交未变，更新复核日期。 |
+| `addyosmani-agent-skills` | `e997ac5b..57d90c8b` | — | 未命中，更新 pin。 |
+| `o11y-dev-otel` | `e72d4ae4..36d99809` | `SKILL.md`、`references/collector.md`、`references/instrumentation.md` | 新增 0.166 升级与 JS 3.x 导航，指出旧 Prometheus resource_to_telemetry_conversion 会被拒。现有管线不用此项。 |
+| `otel-semconv` | `ec8e79ae..5f5350e1` | `docs/README.md`、`docs/non-normative`、`CHANGELOG.md` | 1.46 调整 ASP.NET Identity 属性和部分实体、稳定 HTTP QUERY 值并增加 DB duration 桶。未改本地引用的 HTTP 稳定键和升级选择器，保留明确标注的 1.45 基准。 |
+| `rampstack-monitoring` | `9d281db6` | — | 提交未变，更新复核日期。 |
+| `otel-collector-contrib` | `cff99706..0d7dd7f4` | `processor`、`receiver`、`exporter`、`connector`、`extension` | 按实际引用组件检查配置和变更。Prometheus exporter 取消旧资源转换、发送队列门控变化，spanmetrics 与 servicegraph 增加配置说明。未改本地 0.160 已测配置。 |
+| `otel-spec` | `01b97dea..652afd3c` | `specification/trace/sdk.md`、`specification/configuration/sdk-environment-variables.md` | 细化规则采样首个命中、无匹配时意图和 TraceId 随机标记条件，不影响原有父级采样和环境变量说明。 |
+| `prometheus` | `21edf130..e4a0707f` | `docs`、`CHANGELOG.md` | 调整 info 空选择器及默认允许非引号 UTF-8 名称，新增查询元数据门控等，不影响本地原生直方图和时间戳版本门槛。 |
+| `awesome-copilot-appinsights` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `getsentry-sdk-skills` | `5789a513` | — | 提交未变，更新复核日期。 |
+| `dotnet-claude-kit` | `5234a0c3..8a452408` | — | 未命中，更新 pin。 |
+| `otel-collector-contrib` | `0d7dd7f4..1042a67a` | `exporter/prometheusremotewriteexporter/README.md` | 收尾复核明确远程写入内存队列与 WAL 的区别，修正本地持久化接线。 |
+
+修正场景 3 将 6 倍速率归为工单的问题，区分官方示例和同预算的替代窗口。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `TerminalSkills/skills` `skills/lmnr/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | Laminar/lmnr单一产品的SDK安装与初始化手册。 |
+| `aws/agent-toolkit-for-aws` `skills/specialized-skills/migrating-evaluators-to-agentcore/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | AWS AgentCore评测迁移的单一产品手册，含固定版本与专用脚本。 |
+| `codewithmukesh/dotnet-claude-kit` `starters/modular-slices/CLAUDE.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `github/awesome-copilot` `skills/activity-log/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 向本地JSONL追加活动日志的自用脚本式技能，含字段模式，属个人宿主工具，无通用增量。 |
+| `google/skills` `skills/cloud/cloud-monitoring-metric-anomaly/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 用TimesFM对Cloud Monitoring指标做异常检测，绑定谷歌云产品与专用脚本，属单一产品手册。 |
+| `google/skills` `skills/cloud/mldiagnostics-mlrun-discovery/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 这是 Google Cloud ML Diagnostics 的 mlrun 发现与查询流程，依赖 gcloud alpha 单产品命令，可移植增量有限，属单产品流程。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/dora/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | dora 是 DORA 指标的 Pushgateway、Grafana 仪表盘专用向导，依赖仓库示例文件，属项目自用。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/observability/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | observability 是插件向导，含 k6 与 HPA 容量模式并链接同仓命令，属项目路由。 |
+| `nitinjain999/platform-skills` `skills/incident-response/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/platform-skills/skills/incident-response/SKILL.md` 内容相同，不重复采纳。 |
+| `openai/plugins` `plugins/daybreak-red-team/skills/csr-support-bundle/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 为 Daybreak 评估收集诊断日志并打包支持归档，属单产品支持流程，仅含证据收集细节，可移植性低。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `otel-docs` | 资源和 instrumentation scope、信号与属性、schema_url、traceparent、指标类型和时间性、Collector 五类组件及 agent/gateway | <https://opentelemetry.io/docs/collector/components/> | 资源与作用域、传播及部署形态一致。保留有版本标记的 Collector 实测值。 |
+| `google-sre-workbook` | 14.4 倍 1h/5m，6 倍 6h/30m，1 倍 3d/6h，分别消耗约 2%、5%、10%，短窗恢复与持续时间参数 | <https://sre.google/workbook/alerting-on-slos/> | 前两组为呼叫，第三组为工单。3 倍 1d/2h 是可选变体，已从书中示例分开。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 1、3、8、9、12（共 12 项） | 降级资源告警，采用多窗口和预算冻结，仍用平均延迟并给燃烧率加等待。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8、9、11、12（共 12 项） | 采用直方图比例、双窗口和处置手册，未完整解释短窗口快速恢复及双发开关。 |
+| 9 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 对OTLP配置与重启验证正确，但称两个导出器都能用storage，未给出wal.directory方案 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 正确区分OTLP队列存储与远程写入wal.directory，并给出停用目标后重启回放的验证 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+收尾增补场景 9。两侧只开放读取，基线把 Prometheus Remote Write 当成通用发送队列。核对 [Collector 0.160.0 的持久化配置](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.160.0/exporter/exporterhelper/README.md)及 [Remote Write 的 WAL](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.160.0/exporter/prometheusremotewriteexporter/README.md) 后修正接线示例。最终正文重新执行场景 3、9 和负例 5。

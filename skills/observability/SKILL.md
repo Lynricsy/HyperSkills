@@ -4,7 +4,7 @@ description: "Instruments production systems with OpenTelemetry traces, metrics,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -184,9 +184,12 @@ Paths below are relative to this skill's directory.
 - [ ] Check the sampling topology: where the decision is made, whether whole traces converge
       there, whether `decision_wait` exceeds the slowest operation, and whether RED metrics are
       materialised upstream of it (`references/sampling.md`).
-- [ ] Check durability and memory: `sending_queue` with `file_storage` if a restart must not lose
-      data, `limit_mib` below the container limit with headroom, and the internal metrics
-      endpoint bound to `0.0.0.0` so it can be scraped.
+- [ ] Check durability: for OTLP, connect `sending_queue.storage` to `file_storage` and enable
+      it in `service.extensions`. Prometheus Remote Write has an in-memory `remote_write_queue`.
+      Use `wal.directory` for restart recovery. Mount durable storage for both and test replay
+      after a restart with the destination offline (`references/collector-pipelines.md`).
+- [ ] Leave headroom between `limit_mib` and the container limit. Bind the internal metrics
+      endpoint to `0.0.0.0` so it can be scraped.
 - [ ] Check what is wired that should not be — a `debug` exporter on a production pipeline prints
       every record to stdout. A component that is declared but referenced by no pipeline is
       harmless clutter, not a startup error.

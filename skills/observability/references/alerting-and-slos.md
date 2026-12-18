@@ -155,14 +155,16 @@ The reason to alert on burn rate rather than on the SLO itself: **an alert whose
 compliance window cannot page in time.** A condition evaluated over 30 days only becomes true once
 the budget is already gone, and then stays true for weeks — late and then latched.
 
-The canonical multi-window multi-burn-rate configuration:
+The Google SRE Workbook's multi-window example for a rolling 30-day objective:
 
 | Burn rate | Long window | Short window | Budget consumed before firing | Severity |
 |---|---|---|---|---|
 | 14.4× | 1 hour | 5 minutes | ~2% | Page |
 | 6× | 6 hours | 30 minutes | ~5% | Page |
-| 3× | 1 day | 2 hours | ~10% | Ticket |
 | 1× | 3 days | 6 hours | ~10% | Ticket |
+
+For a faster ticket at the same 10% budget threshold, use 3× over one day and two hours
+in place of the three-day rule.
 
 Two windows per rule, not one, and both must be firing:
 
