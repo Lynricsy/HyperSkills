@@ -552,3 +552,34 @@ Queryable Encryption 的 prefix/suffix/substring 改为 9.0 GA、8.2/8.3 preview
 | mongodb-docs | `$rankFusion`（8.0+）、`$scoreFusion`（8.3+）、Queryable Encryption `prefix`/`suffix`/`substring`（9.0 GA） | [rankFusion](https://www.mongodb.com/docs/manual/reference/operator/aggregation/rankFusion.md)、[scoreFusion](https://www.mongodb.com/docs/manual/reference/operator/aggregation/scoreFusion.md)、[encrypt-and-query](https://www.mongodb.com/docs/manual/core/queryable-encryption/fundamentals/encrypt-and-query.md) | 一致 |
 
 全部事实一致，正文未改，`mongodb-docs` 的 `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mongodb-agent-skills` | `967cbea1..8ac2ad54` | — | 未命中，更新 pin。 |
+| `azure-documentdb-kit` | `b19c56b6..aec64beb` | `skills/indexing`、`skills/data-modeling`、`skills/connection`、`skills/driver` | 区分 Azure DocumentDB 连接池调优与驱动初始化，明确经典 text 已可用而 BM25 仍是预览，调整排序规则与嵌入指导。这些兼容层细节不替代 MongoDB 原生多键、TTL 与分片规则。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `mongodb-server` | `4f263960..9b8de6e8` | — | 完整区间核对，追踪路径无净变化。 |
+| `edd-skill` | `0211b099` | — | 提交未变，更新复核日期。 |
+| `mongodb-server` | `9b8de6e8..7405f658` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `Azure/documentdb-agent-kit` `skills/framework-integrations/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 限定Azure DocumentDB上LangChain/LlamaIndex向量检索的集成路由，偏单产品流程，通用可移植增量较少。 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/skills/run-scripts/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 针对单一 sql-server 注册的多语句脚本事务流程，含 dry run 与提交，属特定产品插件流程，非范围内数据库技能。 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/skills/write-rows/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 单一 sql-server 写工具的 expectedRows 与审批流程，属特定产品插件，无通用可验证增量。 |
+| `mongodb/agent-skills` `plugins/mongodb-atlas/skills/mongodb/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 该候选是 MongoDB 官方入口技能，主要做按任务路由和安装其他技能，依赖 npx 拉取。 |
+| `mongodb/agent-skills` `plugins/mongodb/skills/mongodb/SKILL.md` | 官方 | Apache-2.0 | 同名 | REJECT | 与同仓 `plugins/mongodb-atlas/skills/mongodb/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `mongodb-docs` | 事务、游标、索引与分片、加密、混合检索 | <https://www.mongodb.com/docs/manual/> | 核对仲裁者写关注例外、60 秒事务、10 分钟游标与 30 分钟会话、100 MB 阶段预算、64 索引、TTL 与多键、128 MB 分片范围、8.0 同键再分片及 8.0.10 时序支持。加密字符串查询 9.0 正式版，rankFusion 8.0、scoreFusion 8.3。 |
+
+正文和评测断言未改动，无需 D2。
