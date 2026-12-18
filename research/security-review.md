@@ -678,3 +678,108 @@ c5b0249 只动 research / SOURCES。
 理由：
 1. **无基线缺口**：在目标模型（`deepseek-v4.1-flash high`）上，无 skill 基线已完全掌握 CVSS v4.0 的全部关键语义陷阱（`AT:P` vs `AC:H`、Vulnerable vs Subsequent 边界、`UI:A` vs `UI:P`、v3.1→v4.0 术语映射、非漏洞拒评，且主动使用参考实现而非手算猜测）。
 2. **定位与许可权衡**：本 skill `references/severity-and-reporting.md` 已明确「以叙事严重性（Likelihood × Impact）为准，CVSS 基础分仅作按需附加输出」；在 0 基线缺口且上游为 `CC-BY-SA-4.0` 的情况下合入独立 CVSS 评分细则只会增加 token 负担而无实际收益。临时评测场景已回退，正文、references 与 `SOURCES.yaml` 不改动。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `cloudflare-audit` | `c1c8a8c1..ff8913ca` | `skills/security-audit` | 默认分支、产物路径和框架默认值调整，不引入上游专属自动化。 |
+| `sentry-secreview` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `openai-threatmodel` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-secbase` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-ownership` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `tob-semgrep-rules` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `tob-brocards` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `tob-insecure-defaults` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `tob-supplychain` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `tob-diffreview` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `copilot-threatmodel` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `copilot-secrets` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `copilot-secreview` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `trilwu-audit` | `ca53957b` | — | 提交未变，更新复核日期。 |
+| `ecc-agent-hardening` | `4adeee67..9e53ecea` | — | 完整区间核对，追踪路径无净变化。 |
+| `semgrep-skills` | `68177b88` | — | 提交未变，更新复核日期。 |
+| `codex-security` | `4370dd37..9fa33337` | `plugins/codex-security/skills/finding-discovery`、`plugins/codex-security/skills/validation`、`plugins/codex-security/skills/attack-path-analysis`、`plugins/codex-security/skills/triage-finding` | 角色元数据和措辞调整，未改变现有防御性核验边界。 另核 `5f523404..9fa33337`，无路径命中及新增技能文件。 |
+| `codex-security` | `9fa33337..21ef2bc7` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `TerminalSkills/skills` `skills/anubis/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `antfu/skills` `skills/antfu-repo-security/SKILL.md` | 专家 | MIT | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `cloudflare/security-audit-skill` `bench/audit-variants/lean/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `github/awesome-copilot` `skills/copilot-studio-agent-review/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `google/skills` `skills/cloud/iam-helper-for-code-aware-access/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `laurigates/claude-plugins` `agent-patterns-plugin/skills/browser-secret-handoff/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `laurigates/claude-plugins` `reverse-engineering-plugin/skills/firmware-inplace-patch-safety/SKILL.md` | 社区 | MIT | 未命中 | 范围待决 | 固件和专用指令集工作需要另定范围，本轮不纳入。 |
+| `laurigates/claude-plugins` `reverse-engineering-plugin/skills/undocumented-isa-re/SKILL.md` | 社区 | MIT | 未命中 | 范围待决 | 固件和专用指令集工作需要另定范围，本轮不纳入。 |
+| `laurigates/claude-plugins` `reverse-engineering-plugin/skills/zero-uart-live-probe/SKILL.md` | 社区 | MIT | 未命中 | 范围待决 | 固件和专用指令集工作需要另定范围，本轮不纳入。 |
+| `magnus919/agent-skills` `compliance-ccpa/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-cmmc/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-cyber-essentials/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-dora/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-eu-ai-act/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-eu-cra/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-fedramp/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-gdpr/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-glba/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-hipaa/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-iso22301/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-iso27001/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-iso42001/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-iso9001/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-nis2/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-nist-800-171/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-nist-csf/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-pcidss/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-soc1/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-soc2/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance-sox/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `magnus919/agent-skills` `compliance/SKILL.md` | 社区 | MIT | 同名 | REJECT | 专项合规体系，超出现有软件工程任务的技术边界 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/checkov/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/compliance/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/opa/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/runtime-security/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/secrets/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/trivy/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `open-telemetry/opentelemetry-collector-contrib` `.github/skills/security-advisory/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/codex-security` `plugins/codex-security/skills/chain-findings/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `plugins/codex-security/skills/encryption-pqc-audit/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `plugins/codex-security/skills/optimize-container/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `plugins/codex-security/skills/patch-multipass/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `plugins/codex-security/skills/security-references/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `sdk/typescript/bin/optimize-container/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `sdk/typescript/docs/dependency-repository/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `sdk/typescript/docs/hosted-multi-pass-patch/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/codex-security` `sdk/typescript/docs/validation-session/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/daybreak-red-team/skills/csr-hosted-assessment/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/daybreak-red-team/skills/csr-prepare-campaign/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/daybreak-red-team/skills/csr-view-saved-run/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/attack-path-analysis/SKILL.md` | 官方 | NONE | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/deep-security-scan/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/defense-factory/skills/define-security-policy/SKILL.md` | 官方 | NONE | 同名 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/defense-factory/skills/finding-discovery/SKILL.md` | 官方 | NONE | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/fix-finding/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/propose-security-hardening/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/defense-factory/skills/resolve-dependency-alert/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/security-diff-scan/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/defense-factory/skills/security-scan/SKILL.md` | 官方 | NONE | 同名 | REJECT | 安全产品专项流程或其分发副本，不扩展现有防御性核验清单 |
+| `openai/plugins` `plugins/defense-factory/skills/threat-model-visualize/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/threat-model/SKILL.md` | 官方 | NONE | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/triage-finding/SKILL.md` | 官方 | NONE | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/validation/SKILL.md` | 官方 | NONE | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/verify-fix/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `promptfoo/promptfoo` `plugins/promptfoo/skills/promptfoo-enterprise-scan-template/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `owasp-top10` | 2025 分类和条目归属 | <https://github.com/OWASP/Top10/tree/master/2025/docs/en> | 核实十类目录，CWE-918 归入 A01。 |
+| `owasp-asvs` | ASVS 第五版章节 | <https://github.com/OWASP/ASVS/tree/master/5.0/en> | 英文版按 V1–V17 组织，现有编号适用。 |
+| `ms-windows-paths` | Windows 保留设备名、尾点空格和 NTFS 流 | <https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file> | 保留名包含 COM¹ 及带扩展名形式。核对文件流文档，区分文件系统与 Win32 命名。 |
+
+正文和评测断言未改动，无需 D2。

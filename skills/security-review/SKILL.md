@@ -4,7 +4,7 @@ description: "Audits source code for security vulnerabilities, access-control fl
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
