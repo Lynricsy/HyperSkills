@@ -552,3 +552,37 @@ client / transport / handler 路径，手写 `RoundTripper` 会跳过），只�
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `samber-golang` | `d68d80ae..545e9d9a` | — | 未命中，更新 pin。 |
+| `spf13-go` | `383c2f89` | — | 提交未变，更新复核日期。 |
+| `cxuu-golang` | `91f0c2ee` | — | 提交未变，更新复核日期。 |
+| `ashwin-go` | `62cdd955..04f732d9` | — | 未命中，更新 pin。 |
+| `awesome-copilot-go` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `leeovery-go` | `8fa2f270..ec052252` | — | 未命中，更新 pin。 |
+| `douglas-pprof` | `ee412f8f` | — | 提交未变，更新复核日期。 |
+| `uber-go-guide` | `1d60a91a` | — | 提交未变，更新复核日期。 |
+| `jetbrains-modern-go` | `155dc7ca` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `leeovery/agentic-skills` `principles/CLAUDE.md` | 社区 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `go-effective-go` | 零值、接口组合与通信 | <https://go.dev/doc/effective_go> | 零值可用、按方法集满足接口和通过通信转移数据访问权的建议一致。 |
+| `go-wiki-codereview` | 空切片、上下文、错误、随机数与协程 | <https://go.dev/wiki/CodeReviewComments> | 首选 var t []T、context 首参、错误信息小写无尾标点、敏感随机数用 crypto/rand，并明确 goroutine 退出条件。 |
+| `go-wiki-testcomments` | 失败诊断与断言对象 | <https://go.dev/wiki/TestComments> | 先 got 再 want，指明被测函数并比较外部行为，避免绑定私有细节。 |
+| `go-doc-diagnostics` | pprof 和跟踪用途 | <https://go.dev/doc/diagnostics> | 诊断页仍区分剖析、跟踪和调试，标准端点 /debug/pprof/ 可自定义。 |
+| `go-release-notes` | Go 1.22 到 1.27 的 API 版本边界 | <https://go.dev/doc/go1.27> | 1.22 循环变量与 ServeMux、1.23 迭代器、1.24 B.Loop/omitzero/tool、1.25 synctest 与容器感知、1.26 AsType、1.27 泄漏剖析和泛型方法成立。stdversion 于 1.23 加入 vet，1.27 起 go test 默认运行。 |
+
+正文和评测断言未改动，无需 D2。
