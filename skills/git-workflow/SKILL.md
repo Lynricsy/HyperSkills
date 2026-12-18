@@ -103,9 +103,10 @@ has no skill in this library yet, so say so rather than improvising one.
     pre-rebase commit.
 19. **`rebase.autosquash` is off by default.** Verified on 2.55.0: a plain rebase leaves
     `fixup! <subject>` commits standing. Pass `--autosquash`, which works non-interactively.
-20. **`git branch --merged` misses squash-merged and cherry-picked work.** Verified: a
-    squash-merged branch lists under `--no-merged`. Use `git cherry -v <base> <branch>`, where `-`
-    means the patch is already upstream, before deleting any branch.
+20. **Check the result before deleting a branch.** `git cherry -v <base> <branch>` compares
+    patches. `-` can hide a Python indentation change because whitespace is ignored. `+` can
+    survive a conflict-edited backport or a multi-commit squash. Compare the affected files
+    with whitespace intact and verify the intended behavior on the base.
 21. **`refs/stash` is shared across every worktree.** Verified. Parallel agents that stash pop each
     other's entries; in a parallel setup, commit instead. Per-worktree state is only HEAD, the
     index, the working tree, in-progress operation state, and that worktree's reflog.
@@ -275,13 +276,13 @@ Detail in `references/finishing-a-branch.md`.
       HEAD...origin/<candidate>` — rather than assuming the default branch.
 - [ ] Present the integration choice (merge locally / push and open a pull request / keep as is)
       and wait. Merge locally, then re-run the suite on the merged result.
-- [ ] Establish the work has landed before deleting anything: `git cherry -v <base> <branch>`, or
-      an empty `git diff --stat <base> <branch>`. Record the SHA with `git rev-parse` first.
+- [ ] Record the tip with `git rev-parse <branch>`. Check `git diff <base> <branch>` and
+      account for every intended change on the base. Keep the branch if there is any doubt.
 - [ ] Remove the worktree with `git worktree remove` **before** deleting its branch, from outside
       the worktree. If the directory was already deleted by hand, `git worktree prune` first — the
       branch stays locked until then. A refused removal is reported to the user, never forced.
-- [ ] `git branch -d` from the base branch, `-D` only with the `git cherry` result to back it, then
-      `git fetch --prune`.
+- [ ] Prefer `git branch -d` after checking the configured upstream. Use `-D` only with
+      authorization and independent confirmation that the work is preserved.
 - [ ] **Gate — nothing deleted while it was the only copy:** the work is on the base branch or
       pushed, `git worktree list` and `git branch -vv` show the expected remainder, and every
       deleted branch's SHA was recorded first.

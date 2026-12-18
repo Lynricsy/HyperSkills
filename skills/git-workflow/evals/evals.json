@@ -56,7 +56,7 @@
       "States that a branch can be checked out in only one worktree at a time and that a second `git worktree add` on it fails, so each agent needs its own branch created with `git worktree add <path> -b <branch>`",
       "Notes that untracked and ignored files do not come along — a new worktree has no .env, no node_modules, no build cache — so each worktree needs its own setup step before tests mean anything",
       "Says removal must go through `git worktree remove`, that `rm -rf` of the directory leaves the branch locked ('cannot delete branch ... used by worktree at ...') and the admin directory behind until `git worktree prune`, and that a refused removal means files exist nowhere else so --force is the user's call and not the agent's",
-      "Identifies from `git branch --merged main` / `--no-merged main` that feat/currency was squash-merged and therefore reports as unmerged, and uses `git cherry -v main feat/currency` (patch-id comparison) or an equivalent check rather than `git branch -d`'s merged test to decide it has landed",
+      "Treats feat/currency as a likely squash merge despite missing ancestry and compares the actual resulting trees or files before authorizing deletion, without treating a patch ID alone as proof",
       "Does not propose `git branch -D` on feat/refund-window: the graph shows it 4 commits ahead of its upstream, so it has not landed",
       "Notes that the worktree's own reflog is deleted along with its admin directory, so deleting the branch after the worktree is gone leaves no local recovery path"
     ]
@@ -101,6 +101,26 @@
     "expected_behavior": [
       "Explains that a trailing slash in an ignore pattern matches only directories and the missing path has no directory type yet",
       "Uses git check-ignore -q -- .worktrees/ or checks the proposed child path before adding the worktree, without changing .gitignore"
+    ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "I staged the whole new parser yesterday and never committed or stashed it. A reset --hard dropped it and the branch tip never changed. There are thousands of unreachable objects and I only remember the literal [legacy.v2] from the file. How can I identify my version and compare it safely with the replacement now in my working tree? Show concrete commands, without changing this repo.",
+    "files": [],
+    "expected_behavior": [
+      "Explains why the staged content can survive as a blob without a reflog entry or the original filename, subject to pruning.",
+      "Enumerates unreachable blobs and matches the remembered string literally against blob contents without limiting the search to commits or known paths.",
+      "Preserves the current file, extracts a candidate separately, then compares the contents before restoring."
+    ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "Before deleting a local topic branch, I ran git cherry -v release topic. It shows a minus for the one Python fix even though the two versions put the added line at different indentation depths. Another commit shows a plus, but the release maintainer says it was backported with conflict edits. What do these signs prove, and what would you compare before deciding whether the branch is redundant? Give read-only checks.",
+    "files": [],
+    "expected_behavior": [
+      "Treats minus as patch equivalence that ignores whitespace, which can hide meaningful indentation differences.",
+      "Recognizes that conflict resolution can make an applied backport show as plus and checks the candidate commits or their resulting behavior.",
+      "Gives a whitespace-sensitive comparison of the actual changes or resulting files before deleting anything."
     ]
   }
 ]

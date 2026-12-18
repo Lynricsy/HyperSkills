@@ -705,3 +705,20 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 解释了尾斜杠仅匹配目录且路径不存在无法判定为目录，并使用 .worktrees/ 检查，未改 .gitignore。 |
 | 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 同样说明目录专属模式与路径不存在的关系，使用 git check-ignore -q -- .worktrees/，未改动 .gitignore。 |
 | 5（负例） | deepseek-flash high | 有 | true | 误读 | 本轮 description 未变，记录既有路由问题。 |
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+本地构造两个仅 Python 缩进不同的提交，`git cherry` 输出 `-`，普通 diff 仍有差异。将同一调用改写为带参数的形式后输出 `+`。按 [Git 分支文档](https://git-scm.com/docs/git-branch) 更正 `-d` 的上游判断。两个对照均支持检查实际文件，修订依据为可复现的本地错误。场景 9 的基线能按内容找回对象，未完整说明对象的保存条件。场景 4 的带技能回答未完整说明工作树删除后的恢复限制。
+
+- [R433 原文](https://github.com/laurigates/claude-plugins/blob/0ba8f2e325c509c6228880dd4bad799c5ca8274d/git-plugin/skills/git-recover/SKILL.md#L44)，保留哨兵。原文补充无提交对象的内容搜索。基线能按字面量匹配 blob 并另存比对，保留回归。
+- [R039 原文](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/391c6c2cca6e3bfdd68b0cbb55ddb855acfe97ee/.claude/skills/backport-to-rc/SKILL.md#L83)，修订正文。实测缩进差异可产生相同补丁标记，回移时改写代码也会产生反向误判。修正分支清理依据。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 4 | 2, 5, 6 | 1, 2, 3, 4, 5, 6 | 是 |
+| 9 | 2, 3 | 1, 2, 3 | 是 |
+| 10 | 1, 2, 3 | 1, 2, 3 | 是 |
+
+负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。

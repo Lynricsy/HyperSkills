@@ -187,10 +187,9 @@ clean rebase and one that dropped a hunk during conflict resolution; `range-diff
 `git merge --squash <branch>` stages the combined change and leaves the commit to you; the result
 has no parent link to the branch. Two consequences to state out loud before using it:
 
-- `git branch --merged` will never report that branch as merged, because none of its SHAs appear in
-  the trunk. Verified: a squash-merged branch shows up under `git branch --no-merged main`. Use
-  `git cherry -v main <branch>` instead — it compares patch-ids, and prints `-` for a patch that is
-  already upstream.
+- A squash alone does not establish ancestry. `git branch --no-merged main` can still list the
+  branch. `git cherry -v main <branch>` compares individual patches and can miss a combined
+  change. Compare the resulting files before concluding that the work is missing or redundant.
 - Bisect resolution collapses to the whole branch. If the branch is large, the squash is the reason
   a future bisect lands on a 900-line commit.
 

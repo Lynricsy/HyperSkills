@@ -86,37 +86,36 @@ way work lands, and `git branch --merged` only understands ancestry:
 
 ```bash
 git branch --merged <base>            # true merges only
-git cherry -v <base> <branch>         # patch-id comparison: '-' already upstream, '+' not
+git cherry -v <base> <branch>         # '-' matching patch ID, '+' no matching patch ID
 git diff --stat <base> <branch>       # empty => the trees agree, whatever the history says
 git log --oneline <base>..<branch>    # what is still unique to the branch
 ```
 
-Verified on a squash-merged branch: it appears under `git branch --no-merged main`, while
-`git cherry -v main <branch>` prints `-` for its commit. So in any repository that squash-merges,
-`--merged` will never authorise a deletion and `git branch -d` will always refuse. Use `git cherry`
-or the tree comparison, then delete with `-D` and say why the check passed.
+A squash of several commits can leave every individual patch marked `+`. Conflict edits can
+change the patch ID too. Conversely, `-` ignores whitespace, including significant indentation.
+It can also refer to a change that was later reverted. Compare the final file contents with
+`git diff <base> <branch> -- <paths>` and inspect any differences against the intended behavior.
 
-The inverse case matters too: a branch whose upstream is gone has usually been merged and deleted
-on the forge.
+Check whether a tracking branch has disappeared:
 
 ```bash
 git fetch --prune
 git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads   # look for [gone]
 ```
 
-`[gone]` means the remote branch no longer exists — strong evidence the work landed, but confirm
-with `git cherry` before deleting local commits.
+`[gone]` only establishes that the tracked ref is missing locally. Confirm where the work
+landed before removing any local copy.
 
 ## Deleting the branch
 
 ```bash
-git branch -d <branch>     # refuses unless merged into the current branch
+git branch -d <branch>     # checks the upstream if available, otherwise HEAD
 git branch -D <branch>     # unconditional
 ```
 
-`-d` checks against the branch you are *on*, not against the default branch. Standing on a topic
-branch and running `git branch -d other` gives an answer about the wrong base. Switch to the base
-first, or pass `--merged <base>` to the listing and decide from that.
+A branch can be fully pushed to its own upstream and still contain work missing from `main`.
+Check the intended base explicitly. If `-d` refuses, preserve the branch until the user
+authorizes deletion and you can show where its work survives.
 
 `git branch -D` deletes the branch's own reflog along with the ref. Verified:
 

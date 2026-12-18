@@ -1,6 +1,17 @@
 skill: git-workflow
 version: "2026.12.18"
 upstreams:
+  - id: openzeppelin-backport
+    kind: repo
+    repo: OpenZeppelin/openzeppelin-contracts
+    url: https://github.com/OpenZeppelin/openzeppelin-contracts/tree/master/.claude/skills/backport-to-rc
+    paths: [.claude/skills/backport-to-rc/SKILL.md]
+    ref: master
+    commit: 391c6c2cca6e3bfdd68b0cbb55ddb855acfe97ee
+    license: MIT
+    relation: reference
+    synced_at: "2026-12-18"
+    contributes: "Independent checks for whitespace-sensitive changes and backports edited during conflict resolution."
   - id: obra-worktrees
     kind: repo
     repo: obra/superpowers

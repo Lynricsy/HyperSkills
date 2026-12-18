@@ -202,13 +202,13 @@ cherry-picked. `git cherry` compares patch-ids instead. Verified against a squas
 $ git branch --no-merged main
   feat/currency                    <- looks unmerged
 $ git cherry -v main feat/currency
-- 99ad2d7 s                        <- '-' means this patch IS already upstream
+- 99ad2d7 s                        <- matching patch ID
 $ git cherry -v main open-branch
-+ 0f27f1c o                        <- '+' means it is not
++ 0f27f1c o                        <- no matching patch ID
 ```
 
-Use `git cherry` before deleting any branch whose project squash-merges, and
-`git range-diff <upstream> <branch> <other>` when the question is not "did it land" but "did it
-land unchanged".
+Whitespace differences can disappear from a patch ID. Conflict edits and squashes can
+prevent a match. Use `git range-diff <upstream> <branch> <other>` to compare the series,
+then inspect the actual trees with a whitespace-sensitive diff before deleting a branch.
 
 <!-- sources: addyosmani-git, git-docs -->

@@ -14,6 +14,7 @@ This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
 Reference-only sources (no content copied):
 
+- OpenZeppelin/openzeppelin-contracts (MIT) — https://github.com/OpenZeppelin/openzeppelin-contracts/tree/master/.claude/skills/backport-to-rc
 - conventional-branch/conventional-branch (CC-BY-4.0) — https://github.com/conventional-branch/conventional-branch/blob/main/content/_index.md
 - mattpocock/skills (MIT) — https://github.com/mattpocock/skills/tree/main/skills/misc/git-guardrails-claude-code
 - fvadicamo/dev-agent-skills (MIT) — https://github.com/fvadicamo/dev-agent-skills/tree/main/plugins/github-workflow/skills/git-commit
