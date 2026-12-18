@@ -108,8 +108,8 @@ key**, not through a name convention. That has consequences:
 - Text search is `.textSearch(column, query, { type: 'websearch', config: 'english' })`; the query
   syntax and the index behind it are the `postgres` skill's subject.
 - `.rpc('fn', args)` calls a Postgres function. It needs `EXECUTE` granted to the calling role, and
-  a `SECURITY DEFINER` function reached this way bypasses RLS, so it must carry its own ownership
-  check.
+  a `SECURITY DEFINER` function runs with its owner's privileges. If they bypass RLS, enforce
+  ownership in the function.
 - `.abortSignal(signal)` is how you cancel; without it a navigated-away page keeps its request.
 
 ## Where the client runs

@@ -108,5 +108,23 @@
       "Notes the consequence of removing the global PUBLIC default: helper functions that RLS policies or the app call then need an explicit `grant execute` to the roles that use them",
       "Covers the remaining gaps: sequences (`USAGE, SELECT, UPDATE` default grant), the `service_role` grants left in place, and recommends reading `pg_default_acl` to confirm the project's actual default privileges rather than assuming"
     ]
+  },
+  {
+    "skills": ["supabase"],
+    "query": "Our Supabase SSR middleware on @supabase/ssr 0.9.0 copies refreshed cookies, then crashes on Object.entries(headers) inside setAll(cookies, headers). Our newer app on 0.10.0 works. Both run behind a CDN. How should each version handle refresh responses?",
+    "expected_behavior": [
+      "Identifies 0.10.0 as the first version to supply cache headers as the second setAll argument",
+      "For 0.9.0 sets Cache-Control: private, no-store explicitly or upgrades and applies the new headers, preserving all refreshed cookies",
+      "On 0.10.0 forwards Cache-Control, Expires and Pragma onto the actual response and prevents shared caching of personalized responses"
+    ]
+  },
+  {
+    "skills": ["supabase"],
+    "query": "On Supabase Postgres 17 a view and a SECURITY DEFINER RPC both read an RLS-protected table. Their owner is an ordinary reporting role with SELECT but no BYPASSRLS, no applicable policy, and no ownership of that table. Why do both return zero rows even though authenticated callers see their own rows when querying directly? How can we preserve each caller's policies?",
+    "expected_behavior": [
+      "Explains default view checks and SECURITY DEFINER execution in terms of their owner, who is subject to RLS here and has no matching policy",
+      "Distinguishes privileges such as BYPASSRLS and the table owner exemption, including FORCE ROW LEVEL SECURITY for owners, from the mere use of a view or definer function",
+      "Uses security_invoker on the view and SECURITY INVOKER on the RPC and checks required caller grants"
+    ]
   }
 ]

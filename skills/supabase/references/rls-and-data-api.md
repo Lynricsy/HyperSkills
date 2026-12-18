@@ -162,14 +162,15 @@ Read the claim in policies through a `stable security definer` helper with
 
 Each of these hands out data while every table still shows "RLS enabled".
 
-- **Views bypass RLS by default.** On PostgreSQL 15+ create them
-  `with (security_invoker = true)`; otherwise the view runs as its owner. On older servers, revoke
-  access from `anon`/`authenticated` or keep the view out of an exposed schema.
-- **`SECURITY DEFINER` functions bypass RLS** by running as their creator, typically a role with
-  `BYPASSRLS`. Never add `SECURITY DEFINER` to make a permission error go away — that removes the
-  check instead of fixing it. Prefer `SECURITY INVOKER`.
-- **A `SECURITY DEFINER` function in `public` is a public endpoint.** Postgres grants `EXECUTE` to
-  `PUBLIC` on every new function, and `anon`/`authenticated` inherit from `PUBLIC`. When one is
+- **Views use the view owner's policies by default** on the underlying tables. On PostgreSQL 15+
+  use `with (security_invoker = true)` to check the caller's privileges and policies instead.
+  On older servers, revoke access from `anon`/`authenticated` or keep the view unexposed.
+- **`SECURITY DEFINER` functions run with the function owner's privileges.** For both views and
+  functions, a superuser or a role with `BYPASSRLS` skips RLS. Table owners normally do too unless
+  `FORCE ROW LEVEL SECURITY` applies. An ordinary owner with no applicable policy sees no rows.
+  Prefer `SECURITY INVOKER` and verify the caller has the necessary grants.
+- **Check who can execute exposed functions.** Postgres normally grants `EXECUTE` to
+  `PUBLIC` on new functions, and `anon`/`authenticated` inherit from `PUBLIC`. When a definer is
   genuinely needed (reading an internal lookup table, say), keep it in an unexposed schema,
   `revoke execute on function … from public, anon, authenticated`, and put the ownership check
   inside the body. The `PUBLIC` grant is a *global* default: `alter default privileges in schema

@@ -1,6 +1,6 @@
 # Supabase Auth, sessions and keys
 
-Verified against: `@supabase/supabase-js` 2.x, `@supabase/ssr` 0.7+, `@supabase/server` 1.x.
+Verified against: `@supabase/supabase-js` 2.x, `@supabase/ssr` 0.10.0, `@supabase/server` 1.x.
 
 ## Contents
 
@@ -69,8 +69,9 @@ not visible until the user's token is refreshed.
 
 ## SSR: the cookie contract
 
-Use `@supabase/ssr`. It needs a cookie adapter because it is framework-agnostic, and the adapter
-has exactly two methods:
+For `@supabase/ssr` 0.10.0+ use this cookie adapter. Earlier versions pass only the cookies to
+`setAll`. On those versions set `Cache-Control: private, no-store` yourself on auth responses
+and skip the header loop.
 
 ```ts
 createServerClient(url, publishableKey, {

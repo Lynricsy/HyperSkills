@@ -624,3 +624,47 @@ SOURCES：两个 docs 条目 `synced_at` 改为 2026-10-15，supabase-docs 的 `
 | 5 负例（Postgres 慢查询索引） | deepseek-v4.1-flash high | 有（挂载） | **false** | EB1 ✔ EB2 ✔ EB3 ✔ | 98.9 s。聚焦 Postgres 复合/部分索引，未误读 `supabase` |
 
 结论：更正均为官方 CLI v3 / Edge Functions 事实修复；负例 `skill_read == false` 无误触发。注意：`deepseek-v4.1-flash high` 在场景 2、4 上均未主动触发读取 `supabase` skill（欠触发，本轮未改动 `description`，交主人按 `description` 维护流程决定是否调整首句触发词）。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `supabase-official-skill` | `c9be0e93` | — | 提交未变，更新复核日期。 |
+| `magnus-agent-skills` | `13a9d2cf..61f5575c` | `supabase` | 新增按实例核实 PG 19 和托管权限、区分 pg_repack 扩展与原生 REPACK 的评估。保留现有本地与远程目标判别，不引入托管升级流程。 |
+| `tushar-skills` | `8c24e61a` | — | 提交未变，更新复核日期。 |
+| `rls-audit` | `0dab8487` | — | 提交未变，更新复核日期。 |
+| `supabase-security-audit` | `34bfae07` | — | 提交未变，更新复核日期。 |
+| `lovable-migration` | `e1def494` | — | 提交未变，更新复核日期。 |
+| `supabase-server-sdk` | `eca65a96..3bc9054c` | `docs` | 补充 X-Client-Info 的 via 和 middleware 遥测字段，withSupabase 的认证、上下文和密钥变量未变。 |
+| `supabase-postgres-best-practices` | `c9be0e93` | — | 提交未变，更新复核日期。 |
+| `supabase-setup-mcp` | `362a7798` | — | 提交未变，更新复核日期。 |
+
+补充 SSR 0.10.0 前后缓存头处理，纠正视图、定义者函数无条件绕过 RLS 的表述。场景 9、10。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `neondatabase/agent-skills` `plugins/antigravity/skills/neon-auth/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | Neon Auth 托管 Better Auth 的单产品流程，含身份路由选择，属特定厂商，无通用增量。 |
+| `neondatabase/agent-skills` `plugins/minimax/skills/neon-auth/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/antigravity/skills/neon-auth/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `supabase-docs` | 密钥、SSR 缓存头、Edge 配额、Realtime、CLI、签名 URL 与访问令牌 | <https://supabase.com/docs/guides/auth/server-side/advanced-guide> | SSR 从 0.10.0 才向 setAll 传入响应头。另核对 getClaims 对称签名需回源，默认命名密钥、256 MB、每工作器 2 秒 CPU、150 或 400 秒时限、150 秒空闲、约 3000 订阅者改用 Broadcast、pg-delta、独立 URL 密钥和 sbp_fc 权限。 |
+| `postgres-docs` | 策略回退与执行角色 | <https://www.postgresql.org/docs/current/sql-createpolicy.html> | ALL 或 UPDATE 省略 WITH CHECK 则沿用 USING。对照 CREATE VIEW、CREATE FUNCTION 及行安全说明，视图与定义者函数须按所有者的特权判断是否绕过策略。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 点明0.10.0首次传入headers，0.9.0显式设置no-store并保留cookies，0.10.0转发headers并有兜底 |
+| 9 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 点明0.10.0引入第二参数且0.9.0设置no-store，但0.10.0示例未显式处理Expires/Pragma兜底，也未保留全部cookies细节，判3不满足 |
+| 10 | deepseek-flash high | 无 | false | 1（共 3 项） | 解释了属主执行与默认拒绝，但未提FORCE RLS或表属主豁免的区分，也没说BYPASSRLS区别 |
+| 10 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 属主语境和invoker修复齐全且授权完整，但未提FORCE RLS，仅略提BYPASSRLS，第2项未满足 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

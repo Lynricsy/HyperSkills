@@ -4,7 +4,7 @@ description: "Builds Supabase apps with Auth, RLS policies, Storage, Realtime, E
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -79,11 +79,11 @@ Not covered:
     adapter, and make sure something in the request path is allowed to write the refreshed cookies
     back — a proxy or middleware, or a framework hook. A module-scoped server client hands one
     user's session to the next user.
-14. Views and `SECURITY DEFINER` functions bypass RLS. Create views `with (security_invoker = true)`,
-    prefer `SECURITY INVOKER` functions, and never add `SECURITY DEFINER` to make a permission
-    error go away — that removes the check instead of fixing the cause.
-15. A `SECURITY DEFINER` function in `public` is a public endpoint, because Postgres grants
-    `EXECUTE` to `PUBLIC` by default. Keep it out of an exposed schema, revoke the default, and put
+14. Default views and `SECURITY DEFINER` functions can bypass RLS through their owner's privileges.
+    Preserve caller policies with `security_invoker = true` on views (Postgres 15+) and
+    `SECURITY INVOKER` functions. Check the caller's grants before changing execution privileges.
+15. A `SECURITY DEFINER` function in an exposed schema can become a public endpoint because Postgres
+    grants `EXECUTE` to `PUBLIC` by default. Keep it out of an exposed schema, revoke the default, and put
     the ownership check in the body.
 16. Storage authorizes per operation on `storage.objects`, and the mismatch is silent: `upsert`
     needs `INSERT` + `SELECT` + `UPDATE`, and an empty `list()` is a missing `SELECT` policy.
