@@ -693,3 +693,47 @@ SOURCES：`google-skills` 增加 path `skills/cloud/cloud-trace-querying` 并补
 | 5 负例（Kubernetes Deployment 探针与安全上下文） | deepseek-v4.1-flash high | 有 | **False** | **EB1–EB3 3/3 全部达成** | 57.0 s。纯 Kubernetes 探针/资源/securityContext 方案，未读 `gcp` skill |
 
 结论：**通过**。`compute-*` 填补了场景 12 的两项基线缺口（VM 生产加固默认项与 Spot Capacity Advice `beta` 轨道），负例 5 `skill_read` 保持 `False`；`google-cicd-*` 因基线 4/4 零缺口（且上游 Automation SA 角色过宽）拒绝合入。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `google-skills` | `b9e7e9e6..60948ba7` | `skills/cloud/gcloud`、`skills/cloud/cloud-run-basics`、`skills/cloud/cloud-sql-basics`、`skills/cloud/google-cloud-storage-basics`、`skills/cloud/iam-helper-for-policy-management`、`skills/cloud/iam-helper-for-troubleshooting`、`skills/cloud/iam-helper-for-privileged-access-management`、`skills/cloud/gke-cluster-creation`、`skills/cloud/gke-upgrades`、`skills/cloud/gke-networking`、`skills/cloud/cloud-logging-query-generation`、`skills/cloud/cloud-logging-configuration-basics`、`skills/cloud/cloud-monitoring-metric-selection`、`skills/cloud/google-cloud-waf-security`、`skills/cloud/google-cloud-waf-reliability`、`skills/cloud/google-cloud-waf-cost-optimization`、`skills/cloud/google-cloud-solution-architecture`、`skills/cloud/cloud-build-basics`、`skills/cloud/google-cloud-recipe-auth`、`skills/cloud/cloud-trace-querying`、`skills/cloud/compute-vm-creation`、`skills/cloud/compute-on-demand-reservations`、`skills/cloud/compute-mig-autoscaling-troubleshooting`、`skills/cloud/compute-host-events-troubleshooting`、`skills/cloud/compute-resource-availability-troubleshooting`、`skills/cloud/compute-spot-capacity-advice` | 补充 Cloud Run 源码构建者与运行身份区分、invoker 默认及认证步骤，本地已有身份分离，部署门槛不变。 |
+| `gcs-extension` | `fce14792..5e643aac` | — | 未命中，更新 pin。 |
+| `optimnow-finops` | `284e108e..fe84ff18` | `plugins/cloud-finops/skills/cloud-finops` | 按提供商拆分成本与闲置模式，增加模型成本和共享费用分摊导航。与本地 BigQuery 账单及预算约束无冲突。 |
+| `bagelhole-devops` | `0365f57a` | — | 提交未变，更新复核日期。 |
+| `cloud-run-mcp` | `40551459..7878c5a6` | — | 未命中，更新 pin。 |
+| `google-agents-cli` | `ea7a3c90..0a7dacd8` | `skills/google-agents-cli-deploy` | Agent Runtime、Cloud Run 与 GKE 的 agents-cli 目标选择和回滚手册拆分，未改变通用 Cloud Run 身份或部署限制。 |
+| `google-skills` | `60948ba7..1e8630bf` | — | 收尾复核未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `GoogleCloudPlatform/google-cloud-storage-plugin` `skills/google-cloud-storage-rapid-bucket-architect/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 专讲GCS Rapid Bucket的zonal桶、BidiWriteObject等单一产品细节。 |
+| `google/skills` `skills/cloud/assuredworkloads-violation-remediation/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 修复Assured Workloads合规违规，涉及组织策略与数据边界监控。单产品合规流程，范围狭窄。 |
+| `google/skills` `skills/cloud/compute-log-troubleshooting/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 排查Compute Engine虚拟机日志、OOM、磁盘满、启动脚本与Ops Agent问题。单云产品故障排查，范围边缘。 |
+| `google/skills` `skills/cloud/compute-mig-healthcheck-troubleshooting/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 诊断MIG健康检查失败与自动修复重建循环，涉及探测防火墙范围。单一云产品排障，偏窄。 |
+| `google/skills` `skills/cloud/developer-device-platform-device-streaming/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 管理Developer Device Platform远程Android设备预约与隧道。Google专属内部产品流程，范围外。 |
+| `google/skills` `skills/cloud/earth-engine-basics/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 设置Earth Engine Python客户端的安装、认证与项目注册。单产品初始化，范围外。 |
+| `google/skills` `skills/cloud/google-cloud-solution-graph-ml/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 图机器学习的时序划分与标签泄漏属于建模课题，不引入云厂商的一整套方案。 |
+| `google/skills` `skills/cloud/google-cloud-solution-telco-dtwin-readiness/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 电信数字孪生就绪度评估，涉及标准对齐与数据审计。行业专属且营销式方案，范围外。 |
+| `google/skills` `skills/cloud/graph-flow-gnn/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 针对 dgf 的图神经网络训练教程，超出云基础设施管理。 |
+| `google/skills` `skills/cloud/integration-connectors-network-troubleshooting/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 诊断Integration Connectors网络、PSC、防火墙与DNS故障。单一云产品排障，范围外。 |
+| `google/skills` `skills/cloud/integration-connectors-troubleshooting/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 排查Integration Connectors连接失败、授权、403与429。单产品故障排查，范围外。 |
+| `google/skills` `skills/cloud/mldiagnostics-infra-setup/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 设置ML Diagnostics项目与集群基础设施，含IAM、守护进程部署。单一云产品配置，范围外。 |
+| `google/skills` `skills/cloud/secops-logging-best-practices/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | Google SecOps 的多平台日志基线是产品部署手册，不作为 GCP 通用规则。 |
+| `google/skills` `skills/cloud/secops-siem-data-architecture/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | SIEM、Bindplane 数据保留和合规分级依赖该平台的落地架构。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/gcp/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | gcp 技能自称预览、未在真实项目验证，且限于 GKE 与 Workload Identity。 |
+| `nitinjain999/platform-skills` `skills/gcp/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/platform-skills/skills/gcp/SKILL.md` 内容相同，不重复采纳。 |
+| `google/skills` `skills/cloud/assuredworkloads-violation-assessor/SKILL.md` | 官方 | Apache-2.0 | 同类 | REJECT | 收尾新增。Assured Workloads 违规汇总和筛选属产品合规专项，沿用历史范围裁决。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `gcp-docs` | Cloud Run 并发 80×vCPU 与 80、上限 1000、300/3600 秒、计费与执行环境，IAM 2/7 分钟和 2024-05-03、存储 30/90/365 天与 7 天软删除、日志、GKE、支出上限和账单回填 | <https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps> | 未发现需改动处。每项目每月 50 GiB 日志免费，超出每 GiB 0.50 美元，GKE 计费与突发资源要求相符。首次启用的多区域回填至上月初，支出上限仍限单项目单个合格服务。 |
+
+正文和评测断言未改动，无需 D2。
