@@ -481,3 +481,87 @@ medium，隔离 VM，`--out /tmp/hs-d2/G12-meta`，单场景串行；有 skill �
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` / `references/` / `scripts/`）本轮无改动（仅版本号、pin、notes 与调研记录），按规范无需重跑 D2。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mblode-docs-writing` | `d548dde7..7b74130f` | — | 未命中，更新 pin。 |
+| `copilot-docs` | `2824beb7..b90a917a` | `skills/docs-sync-audit` | 新增 shell 注释识别、Python 环境变量常量访问的 AST 检测、缺脚本扫描。属上游工具实现，本地以源代码与逐行证据复核。 |
+| `keep-a-changelog` | `08d0df5a` | — | 提交未变，更新复核日期。 |
+| `mattpocock-skills` | `255351f0..61703f8f` | `skills/productivity/teach` | 移除教学工作区词汇表模板，增加本会话已打开的链接才可引用的要求，保留按真实读者问题组织内容。 |
+| `google-styleguide` | `8bdadbb0..c0dac57f` | — | 未命中，更新 pin。 |
+| `addyosmani-skills` | `e997ac5b..57d90c8b` | `skills/documentation-and-adrs` | 历史比较补查 shallow 边界，若落在截断处则报告无法判断。与本地 ADR 的模板匹配和取代流程无冲突。 |
+| `mcollina-skills` | `c75d70db..3a0074d0` | — | 未命中，更新 pin。 |
+| `madr` | `ba75bb1b..0aeec91a` | `template` | 模板增加 type、tags 和逐项拒绝原因，保留决策驱动、候选及确认，沿用仓库优先的 ADR 模板。 |
+| `jph-adr` | `10853bf8..0df435f0` | — | 未命中，更新 pin。 |
+| `neolab-write-concisely` | `23e2428e..65cedb27` | — | 未命中，更新 pin。 |
+| `standard-readme` | `5d18ad4d` | — | 提交未变，更新复核日期。 |
+| `awesome-readme-skill` | `f069b8dd..4153b5fb` | — | 完整区间核对，追踪路径无净变化。 |
+| `shields` | `1ef1f3c6..cb510e4d` | — | 未命中，更新 pin。 |
+| `github-readme-stats` | `54a7985a..d650a91e` | `readme.md` | 变更主题卡片和链接示例。核实公共服务仍为尽力而为，缓存 24、144、240、48 小时未变。 |
+| `best-readme-template` | `fc444eb7` | — | 提交未变，更新复核日期。 |
+
+更正 README 资源与附件的限额混淆，新增场景 13。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `amirtaherkhani/nestjs-agent-skills` `.claude/skills/update-docs/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | NestJS Skills仓库自用的文档与GitHub Pages更新流程，属自用宿主脚本，只有少量文档同步的通用思路。 |
+| `borghei/Claude-Skills` `marketing/case-study-writer/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 案例研究脚手架与证明检查，要求每个数字可追溯到证据。偏营销写作，单仓库工具，范围外。 |
+| `borghei/Claude-Skills` `marketing/community-marketing/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 面向 Reddit 与 Discord 的社区推广发帖规则检查，属营销内容，超出技能范围。 |
+| `borghei/Claude-Skills` `marketing/local-seo/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 本地商家 NAP 一致性、营业时间与评价审计，属营销 SEO 行业场景，范围外。 |
+| `borghei/Claude-Skills` `marketing/marketplace-listing/SKILL.md` | 社区 | Proprietary | 未命中 | REJECT | 亚马逊、Etsy 商品列表 SEO 与关键词审计，属电商营销，范围外。 |
+| `borghei/Claude-Skills` `marketing/newsletter/SKILL.md` | 社区 | Proprietary | 同名 | REJECT | newsletter 发送前检查与点击率、退订表现分析，属邮件营销，范围外。 |
+| `fralapo/awesome-agent-skills` `skills/ai-assisted-content-and-automation/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/ai-prompting-and-agents-practice/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/business-law-basics-italy/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/career-and-job-search/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/client-acquisition-and-service-offers/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/conversion-and-paid-growth/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/copywriting-and-email-marketing/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/customer-research-and-journey/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/digital-analytics-and-tracking/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/ecommerce-operations/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/influencer-pr-and-events/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/lead-generation-and-crm/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/local-seo-and-service-sites/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/management-and-leadership/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/paid-media-management/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/photography-and-image-editing/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/product-management-practice/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/seo-practice/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/small-agency-operations/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/spreadsheets-and-business-planning/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/startup-and-business-models/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/web-building-for-marketers/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/workshop-fabrication-practice/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `fralapo/awesome-agent-skills` `skills/youtube-channel-growth/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 行业、营销或经营实践汇编，缺少本仓库工程任务的版本约束 |
+| `laurigates/claude-plugins` `tools-plugin/skills/terminal-output-styling/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 属终端输出着色与 CLI 布局，涉及 NO_COLOR、调色板和 bash 机制，与 technical-writing 的文档类型、README 规则不属同一范围，属偏题的行业细节，不予跟踪。 |
+| `mattpocock/skills` `skills/in-progress/perfect-docs/SKILL.md` | 专家 | MIT | 同仓 | REJECT | 定义文档站的目标状态：快速入门、Learn、指南、参考及五项自动检查。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/awesome-docs/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 生成动画SVG图示的Markdown文档向导，偏装饰呈现。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-devex/skills/document/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 覆盖docstring、OpenAPI、文档站点的生成校验。 |
+| `openai/plugins` `plugins/defense-factory/skills/vulnerability-writeup/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 把漏洞笔记和 PoC 整理成自含报告并约束结论有据，含披露活动写作细节，有可移植增量。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `diataxis` | 四类文档、罗盘与质量 | <https://diataxis.fr> | 动作和认知、习得和应用组成四象限，教程责任、用户任务、为何问题、逐页演进与功能质量一致。 |
+| `google-devdocs-style` | 翻译、语言、代码和图片 | <https://developers.google.com/style/translation> | 核对名词修饰数量、only 位置、代词、简明用词、人称、季节和姓名。示例约 80 列，省略用语言内注释，图内不独占信息。 |
+| `github-writing-docs` | GitHub Markdown 渲染和附件限制 | <https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files> | 经 gh 查官方 docs 源码，核对目录、锚点、picture、details、alerts、四种图形和 README 优先顺序、500 KiB 截断。纠正 10 MB 附件限制适用范围与视频上传身份条件。 |
+| `pypa-readme` | PyPI 说明文件发布前检查 | <https://packaging.python.org/en/latest/guides/making-a-pypi-friendly-readme/> | 核对项目 readme 声明、readme_renderer 与对分发包执行 twine check。 |
+| `wikipedia-ai-signs` | 生成式写作线索和限制 | <https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing> | 核对系词替换、三项并列、空泛归因、未来展望和机械痕迹。保留只作为审读线索的约束。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13 | deepseek-flash high | 无 | false | 1（共 2 项） | 区分了上传与仓库限制，但只把压缩列为可选，未建议为README换更小demo |
+| 13 | deepseek-flash high | 有 | true | 1（共 2 项） | 区分清楚且指出附件会触及上限，但仍主张保留12MB GIF，未建议更小demo |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

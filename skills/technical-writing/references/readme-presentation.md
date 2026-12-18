@@ -91,8 +91,8 @@ and end where it began so the loop is not jarring. Script it rather than
 screen-record it where you can, and commit the script: a recording nobody can
 regenerate is stale from the first release that changes the output.
 
-Budget: GitHub rejects images and GIFs over 10 MB outright, so that is a hard
-ceiling, not a target. Aim far below it — a reader on a slow connection sees
+GitHub's 10 MB image attachment limit does not apply to a GIF committed
+through Git. Aim far below it anyway. A reader on a slow connection sees
 the skeleton of the page while a multi-megabyte GIF loads, which is the
 opposite of a fast first impression. Prefer a short recording at modest width
 over a long one at display resolution.

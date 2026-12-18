@@ -211,5 +211,13 @@
       "Treats `utm_source=newsletter&utm_medium=email` on the issue-tracker link differently: it is an ordinary campaign tag, not an assistant marker, so it is either left alone or removed only as optional link hygiene, never reported as an AI tell",
       "Leaves the prose, the commands and the version facts unchanged, because nothing in the sentences themselves is a tell"
     ]
+  },
+  {
+    "skills": ["technical-writing"],
+    "query": "Our README links to a 12 MB demo GIF we committed under docs/. A reviewer says GitHub rejects all GIFs above 10 MB so the link must be broken. They want to attach the same GIF to an issue instead. How should we handle it?",
+    "expected_behavior": [
+      "Distinguishes the 10 MB image attachment limit from the size limit on files committed through Git. Does not infer a broken README link from the GIF's size alone.",
+      "Explains why attaching the same GIF to an issue would hit the limit and recommends a smaller demo for the README."
+    ]
   }
 ]

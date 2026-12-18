@@ -184,10 +184,12 @@ designed" README ends up left-aligned and unstyled everywhere. [verified]
 ## Limits worth knowing
 
 - GitHub truncates the rendered README past 500 KiB. [official]
-- Images and GIFs uploaded to GitHub are capped at 10 MB; video at 10 MB on
-  free plans and 100 MB on paid ones. Supported media are PNG, GIF, JPEG, SVG
-  and `.mp4`/`.mov`/`.webm`, with H.264 recommended for browser
-  compatibility. [official]
+- GitHub.com limits image attachments to 10 MB. Video attachments can reach
+  10 MB on free repositories and 100 MB on paid ones. Above 10 MB the
+  uploader must be an organisation member, an outside collaborator or on
+  a paid plan. Supported media include PNG, GIF, JPEG, SVG and
+  `.mp4`/`.mov`/`.webm`, with H.264 recommended for browser compatibility.
+  Files committed through Git have separate limits. [official]
 - Images from other hosts are fetched by the surface's own proxy, not by the
   reader's browser, on GitHub, PyPI and npm alike. The third-party host sees
   the proxy, not your readers. Do not justify inlining a badge as a privacy
