@@ -38,9 +38,9 @@ import hero from "../assets/hero.png";   // 1600x900
 
 - `alt` is required on both. A missing `alt` is a build error, not a lint
   warning — `alt=""` is the correct value for decorative images.
-- Dimensions are inferred from an imported `src`, which is what prevents layout
-  shift. A `public/` or unconfigured remote `src` needs explicit `width` and
-  `height`.
+- Imports supply dimensions automatically. For an allowlisted remote `src`,
+  set `inferSize` to fetch its dimensions. Otherwise supply `width` and `height`
+  explicitly, including for `public/` assets, to prevent layout shift.
 - Transformation happens at build time for prerendered pages and per request for
   on-demand pages.
 - The default Sharp service **crops** to the requested aspect ratio and **never

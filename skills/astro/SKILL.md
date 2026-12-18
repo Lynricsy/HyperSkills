@@ -4,7 +4,7 @@ description: "Builds Astro sites with islands, content collections, actions and 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -114,10 +114,10 @@ correct; never write it into new code.
     URL-decoded, and the `Astro` global is unavailable — use
     `import.meta.env.SITE` for `Astro.site`. On-demand dynamic routes must not
     export it at all, and therefore cannot receive `props`.
-16. A form posting to an action needs four things together: `prerender = false`
-    on the page, `accept: 'form'` on the action, `method="POST"` with
-    `action={actions.name}`, and `enctype="multipart/form-data"` when a file
-    input is validated by `z.instanceof(File)`. Each one fails silently alone.
+16. A native form posting to an action needs an on-demand page
+    (`prerender = false` under static output), `accept: 'form'` on the action,
+    `method="POST"` with `action={actions.name}`, and `enctype="multipart/form-data"`
+    when a file input is validated by `z.instanceof(File)`.
 17. Every action is a public endpoint at `/_actions/<name>`. Authorize inside
     every handler; a page guard or middleware check does not cover the direct
     call.
@@ -136,9 +136,10 @@ correct; never write it into new code.
 21. `transition:persist` keeps an island's state but re-renders it with the
     destination page's props. Add `transition:persist-props` when the original
     props must survive too.
-22. `<Image />` and `<Picture />` require `alt`, infer dimensions only from an
-    imported `src`, always crop, and never upscale. `getImage()` is server-only
-    and throws in the browser — call it in frontmatter and pass `src` down.
+22. `<Image />` and `<Picture />` require `alt`. They infer dimensions from an
+    import or, with `inferSize`, an allowlisted remote URL. Otherwise provide
+    `width` and `height`. The default Sharp service crops without upscaling.
+    `getImage()` throws in the browser — call it in frontmatter and pass `src` down.
 23. Astro 7's Rust compiler errors on unclosed non-void tags and no longer
     repairs invalid nesting, and `compressHTML: 'jsx'` strips whitespace around
     elements — write `{" "}` where a space between inline elements is meaningful.
@@ -216,22 +217,24 @@ Use when a page ships more JavaScript than it should, or a review touches
 
 ### wire-a-form
 
-- [ ] Confirm the page is on demand and an adapter is installed.
+- [ ] Confirm an adapter is installed. Native submissions need an on-demand
+      page. A page calling the action from JavaScript can stay prerendered.
 - [ ] Define the action with `accept: 'form'` and a Zod schema using the
       form-input conventions (`z.coerce.boolean()` for a checkbox,
       `z.instanceof(File)` for a file, `z.array(…)` for a repeated name).
 - [ ] Decide the submission path: form `action={actions.x}` for zero-JS, or
       `actions.x(formData)` from a script or island. Do not mix both for one
       form.
-- [ ] Read the result server-side with `Astro.getActionResult()` and handle
-      success (redirect or confirmation) and failure separately.
-- [ ] Render field errors from `isInputError(result?.error).fields`, keeping the
-      native HTML validation attributes as the first pass.
+- [ ] Read the native submission result with `Astro.getActionResult(actions.x)`
+      or use the result returned by the script call. Handle success and failure
+      separately.
+- [ ] When `isInputError(error)` succeeds, render `error.fields`. Keep native
+      HTML validation as the first pass.
 - [ ] Add the authorization check inside the handler, and throw `ActionError`
       with a code rather than returning `undefined`.
-- [ ] **Gate — SUBMITS WITHOUT JAVASCRIPT:** on a production build with
-      scripting disabled, a valid submission reaches the handler and an invalid
-      one re-renders the form with the field message.
+- [ ] **Gate — SUBMISSION AND ERRORS:** on a production build, a valid
+      submission reaches the handler and a server-side validation failure shows
+      the field message. For native forms, check with scripting disabled.
 
 ### upgrade
 

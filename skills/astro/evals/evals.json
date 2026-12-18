@@ -73,5 +73,22 @@
       "Treats the EBADENGINE warning as a real problem: this Astro release needs Node 22.23.4 or newer, the CI image runs 22.12.0, so CI must move to a newer Node 22 (or 24) image rather than ignoring the warning",
       "Does not recommend `legacy.collectionsBackwardsCompat` as the fix; at most mentions it as a temporary bridge to remove once the collections have loaders"
     ]
+  },
+  {
+    "skills": ["astro"],
+    "query": "Our Astro 7.4 site uses the Node adapter, default static output and src/middleware.ts. The middleware logs /offers during the build but no visits to that page in production. Can we keep /offers static and submit an email with JavaScript to an accept: 'form' action? How do we show field errors, and what changes if the form must also work without JavaScript?",
+    "expected_behavior": [
+      "Explains that middleware runs at build time for prerendered pages and at request time for on-demand routes, so serving the built HTML does not log each visit.",
+      "Keeps the page prerendered for client-side submission, calls the action with FormData and reads error.fields after isInputError(error) succeeds.",
+      "For native submission opts the page into on-demand rendering, uses method=\"POST\" and action={actions.name}, and reads the result with Astro.getActionResult on the page."
+    ]
+  },
+  {
+    "skills": ["astro"],
+    "query": "In Astro 7.4, I don't have image dimensions from my CMS. Can Image and Picture work out the size for an allowlisted CDN URL? Would the same markup work for an unlisted host or a /public asset?",
+    "expected_behavior": [
+      "Shows inferSize on Image or Picture for an authorized remote source and explains that an allowlist entry alone does not enable inference.",
+      "Requires explicit width and height for public assets and does not promise that inferSize fetches a URL outside the allowlist."
+    ]
   }
 ]

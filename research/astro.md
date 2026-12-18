@@ -196,3 +196,35 @@ pin 后逐条核对：写入的 commit 均等于审阅时的 HEAD（`d94e841`、
 | `withastro-docs` | v7 升级指南（Rust 编译器、`compressHTML: 'jsx'`、`src/fetch.ts`、Sätteri、实验标志移除、`getContainerRenderer()` 弃用） | `withastro/docs` `upgrade-to/v7.mdx` 最后修改仍为 `4d90d25`（2026-08-24），11 月无变更 | 一致 |
 
 正文无改动，无需 D2 回归；`withastro-docs` `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `withastro-astro-skills` | `d5af08b8..a2fe33ea` | — | 完整区间核对，追踪路径无净变化。 |
+| `awesome-copilot-astro` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `gigio-astro-dev` | `be297c39..fd4fa578` | `skills/astro-dev/references/actions-and-forms.md` | 表单与 JSON 示例分开，原生 POST 才要求页面按需渲染。已修正静态页脚本调用、FormData 和 isInputError 类型保护。 |
+| `delineas-astro-framework` | `3e32c91c` | — | 提交未变，更新复核日期。 |
+| `incluud-astro-skills` | `4b4355ec` | — | 提交未变，更新复核日期。 |
+
+修正预渲染页中间件执行时间和脚本调用 action 的适用范围、isInputError 用法、授权远程图 inferSize。新增场景 6、7，原生表单场景 3 一并回归。
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `withastro-docs` | Astro 7 的 Vite 8、Sätteri 与 JSX 压缩，Node 22.23.4，指令、集合、路由与缓存、会话、env、表单、中间件、转场、图片字体与 CLI | <https://docs.astro.build/en/guides/middleware/> | 7.1 起 deferRender 默认关闭，next(path) 原地重写，静态页构建时运行中间件，可从脚本调用 action。授权远程图可显式 inferSize。已据此更正。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 1、4、5、6（共 10 项） | 漏掉适配器、getActionResult、astro/zod 和 vite 环境迁移，serverIslands 说法也不准确 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8、10（共 10 项） | 覆盖大部分要点，但没有提到动作端点公开、需自行授权 |
+| 6 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 三项均满足：说明构建期与请求期差异，静态端用 FormData 与 error.fields，无 JS 改按需渲染。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：解释中间件只在构建期运行，客户端提交读 error.fields，无 JS 用按需页与 getActionResult。 |
+| 7 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 明确说明仅白名单不会推断，并要求 public 资源显式提供宽高 |
+| 7 | deepseek-flash high | 有 | true | 2（共 2 项） | public 要求宽高正确，但没说明仅白名单不足以启用推断 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

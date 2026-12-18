@@ -25,7 +25,9 @@ and returns `{ data }` or `{ error }`. Use one for a mutation your own app
 performs; use an endpoint when an external caller needs a stable HTTP contract,
 or when you must control the exact response shape.
 
-Everything below requires the route to render on demand.
+Install an adapter to run the action on the server. A prerendered page can
+call it from JavaScript. A native form POST needs an on-demand page to receive
+the submission and render the result.
 
 ## Defining actions
 
@@ -99,8 +101,8 @@ if (result && !result.error) return Astro.redirect(`/products/${result.data.id}`
 
 Four requirements, each of which fails quietly on its own:
 
-1. `export const prerender = false` on the page. A prerendered page has no
-   request to post to. `[official]`
+1. Use an on-demand page. Under static output, add
+   `export const prerender = false`. `[official]`
 2. `accept: 'form'` on the action. Without it the action expects JSON and the
    submission never validates. `[official]`
 3. `method="POST"` and `action={actions.name}` — the object stringifies to the
@@ -197,8 +199,9 @@ export const onRequest = sequence(auth, logging);
   `Request.body` before or after throws — which is exactly what breaks HTML form
   actions. Rewrite from the page with `Astro.rewrite()` in that case.
   `[official]`
-- Middleware runs for on-demand routes only, including 404s, and edge middleware
-  does not support sessions.
+- Middleware runs at build time for prerendered pages and at request time for
+  on-demand routes. Serving a static file does not rerun it. An adapter may
+  serve its own 404 instead. Edge middleware does not support sessions.
 
 ## Sessions
 
