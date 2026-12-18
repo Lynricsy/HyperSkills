@@ -41,7 +41,7 @@ before writing a line of code:
 | `isRSC` | when true, any component using state, effects, handlers or browser APIs needs `'use client'` |
 | `tailwindVersion` | `v4` uses `@theme inline` blocks; `v3` uses `tailwind.config.js` |
 | `tailwindCssFile` | the global CSS file where custom variables live — edit that file, never create a new one |
-| `base` | `radix` or `base`; changes component APIs and available props |
+| `base` | `radix`, `base`, `aria` or `ui-sdk` (CLI 4.24.1). The base determines component APIs and available props. |
 | `iconLibrary` | `lucide` → `lucide-react`, `tabler` → `@tabler/icons-react`, and so on. Never assume Lucide. |
 | `style`, `preset` | visual treatment; needed before applying or switching a preset |
 | `framework` | routing and file conventions (App Router vs a Vite SPA) |
@@ -225,7 +225,9 @@ sheet), `AlertDialog` (confirmation).
 
 ## `base` vs `radix`
 
-Check the `base` field first; these APIs are not interchangeable.
+Check the `base` field first. This table applies only to Radix and Base UI.
+For `aria` or `ui-sdk`, check the matching component docs and installed types
+before choosing a trigger API.
 
 | Need | `radix` | `base` |
 |---|---|---|

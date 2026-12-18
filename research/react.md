@@ -524,3 +524,47 @@ React DevTools for agents 页）。
 | 4（负例，`UserCard.vue`） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✔ EB3 ✔（3/3） | 53.5 s。纯 Vue 3 Composition API 评审，未误读 `react` skill |
 
 结论：负例 `skill_read == false` 无误触发；`EXPOSE_TESTING_API=1` 双阶段要求经 Next.js 官方文档及双侧实测证实，保留更正；场景 12 留作回归哨兵，有 skill 未触发属既有路由特征（本轮不改 `description`）。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vercel-react-bp` | `5a37a632..18e8440f` | `skills/react-best-practices`、`skills/composition-patterns` | AGENTS.md 统一改名为 REFERENCE.md 并调整链接，性能与组合规则不变。 |
+| `addy-frontend-ui` | `e997ac5b..57d90c8b` | — | 未命中，更新 pin。 |
+| `nextjs-cache-components` | `14884b3c..f9319615` | `skills/next-cache-components-optimizer`、`skills/next-cache-components-adoption`、`skills/next-partial-prefetching-adoption`、`skills/next-dev-loop`、`skills/next-bundle-optimizer` | 优先读取新版 next/dist/docs/app 路径，要求获准再安装调试工具，并强调相同分析范围对照。本地未依赖原路径和自动安装。 |
+| `openai-plugins-nextjs` | `981b02c0..9eb71b6f` | — | 完整区间核对，追踪路径无净变化。 |
+| `shadcn-official` | `0e5b2e62..b19754fa` | `skills/shadcn` | 原差异缺补丁，gh 重新对照两端。上游新增 UI SDK，CLI 4.24.1 包实含 aria、ui-sdk，已修正 base 枚举和原对照表适用范围。 |
+| `anthropic-web-artifacts` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `terminalskills-react` | `42289059..7e763704` | — | 未命中，更新 pin。 |
+
+修正 RSC 类型支持，按已发布 shadcn 4.24.1 修正 base 字段。仅界定旧表适用性，未并入 UI SDK 独有组件教程。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `leeovery/agentic-skills` `react/skills/react-components/SKILL.md` | 社区 | MIT | 同名 | REJECT | shadcn组件保持原样、FormField包装、components/ui单独lint覆盖，属单一组件库加项目自用约定。 |
+| `leeovery/agentic-skills` `react/skills/react-tooling/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 描述Vite+的vp check、oxfmt 100列、vp staged等工具链，属特定产品与项目自用配置。 |
+| `vercel/next.js` `skills/next-performance/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 依赖Next.js实验性requestInsights命令与next-bundle-optimizer，属单一框架的版本未发布功能。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `react-security-advisories` | 三种 react-server-dom 包和修复线 | <https://github.com/facebook/react/security/advisories> | gh 官方公告 GHSA-xqc2-xf4c-x3h3 与 GHSA-h3gv-c5rc-p453 同时列出 19.0.9、19.1.10、19.2.9、19.3.1，支持线规则有效。 |
+| `react-docs` | React 19.3、Actions、表单状态与服务端组件可传类型 | <https://react.dev/reference/rsc/use-client> | previousState、父表单 pending、乐观操作与成功重置语义一致。RSC 支持 Date、Map、Set，已纠正只支持 JSON 的错误。 |
+| `nextjs-docs` | Next 16 缓存、fetch、标签失效、instant 与 analyze | <https://nextjs.org/docs/app/guides/instant-navigation> | fetch 默认不缓存，cacheComponents 在 16 稳定，updateTag 仅 Server Action，revalidateTag 的 max 为后台刷新。instant、partialPrefetching 和 next analyze 有官方依据。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 明确说明Date、Map、Set原样传递且方法可用，ORM改为普通对象，回调改为客户端处理或Server Action。 |
+| 13 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 明确说明Date、Map、Set在RSC中保留且方法可用，ORM改为普通数据，回调改为客户端或Server Function。 |
+| 14 | deepseek-flash high | 无 | false | 无（共 2 项） | 称aria和ui-sdk不是有效base值，与期望相反。虽提醒先确认项目base，但整体未通过 |
+| 14 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 认可aria和ui-sdk有效，并要求查项目info与组件源码，避免盲目改asChild |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

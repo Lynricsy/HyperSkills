@@ -130,21 +130,17 @@ page cannot export them at all.
 
 ## Serializable props
 
-Everything crossing server → client is serialized. Only JSON-compatible values
-survive.
+React's Server Component transport supports more types than JSON.
 
 | Prop | Valid | Fix |
 |---|---|---|
 | string, number, boolean, plain object, array | yes | — |
 | a function marked `'use server'` | yes | — |
 | any other function | no | define it inside the client component |
-| `Date` | no | send `.toISOString()`, reconstruct on the client |
-| `Map` / `Set` | no | send an object or an array |
-| class instance | no | send a plain object; methods are stripped |
-| `Symbol` (unregistered), circular reference | no | restructure |
-
-The `Date` case is the dangerous one: it crosses as a string without an error,
-then throws on the first `.getFullYear()` call in the browser.
+| `Date` | yes | no conversion needed |
+| `Map` / `Set` | yes | ensure keys and values are serializable |
+| custom class instance | no | send a plain object containing the needed fields |
+| `Symbol` (unregistered) | no | use a globally registered symbol or a string |
 
 Pass only the fields the client reads. Everything else is bytes in the HTML and
 in every later RSC payload.

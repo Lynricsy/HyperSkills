@@ -4,7 +4,7 @@ description: "Develops React and Next.js App Router web applications, components
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -69,10 +69,10 @@ Rule ids in parentheses are the citable ids used by `## Output format`.
    browser API — never on a page or layout (`rsc-boundary-at-leaves`). The
    directive is contagious downward: everything the file imports becomes client
    code.
-9. Props crossing server → client must be JSON-serializable; functions marked
-   `'use server'` are the only exception (`rsc-serializable-props`). A `Date`,
-   `Map` or class instance crosses as plain data and then crashes on its first
-   method call.
+9. Props crossing server → client must be serializable by React
+   (`rsc-serializable-props`). React preserves `Date`, `Map` and `Set` with
+   serializable contents. Project custom class instances to plain data and
+   keep ordinary callbacks on the client. Server Functions can cross.
 10. Verify authentication and authorization inside every Server Action
     (`server-auth-actions`). Actions are public endpoints; middleware, layout
     and page guards do not run when one is invoked directly.

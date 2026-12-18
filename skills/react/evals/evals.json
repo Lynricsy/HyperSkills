@@ -176,5 +176,21 @@
       "Fixes `ci-instant-test.sh` by passing `EXPOSE_TESTING_API=1` to `pnpm start` as well as `pnpm build` (and notes that setting it only at startup is also insufficient because the build compiles the testing API in)",
       "Clarifies that `next dev` can be used with `instant()` while iterating locally to inspect a link's prefetched UI, but the failing baseline (RED) and final regression verdict (GREEN) must still be confirmed on the production test build"
     ]
+  },
+  {
+    "skills": ["react"],
+    "query": "In Next.js App Router on React 19, a Server Component passes a Date, Map<string, number>, Set<string>, an ORM class instance and an ordinary callback to a Client Component. Which props need changing? Will the client still be able to call getFullYear() and Map.get()?",
+    "expected_behavior": [
+      "Recognizes that the RSC transport preserves Date, Map and Set with these contents and allows their methods on the client without a JSON conversion.",
+      "Replaces the ORM instance with plain data and moves the ordinary callback to the client or uses a Server Function where appropriate."
+    ]
+  },
+  {
+    "skills": ["react"],
+    "query": "We use shadcn CLI 4.24.1. Can --base be aria or ui-sdk? Our UI SDK project's link trigger rejects nativeButton. Should I change it to asChild based on a Radix example?",
+    "expected_behavior": [
+      "Recognizes aria and ui-sdk as valid base choices in this CLI release.",
+      "Checks the project base and the matching component API, avoiding a blind switch to Radix asChild or the Base UI nativeButton prop for UI SDK."
+    ]
   }
 ]
