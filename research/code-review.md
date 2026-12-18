@@ -481,3 +481,53 @@ redis-vl-python MIT、orchestkit MIT、awesome-copilot MIT、antfu/skills MIT、
 ## 2026-11-30 文档上游复核
 
 本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-requesting-review` | `22f0b463..522986da` | `skills/requesting-code-review` | 区分计划执行时的任务审查和独立审查，删去旧派发示例。只读、禁止二次派发和列出搁置项仍适用。 |
+| `obra-receiving-review` | `22f0b463..522986da` | — | 未命中，更新 pin。 |
+| `obra-verification` | `22f0b463..522986da` | — | 未命中，更新 pin。 |
+| `mattpocock-review` | `255351f0..61703f8f` | `skills/engineering/code-review` | 上游把比较范围扩大到工作树和未跟踪文件，取消 400 词限制。本地分支和 PR 评审明确限定提交范围，保留三点比较，避免混入未提交改动。 |
+| `mattpocock-grilling` | `255351f0..61703f8f` | `skills/productivity/grilling` | 去掉并发查证时先提其他问题的调度要求，明确收尾须查清事实。本地已要求自查事实，只向用户问决策，编号附推荐答案仍适用。 |
+| `mattpocock-codebase-design` | `255351f0..61703f8f` | — | 未命中，更新 pin。 |
+| `addyosmani-review` | `e997ac5b..57d90c8b` | `skills/code-review-and-quality` | 补入可自动化 CLI 标准，含 Git 稳定输出和退出语义。未改变五项质量检查、分级及依赖评审。 |
+| `trailofbits-diffreview` | `149d7b21..c8b88217` | — | 未命中，更新 pin。 |
+| `anthropic-claude-code` | `0fbfda5a..03ee161f` | — | 未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `EpicenterHQ/epicenter` `.agents/skills/delegate-codex/SKILL.md` | 社区 | AGPL-3.0 | 未命中 | REJECT | 把任务委派给Codex并检查结果，依赖epicenter宿主与自用守护进程，属自用宿主流程，范围外。 |
+| `NVIDIA/TensorRT-LLM` `.agents/skills/modeling-v2-code-rules/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | TensorRT-LLM Modeling V2项目内部代码规则清理与PR描述，仅限该仓库，范围外。 |
+| `OptimNow/cloud-finops-skills` `.claude/skills/release-review/SKILL.md` | 社区 | CC-BY-SA-4.0 | 未命中 | REJECT | OptimNow仓库自用的发布评审流程，依赖该项目脚本、report目录和docs约定。 |
+| `a-pavithraa/springboot-skills-marketplace` `plugins/springboot-architecture/skills/spring-boot-team-harness/assets/project-skills/fix-audit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 按评估报告ID逐项修复并重跑评估验证。绑定特定harness的assess.py与report.json，属单产品流程。 |
+| `antfu/skills` `skills/antfu-review/SKILL.md` | 专家 | MIT | 同仓 | REJECT | antfu 个人的 PR 审阅流程，含 bot:reviewed 标签、antfu-query 等项目自用约定。 |
+| `cli/cli` `.github/skills/repo-hillclimb/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 仅服务该仓库，把评审反馈转成 agent 指令文档的单个 PR 流程，属自用宿主流程。 |
+| `existential-birds/beagle` `skills/harden-architecture/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 仓库级多波次架构加固属泛泛流程，涉及TLA+、Lean等重型工具链。 |
+| `getsentry/skills` `skills/review-loop/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 对抗式评审循环：每轮新开评审代理、写简报、记日志并带费用警告，属特定工作流与成本提示。 |
+| `laravel/boost` `.agents/skills/review-boost/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 针对 Laravel Boost 仓库 PR 的自用评审流程，依赖项目文档与 gh，属自用宿主流程，不具通用性。 |
+| `laurigates/claude-plugins` `code-quality-plugin/skills/code-vibe-check/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 给仓库打AI生成度与工程质量两轴评分，依赖自带脚本和固定量表，偏自用工具，对审查有一定关联。 |
+| `laurigates/claude-plugins` `git-plugin/skills/maintainer-lens/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 上游维护者目标的红队审视，依赖 b4、lei、邮件列表等特定流程，属项目路由式工作流。 |
+| `leeovery/agentic-skills` `principles/skills/principles-code/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 通用代码原则：命名、纯核心、边界解析、错误处理一次。属个人偏好集合，与各语言技能重叠，可移植细节较少。 |
+| `leeovery/agentic-skills` `principles/skills/principles/SKILL.md` | 社区 | MIT | 同名 | REJECT | house 原则总入口：项目约定优先于插件技能再到原则的优先级排序。属自用宿主元规则，无可移植技术细节。 |
+| `magnus919/agent-skills` `repository-readiness/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 评估仓库对人类或编码代理的就绪度，含自带脚本、模式与评估存储，属作者专著配套的流程方法。与code-review技能所评审的补丁差异无关，且自身声明路由至其他技能，泛泛流程，拒绝。 |
+| `mattpocock/skills` `AGENTS.md` | 专家 | MIT | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/architecture/skills/improve/SKILL.md` | 社区 | MIT | 同名 | REJECT | 评测桩，只返回一个架构深化候选的只读占位，属自用宿主调度测试，无可验证的独立增量。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/overengineering/skills/audit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 评测桩，对过度抽象只返回占位候选，只服务阶段二调度测试，无可移植内容。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-dimension-narrows-stage2/stubs/architecture/skills/improve/SKILL.md` | 社区 | MIT | 同名 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/architecture/skills/improve/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-dimension-narrows-stage2/stubs/overengineering/skills/audit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/overengineering/skills/audit/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-two-stage-bounded-cap/stubs/architecture/skills/improve/SKILL.md` | 社区 | MIT | 同名 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/architecture/skills/improve/SKILL.md` 内容相同，不重复采纳。 |
+| `melodic-software/claude-code-plugins` `plugins/improvement/evals/find-two-stage-bounded-cap/stubs/overengineering/skills/audit/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 与同仓 `plugins/improvement/evals/find-deep-lifts-stage2-cap/stubs/overengineering/skills/audit/SKILL.md` 内容相同，不重复采纳。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/preflight/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 合并或部署前的生产就绪检查，覆盖 K8s、Terraform、Helm 等，依赖宿主命令参数，范围宽泛无单一增量。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cicd/skills/triage/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | triage 技能依赖该插件的命令参数与 references/triage.md，属项目自用流程。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-security/skills/pr-review/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 平台安全专项检查或其分发副本，不并入通用工程规则。 |
+| `openai/plugins` `plugins/defense-factory/skills/assess-patch-risk/SKILL.md` | 官方 | NONE | 未命中 | REJECT | 该候选是defense-factory专用的补丁风险评估，依赖daybreak-api-local MCP。 |
+| `pytorch/pytorch` `.github/greenlight/SKILL.md` | 官方 | BSD-3-Clause | 未命中 | REJECT | 这是 PyTorch 自动合入闸门的单仓库 PR 审查流程，输出 LAND/NO_LAND 判定，绑定 GitHub Actions 与特定工具集，缺少可移植增量。 |
+| `shipshitdev/skills` `skills/council/SKILL.md` | 社区 | NONE | 未命中 | REJECT | 依赖宿主审计策略的多审计者只读评审编排，绑定特定宿主启动器与名册，偏自用宿主流程，可移植内容有限。 |
+
+正文和评测断言未改动，无需 D2。
