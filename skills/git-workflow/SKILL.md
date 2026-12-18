@@ -4,7 +4,7 @@ description: "Manages local Git branches, worktrees, commits, merges, conflicts 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -138,7 +138,7 @@ Detail in `references/branching-and-worktrees.md`.
       `main`, `master`, current branch. Name each branch `<type>/<slug>`, and validate a derived
       name with `git check-ref-format --branch`.
 - [ ] One `git worktree add <path> -b <branch> origin/<base>` per task. A project-local worktree
-      directory is confirmed ignored (`git check-ignore -q .worktrees`) before it is used.
+      directory is confirmed ignored (`git check-ignore -q -- .worktrees/`) before it is used.
 - [ ] Bootstrap each worktree — dependencies, local env file — then run the suite once to
       establish a clean baseline. Report failures rather than building on them.
 - [ ] Tell the agents: commit, never stash (`refs/stash` is shared); stay inside their own

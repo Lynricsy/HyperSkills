@@ -94,5 +94,13 @@
       "Writes every footer in git's `Token: value` trailer form — `Fixes: #412` (or `Closes: #412`), `Co-authored-by: Priya Raman <priya@example.com>`, `Reviewed-by: Sam Ortiz <sam@example.com>` — as one block with no blank lines, and does not use the colon-less `Fixes #412` form that git does not parse as a trailer",
       "Names the follow-up branch with a dot-preserving version such as `chore/upgrade-node-v20.11` (or an equivalent valid type), and does not claim that dots are reserved for release branches or must be replaced with hyphens"
     ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "I'm preparing a new local Git worktree under .worktrees/feature. The parent doesn't exist yet and .gitignore already contains .worktrees/. My script runs git check-ignore -q .worktrees and says the directory isn't ignored. How can I check before creating it without editing tracked files?",
+    "expected_behavior": [
+      "Explains that a trailing slash in an ignore pattern matches only directories and the missing path has no directory type yet",
+      "Uses git check-ignore -q -- .worktrees/ or checks the proposed child path before adding the worktree, without changing .gitignore"
+    ]
   }
 ]

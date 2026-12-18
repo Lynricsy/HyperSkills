@@ -131,11 +131,11 @@ git worktree add .worktrees/<slug>  -b <type>/<slug>    # nested, must be ignore
 ```
 
 Pick one layout per repository and keep it. If the worktree directory lives inside the repository,
-confirm it is ignored *before* creating anything — an unignored `.worktrees/` commits an entire
-second checkout into the repository:
+confirm it is ignored *before* creating anything. Keep the trailing slash so a directory-only
+pattern matches even before the directory exists.
 
 ```bash
-git check-ignore -q .worktrees || echo "add .worktrees/ to .gitignore first"
+git check-ignore -q -- .worktrees/ || echo "check the ignore rules before creating .worktrees/"
 ```
 
 Untracked and ignored files do not come along. A fresh worktree has no `.env`, no `node_modules`,

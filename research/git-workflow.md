@@ -660,3 +660,48 @@ mattpocock-guardrails、fvadicamo-commit）区间内跟踪路径无提交，随 
 ## 2026-11-30 文档上游复核
 
 本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-worktrees` | `22f0b463..522986da` | `skills/using-git-worktrees` | 新增记录起始 HEAD 与 unborn 标记，并以末尾斜杠核对目录。采用后者，避免目录尚未建立时误判。 |
+| `obra-finishing` | `22f0b463..522986da` | `skills/finishing-a-development-branch` | 强调不应自行删未提交文件，清理确认不等同认可损失。现有流程已要求展示并保留未提交工作。 |
+| `mattpocock-conflicts` | `255351f0..61703f8f` | — | 未命中，更新 pin。 |
+| `melodic-resolve` | `b859767a..9a574d1e` | — | 完整区间核对，追踪路径无净变化。 |
+| `parham-worktree` | `97a62c42 → 404` | — | MISSING。已登录 API 及所有者仓库与名称检索未找到替代。保留原许可署名、提交及上次可达日期。 |
+| `addyosmani-git` | `e997ac5b..57d90c8b` | `skills/git-workflow-and-versioning` | 修正新建与已有分支的 worktree add 示例，建议脚本使用 porcelain 和 numstat，本地已有对应入口。 |
+| `awesome-copilot-commit` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `awesome-copilot-branch` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `conventional-branch-spec` | `8871dd61..e0211681` | — | 未命中，更新 pin。 |
+| `getsentry-commit` | `a582c51e..c6bfe453` | — | 未命中，更新 pin。 |
+| `mattpocock-guardrails` | `255351f0..61703f8f` | — | 未命中，更新 pin。 |
+| `fvadicamo-commit` | `8e710c57..a2f33734` | — | 未命中，更新 pin。 |
+| `git-docs` | `86e79b27..2b8f67cf` | `Documentation` | 说明工作区外排除规则按根目录锚定、ls-files --error-unmatch 取决于当前选项，子模块并发 0 使用默认值。未改变当前分支回收与恢复流程。 |
+| `melodic-resolve` | `9a574d1e..b9c664d7` | — | 收尾复核未命中，更新 pin。 |
+
+目录尚不存在时以带斜杠路径匹配 .worktrees/ 规则。依据 https://git-scm.com/docs/gitignore 及 git/git dir.c 的 prep_exclude。新增 8。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `OpenZeppelin/openzeppelin-contracts` `.claude/skills/backport-to-rc/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 发布分支回移使用特定 RC 流程。补丁等价性与工作树隔离已有通用指导。 |
+| `antfu/skills` `skills/antfu-dispatcher/SKILL.md` | 专家 | MIT | 未命中 | REJECT | antfu个人调度器，用worktree隔离并行子代理并跟踪PR，属自用宿主流程。worktree隔离有少量可移植点。 |
+| `laurigates/claude-plugins` `git-plugin/skills/git-recover/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 内容与现有恢复段落高度重合：reflog、stash、fsck 不可达对象及先固定引用再恢复均已覆盖。新增的 lost_blobs.py 脚本属项目自带工具，缺少可转移的新通用缺口。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/commit/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 按Conventional Commits从diff生成提交信息并拆分原子提交，与已有提交粒度规则高度重叠，增量很小。 |
+| `nitinjain999/platform-skills` `skills/dev-setup/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 与同仓 `plugins/platform-skills/skills/dev-setup/SKILL.md` 内容相同，不重复采纳。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 4 | deepseek-flash high | 无 | false | 6（共 7 项） | 识别了 squash 并保护 refund-window，但漏掉 stash、环境初始化、rm 后果和 reflog |
+| 4 | deepseek-flash high | 有 | true | 3、5、6（共 7 项） | 用 cherry 判断 squash 并提示环境初始化，但漏掉 stash 共享、rm 后果和 reflog |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 解释了尾斜杠仅匹配目录且路径不存在无法判定为目录，并使用 .worktrees/ 检查，未改 .gitignore。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 同样说明目录专属模式与路径不存在的关系，使用 git check-ignore -q -- .worktrees/，未改动 .gitignore。 |
+| 5（负例） | deepseek-flash high | 有 | true | 误读 | 本轮 description 未变，记录既有路由问题。 |
