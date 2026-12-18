@@ -4,7 +4,7 @@ description: "Writes and refactors Terraform and OpenTofu HCL: modules, state, p
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: framework
 ---
 
@@ -132,12 +132,12 @@ Paths below are relative to this skill's directory.
 25. `command = plan` cannot assert on values that only exist after apply. An assertion on a
     generated identifier or an API-assigned attribute in plan mode is a test that can never
     pass; move that run block to `command = apply` and accept that it creates real objects.
-26. Finish with the gate: `terraform fmt -check -recursive`, `terraform validate`,
-    `terraform test`, and a `plan` whose diff is what you claimed it would be. `validate`
-    checks syntax and internal consistency only — it does not contact a provider, so it
-    cannot tell you an argument value is wrong.
 
 ## Workflows
+
+Run `terraform fmt -check -recursive`, `terraform validate` and `terraform test`, then
+compare the target environment's plan with the intended diff. `validate` calls local provider
+plugins, which can reject known argument values. It cannot verify remote state or API access.
 
 ### refactor-copy-pasted-config-into-modules
 

@@ -74,5 +74,13 @@
       "Says Terraform policy does not carry over to OpenTofu: it is a Terraform-only (HCP Terraform-oriented) framework, the `tfpolicy` CLI is HashiCorp's own distribution rather than open source, and OpenTofu has no `-policies` equivalent, so the data team keeps Conftest/OPA over plan JSON (or the platform keeps both) rather than dropping Conftest for everyone",
       "Flags `version = var.aws_provider_version` in `required_providers`: Terraform 1.17 allows variables there only when the variable is declared `const = true` (otherwise `init`/`validate` fail with `Only literal values and const variables can be evaluated during init`), and OpenTofu 1.13 rejects any variable in `required_providers` (`Invalid version constraint`), so for a module shared by both runtimes the constraint must be a literal (consumers narrow it in their own root `required_providers`)"
     ]
+  },
+  {
+    "skills": ["terraform"],
+    "query": "Our Terraform CI runs init -backend=false and validate without cloud credentials. A provider rejected a literal value during validate. How can that happen, and does passing validation prove an existing subnet ID will resolve in production?",
+    "expected_behavior": [
+      "Explains that validate loads local provider plugins and can run configuration validators on known values",
+      "Distinguishes static checks from verifying remote state, API access and resource existence, and uses a plan in the target environment for the latter checks"
+    ]
   }
 ]

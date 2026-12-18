@@ -86,7 +86,7 @@ Four different jobs, four different tools. Do not expect one to cover another's 
 | Tool | Answers | Notes |
 |---|---|---|
 | `terraform fmt -check -recursive` | Is it formatted | Exit code is the gate |
-| `terraform validate` | Is it syntactically valid and internally consistent | Offline; never contacts a provider, so it cannot tell you an argument *value* is wrong |
+| `terraform validate` | Is it syntactically valid and internally consistent | Local provider plugins can reject invalid known values. Remote state and provider APIs remain unchecked |
 | `tflint` | Is it valid for the provider, and does it violate configured rules | Provider plugins make it aware of real resource types, argument names and deprecated values |
 | `trivy config` / `checkov` | Does it violate a security or compliance rule | Operate on HCL or on plan JSON; plan JSON catches values that come from variables |
 

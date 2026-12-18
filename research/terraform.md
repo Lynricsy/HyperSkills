@@ -793,3 +793,56 @@ Terraform-only、不可移植到 OpenTofu）、`required_providers`/module sourc
 | terraform-docs-site | 风格指南、policy 页均可达；最新稳定发布 v1.17.2（2026-11-11）为补丁版，无新语言特性或版本门变更 | https://developer.hashicorp.com/terraform | 一致 |
 
 2 条 `kind: docs` 条目 `synced_at` 已更新为 `2026-11-30`，版本号更新为 `2026.11.30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `hashicorp-agent-skills` | `5e30fa5c` | — | 提交未变，更新复核日期。 |
+| `antonbabenko-terraform` | `f5a19599` | — | 提交未变，更新复核日期。 |
+| `opentofu` | `b71d43c2..c621f44b` | `CHANGELOG.md` | 主干加入含 import 的测试、覆盖模块 locals、清理失败的退出码和 moved 修复，1.14 为最后支持官方 Intel Mac 构建的系列。已发布最新仍为 1.13.12，未把主干能力写入已发布对照表。 |
+| `awesome-copilot-terraform` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `hashicorp-terraform` | `8fe14014..ff79b3b4` | — | 未命中，更新 pin。 |
+| `terrashark` | `21f2c18b` | — | 提交未变，更新复核日期。 |
+| `nitinjain-platform-skills` | `c995e1d2..3a8e5268` | `examples/demo/terraform-iam-risk`、`examples/compliance/checkov-terraform-plan.sh` | 扫描示例明确 GitHub 模块凭据由调用方 git 提供，不改 plan JSON 和计划性漂移检测建议。 |
+| `wshobson-terraform-specialist` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `tflint` | `3947a433..36ee8411` | — | 未命中，更新 pin。 |
+
+校验步骤移至 Workflows，纠正 validate 不调用插件的绝对说法，新增 7。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `leeovery/agentic-skills` `opentofu/skills/opentofu-modules/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 围绕Terragrunt单元消费模块的个人约定，如enable_开关、扁平输入、prevent_destroy输入和发布主版本规则。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-cloud-ops/skills/finops/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | finops 围绕 Infracost、OpenCost 与四层标签，依赖仓库示例路径与 AWS Config 细节，属单一产品流程。 |
+| `nitinjain999/platform-skills` `plugins/directory/platform-gitops/skills/terraform/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | Terraform审查（验证流水线、爆炸半径、IAM、state的moved/import/removed）与现有terraform技能重合：现有已有plan审查、地址变更需moved、count与for_each身份规则。 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/argocd/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/cert-manager/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/dev-setup/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/dockerfile/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/gcp/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/gitlab-ci/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/incident-response/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+| `nitinjain999/platform-skills` `plugins/platform-skills/skills/start/SKILL.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 同套平台插件的工具分发或副本，不引入宿主专用流程 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `opentofu-docs` | moved、import、removed、check、实例展开、lifecycle、nullable/optional、后端与锁、工作区、language.compatible_with 和加密、enabled | <https://opentofu.org/docs/language/settings/> | 兼容性声明、同名 .tofu 优先级和 enabled 与 count 或 for_each 互斥均与现有口径一致。 |
+| `terraform-docs-site` | 格式、重构与导入、removed、check、状态锁、工作区、测试、Provider Framework 校验与验收测试 | <https://developer.hashicorp.com/terraform/plugin/framework/validation> | validate 会调用本地 provider 配置校验，可以拒绝静态值。远程状态和服务接口不会由此验证。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 只用apply模式，未用plan，无local_file地址断言，无CI命令序列，未说明mock版本差异 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4、6、7（共 8 项） | 含plan与apply分层、local_file地址断言、双运行时CI命令序列。但未讲版本差异与expect_failures |
+| 7 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 说明validate加载本地插件并校验已知字面值，也区分静态检查与远端验证，并建议用目标环境plan。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 说明validate加载本地插件运行校验器，并区分静态与远端事实，要求在目标环境plan或apply验证。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
