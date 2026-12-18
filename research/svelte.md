@@ -520,3 +520,45 @@ B 类（`svelte-ai-tools`、`sv-cli` paths_unchanged，`awesome-copilot` 主代�
 | `svelte-dev-docs` | Remote functions 实验开关仍为 `experimental.remoteFunctions` + `compilerOptions.experimental.async` | `documentation/docs/20-core-concepts/60-remote-functions.md` | 一致（仍处于 experimental 状态） |
 
 正文无改动，无需 D2 回归；`svelte-dev-docs` `synced_at` 更新为 `2026-11-30`。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `svelte-ai-tools` | `5c3ad9ba..32e081d9` | — | 未命中，更新 pin。 |
+| `svelte-core` | `0f61bdd1..9fb5f5cd` | `documentation/docs` | 官方补充 teardown 期间读取旧状态、5.57 select 默认值和多项弃用。已有 attach 和 class 对象方案。修正 experimental.async 下仍推荐 await 块的示例。 另核 `6d0a7281..9fb5f5cd`，无路径命中及新增技能文件。 |
+| `sveltekit-core` | `cc9f767c..d0009de9` | `documentation/docs`、`packages/kit/CHANGELOG.md` | 3.5.3 调整构建阶段 Vite mode/root，3.5.2 处理水合及预载早拒绝。官方 load 仍要求应用处理非内置 fetch 的早拒绝，已区分。 |
+| `sv-cli` | `c1e9f9e3..b7b68d96` | `documentation/docs/20-commands`、`documentation/docs/30-add-ons/55-vitest.md`、`documentation/docs/30-add-ons/30-playwright.md` | sv add 会执行已有 format 或 fmt，迁移提示安装依赖并支持声明标签与 TypeScript 7.1。现有命令名称仍有效。 |
+| `svelte-evals` | `9a1beae1` | — | 提交未变，更新复核日期。 |
+| `spences10-svelte` | `b4e6fd3b` | — | 提交未变，更新复核日期。 |
+| `ejirocodes-svelte5` | `6e805e4c` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `fubits1-svelte` | `0bf3f978..db1a4ccf` | `plugins/svelte-5/skills/testing-svelte` | 增加交互初值断言、载荷与次数精确检查，原有前置断言后操作再检查结果的流程可用。 |
+| `full-stack-skills-svelte` | `d49b7446..f1d36bfd` | `skills` | 迁移主题改名 svelte-compatibility-and-migration 并重排目录，覆盖面未变。 |
+| `sveltekit-core` | `d0009de9..2f5dbec6` | — | 收尾复核未命中，更新 pin。 |
+
+修正异步编译模式下的流式渲染语法和提前拒绝处理，新增场景 11。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `full-stack-skills/svelte-skills` `AGENTS.md` | 社区 | Apache-2.0 | 同仓 | REJECT | 项目内部协作与目录约束，独立技能不继承宿主上下文 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `svelte-dev-docs` | Kit 3 配置、别名、环境变量、失效、流式渲染与 Svelte 警告 | <https://svelte.dev/docs/kit/migrating-to-sveltekit-3> | 迁移页确认插件设置在 Vite、#lib、$app/env/private 与 refreshAll。编译警告明确 experimental.async 下 await 块已弃用，load 指南区分内置 fetch 和外部 Promise。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 用了边界与await表达式并提前catch，但未说明load的fetch返回的promise已有早期拒绝处理，反而要求同样防护 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：本地边界加pending、先标记已处理再返回原promise、说明fetch直接返回的promise已处理 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

@@ -165,5 +165,14 @@
       "Explains that pricing.svelte.test.ts matches neither project: the client project excludes `src/lib/server/**` and the server project excludes every `*.svelte.{test,spec}` file",
       "Fixes it by renaming to `pricing.test.ts` so it runs in the Node `server` project (the test uses no runes), and leaves vite.config.ts unchanged"
     ]
+  },
+  {
+    "skills": ["svelte"],
+    "query": "On Svelte 5.61 with SvelteKit 3, our server load returns comments: loadComments() from a database driver. With experimental.async enabled, the page warns on {#await data.comments}. How do I keep the shell visible while the comments stream, and prevent a quick database rejection from crashing SSR? Would load's own fetch need the same handling?",
+    "expected_behavior": [
+      "Identifies that the await block is deprecated when experimental.async is enabled and uses an await expression inside a local svelte:boundary with a pending snippet.",
+      "Handles an early rejection of the database promise before returning it for streaming, preserving error handling in the UI.",
+      "Distinguishes a promise returned directly by SvelteKit's load fetch, which already has early rejection handling."
+    ]
   }
 ]

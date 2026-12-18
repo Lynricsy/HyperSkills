@@ -173,19 +173,22 @@ resolution to the browser and the page renders the rest immediately.
 
 ```js
 export async function load({ locals }) {
-  return {
-    user: await locals.getUser(),              // awaited: needed for the shell
-    comments: loadComments()                   // streamed
-  };
+  const comments = loadComments();
+  comments.catch(() => {}); // Mark it handled early, but stream the original rejection.
+  return { user: await locals.getUser(), comments };
 }
 ```
 
-In the component, resolve it with `{#await data.comments}`. Streaming needs
-JavaScript, so a page that must work without it cannot rely on this. Do not
-return promises from a *universal* `load` on a server-rendered page: they are
-not streamed, and the promise is simply recreated when the function re-runs in
-the browser. Attach a `.catch` to any streamed promise, or the rejection becomes
-an unhandled error.
+With `experimental.async` enabled, Svelte 5.61 deprecates await blocks. Use
+`<Comments items={await data.comments} />` inside a local `<svelte:boundary>`
+with a `pending` snippet so only the comments wait. Otherwise use
+`{#await data.comments}`. Handle rejection in the boundary or `{:catch}`.
+SvelteKit already handles early rejection for a promise returned directly by
+the `fetch` supplied to `load`. Other promises can reject before rendering
+starts, hence the early handler above.
+
+Streaming needs JavaScript. Promises returned by a *universal* `load` on a
+server-rendered page are recreated in the browser instead of streamed.
 
 ## Invalidation
 
