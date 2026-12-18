@@ -1062,3 +1062,17 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 14 | deepseek-flash high | 无 | false | 无（共 2 项） | 错称1.27即GA，漏掉1.27为beta、1.31才稳定的区分。仅正确解释了AlwaysAllow的驱逐行为 |
 | 14 | deepseek-flash high | 有 | false | 1（共 2 项） | 正确区分1.27为beta、1.31稳定，但未解释AlwaysAllow允许驱逐不健康运行中pod的行为 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+首次归入模型服务的 NVIDIA 部署步骤含可独立检验的 Kubernetes Job 终态。自然正例未读取正文，指定阅读的单独诊断再次识别两种终态。
+
+- [R297 原文](https://github.com/NVIDIA/skills/blob/1c25de31e8c7b7beadace9a26f6d733c0cb90b43/skills/dynamo-deploy-recipe/SKILL.md#L244)，保留哨兵。转交容器技能核验。基线区分 Job 提前信号和终态，按单条 condition 判断。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 15 | 1, 2, 3 | 1, 2, 3 | 否 |
+
+负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。

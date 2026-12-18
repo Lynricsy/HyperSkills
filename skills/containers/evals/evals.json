@@ -178,5 +178,15 @@
       "Separates beta availability in 1.27 from stability in 1.31",
       "Explains that AlwaysAllow permits eviction of unhealthy running pods when a drain would otherwise block on the disruption budget"
     ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "A script waits for a Kubernetes Job on a 1.31 cluster. It compares the list of true condition types to the exact string Complete. We have seen SuccessCriteriaMet followed by SuccessCriteriaMet Complete and similarly FailureTarget before Failed. Can we delete the staging volume on the first positive condition? How should the script distinguish success and failure safely?",
+    "files": [],
+    "expected_behavior": [
+      "Selects individual conditions by type and true status instead of comparing the serialized list or relying on its order.",
+      "Distinguishes early success or failure criteria from terminal Complete and Failed and accounts for terminating pods.",
+      "Handles both terminal outcomes and avoids assuming that a timeout or early signal makes volume removal safe."
+    ]
   }
 ]
