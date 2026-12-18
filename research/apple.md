@@ -568,3 +568,64 @@ D2 判定：基线未达成的 场景 8 E3/E4、场景 10 E2 在有 skill 时达
 | 4（负例） | deepseek-v4.1-flash high | 有 | **False** | EB1 ✔ EB2 ✔ | 38.8 s。未读取 `apple` skill，按 Flutter/Dart 惯例评审 `product_card.dart` |
 
 结论：基线明确落入「把 DocC 滚动渲染的 `27.3` 当成真实硬弃用」的陷阱，证明本轮对 `latest-apis.md` 与 `uikit-appkit-interop.md` 的事实更正准确且高价值；负例 `skill_read == false`。场景 12 在 `deepseek-v4.1-flash high` 下 `skill_read == false`（既有路由表现，未改 `description`），留待后续 `description` 专门维护周期观察。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `twostraws-swiftui` | `f2920b63` | — | 提交未变，更新复核日期。 |
+| `avdlee-swiftui` | `62bd760f..5d05fea1` | `skills/swiftui-expert-skill` | 补充导航栏隐藏标题仍保留 navigationTitle 供返回菜单使用，以及 iOS 18 的 .title 移除会影响 principal 的条件。属新增场景，未改现有 API 表。 |
+| `avdlee-update-apis` | `62bd760f..5d05fea1` | — | 未命中，更新 pin。 |
+| `yordi-liquid-glass` | `a6bac94c` | — | 提交未变，更新复核日期。 |
+| `apple-xcode27` | `6f9ff8d5` | — | 提交未变，更新复核日期。 |
+| `avdlee-concurrency` | `3b1580d8..73194a07` | `skills/swift-concurrency` | 上游明确 swiftLanguageModes 与工具版本的区别、组退出等待子任务、continuation 只恢复一次。现有迁移和并发规则方向一致，RocketTrace 推介不纳。 |
+| `twostraws-concurrency` | `bee3f69b` | — | 提交未变，更新复核日期。 |
+| `twostraws-swiftdata` | `8051f177` | — | 提交未变，更新复核日期。 |
+| `twostraws-testing` | `2d6bba14` | — | 提交未变，更新复核日期。 |
+| `avdlee-testing` | `798e9b1a` | — | 提交未变，更新复核日期。 |
+| `dadederk-a11y` | `dcc3a36c` | — | 提交未变，更新复核日期。 |
+| `dimillian-skills` | `05ba982b` | — | 提交未变，更新复核日期。 |
+| `dpearson-swift` | `8d90fd12..0f7263c1` | `skills` | 新增 App Intents 模式与测试、Siri 屏上内容、模型可用性和云端分流说明。该来源仅作框架范围盘点，不引入专项教程。 |
+| `rshankras-apple` | `f9589828..b0ae414a` | `skills` | App Store 创意审查改用 get_creative_assets，含每地区页头、搜索位及审核状态。营销面仍在范围外。 |
+| `tenequm-swift-dev` | `b5aee0fd..285417bb` | — | 未命中，更新 pin。 |
+
+更正 latest-apis.md 的 Xcode 27.3 发布状态和文档占位版本示例，保留既有不同部署目标的警告判断。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `Kotlin/kotlin-agent-skills` `skills/kotlin-native-swift-export-migration/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | KMP从ObjC导出迁移到Swift Export的专项迁移指南，仍为Beta且绑定Kotlin工具链与SKIE。 |
+| `affaan-m/everything-claude-code` `docs/ko-KR/skills/swift-actor-persistence/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 韩文Swift actor持久化基础模式，仅讲缓存加文件与原子写入。 |
+| `affaan-m/everything-claude-code` `docs/ko-KR/skills/swift-protocol-di-testing/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 韩文版协议依赖注入测试入门，主体代码块缺失、内容泛泛。 |
+| `affaan-m/everything-claude-code` `docs/ko-KR/skills/swiftui-patterns/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 韩文版 ECC SwiftUI 模式，属迁移副本。 |
+| `dpearson2699/swift-ios-skills` `skills/coreai/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | CoreAI单一Apple框架手册，聚焦iOS27专有API与coreai-build，属单一产品手册且版本未发布。 |
+| `dpearson2699/swift-ios-skills` `skills/crashreportextension/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | CrashReportExtension单一框架手册，依赖iOS 27未发布版本与特定Info.plist配置。 |
+| `dpearson2699/swift-ios-skills` `skills/media-device-routing/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | MediaDevice与AVSystemRouting的厂商硬件路由手册，依赖iOS 27未发布SDK与专有entitlement，属路由类单一产品内容。 |
+| `dpearson2699/swift-ios-skills` `skills/mediaintelligence/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | MediaIntelligence单一框架手册，涉及VideoAnalyzer与FaceGroupAnalyzer，依赖iOS 27未发布版本。 |
+| `dpearson2699/swift-ios-skills` `skills/mediaintents/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | MediaIntents与audio schema专用手册，绑定Siri产品及iOS 27/Swift 6.4未发布版本，属单一产品内容。 |
+| `dpearson2699/swift-ios-skills` `skills/musicunderstanding/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | MusicUnderstanding单一框架手册，依赖iOS 27未发布API与DRM限制。 |
+| `dpearson2699/swift-ios-skills` `skills/nowplaying/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | NowPlaying框架专用手册，围绕MediaSession与RemoteMediaSession，依赖iOS 27未发布版本，属单一产品手册。 |
+| `dpearson2699/swift-ios-skills` `skills/screencapturekit/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | ScreenCaptureKit在iOS 27的专用手册，涉及ReplayKit迁移与未发布SDK。 |
+| `dpearson2699/swift-ios-skills` `skills/suggestedactions/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | SuggestedActions单一消息框架手册，依赖iOS 27未发布版本与专有entitlement。 |
+| `dpearson2699/swift-ios-skills` `skills/trustinsights/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | TrustInsights仅限iOS 27+的单一苹果框架，属版本未发布的产品手册式内容。 |
+| `dpearson2699/swift-ios-skills` `skills/usdkit/SKILL.md` | 社区 | NOASSERTION | 同仓 | REJECT | USDKit仅限iOS 27+的单一框架手册，属版本未发布内容。 |
+| `google/skills` `skills/ads/ios-app-growth-developer/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | iOS深链接、AASA校验与Firebase Analytics转化跟踪，属谷歌广告与Firebase单一产品手册。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `apple-docs` | 发布版、SwiftUI 固定弃用与占位版本、预览及大屏 API、HIG 控件尺寸 | <https://developer.apple.com/news/releases/> | 12 月 14 日 Xcode 27.3、iOS 27.3 已正式发布。PreviewProvider 仍在 27.0、旧 onChange 在 17.0 弃用，foregroundColor 文档显示 27.3。#Preview、toolbarVisibility、defaultTabBarPlacement、ArrangementView 分别始于 13、18、27、27.1，iOS 控件默认 44 pt、最小 28 pt。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 12 | deepseek-flash high | 无 | false | 1（共 3 项） | 修复了构建并保留.iso8601，但误称PreviewProvider不会告警，且未采用#Preview |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 修复构建，指出PreviewProvider会告警并给出#Preview，软弃用API给出替代方案 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

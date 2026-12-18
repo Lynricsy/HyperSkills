@@ -1,8 +1,7 @@
 # Modern API index
 
-Verified against: iOS 26.6 SDK and the iOS 27 RC SDK. iOS 27 and Swift 6.4 have since
-shipped (September 2026); deprecation versions re-checked against Apple documentation on
-2026-11-30 (Xcode 27.2 / iOS 27.2.1 shipped; Xcode 27.3 beta 2 in beta).
+Verified against: iOS 26.6 SDK and the iOS 27 RC SDK. Deprecation versions cross-checked
+against Apple documentation for Xcode 27.3 (iOS 27.3 SDK).
 
 Read this before writing or reviewing any SwiftUI code. Model training data is dense with
 API shapes that still compile but are soft-deprecated, and this file is the fastest way to
@@ -13,8 +12,8 @@ deprecation version (`100000.0`). It compiles without a warning. That is why it 
 training data and why it needs a lookup table rather than a compiler.
 
 Note how Apple's web documentation renders that placeholder: `developer.apple.com` displays
-`100000.0` as whatever the current latest SDK/beta version is (27.2 in October 2026, 27.3
-once Xcode 27.3 beta shipped). Rows such as `foregroundColor(_:)`,
+`100000.0` as an SDK version that can move with documentation updates (for example,
+27.2 and then 27.3). Rows such as `foregroundColor(_:)`,
 `cornerRadius(_:antialiased:)`, `tabItem(_:)`, `NavigationView`, and `statusBarHidden(_:)`
 therefore remain silent soft-deprecations even at an iOS 27.2 target. By contrast,
 `PreviewProvider` carries a real fixed deprecation at `27.0` (just as single-parameter
