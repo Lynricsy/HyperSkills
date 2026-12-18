@@ -136,5 +136,13 @@
       "Changes the row test id to a stable domain key (`order-row-${order.id}` or the order number) instead of the array index, and updates the test to target that order",
       "Standardises on one test-id attribute: replaces `data-qa` with `data-testid` (the configured `testIdAttribute`) and uses `getByTestId` or a role locator for the table instead of a raw `[data-qa]` selector"
     ]
+  },
+  {
+    "skills": ["web-testing"],
+    "query": "Our Playwright 1.65 CI matrix uses --shard=N/4. A job with no assigned tests passed, but after we changed --grep all jobs failed with 'No tests found'. What explains both outcomes? We expect the filter to select smoke tests on every push.",
+    "expected_behavior": [
+      "Distinguishes an empty shard with tests elsewhere from zero matches across the full selection, which fails by default from Playwright 1.65.",
+      "Checks test discovery and the grep filter, keeping the failure visible when smoke tests are required."
+    ]
   }
 ]

@@ -986,3 +986,48 @@ playwright-runtime 用主代理的 blobless 裸仓库缓存（`/tmp/hs-attr/micr
 | 5 负例（Vitest reducer） | deepseek-v4.1-flash high | 有 | **false** | 4 / 4 ✔ | 48.9 s。纯 Vitest 单测与舍入策略分析，未读取 `web-testing` |
 
 结论：本次正文改动为纯事实更正（未改 `description`），负例 `skill_read == false`（4/4 ✔），受影响场景无回退；需如实记录在 `deepseek-v4.1-flash high` 下场景 1 与场景 8 出现激活未读（`skill_read == false`），按规程本轮不改 `description`，交后续专门路由维护评估。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `playwright-runtime` | `a804c193..74b29298` | `packages/playwright-core/types/types.d.ts`、`packages/playwright/types/test.d.ts` | 增加异步回调错误事件与失败请求中止行为，waitForEvent 支持 signal。1.63 既有等待与 CLI 结论不受影响。 |
+| `playwright-docs` | `7cda53d9..fc794b9e` | `nodejs/docs` | 新增默认关闭的 locateOnlyVisible 和位置筛选说明。既有定位规则适用于默认配置，未引入全局过滤。 |
+| `ms-playwright-cli` | `dc5f4d56..d699ce8a` | `skills/playwright-cli` | 新增 eval 输出文件、截图透明背景及路由参数。未改变会话隔离或 trace 留存建议。 |
+| `currents-best-practices` | `0b75b583` | — | 提交未变，更新复核日期。 |
+| `testdino-playwright` | `301af1e4..0560e624` | `SKILL.md`、`core`、`ci` | 区分全局无匹配与单个空分片，另补 1.66 条件重试和可见筛选。官方发布说明确认 1.65 全局无匹配默认失败，已更正。 |
+| `awesome-copilot` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `addyosmani-devtools` | `e997ac5b..57d90c8b` | `skills/browser-testing-with-devtools` | 重写页面伪指令示例，仍将页面与日志视为数据，安全边界不变。 |
+| `lambdatest-playwright` | `298d8688..255b20e6` | `playwright-skill` | 语言和分类移入元数据，未改 flake 排查和导航断言顺序。 |
+| `anthropics-webapp-testing` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `vercel-agent-browser` | `3f43a2af..1e0ba649` | — | 未命中，更新 pin。 |
+| `wshobson-e2e` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `vercel-agent-browser` | `1e0ba649..ed013c79` | — | 收尾复核未命中，更新 pin。 |
+
+按 https://playwright.dev/docs/release-notes#version-165 修正空分片成功条件，新增场景 10。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `Jeffallan/claude-skills` `plugin/skills/playwright-recording-processor/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 处理Playwright codegen录制的专用流程（裁剪标记URL、夹具替换）。 |
+| `LambdaTest/agent-skills` `applitools-migration-skill/SKILL.md` | 社区 | MIT | 同仓 | REJECT | Applitools Eyes迁移到SmartUI的视觉测试映射，属厂商迁移与营销性质，单产品流程。 |
+| `TerminalSkills/skills` `skills/chrome-devtools-mcp/SKILL.md` | 社区 | Apache-2.0 | 同名 | REJECT | chrome-devtools-mcp单一产品手册，主要是安装命令与启动参数表。 |
+| `gamedev-skills/awesome-gamedev-agent-skills` `skills/web-engines/web-game-playtest/SKILL.md` | 社区 | Apache-2.0 | 未命中 | 范围待决 | 游戏循环与画布就绪需要游戏专项测试约定，保留范围决策。 |
+| `github/awesome-copilot` `skills/chromium-tab-visibility/SKILL.md` | 官方 | MIT | 同仓 | REJECT | 依赖 Chromium 标签切换和焦点模拟差异，不能外推到所有 Playwright 浏览器。 |
+| `microsoft/playwright` `.claude/skills/playwright-chromium-report/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 该候选是 Playwright 维护者向 crbug.com 提交 Chromium 缺陷的模板，属项目自用流程。 |
+| `vercel-labs/agent-browser` `skill-data/poppy/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | agent-browser 的实验性 poppy join 命令，把浏览器加入个人代理协议会话，属单产品工具流程，接口不稳定。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 4、6（共 6 项） | 缓存键用锁文件哈希并带 restore-keys 回退，没有版本化，也没有 blob 合并。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、6（共 6 项） | 用 Playwright 版本做缓存键并合并 blob 报告，但未用容器镜像和 webServer。 |
+| 10 | deepseek-flash high | 无 | false | 2（共 2 项） | 检查发现列表与过滤条件，区分全局无匹配和空分片，但未指明 1.65 的版本界限。 |
+| 10 | deepseek-flash high | 有 | false | 2（共 2 项） | 建议在分片前断言测试数，未说明全局零匹配从 1.65 起默认失败。 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

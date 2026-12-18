@@ -4,7 +4,7 @@ description: "Tests web applications in real browsers with Playwright end-to-end
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: task
 ---
 
@@ -117,7 +117,8 @@ Paths below are relative to this skill's directory.
     that flaky count fail the job.
 21. `--shard` without `fullyParallel` splits by file, not by test, so shards come back wildly
     uneven — verified 7 / 0 / 3 across three shards of a ten-test suite, dropping to 4 / 3 / 3 once
-    `fullyParallel` was on. An empty shard finishes green and proves nothing.
+    `fullyParallel` was on. An empty shard passes if other shards have tests.
+    From Playwright 1.65, zero matches across all shards fails by default.
 22. Sharded runs cannot produce one report by wishing. Each shard emits the `blob` reporter and
     uploads its blob; a dependent job runs `playwright merge-reports`. Give each shard's artifact a
     distinct name, or the uploads overwrite each other (`references/ci-pipelines.md`).
