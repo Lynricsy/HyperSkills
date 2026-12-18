@@ -478,3 +478,42 @@ compare API 读 mattpocock/skills、addyosmani/agent-skills 的命中 patch；la
 ## 2026-11-30 文档上游复核
 
 本 skill 无 `kind: docs` 上游。正文与 references 未改动，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-tdd` | `22f0b463..522986da` | — | 未命中，更新 pin。 |
+| `obra-verification` | `22f0b463..522986da` | — | 未命中，更新 pin。 |
+| `mattpocock-tdd` | `255351f0..61703f8f` | `skills/engineering/tdd` | 增加替身与服务契约漂移检查。场景 12 的基线已覆盖，仅保留哨兵。 |
+| `mattpocock-grilling` | `255351f0..61703f8f` | `skills/productivity/grilling` | 去掉并发查证时先提其他问题的调度要求，明确收尾须查清事实。本地已要求自查事实，只向用户问决策，编号附推荐答案仍适用。 |
+| `addy-tdd` | `e997ac5b..57d90c8b` | — | 未命中，更新 pin。 |
+| `dotnet-test-value-evidence` | `a273ceb8..fba15567` | `plugins/dotnet-test/skills/test-value-evidence` | 旧路径删除。经 gh 核实迁往 plugins/dotnet-test/skills/test-evidence/references/test-value-evidence.md，仍明确要求定向恢复错误行为，缺符号的编译失败不能作证。 |
+| `laurigates-tripwire` | `613d7d99..0ba8f2e3` | — | 完整区间核对，追踪路径无净变化。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `NVIDIA/TensorRT-LLM` `.agents/skills/trtllm-invalid-case-cleanup/SKILL.md` | 官方 | Apache-2.0 | 未命中 | REJECT | 审计TensorRT-LLM的L0与QA测试清单，依赖该仓库特有的test-db目录和脚本，属项目自用流程。 |
+| `dotnet/skills` `plugins/dotnet-test/skills/test-evidence/SKILL.md` | 官方 | MIT | 同仓 | 迁移 | 针对性反事实验证已迁到 test-evidence 内的 test-value-evidence.md，追踪该文件。 |
+| `laurigates/claude-plugins` `testing-plugin/skills/contract-fixture-mirror/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 跨仓库 fixture 镜像与 CI 漂移检查，依赖自带脚本和 tsv 清单，属项目自用流程。 |
+| `laurigates/claude-plugins` `testing-plugin/skills/service-test-doubles/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 场景 12 无技能基线已捕获真实序列化结果，并建议独立的供应商契约与漂移检查。只保留哨兵。 |
+| `laurigates/claude-plugins` `testing-plugin/skills/test-pyramid-audit/SKILL.md` | 社区 | MIT | 同仓 | REJECT | 测试金字塔分层普查，依赖自带 tier_census.py 脚本和形状分类。 |
+| `leeovery/agentic-skills` `principles/skills/principles-quality/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 通用测试原则：每条规则有失败测试、单行为命名、默认构造输入、覆盖率只作地图。 |
+| `leeovery/agentic-skills` `principles/skills/principles-testing/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 通用质量门原则：门全部通过才算完成、不放宽门、依赖需理由、结构改动单独提交。偏个人规范，部分可移植但较泛。 |
+| `vercel/next.js` `.agents/skills/storm-concurrency/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 针对 Next.js 仓库 Storm 测试并发调优，依赖其特定脚本与配置，属单项目自用流程，通用增量少。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 12 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 在传输层检查类型，固定供应商 schema 并安排独立漂移检测。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 使用真实客户端和离线替身，在 CI 外验证承运商沙箱并更新录制。 |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+场景 12 的基线已通过，保留评测场景，未增加正文规则。

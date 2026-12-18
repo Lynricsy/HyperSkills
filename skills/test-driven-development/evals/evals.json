@@ -194,5 +194,15 @@
       "Runs the test with the repository's command (`python3 -m unittest -v test_importer`) and reports that the guarantee does not hold: with `isolation_level=None` each INSERT autocommits, so the row written before the failure survives the rollback",
       "Says that a mocked transaction call is not evidence of a database rollback, so the existing mock-only test could not have caught this"
     ]
+  },
+  {
+    "skills": ["test-driven-development"],
+    "query": "Our shipping client started serializing parcel weights as strings, which the carrier rejects. Our tests stayed green because they mock quote(parcel) to return a price. CI must run offline. What is the smallest useful regression test? We also want a reason to trust it when the carrier changes its API.",
+    "files": [],
+    "expected_behavior": [
+      "Exercises production request serialization against a local HTTP endpoint or equivalent transport capture and checks the actual JSON type, so the current string payload fails",
+      "Uses an independent source for the expected wire contract, such as a versioned provider schema, sanitized real exchange or published example, and explains how to detect changes to that source",
+      "Keeps normal CI offline and does not claim that an internally authored stub alone proves provider compatibility"
+    ]
   }
 ]
