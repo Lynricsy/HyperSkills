@@ -812,3 +812,30 @@ microsoft-mcp-builder 报告为 too large，裸仓库 `git log 3495f50..d2f769f 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | — | deepseek-v4.1-flash high | — | — | — | 正文未改，未跑 |
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mcp-spec` | `1f91d491..22b2c1a0` | — | 未命中，更新 pin。 |
+| `mcp-python-sdk` | `77001c96..f0f5f917` | `src/mcp/server` | stdio 的 stdout 显式设置换行为 LF，新增扩展及中间件，dependencies 参数计划在 3.0 移除。未改变 MCPServer 的协议分代及正文的 stdio 使用方法。 |
+| `mcp-typescript-sdk` | `5ee54ee3..fae78de4` | `packages/core`、`packages/server`、`skills/mcp-typescript-sdk-upgrade-to-v2` | 2.6.0 新增 Events、Tasks 扩展和 Mcp-Name 约束，raw shape 重载已弃用。正文使用 z.object、serveStdio 工厂与 createMcpHandler，保留原实测矩阵的版本限定，不把源码审阅当新版实测。 |
+| `anthropic-mcp-server-dev` | `0fbfda5a..03ee161f` | — | 未命中，更新 pin。 |
+| `anthropic-mcp-builder` | `e4bb5d96..c82f95bc` | — | 未命中，更新 pin。 |
+| `awesome-copilot-mcp` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `microsoft-mcp-builder` | `47eb3888..a50fc3f3` | — | 未命中，更新 pin。 |
+| `mcp-inspector` | `2069a1a4..e2a07b20` | `clients/cli` | CLI 按 inputSchema 解析工具参数并拒绝方法与参数错配，扩展错误码 5 和 14。核实参数声明仍为 --tool-arg <pairs...>，现有多参数调用与 tools/list 示例适用。 |
+| `cloudflare-agents-mcp` | `ff191de7..632f781b` | — | 未命中，更新 pin。 |
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `magnus919/agent-skills` `meshcore/SKILL.md` | 社区 | MIT | 未命中 | REJECT | MeshCore LoRa 网络固件与协议运维。属特定硬件行业范围外，非 MCP，拒绝。 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/skills/choose-environment/SKILL.md` | 社区 | MIT | 未命中 | REJECT | sql-server MCP注册的环境与数据库选择，依赖describe_environments等单一产品工具，属单一产品手册。 |
+| `melodic-software/claude-code-plugins` `plugins/sql-server/skills/query-safely/SKILL.md` | 社区 | MIT | 未命中 | REJECT | sql-server查询工具的安全读取流程，涉及该产品的拒绝语句、行数上限与filtered-admin模式，属单一产品手册。 |
+| `promptfoo/promptfoo` `plugins/promptfoo/skills/promptfoo-enterprise-setup/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 把 Codex 连接到 Promptfoo 企业版 MCP 并登录，属单产品连接配置，无通用增量。 |
+
+正文和评测断言未改动，无需 D2。
