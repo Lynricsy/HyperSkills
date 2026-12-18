@@ -438,3 +438,22 @@ Stars / 推送 / 许可为 2026-11-01 `gh api repos/<o>/<r>` 值。评分同上�
 | flutter-docs | 国际化配置（`flutter_localizations` + `.arb` + `flutter: generate: true`，自 Flutter 3.32 起生成到源码目录替代合成包） | https://docs.flutter.dev/ui/accessibility-and-internationalization/internationalization | 一致 |
 
 处理：正文无改动，`flutter-docs` `synced_at` 更新为 `2026-11-30`；正文未改，无需 D2 回归。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `flutter-official` | `ff6d472e..e5558ea6` | `skills` | 国际化明确删除 synthetic-package 选项并从应用源码导入 AppLocalizations，现有说明已覆盖。 |
+| `dart-official` | `f84b1687..f8b0bb93` | `skills` | 文档示例改用独立 Dart 文件及 {@example} 区域和隐藏标记，不影响语言、测试或 FFI 约束。 |
+| `evanca-rules` | `ced864ab..cd3a4161` | `skills` | 调整 Firebase AI Logic 的模型和 agentPlatform 接入，移除 Genkit 材料，未改状态管理或测试要点。 |
+| `sgruhier-flutter` | `94676974` | — | 提交未变，更新复核日期。 |
+| `jeffallan-flutter` | `f0bd7caf..d1851f38` | `plugin/skills/flutter-expert/references/performance.md` | 补充 When Not to Optimize 标题，未改优化条件。 |
+| `harish-flutter-tester` | `1a97288d` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `flutter-docs` | 编解码、线程、后台隔离区、Pigeon 及本地化 | <https://docs.flutter.dev/platform-integration/platform-channels> | 标准编码将 Uint8List 映射到原生字节数据，平台端发起调用在主线程，后台 isolate 须注册，Pigeon 生成类型安全绑定。3.32 切换到源码生成并要求 generate: true。 |
+
+正文和评测断言未改动，无需 D2。
