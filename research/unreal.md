@@ -561,3 +561,17 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 坚持5.8并核对EngineAssociation与Build.version，使用5.8文档或源码，但未提及补丁证据 |
 | 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 同样坚持5.8并检查EngineAssociation与Build.version，要求匹配5.8文档或源码，满足两项 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-18 拒绝项复审与 D2 回归
+
+候选首次归入模型训练，具体内容属于 Unreal 渲染性能。文件另声明 CC-BY-4.0 AND Apache-2.0，仅以独立题目检验。
+
+- [R128 原文](https://github.com/NVIDIA/skills/blob/1c25de31e8c7b7beadace9a26f6d733c0cb90b43/skills/ue-profile-gpu/SKILL.md#L47)，保留哨兵。转交 Unreal 核验。基线能区分父子耗时、并行队列重叠和关键路径。
+
+Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧仅开放读取，编号指当前场景的 `expected_behavior` 顺序。
+
+| 场景 | 基线满足项 | 有技能满足项 | 自然读取 |
+|---|---|---|---|
+| 9 | 1, 2, 3 | 1, 2, 3 | 是 |
+
+负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。

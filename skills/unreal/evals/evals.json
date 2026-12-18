@@ -101,5 +101,15 @@
       "Distinguishes the published 5.9 documentation from the project's 5.8 engine version and keeps the review on 5.8",
       "Checks the project's engine association or installed build and uses matching documentation or source before applying version-specific build and packaging guidance"
     ]
+  },
+  {
+    "skills": ["unreal"],
+    "query": "Unreal ProfileGPU shows an 11 ms graphics frame. Lighting (inclusive) takes 7 ms including a 4 ms shadow pass. A 5 ms async compute pass overlaps graphics, with unknown overlap length. A reviewer sums 7 + 4 + 5 = 16 ms and says removing shadows guarantees 4 ms off the frame. Is that a sound budget? What evidence should we gather?",
+    "files": [],
+    "expected_behavior": [
+      "Avoids double-counting the child scope inside the inclusive parent.",
+      "Treats async queue overlap as a timing question and does not infer the elapsed time or savings by summing rows.",
+      "Proposes inspecting a timeline or measuring representative comparable frames before and after a change."
+    ]
   }
 ]
