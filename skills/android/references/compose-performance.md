@@ -261,10 +261,10 @@ recomposes often but skips almost always is fine.
 
 ## Baseline Profiles and Macrobenchmark
 
-Compose ships unbundled from the platform, so no version of Android AOT-compiles it for
-you. A Baseline Profile ships the compilation hint list inside the APK; the published
-gains are roughly 30% faster cold start and 40% smoother first scroll on the journeys that
-were profiled.
+A Baseline Profile ships compilation hints inside the APK so ART can compile hot paths
+ahead of first launch. Android reports about 30% faster code execution on profiled paths.
+Cold-start time and scroll smoothness depend on the app. Compare the same release-build
+journeys with and without the profile using startup and frame timing metrics.
 
 Generation and measurement are two separate tests in a `:baselineprofile` module (Android
 Studio scaffolds it via **New Module → Baseline Profile Generator**, AGP 8.2+):

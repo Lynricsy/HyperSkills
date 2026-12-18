@@ -141,5 +141,14 @@
       "Does not dismiss the idle main-thread stack as uninformative or attribute the ANR to CPU load, and does not propose moving the work into a service or raising thresholds as the fix",
       "Fixes the threading at the root: computes the histogram off the main thread but calls `update`/`invalidate` on the main thread (for example launching the loop on Main with only the computation in `withContext(Dispatchers.Default)`, or `withContext(Dispatchers.Main)` around the whole `update`), not `postInvalidate()` alone, which still writes `bins` from the worker"
     ]
+  },
+  {
+    "skills": ["android"],
+    "query": "Our Android Compose feed now ships a Baseline Profile covering launch and the first scroll. Can I tell product that cold starts will be 30% faster and first scroll 40% smoother? What does the published figure measure and how should we measure both effects in our app?",
+    "files": [],
+    "expected_behavior": [
+      "Distinguishes Android's approximate 30% code execution speed improvement on profiled paths from a guaranteed cold-start or scrolling improvement",
+      "Compares equivalent release-build journeys with and without the profile using Macrobenchmark startup and frame timing metrics and confirms the profile was applied"
+    ]
   }
 ]

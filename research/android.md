@@ -635,3 +635,50 @@ kotlinlang.org 同法。
 | 13（临时，JNI 安全审计） | deepseek-v4.1-flash high | 无（baseline） | False | 4.5 / 5（EB1 ◐，EB2–EB5 全 ✔） | EB1 检出栈溢出、数组越界、早返回 pin 泄漏并改用 `GetArrayLength` + `GetByteArrayRegion` + Kotlin 校验包装（仅修复代码中 `processFrameNative` 漏写 `private` 且返回 `-1` 未用 `ThrowNew`）；EB2 完整检出路径 TOCTOU 与 `fdopen`/`fclose` 双重关闭借用 fd 并改 `pread`；EB3 指出 `NewStringUTF` 要求 Modified UTF-8 否则 CheckJNI 崩溃；EB4 指出硬编码密钥与 `memset` DCE，改 `AndroidKeyStore` + `volatile` 擦除循环；EB5 完整指出 `JNIEnv*`/局部 `jobject` 缓存、缺 `ExceptionCheck()`、缺 `DeleteLocalRef`/`DeleteGlobalRef` 与 R8 混淆 `VaultListener` 回调方法并给出 `JNI_OnLoad`/`JavaVM*`/`AttachCurrentThread`/`NewGlobalRef` 与 `@Keep`/ProGuard 规则 |
 
 结论：基线在 JNI 边界安全核心陷阱上已无实质缺口（且额外检出了 `O_NOFOLLOW`、`S_ISREG`、`JNI_EDETACHED` 与互斥锁下 `NewLocalRef` 竞态防护），按评测先行与精简原则不合入、不扩 Scope；临时场景 13 与夹具已清理，证据留档。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `android-official` | `7f7b2173..8e780adf` | `jetpack-compose`、`navigation`、`build-system/agp`、`testing/testing-setup`、`performance/r8-analyzer`、`profilers/android-profiler`、`security/android-intent-security`、`device-ai/litert/litert-runtime` | AGP 补充了 9.6 alpha 的 KGP 2.5.0 首选、最低 2.2.10 及取消 KSP 约束，暂不推广至稳定版。Navigation 3 新增组合匹配、对话框栈与动态模块示例，结果仍通过 LocalResultEventBus 发送。Compose 示例及 profiler 帮助查询没有改变现有迁移和性能规则。 |
+| `skydoves-compose-perf` | `1b32f817` | — | 提交未变，更新复核日期。 |
+| `aldefy-compose` | `6e838c05` | — | 提交未变，更新复核日期。 |
+| `silvermoon-android` | `82900eac` | — | 提交未变，更新复核日期。 |
+| `drjacky-ninja` | `5d40f862` | — | 提交未变，更新复核日期。 |
+| `jetbrains-kotlin` | `087f5689..698af2dc` | — | 未命中，更新 pin。 |
+| `mmiani-kmp` | `939786cb` | — | 提交未变，更新复核日期。 |
+| `meetmiyani-compose` | `5841d1e1` | — | 提交未变，更新复核日期。 |
+| `maxrave-footguns` | `2c391bc9` | — | 提交未变，更新复核日期。 |
+
+更正 Baseline Profile 的性能指标。官方概览给出的约 30% 指代码执行提速，不能据此承诺冷启动和首次滚动的收益。新增场景 13。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `android/skills` `device-ai/ml-kit-genai-decision/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | ML Kit GenAI Decisions，依赖 1.0.0-alpha1 版本且未正式发布，为单一产品 API 手册。 |
+| `android/skills` `device-ai/ml-kit-genai-embedding/SKILL.md` | 官方 | Apache-2.0 | 同仓 | REJECT | ML Kit GenAI Embeddings，依赖 1.0.0-alpha2 预发布版本，属单一产品手册。 |
+| `laurigates/claude-plugins` `android-play-plugin/skills/play-bootstrap/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Google Play 应用上架的 playctl 流水线引导，涉及 play.toml、上架资料、工作流与密钥，属自用脚本与单产品流程。 |
+| `laurigates/claude-plugins` `android-play-plugin/skills/play-console/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Play Console 无 API 的浏览器操作步骤，依赖 play-doctor 自用脚本，属单产品流程，可移植增量弱。 |
+| `laurigates/claude-plugins` `android-play-plugin/skills/play-listing/SKILL.md` | 社区 | MIT | 未命中 | REJECT | Play商店listing用单一产品playctl工具同步元数据，属单产品流程。fastlane目录结构有一点可移植性，但整体增量有限。 |
+| `laurigates/claude-plugins` `android-play-plugin/skills/play-release/SKILL.md` | 社区 | MIT | 未命中 | REJECT | 基于自家playctl与release-please的Play发布流水线，含轨道晋升与分阶段发布，属单工具专属流程。 |
+| `laurigates/claude-plugins` `android-play-plugin/skills/play-status/SKILL.md` | 社区 | MIT | 未命中 | REJECT | playctl状态检查与Play政策截止日期解析，绑定自用脚本，通用增量很少。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `android-docs` | 架构分层与 ViewModel 事件、测试位置、Baseline Profile、AGP 9.0/9.3/9.5 及导航结果 | <https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites> | 官方仍要求 ViewModel 事件更新状态。9.0 用 Gradle 9.1、KGP 2.2.10，9.3 用 Gradle 9.5，optimization 携默认规则并读 keepRules 下 .keep，9.3.3 修复变体标记，analyzeReleaseR8Config 仍有效。9.5 截图套件双开关及 update/test 任务吻合。Baseline Profile 概览给约 30% 执行提速，不能据此保证个别应用的滚动收益。 |
+| `kotlin-docs` | 显式后备字段、协程与 Flow、KMP 默认层次 | <https://kotlinlang.org/docs/whatsnew24.html> | 2.3 实验、2.4 稳定，suspend 允许挂起，冷流按收集启动。默认层次按目标建组，2.2.20 起 js 和 wasmJs 共用 webMain。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13 | deepseek-flash high | 无 | false | 2（共 2 项） | 建议对照测量，但把约 30% 当作启动时间指标。 |
+| 13 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 区分代码执行提速与启动时间，按发布构建对照启动和帧指标。 |
+| 4（负例） | deepseek-flash high | 有 | true | 误读 | 本轮 description 未变，记录既有路由问题。 |
