@@ -498,3 +498,32 @@ jeffallan `078a25c`，均相等，无越界差额。
 ## 2026-11-30 D2 回归
 
 正文（`SKILL.md` 正文、`references/`、`scripts/`）本轮未改（仅 `metadata.version` 与 `SOURCES.yaml`），按 `.omp/commands/sync-upstreams.md` 第 5 节不触发 D2，未跑评测。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mattpocock-codebase-design` | `255351f0..61703f8f` | `skills/engineering/improve-codebase-architecture` | 架构名词交由 codebase-design 统一，新增 HTML 报告风格和后续交互建议。原有深模块与测试边界规则仍适用。 |
+| `mcollina-ts-magician` | `c75d70db..3a0074d0` | — | 未命中，更新 pin。 |
+| `shipshitdev-ts-refactor` | `e11e3230..cf753933` | — | 未命中，更新 pin。 |
+| `paldom-node-ts` | `6dca4a3c` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot-ts-tests` | `2824beb7..b90a917a` | — | 完整区间核对，追踪路径无净变化。 |
+| `jeffallan-ts-pro` | `f0bd7caf..d1851f38` | `plugin/skills/typescript-pro` | 补上 TypeScript 5.0 基线和官方文档链接，品牌类型与联合类型正文未变。 |
+
+## 2026-12-18 新候选检索
+
+结合 skills.sh、VoltAgent 列表、addyosmani/agent-skills、github/awesome-copilot、官方组织与 GitHub 搜索，按仓库名对照既有调研。星数、推送时间和许可取自已登录的 GitHub API。
+
+| 仓库与路径 | 星数 | 推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|
+| `angular/skills` `angular-developer/SKILL.md` | 752 | 2026-12-18 | NONE | 3 | 3 | 2 | 3 | 0 | 11 | 属 Angular 专项，延续暂缓决定。初始化、构建与表单入口见[路线图](../docs/roadmap.md)。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `ts-handbook` | 编译器选项、解析、收窄和条件类型 | <https://www.typescriptlang.org/tsconfig/> | TSConfig、Narrowing、Conditional Types 确认 bundler 与 nodenext 语境、类型谓词、infer 与分布条件类型。 |
+| `ts-release-notes` | 6.0 弃用、7.0 移除及默认值，DOM、子路径、并行选项与 tsc6 | <https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/> | 6.0 说明确认 dom.iterable 并入、#/ 与 bundler 配合 CommonJS。7.0 说明确认 node10 等移除、strict 开启、module esnext、types 空、rootDir 项目根、并行三个参数和 typescript6。 |
+| `vitest-docs` | Vitest 类型测试文件、typecheck 与 checker 配置 | <https://vitest.dev/guide/testing-types> | 默认匹配 test-d/spec-d，启用 typecheck 后调用 tsc 或 vue-tsc。重叠会分别收集，本地将类型与运行时模式分开的建议成立。 |
+
+正文和评测断言未改动，无需 D2。
