@@ -586,3 +586,42 @@ API/设置/版本事实；wshobson-unity-ecs 用 compare 确认 46891e7 → 7e2f
 | 9（新增，构建体积计划评审，哨兵） | deepseek-v4.1-flash high | 无（baseline） | False | **5 / 5**（EB1–EB5 全 ✔） | EB1 指出 glTFast `ScriptedImporter` 内嵌图无 `TextureImporter`、以未压缩 RGB24/RGBA32+mip 子资产出包，同目录解包会导致 `baseColor_1.png` 等槽位命名覆盖须按模型分目录，默认导入会开启 sRGB 破坏法线/ORM 等线性数据图；EB2 指出 Steam 补丁应留 Default（未压缩）+ 按关卡分包而非 LZ4HC，并在 SteamPipe VDF 用 `FileExclusion` 排除 `*_DoNotShip*`/`*_ButDontShipItWithYourGame*` 后单独归档符号；EB3 指出 WebGL 开发版未压缩且 `UserBuildSettings.codeOptimization` 属本地用户状态（CI 须脚本显式设置 `DiskSizeLTO`）；EB4 指出 WebGL 音频统一 AAC 且不支持 Streaming、DXT 移动端软件解压须拆 DXT/ASTC 两包、itch.io 原生支持 `.br` 开启 Decompression Fallback 会输出 `.unityweb` 反而破坏 `Content-Encoding: br`；EB5 指出 Google Play 用 `bundletool` 测压缩下载量（500 MB 硬限 / 200 MB 移动流量提示）且 Android Default ZIP 压缩率高于 LZ4HC、iOS 须导出看 `App Thinning Size Report.txt` 且 Bitcode 自 Xcode 14 弃用不再接受 |
 
 结论：基线 5/5 完整达成全部构建体积陷阱，零能力缺口，按评测先行原则不合入正文；场景 9 留作回归哨兵（同既有场景 6、7 做法）。
+
+## 2026-12-18 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `gamedev-unity` | `93d39af1..70affc74` | `skills/unity` | 上游把新项目切到 6.7 LTS，并保留 6.3 LTS 示例验证记录。确认 6.7 已发布，原有 6.3 项目仍按项目版本判断。 |
+| `nicewolf-unity` | `a149d3e9` | — | 提交未变，更新复核日期。 |
+| `wshobson-unity-ecs` | `c96b5f65..ec7a90c0` | — | 未命中，更新 pin。 |
+| `unity-official-skills` | `3e285ba9..cff9fb23` | `skills` | Profiler 示例区分 CPU 标记与 GPU 计时缺失，并补充地形与灯光编辑流程。这些专项操作不影响现有 URP 和 UI 规则。 |
+| `unity-cs-reference` | `57970a4a..0805cef8` | `Runtime/Export`、`Modules`、`Editor/Mono` | Awaitable 取消注册回调改为静态委托传入实例，未改变只等待一次的契约。未见本地所列查找、物理或 UXML 的弃用边界变化。 |
+| `unity-graphics` | `09e812d2` | — | 提交未变，更新复核日期。 |
+
+更正 6.7 LTS 发布状态，保留 6.3 验证基线。按 6.7 UI 功能矩阵修正场景内编辑、动画和光照条件。新增场景 10。
+
+## 2026-12-18 上游新增内容评估
+
+按本技能范围和跨技能归属归档。历史列表示既有调研中匹配到的路径、名称或仓库。迁移项沿用原来源，范围待决项未合入。
+
+| 仓库与新增路径 | 权威 | 许可 | 历史 | 判定 | 增量及边界 |
+|---|---|---|---|---|---|
+| `Unity-Technologies/skills` `skills/analyze-profiler-captures/SKILL.md` | 官方 | Proprietary | 同仓 | REJECT | 依赖Unity CLI的pipeline命令与Profiler会话，是Unity官方产品流程。 |
+| `Unity-Technologies/skills` `skills/edit-terrain/SKILL.md` | 官方 | Proprietary | 同仓 | REJECT | Unity地形编辑专用流程，依赖unity CLI与script eval及Unity 7.0区域编辑API，属单一产品与垂直场景。 |
+| `Unity-Technologies/skills` `skills/light-scene/SKILL.md` | 官方 | Proprietary | 同仓 | REJECT | Unity光照场景的专用工作流，依赖unity CLI和版本文档链接，属单一产品手册。 |
+
+## 2026-12-18 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `unity-docs` | 6.7 LTS 发布、UI 功能表、序列化、物理与渲染、Editor 和测试命令 | <https://docs.unity3d.com/Manual/UI-system-compare.html> | 6.7 的 UI 表不再列统一运行时推荐。UI Toolkit 支持场景内编辑和 Timeline，受光照的世界空间 UI 与序列化事件仍需 uGUI。字典序列化、碰撞触发矩阵、SRP 常量缓冲、GPU Resident Drawer 前提及测试参数与既有规则相符。 |
+
+## 2026-12-18 D2 回归
+
+Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工作区，仅模型通路联网。按 `expected_behavior` 原顺序从 1 编号，结合完整回答及工作区改动判定。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 10 | deepseek-flash high | 无 | false | 无（共 3 项） | 未确认6.7支持场景内创作与Timeline，称其为阻碍。也未指出光照和Inspector事件是uGUI特性，仅作推测。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 明确6.7已支持场景创作与Timeline，光照和序列化事件为uGUI独有，建议此面板保留uGUI。 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |

@@ -4,7 +4,7 @@ description: "Guides Unity 6 game development in C#: MonoBehaviours, serializati
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.11.30"
+  version: "2026.12.18"
   category: platform
 ---
 
@@ -23,8 +23,8 @@ Test Framework, and batch-mode player builds with IL2CPP, managed stripping, lic
 exit codes in CI.
 
 Targets **Unity 6 (6000.x)**. When a project does not state a version, assume
-**Unity 6.3 LTS (6000.3)** — the current LTS; **Unity 6.6 (6000.6)** is the current Update
-release. Rules that differ across those versions carry an explicit gate. Unity 2022 LTS and
+**Unity 6.3 LTS (6000.3)**, the baseline used here. **Unity 6.7 LTS (6000.7)** is a newer
+LTS release. Apply version gates to the project's actual Editor. Unity 2022 LTS and
 earlier are out of scope; so is the Built-in Render Pipeline except where a project is
 migrating off it.
 
@@ -137,12 +137,11 @@ common source of wasted debugging on this engine.
 22. A Built-in Render Pipeline shader (`Standard`, `Legacy Shaders/*`) renders magenta
     under URP. Fix it with the Render Pipeline Converter or by reassigning a URP shader;
     there is no runtime fallback. `[official]`
-23. For runtime UI Unity recommends **uGUI**, with UI Toolkit as the alternative; for
-    Editor UI it recommends **UI Toolkit**, with IMGUI as the alternative. This is
-    unchanged from 6.3 LTS through 6.6. Reach for UI Toolkit when the project has a lot of
-    UI, many resolutions, world-space or shader-driven UI; stay on uGUI when you need
-    in-scene authoring or Inspector-serialized events, which UI Toolkit does not have.
-    uGUI is not legacy — IMGUI is. `[official]`
+23. Check the Editor version before choosing a UI system. Unity 6.3–6.6 recommends
+    **uGUI** for runtime and **UI Toolkit** for Editor UI. The 6.7 LTS comparison uses
+    a feature matrix. Both support in-scene authoring and Timeline in 6.7. Use uGUI for
+    lit world-space UI or Inspector-serialized events. UI Toolkit suits responsive
+    layouts and shared styles. `[official]`
 24. Custom `VisualElement` types register with `[UxmlElement]` and `[UxmlAttribute]`;
     `UxmlFactory` and `UxmlTraits` are `[Obsolete]` and slated for removal. `[verified]`
 25. `BuildPipeline.BuildPlayer` returns a `BuildReport` and does not throw on failure.

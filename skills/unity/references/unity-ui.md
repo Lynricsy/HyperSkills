@@ -1,7 +1,7 @@
 # Unity UI: choosing and implementing uGUI, UI Toolkit and IMGUI
 
-Verified against: Unity 6.3 LTS (6000.3); the recommendation table was cross-checked on the
-Unity 6.6 (6000.6) manual and is identical.
+Verified against: Unity 6.3 LTS (6000.3), with the 6.6 and 6.7 LTS UI comparison tables
+checked for version differences.
 
 ## Contents
 
@@ -19,44 +19,31 @@ Unity 6.6 (6000.6) manual and is identical.
 
 ## Unity's own recommendation
 
-Three systems ship with the engine. Unity's documented recommendation `[official]`:
+Unity 6.3 LTS through 6.6 list these recommendations `[official]`.
 
 | Context | Recommended | Alternative |
 |---|---|---|
 | Runtime (game UI) | **uGUI (Unity UI)** | UI Toolkit |
 | Editor | **UI Toolkit** | IMGUI |
 
-This is unchanged from Unity 6.3 LTS through 6.6, so "the docs are behind" is not an
-explanation. The widespread belief that UI Toolkit is the default for runtime UI and uGUI
-is legacy is wrong on both halves: **IMGUI** is the legacy system, and it is the one Unity
-says not to use for runtime UI.
+Unity 6.7 LTS compares runtime features without naming a universal default. IMGUI
+remains discouraged for runtime UI and for new Editor projects.
 
-Choose UI Toolkit for runtime when the project has:
-
-- a lot of UI, authored by designers who want a document/stylesheet workflow;
-- many target resolutions;
-- textureless UI rendering;
-- UI positioned and lit inside the 3D world;
-- advanced visuals with custom shaders and materials.
-
-Stay on uGUI when you need in-scene authoring, Inspector-serialized events, keyframed UI
-animation, or straightforward referencing from MonoBehaviours. Mixing both in one project
-is normal (HUD in one, menus in the other); mixing both in one screen is not.
+Choose UI Toolkit for flexible layouts, shared styles or textureless rendering. Both
+systems can display world-space panels. In 6.7, choose uGUI when scene lights need to
+illuminate those panels or designers need to wire callbacks in the Inspector.
 
 ## Feature gaps that decide the choice
 
-From Unity's own comparison table `[official]` — the entries where the two differ:
+Selected differences from Unity's comparison tables `[official]`.
 
 | Feature | UI Toolkit | uGUI |
 |---|---|---|
-| In-scene authoring | no | yes |
+| In-scene authoring | no in 6.3–6.6, yes in 6.7 | yes |
 | Serialized events (wire a callback in the Inspector) | no | yes |
-| Keyframed animation | not the recommended path | yes |
+| Animation Clips and Timeline | 6.3–6.6 recommend uGUI for keyframes, 6.7 lists support | yes |
+| Lit world-space UI (6.7) | no | yes |
 | Easy referencing from MonoBehaviours | indirect (query by name/class) | direct |
-
-Everything else in that table — WYSIWYG authoring, nested reusable components, rich text,
-scalable text, font fallbacks, adaptive layout, Input System support, render-pipeline
-compatibility, screen-space and world-space rendering — is supported by both.
 
 "No serialized events" is the one that bites mid-project: a team that wired 200 buttons to
 `UnityEvent`s in the Inspector cannot port them to UI Toolkit without rewriting the wiring

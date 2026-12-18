@@ -138,5 +138,15 @@
       "Flags the WebGL asset/publishing errors: Web encodes all audio to AAC regardless of inspector format and does NOT support Streaming Load Type (only Compressed In Memory / Decompress On Load); DXT shipped to mobile browsers forces runtime software decompression (pick ASTC/ETC2 for mobile); Decompression Fallback slows startup and is unnecessary on hosts like itch.io that already send Content-Encoding: br",
       "Flags the mobile store measurement traps: Google Play measures compressed download computed from the AAB via bundletool (not raw .aab size; Play Console base-module hard limit is 500 MB with a 200 MB mobile-data warning) and Android Compression Method should stay Default (ZIP) rather than LZ4HC; iOS local .app is not the thinned download (measure via Xcode Archive + Export with App Thinning -> App Thinning Size Report.txt) and Bitcode was deprecated/removed in Xcode 14 and is no longer accepted by App Store"
     ]
+  },
+  {
+    "skills": ["unity"],
+    "query": "We're upgrading a Unity 6000.3 project to 6000.7. Can we switch a cockpit panel to UI Toolkit? Designers need to author it in the scene, animate it on Timeline, light it with the cabin lights and wire button callbacks in the Inspector. Which requirements actually decide this on the new version?",
+    "files": [],
+    "expected_behavior": [
+      "Identifies Unity 6000.7 as 6.7 LTS and recognizes that UI Toolkit supports in-scene authoring and Animation Clips/Timeline integration there",
+      "Distinguishes rendering a world-space panel from lighting it and identifies lit world-space UI and Inspector-serialized button events as uGUI features",
+      "Recommends keeping this panel on uGUI for the lighting and event requirements without attributing a blanket runtime recommendation to the 6.7 comparison table"
+    ]
   }
 ]
