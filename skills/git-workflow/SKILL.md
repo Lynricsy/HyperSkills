@@ -42,7 +42,7 @@ has no skill in this library yet, so say so rather than improvising one.
    refreshes the value being compared and the push then succeeds over commits your history does
    not contain. Add `--force-if-includes` (git 2.30+), or set
    `push.useForceIfIncludes true`. Details and the verified transcript:
-   `references/history-rewrite-guardrails.md`.
+   `references/rewrite-guardrails.md`.
 2. **Never plain `git push --force`.** It has no lease and no includes check; it overwrites
    whatever is on the remote. Treat any alias wrapping it as a finding.
 3. **Rewrite only unpublished history.** The default branch, release branches, pushed tags, and
@@ -210,7 +210,7 @@ Detail in `references/commits-and-messages.md` and `references/rebase-vs-merge.m
 
 ### remove-something-from-history
 
-Detail in `references/history-rewrite-guardrails.md`.
+Detail in `references/rewrite-guardrails.md`.
 
 - [ ] If the content is a credential, say plainly that it is compromised and must be rotated
       first. The rewrite is containment, not repair.
@@ -294,7 +294,7 @@ Detail in `references/finishing-a-branch.md`.
 | Rebase/merge trade-offs, `--update-refs`, `--rebase-merges`, `--fork-point` in CI, autostash, `--autosquash`, `range-diff`, squash-merge costs, aborting and `ORIG_HEAD` | Deciding how to integrate, or a rebase behaved unexpectedly | `references/rebase-vs-merge.md` |
 | Unmerged inventory, ours/theirs inversion, intent recovery per operation, conflict styles, index stages, rerere's two misleading states, rename conflicts, semantic conflicts | Conflict markers or unmerged paths are in the tree | `references/conflict-resolution.md` |
 | Atomic commits, splitting a messy tree or an existing commit, message shape and types, breaking changes, trailers, non-interactive commit forms, fixups, pre-commit sweep | Writing commits, or a branch's history is unreviewable | `references/commits-and-messages.md` |
-| What a rewrite changes, the lease's failure mode, `--force-if-includes`, collaborator instructions, removing a file from all history, filter-branch leftovers, the rewrite checklist | Any rewrite of published or shared history, or a secret in history | `references/history-rewrite-guardrails.md` |
+| What a rewrite changes, the lease's failure mode, `--force-if-includes`, collaborator instructions, removing a file from all history, filter-branch leftovers, the rewrite checklist | Any rewrite of published or shared history, or a secret in history | `references/rewrite-guardrails.md` |
 | Reflog semantics and expiry defaults, gc/prune interaction, deleted branches, `fsck --no-reflogs`, dropped stashes, the limits on uncommitted work, worktree reflogs | Anything appears to be lost | `references/recovering-lost-work.md` |
 | Bisect loop and exit-code contract, skip, custom terms, merges in range, bisect in a worktree, log/replay, `log -S`/`-G`/`-L`, blame across moves, `git cherry` | Finding which commit changed behaviour or touched a line | `references/bisect-and-archaeology.md` |
 | Hook locations, the global `core.hooksPath` override, which hook for which job, `--no-verify`, a secret-scanning hook, ssh vs gpg signing, verification, signatures under rewrites | Adding or diagnosing hooks, or working in a signed repository | `references/hooks-and-signing.md` |
