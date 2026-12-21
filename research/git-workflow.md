@@ -743,4 +743,5 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 `oryn config push` 默认按文件名排除 `history*`（用于排除 omp 历史记录），导致
 `references/history-rewrite-guardrails.md` 在上传全局 omp-home 时被静默丢弃，SKILL.md 的三处引用成为坏链接。
 文件改名为 `references/rewrite-guardrails.md`，内容逐字未改，SKILL.md 三处引用同步更新；
-上文 2026-11-30 记录中的旧文件名保留原样作为历史记录。纯路径改名、正文语义不变，未重跑 D2 回归。
+上文初版评测结果中的旧文件名保留原样作为历史记录。纯路径改名、正文语义不变，未重跑 D2 回归；
+已用 `npx skills@latest add … --skill git-workflow --agent universal --copy --yes` 做安装冒烟，安装结果与仓库目录一致。
