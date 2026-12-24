@@ -21,7 +21,7 @@ A bucket is public or private, and the choice is not cosmetic:
   `GET` with the user's `Authorization` header.
 
 Storage authorizes through RLS policies on `storage.objects`. With no policies, uploads are
-refused outright. Bucket membership is just a column: `bucket_id = 'receipts'` inside the policy.
+refused outright. Bucket membership is just a column: `bucket_id = 'recordings'` inside the policy.
 
 Path is also just a column. `storage.foldername(name)` splits the object path, so the standard
 per-user layout is `<uid>/<file>` with `(storage.foldername(name))[1]` compared to the caller.
@@ -44,32 +44,19 @@ does nothing, and no error is raised. An empty `list()` is the same story from t
 a missing policy, not a client bug.
 
 ```sql
-create policy "own receipts insert"
-  on storage.objects for insert to authenticated
-  with check (
-    bucket_id = 'receipts'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-  );
-
-create policy "own receipts read"
-  on storage.objects for select to authenticated
+-- objects are stored as <team id>/<file>; one policy per operation the app performs
+create policy "team deletes its recordings"
+  on storage.objects for delete to authenticated
   using (
-    bucket_id = 'receipts'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-  );
-
-create policy "own receipts replace"
-  on storage.objects for update to authenticated
-  using (
-    bucket_id = 'receipts'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
-  )
-  with check (
-    bucket_id = 'receipts'
-    and (storage.foldername(name))[1] = (select auth.uid())::text
+    bucket_id = 'recordings'
+    and (storage.foldername(name))[1] in (
+      select t.team_id::text from public.team_members t
+      where t.member_id = (select auth.uid())
+    )
   );
 ```
 
+`SELECT` and `DELETE` policies take `USING`, `INSERT` takes `WITH CHECK`, and `UPDATE` takes both.
 Keep the `bucket_id` predicate in every policy. A policy written without it applies to every
 bucket in the project, so a permissive rule intended for avatars also opens the invoices bucket.
 
@@ -78,8 +65,8 @@ For a bucket that should be readable by anyone but not *listable*, the operation
 from "enumerate the bucket" within a single `SELECT` policy. Without that distinction, a
 read-everything policy also hands over the file listing.
 
-A trusted server may bypass policies with a secret key in the `Authorization` header. That is for
-your own backend only, and it is never the fix for a policy that does not work.
+A trusted server may bypass policies with a client created from a secret key. That is for your
+own backend only, and it is never the fix for a policy that does not work.
 
 ## Serving files
 
@@ -89,8 +76,8 @@ const { data } = supabase.storage.from('assets').getPublicUrl('logo.svg')
 
 // Private bucket: sign server-side, with an expiry in seconds
 const { data, error } = await supabase.storage
-  .from('receipts')
-  .createSignedUrl(`${userId}/2026-08.pdf`, 3600)
+  .from('recordings')
+  .createSignedUrl(`${teamId}/standup.mp3`, 600)
 ```
 
 `getPublicUrl` does no I/O and returns no error — it just formats

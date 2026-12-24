@@ -35,12 +35,12 @@ visible once the table is reachable at all.
 
 ```sql
 -- Make the object reachable, minimally
-grant select on table public.projects to anon;
-grant select, insert, update, delete on table public.projects to authenticated;
-grant execute on function public.search_projects(text) to authenticated;
+grant select on table public.recipes to anon;
+grant select, insert, update, delete on table public.recipes to authenticated;
+grant execute on function public.search_recipes(text) to authenticated;
 
 -- Then decide which rows
-alter table public.projects enable row level security;
+alter table public.recipes enable row level security;
 ```
 
 Bundle the grants and the RLS setup in the **same migration**. A migration that adds a table and
@@ -71,7 +71,7 @@ different models and deserve different policies.
 | Helper | Returns | When it is `null` |
 |---|---|---|
 | `auth.uid()` | `sub` claim of the request's JWT, as `uuid` | No JWT on the request |
-| `auth.jwt()` | the whole verified claim set as `jsonb` | never, but is `{}`-ish without a JWT |
+| `auth.jwt()` | the whole verified claim set as `jsonb` | No request context, as in the SQL editor or a direct connection |
 
 Wrap both in a scalar subquery — `(select auth.uid())` — as the default form. It is never wrong,
 and in the bad case it is orders of magnitude faster. The mechanics of *why* (whether the predicate
@@ -102,22 +102,22 @@ Rules that follow from the auth context:
   a row that no longer exists. Do not put anything in a deleted row that subscribers must not see.
 
 ```sql
-create policy "members read project"
-  on public.projects for select
+create policy "readers see shared recipes"
+  on public.recipes for select
   to authenticated
   using (
     exists (
-      select 1 from public.project_members m
-      where m.project_id = projects.id
-        and m.user_id = (select auth.uid())
+      select 1 from public.recipe_shares s
+      where s.recipe_id = recipes.id
+        and s.shared_with = (select auth.uid())
     )
   );
 
-create policy "owner updates project"
-  on public.projects for update
+create policy "cook edits recipe"
+  on public.recipes for update
   to authenticated
-  using ((select auth.uid()) = owner_id)
-  with check ((select auth.uid()) = owner_id);
+  using ((select auth.uid()) = cook_id)
+  with check ((select auth.uid()) = cook_id);
 ```
 
 ## Custom claims and RBAC
@@ -126,27 +126,37 @@ Roles that policies can read cheaply come from a **custom access token hook**: a
 that runs before each token is issued and edits the claim set.
 
 ```sql
-create or replace function public.custom_access_token_hook(event jsonb)
+create or replace function public.add_plan_claim(event jsonb)
 returns jsonb language plpgsql stable as $$
 declare
   claims jsonb := event -> 'claims';
-  user_role public.app_role;
+  tier text;
 begin
-  select role into user_role from public.user_roles
-   where user_id = (event ->> 'user_id')::uuid;
-  claims := jsonb_set(claims, '{user_role}', coalesce(to_jsonb(user_role), 'null'::jsonb));
+  select m.tier into tier from public.memberships m
+   where m.member_id = (event ->> 'user_id')::uuid;
+  claims := jsonb_set(claims, '{plan_tier}', coalesce(to_jsonb(tier), 'null'::jsonb));
   return jsonb_set(event, '{claims}', claims);
 end;
 $$;
 
 grant usage on schema public to supabase_auth_admin;
-grant execute on function public.custom_access_token_hook to supabase_auth_admin;
-revoke execute on function public.custom_access_token_hook from authenticated, anon, public;
+grant execute on function public.add_plan_claim to supabase_auth_admin;
+revoke execute on function public.add_plan_claim from authenticated, anon, public;
+
+-- the hook runs as supabase_auth_admin, so it needs both gates on every table it reads
+alter table public.memberships enable row level security;
+grant select on table public.memberships to supabase_auth_admin;
+revoke all on table public.memberships from authenticated, anon, public;
+create policy "auth admin reads memberships" on public.memberships
+  for select to supabase_auth_admin using (true);
 ```
 
+The two gates fail differently here too: a missing `grant` makes the hook error and **blocks every
+sign-in**, while a missing policy raises nothing and the lookup just finds no row. When diagnosing,
+say which of the two the symptom rules out.
+
 Then the hook must be selected in the dashboard's Auth hooks section (locally, in `config.toml`) —
-creating the function is not enough. The role table itself must be readable by
-`supabase_auth_admin` and by nobody else.
+creating the function is not enough.
 
 Two consequences that surprise people:
 
@@ -165,10 +175,16 @@ Each of these hands out data while every table still shows "RLS enabled".
 - **Views use the view owner's policies by default** on the underlying tables. On PostgreSQL 15+
   use `with (security_invoker = true)` to check the caller's privileges and policies instead.
   On older servers, revoke access from `anon`/`authenticated` or keep the view unexposed.
-- **`SECURITY DEFINER` functions run with the function owner's privileges.** For both views and
-  functions, a superuser or a role with `BYPASSRLS` skips RLS. Table owners normally do too unless
-  `FORCE ROW LEVEL SECURITY` applies. An ordinary owner with no applicable policy sees no rows.
-  Prefer `SECURITY INVOKER` and verify the caller has the necessary grants.
+- **`SECURITY DEFINER` functions run with the function owner's privileges.** Prefer
+  `SECURITY INVOKER` and verify the caller has the necessary grants.
+- **Neither one bypasses RLS by itself — the owner decides.** Say which case applies before
+  proposing a fix:
+
+  | Owner of the view or definer function | Effect on the underlying table's RLS |
+  |---|---|
+  | Superuser, or a role with `BYPASSRLS` (such as `postgres`) | Skipped, even with `FORCE ROW LEVEL SECURITY` |
+  | Owner of the table itself | Skipped, unless the table has `FORCE ROW LEVEL SECURITY` |
+  | Any other role | Applied as that role; with no policy for it, zero rows and no error |
 - **Check who can execute exposed functions.** Postgres normally grants `EXECUTE` to
   `PUBLIC` on new functions, and `anon`/`authenticated` inherit from `PUBLIC`. When a definer is
   genuinely needed (reading an internal lookup table, say), keep it in an unexposed schema,
@@ -201,8 +217,8 @@ means nothing.
    grep -rhoE '\.from\(\s*["'"'"'`][a-zA-Z0-9_]+' src \
      --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' |
      sed -E 's/.*["'"'"'`]//' | sort -u > /tmp/tables.txt
-   grep -rhoiE 'create table (if not exists )?"?public"?\.?"?[a-z0-9_]+' supabase/migrations |
-     sed -E 's/.*[."]([a-z0-9_]+)"?$/\1/' | sort -u >> /tmp/tables.txt
+   grep -rhoiE 'create table (if not exists )?("?public"?\.)?"?[a-z0-9_]+' supabase/migrations |
+     sed -E 's/.*[." ]//' | sort -u >> /tmp/tables.txt
    ```
 
    Say out loud that this list comes from the code: a table that exists but is never queried in
@@ -215,7 +231,7 @@ means nothing.
    while IFS= read -r t; do
      code=$(curl -s -o /tmp/body -w '%{http_code}' \
        "$SUPABASE_URL/rest/v1/$t?select=*&limit=1" \
-       -H "apikey: $PUBLISHABLE_KEY" -H "Authorization: Bearer $PUBLISHABLE_KEY")
+       -H "apikey: $PUBLISHABLE_KEY")
      printf '%s\t%s\t%s\n' "$t" "$code" "$(head -c 80 /tmp/body)"
    done < /tmp/tables.txt
    ```

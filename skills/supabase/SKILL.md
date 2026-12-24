@@ -4,7 +4,7 @@ description: "Builds Supabase apps with Auth, RLS policies, Storage, Realtime, E
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -49,63 +49,68 @@ Not covered:
    over the defaults here.
 2. Pick the key by where the code runs: publishable (`sb_publishable_…`) in anything you ship,
    secret (`sb_secret_…`) only in code you control. A key beginning `eyJ` is the legacy
-   `anon`/`service_role` pair, which still works and is on its way out.
+   `anon`/`service_role` pair, which Supabase deprecates in early 2027. The new keys are not
+   JWTs: send them on `apikey`, never as `Authorization: Bearer`.
 3. The secret key has `BYPASSRLS`. It is never the fix for a policy that does not work, and it
    never reaches a browser, a mobile bundle, a log line or a chat message.
 4. `auth.uid()` comes from the request's JWT and is `null` when no session arrived, so an
    ownership policy then matches zero rows and returns no error. An empty result is a
-   session-or-policy question before it is a query question.
-5. The SQL editor is not a control group. It runs as `postgres`, which bypasses RLS, so a query
-   succeeding there says nothing about `anon` or `authenticated`.
-6. Grants are evaluated before RLS and the two failures look different: a missing `GRANT` returns
+   session-or-policy question before it is a query question. The SQL editor is no control group:
+   it runs as `postgres`, which bypasses RLS.
+5. Grants are evaluated before RLS and the two failures look different: a missing `GRANT` returns
    `42501 permission denied` (even for `service_role`), while a policy matching nothing returns
    `200` with `[]`. Check the grant before debugging the policy.
-7. Enable RLS on every table in an exposed schema, and put the grants in the same migration as the
+6. Enable RLS on every table in an exposed schema, and put the grants in the same migration as the
    policies. A table with grants and no RLS is open; a table with RLS and no grants is a 42501.
-8. Write policies for the actual access model. Ownership, membership, tenancy and public-read are
+7. Write policies for the actual access model. Ownership, membership, tenancy and public-read are
    different models — pasting `auth.uid() = user_id` and four CRUD policies onto every table is
    how tables end up both over- and under-permissioned.
-9. Target roles with the `TO` clause. `auth.role() = 'authenticated'` is deprecated and silently
-   passes anonymous users, because an anonymous sign-in carries the `authenticated` Postgres role.
-10. `TO authenticated` on its own is authentication, not authorization — it says somebody is
-    signed in, not that the row is theirs. Pair it with an ownership or membership predicate.
-11. Never make an authorization decision from `user_metadata` / `raw_user_meta_data`: the user can
-    edit it and it surfaces in `auth.jwt()`. Authorization data belongs in `app_metadata` or a
-    custom claim, and either only takes effect at the next token refresh.
-12. Verify identity on the server with `getClaims()`. `getSession()` is read from storage without
+8. Target roles with the `TO` clause, and pair it with an ownership or membership predicate.
+   `TO authenticated` alone says somebody is signed in, not that the row is theirs, and it includes
+   anonymous sign-ins. `auth.role() = 'authenticated'` is the deprecated form of the same mistake.
+9. Never make an authorization decision from `user_metadata` / `raw_user_meta_data`: the user can
+   edit it and it surfaces in `auth.jwt()`. Authorization data belongs in `app_metadata` or a
+   custom claim, and either only takes effect at the next token refresh.
+10. Verify identity on the server with `getClaims()`. `getSession()` is read from storage without
     revalidation so its user object cannot carry an authorization decision; `getUser()` is for
     when you need a fresh user record and are willing to pay a round trip.
-13. Build a new server client per request from that request's cookies, with the `getAll`/`setAll`
+11. Build a new server client per request from that request's cookies, with the `getAll`/`setAll`
     adapter, and make sure something in the request path is allowed to write the refreshed cookies
     back — a proxy or middleware, or a framework hook. A module-scoped server client hands one
     user's session to the next user.
-14. Default views and `SECURITY DEFINER` functions can bypass RLS through their owner's privileges.
-    Preserve caller policies with `security_invoker = true` on views (Postgres 15+) and
-    `SECURITY INVOKER` functions. Check the caller's grants before changing execution privileges.
-15. A `SECURITY DEFINER` function in an exposed schema can become a public endpoint because Postgres
+12. A response that sets session cookies must carry every refreshed cookie *and* no-store cache
+    headers, or a CDN serves one user's session to another. `@supabase/ssr` 0.10.0+ passes those
+    headers as `setAll`'s second argument; on older versions set them yourself.
+13. Default views and `SECURITY DEFINER` functions check RLS as their *owner*, not the caller. The
+    owner skips RLS only if it is a superuser, has `BYPASSRLS`, or owns the table and `FORCE ROW
+    LEVEL SECURITY` is off; any other owner gets its own policies, often zero rows. To apply the
+    caller's policies use `security_invoker = true` (Postgres 15+) and `SECURITY INVOKER`, and
+    check the caller's grants.
+14. A `SECURITY DEFINER` function in an exposed schema can become a public endpoint because Postgres
     grants `EXECUTE` to `PUBLIC` by default. Keep it out of an exposed schema, revoke the default, and put
     the ownership check in the body.
-16. Storage authorizes per operation on `storage.objects`, and the mismatch is silent: `upsert`
+15. Storage authorizes per operation on `storage.objects`, and the mismatch is silent: `upsert`
     needs `INSERT` + `SELECT` + `UPDATE`, and an empty `list()` is a missing `SELECT` policy.
-17. `getPublicUrl` is string concatenation that never fails and never checks anything. On a private
+16. `getPublicUrl` is string concatenation that never fails and never checks anything. On a private
     bucket use `createSignedUrl` with a deliberate expiry — signed URLs use a separate internal
     key, so no amount of Auth key rotation revokes one early.
-18. Choose Realtime deliberately: Postgres Changes authorizes every event against every subscriber
+17. Choose Realtime deliberately: Postgres Changes authorizes every event against every subscriber
     and is processed single-threaded, so a large fan-out belongs in
-    `realtime.broadcast_changes()` on a private channel instead. Nothing in Realtime is durable.
-19. Private channels need both halves: RLS policies on `realtime.messages` and
+    `realtime.broadcast_changes()` on a private channel instead. Realtime is not a queue: private
+    Broadcast can replay stored messages for 72 hours at most, and nothing else is kept.
+18. Private channels need both halves: RLS policies on `realtime.messages` and
     `config: { private: true }` on the client. Miss either and the client quietly joins a public
     channel with no policy check.
-20. Edge Functions run on Deno. Use the `withSupabase` wrapper — it verifies the caller, answers
+19. Edge Functions run on Deno. Use the `withSupabase` wrapper — it verifies the caller, answers
     CORS preflight, and hands back clients on `ctx` so no key appears in your code. A browser call
     to a function that does not answer `OPTIONS` fails before your handler runs, with empty logs.
-21. Match `verify_jwt` to the caller. Anything without a user JWT — a webhook, cron, `pg_net`,
+20. Match `verify_jwt` to the caller. Anything without a user JWT — a webhook, cron, `pg_net`,
     another function — is rejected at the gate while `verify_jwt = true`, and once it is `false`
     the handler is solely responsible for authenticating the caller.
-22. Edge Function limits are 256 MB of memory, roughly 2 s of CPU time per worker, a wall clock
+21. Edge Function limits are 256 MB of memory, roughly 2 s of CPU time per worker, a wall clock
     ceiling that depends on the plan, and a 150 s idle timeout. CPU time is usually what you hit
     first, and it is routinely misdiagnosed as a network timeout.
-23. In a declarative project, `supabase/schemas/*.sql` is the source of truth and the migration
+22. In a declarative project, `supabase/schemas/*.sql` is the source of truth and the migration
     generator never reads the live database. Generate with the command for the project's diff
     engine: `supabase db schema declarative sync` on pg-delta (the default in CLI v3, or when
     `experimental.pgdelta.enabled = true`), `supabase db diff -f` on legacy migra (opted into via
@@ -113,14 +118,14 @@ Not covered:
     schema files and diffs the live database instead. A change made in Studio or the SQL editor is
     invisible to the generator, reported as "No schema changes found", and silently dropped on the
     next reset.
-24. Read every generated migration before applying it. No engine captures DML, and legacy migra
+23. Read every generated migration before applying it. No engine captures DML, and legacy migra
     also misses view grants and `security_invoker`, `alter policy`, column privileges and comments
     — and a generated down migration takes data with it.
-25. `supabase-js` never throws for an API failure; it returns `{ data, error }`. Handle `error` on
-    every call, and destructure to the value you want — `const { data: session }` from
-    `getSession()` binds a truthy `{ session: null }` and turns "not signed in" into "RLS blocked
-    me".
-26. Automation authenticates with a scoped personal access token, never a full-access one
+24. `supabase-js` never throws for an API failure; it returns `{ data, error }`. Handle `error` on
+    every call, and destructure down to the value you want: for auth calls `data` is a wrapper
+    object that is truthy even when nothing inside it is set, so a guard on `data` never fires and
+    "not signed in" gets misread as "RLS blocked me".
+25. Automation authenticates with a scoped personal access token, never a full-access one
     (**Legacy** badge in the dashboard) such as the `supabase login` browser flow mints — that
     carries every permission on every current and future organization and project. Pass it as
     `SUPABASE_ACCESS_TOKEN`, size it to the commands or MCP tools the job runs, and remember
@@ -155,7 +160,8 @@ Not covered:
 - [ ] Name the symptom precisely: an error code, or a `200` with an empty body. They have disjoint
       causes.
 - [ ] For an error, read the code — `42501` is a missing grant, `PGRST205` is a schema-cache or
-      exposure problem, `PGRST301` is a rejected JWT (`references/client-and-errors.md`).
+      exposure problem, `PGRST303` is an expired JWT and `PGRST301` one that cannot be verified
+      (`references/client-and-errors.md`).
 - [ ] For an empty result, find out whether a user reached Postgres at all: run
       `select auth.uid(), auth.jwt()` through the same client, or `curl` the REST endpoint with and
       without an `Authorization: Bearer <access token>` header.
@@ -226,7 +232,7 @@ Not covered:
 | Key types and rotation, `getClaims`/`getUser`/`getSession`, the `getAll`/`setAll` cookie adapter and its cache headers, per-framework refresh wiring, where a session goes missing, providers, MFA and `aal`, session lifetime settings | Anything touching sign-in, sessions, SSR, or a server that cannot see the user | `references/auth-and-sessions.md` |
 | Grants versus RLS and the two failure shapes, Data API exposure, `auth.uid()`/`auth.jwt()` in policies, `TO` clause rules, custom claims via the access-token hook, views and `SECURITY DEFINER` bypasses, auditing by real request, `current_setting` request context | Writing or reviewing a policy, or working out why a row is or is not visible | `references/rls-and-data-api.md` |
 | Public versus private buckets, the privilege each SDK call needs, signed URLs and their independent signing key, image transformations, resumable and S3 uploads | An upload, replace, list or URL misbehaves | `references/storage.md` |
-| Channels and topics, Postgres Changes versus Broadcast versus Presence, RLS on `realtime.messages`, `private: true`, `realtime.send` and `realtime.broadcast_changes`, connection and slot budgets | Building or debugging a live-updating feature | `references/realtime.md` |
+| Channels and topics, Postgres Changes versus Broadcast versus Presence, RLS on `realtime.messages`, `private: true`, `realtime.send` and `realtime.broadcast_changes`, replay, connection and slot budgets | Building or debugging a live-updating feature | `references/realtime.md` |
 | The `withSupabase` entry point, auth modes against `verify_jwt`, injected variables and `supabase secrets`, CORS, the four runtime limits, local serve and deploy, Deno traps | Writing, deploying or debugging an Edge Function | `references/edge-functions.md` |
 | Local stack commands, declarative versus imperative workflows, `db diff` blind spots, deploy and rollback, full-access versus scoped access tokens for CI and MCP, seed data, `gen types`, preview branches, moving a project | Any migration, CLI, CI-credential or environment question | `references/cli-and-migrations.md` |
 | `{ data, error }` handling, error codes and the schema cache, typed clients and `QueryData`, embedded resources and their foreign keys, filters and `rpc`, which client belongs where | Writing queries, or an error code needs interpreting | `references/client-and-errors.md` |

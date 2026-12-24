@@ -1,6 +1,6 @@
 # Supabase Edge Functions
 
-Verified against: Supabase CLI 3.4, `@supabase/server` 1.x, Deno runtime.
+Verified against: Supabase CLI 3.7, `@supabase/server` 1.10, Deno runtime.
 
 ## Contents
 
@@ -107,7 +107,7 @@ from `withSupabase` avoids the question entirely.
 Your own secrets:
 
 ```bash
-supabase secrets set STRIPE_SECRET_KEY=sk_live_…   # one at a time
+supabase secrets set MAIL_API_KEY=…                 # one at a time
 supabase secrets set --env-file .env                # or a whole file
 supabase secrets list
 ```

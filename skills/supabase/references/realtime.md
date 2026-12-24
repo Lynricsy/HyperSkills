@@ -19,12 +19,16 @@ three features ride the same WebSocket:
 
 | Feature | Carries | Durability |
 |---|---|---|
-| Broadcast | arbitrary messages between clients, or from the database | fire-and-forget |
+| Broadcast | arbitrary messages between clients, or from the database | dropped after delivery; replayable for up to 72 hours on private channels |
 | Presence | who is currently in the channel | in-memory, per connection |
 | Postgres Changes | row-level `INSERT`/`UPDATE`/`DELETE` events from the WAL | fire-and-forget |
 
 None of them is a queue. If the receiver may be offline when the message is produced, write the
 work to a durable table (or `pgmq`) and let the reader catch up; use Realtime only to wake it.
+Replay covers short gaps only: a client joining a private channel can ask for earlier messages with
+`config: { private: true, broadcast: { replay: { since, limit } } }`. Messages broadcast from the
+database are always stored; messages sent by a client or over REST are stored only if the sender
+sets `persist`.
 
 A private channel and a public channel with the same topic name are **different channels** and
 messages do not cross between them.
@@ -102,7 +106,7 @@ message out. Two helpers:
 
 ```sql
 create or replace function public.broadcast_order_change()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   perform realtime.broadcast_changes(
     'orders:' || coalesce(new.account_id, old.account_id)::text,  -- topic
@@ -152,8 +156,9 @@ Presence is authorized by the same `realtime.messages` policies, matching on
   and WAL pulling. Pool sizes scale with the compute add-on, and they count against the database's
   connection budget.
 - At most two replication slots are used: one for database broadcast, one for Postgres Changes.
-- Keep the JWT expiry window short for private channels: authorization is checked at join time, so
-  a long-lived token keeps its access until the connection drops.
+- Keep the JWT expiry window short for private channels: policies are evaluated at join and when
+  the client sends a new token, then cached. A user whose access you revoke keeps receiving
+  messages until then, or until the JWT expires and the server disconnects them.
 - Public Realtime connections are capped at 24 hours unless upgraded to user-level authentication.
 
 <!-- sources: supabase-docs, supabase-official-skill -->

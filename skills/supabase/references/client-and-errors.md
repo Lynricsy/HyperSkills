@@ -17,7 +17,7 @@ Verified against: `@supabase/supabase-js` 2.x, PostgREST-backed Data API.
 `error` is the only place the failure exists.
 
 ```ts
-const { data, error } = await supabase.from('projects').select('id, name')
+const { data, error } = await supabase.from('recipes').select('id, title')
 if (error) throw error   // or handle it; never fall through
 ```
 
@@ -26,11 +26,10 @@ Two consequences that produce most "it silently does nothing" reports:
 - **`data` is `[]` for both "no matching rows" and "RLS hid everything".** An empty array is not
   evidence of an empty table. When a list comes back empty and you expected rows, that is a
   policy-or-session question, not a query question.
-- **Destructuring the wrong level is a real bug.** `auth.getSession()` resolves to
-  `{ data: { session }, error }`, so `const { data: session } = await …` binds
-  `{ session: null }` — a truthy object. A guard written as `if (!session)` then never fires and an
-  unauthenticated request proceeds as `anon`. Destructure to the value:
-  `const { data: { session } } = …`.
+- **Destructuring the wrong level is a real bug.** Auth calls nest one level deeper than table
+  queries: `data` is a wrapper such as `{ user: null }`, which is truthy. A guard on the wrapper
+  never fires and an unauthenticated request proceeds as `anon`. Destructure to the value:
+  `const { data: { user } } = await supabase.auth.getUser()`.
 
 `.single()` errors when the result is not exactly one row; `.maybeSingle()` returns `null` data
 instead. Pick by whether zero rows is a bug or a normal outcome, and check `error` either way.
@@ -46,7 +45,8 @@ The `code` is the contract; the message is not. Branch on codes.
 | `PGRST116` | `.single()` got zero or multiple rows | Use `.maybeSingle()`, or fix the filter |
 | `PGRST202` | function not found in the schema cache | Wrong name/arg types, or the schema is not exposed |
 | `PGRST205` | table not found in the schema cache | Table missing, not in an exposed schema, or the cache is stale |
-| `PGRST301` | JWT rejected | Expired or wrong-issuer token |
+| `PGRST301` | JWT could not be decoded or verified | Malformed token, or signed by a key or issuer this project does not trust |
+| `PGRST303` | JWT claims rejected, usually `JWT expired` | Refresh the session; check that something writes refreshed cookies back |
 | `23505` | unique violation | Real constraint conflict; consider `upsert` |
 | `23503` | foreign key violation | Insert order, or a deleted parent |
 | `401` from a function URL | `verify_jwt` rejected the caller before your code ran | Set `verify_jwt = false` for that function and authenticate the caller yourself |
@@ -75,8 +75,8 @@ hand-writing it, so it cannot drift:
 ```ts
 import type { QueryData } from '@supabase/supabase-js'
 
-const projectsWithMembers = supabase.from('projects').select('id, name, project_members(user_id)')
-type ProjectsWithMembers = QueryData<typeof projectsWithMembers>
+const recipesWithSteps = supabase.from('recipes').select('id, title, recipe_steps(position)')
+type RecipesWithSteps = QueryData<typeof recipesWithSteps>
 ```
 
 Regenerate after every applied migration. Do not edit the
@@ -84,14 +84,14 @@ generated file; layer overrides in a separate type.
 
 ## Embedded resources
 
-`select('*, customer:customers(*)')` embeds a related row and is resolved through the **foreign
+`select('id, title, cook:profiles(handle)')` embeds a related row and is resolved through the **foreign
 key**, not through a name convention. That has consequences:
 
 - No foreign key, no embed. Add the constraint; do not work around it with two round trips.
 - With more than one foreign key between the same pair of tables, the embed is ambiguous and must
   name the constraint or column: `scans!scan_id_start(id)`.
 - Embeds are a **left join by default**, so a parent row survives with an empty or null child.
-  `customers!inner(*)` makes it an inner join, which is also how you filter parents by a child's
+  `profiles!inner(handle)` makes it an inner join, which is also how you filter parents by a child's
   column.
 - `select('*')` on an embed pulls every column of both tables. Name the columns you need; this is
   the difference between a 2 KB and a 2 MB response on wide rows.

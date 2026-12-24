@@ -126,5 +126,24 @@
       "Distinguishes privileges such as BYPASSRLS and the table owner exemption, including FORCE ROW LEVEL SECURITY for owners, from the mere use of a view or definer function",
       "Uses security_invoker on the view and SECURITY INVOKER on the RPC and checks required caller grants"
     ]
+  },
+  {
+    "skills": ["supabase"],
+    "query": "Our Supabase custom access token hook is enabled and adds a user_role claim by selecting from public.user_roles. supabase_auth_admin has USAGE on schema public, EXECUTE on the hook and SELECT on user_roles. After we ran ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY, sign-in still works and there are no errors, but every new token has user_role: null, even after signing out and in again. The rows are still in the table. Why, and what is the smallest safe fix?",
+    "expected_behavior": [
+      "Explains that the hook runs as `supabase_auth_admin`, which is subject to RLS on `user_roles`, and that with no matching policy the select returns zero rows without an error, so the claim becomes null",
+      "Fixes it with a policy `for select to supabase_auth_admin using (true)` (or equivalent) on `user_roles`, without disabling RLS and without giving `anon` or `authenticated` access to the table",
+      "Distinguishes this from a missing GRANT, which would make the hook error and block sign-in rather than return null",
+      "Says users see the corrected claim only after their token is refreshed or reissued"
+    ]
+  },
+  {
+    "skills": ["supabase"],
+    "query": "We upgraded @supabase/ssr from 0.10.0 to 0.12.7. Our Next.js proxy's setAll(cookies, headers) starts with `response = NextResponse.next({ request })`, then sets the cookies on response, then copies headers onto it. Since the upgrade some responses that carry a refreshed session cookie go out without Cache-Control, and we saw it only on requests where setAll ran twice. We are behind a CDN. What changed and how should setAll be written?",
+    "expected_behavior": [
+      "Explains that from 0.12.6 a server client passes the cache headers only with its first cookie write and an empty object on later calls, so rebuilding the response in the second call discards the headers copied earlier",
+      "Keeps the headers (and the cookies of earlier calls) outside `setAll`, or reuses the same response, and applies them to the response that is finally returned",
+      "States the risk: a shared cache can store a response containing one user's session cookie and serve it to another, so the headers must not be dropped"
+    ]
   }
 ]

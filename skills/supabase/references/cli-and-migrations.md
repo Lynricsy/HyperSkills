@@ -1,6 +1,6 @@
 # Supabase CLI, local stack and migrations
 
-Verified against: Supabase CLI 3.4.
+Verified against: Supabase CLI 3.7.
 
 ## Contents
 
@@ -30,7 +30,8 @@ before running anything:
 On CLI v3, database commands (`db push`, `db pull`, `db dump`, `migration list`, `gen types`,
 `inspect`, `storage`) target the **local stack by default** — pass `--remote` (or
 `--remote=<project-ref|branch|postgres-url>`) to reach a hosted project, and `--yes` for
-unattended CI runs (commands that mutate a hosted project prompt for confirmation). On CLI v2,
+unattended CI runs (commands that mutate a hosted project prompt for confirmation, and accept only
+the flag or an exported `SUPABASE_YES`, never one set in `supabase/.env`). On CLI v2,
 defaults varied per command and `--linked` was used instead of `--remote`. Pass the target flag
 explicitly; the cost of guessing wrong is asymmetric.
 
@@ -84,7 +85,7 @@ On **pg-delta** (the CLI v3 default, unless `experimental.pgdelta.enabled = fals
 ```bash
 # 1. edit supabase/schemas/<file>.sql — this is the source of truth
 # 2. generate the migration (--no-apply: write the file only, no prompt)
-supabase db schema declarative sync --name add_discount_pct --no-apply
+supabase db schema declarative sync --name add_archived_at --no-apply
 # 3. read the generated SQL in supabase/migrations/
 # 4. apply locally
 supabase migration up        # pending migrations only
@@ -104,7 +105,7 @@ only while they exist:
 
 ```bash
 supabase stop                       # generate with the local stack stopped
-supabase db diff -f add_discount_pct
+supabase db diff -f add_archived_at
 supabase start && supabase migration up
 ```
 

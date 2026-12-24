@@ -1,6 +1,6 @@
 # Supabase Auth, sessions and keys
 
-Verified against: `@supabase/supabase-js` 2.x, `@supabase/ssr` 0.10.0, `@supabase/server` 1.x.
+Verified against: `@supabase/supabase-js` 2.121, `@supabase/ssr` 0.12.7, `@supabase/server` 1.10.
 
 ## Contents
 
@@ -22,12 +22,15 @@ the Postgres role the key resolves to. [official]
 |---|---|---|---|
 | Publishable | `sb_publishable_…` | `anon` (no session) / `authenticated` (with session) | Anything you ship: browser, mobile, CLI, source |
 | Secret | `sb_secret_…` | `service_role`, which has `BYPASSRLS` | Servers, Edge Functions, cron, workers only |
-| `anon` | JWT, starts `eyJ` | same as publishable | Legacy; being retired |
-| `service_role` | JWT, starts `eyJ` | same as secret | Legacy; being retired |
+| `anon` | JWT, starts `eyJ` | same as publishable | Legacy; deprecated in early 2027 |
+| `service_role` | JWT, starts `eyJ` | same as secret | Legacy; deprecated in early 2027 |
 
 - The new keys are short opaque strings, not JWTs. **A snippet telling you to paste a long key
   beginning `eyJ` was written for the legacy pair.** Both systems work at once, and creating new
   keys does not revoke the old ones — that is a separate step in the dashboard.
+- Because they are not JWTs, send them on the `apikey` header only. `Authorization: Bearer` is
+  for a user's access token; a caller that used to put `service_role` there (`pg_net`, database
+  webhooks, cron) must move the new secret key to `apikey`.
 - A secret key sent with a browser `User-Agent` is rejected with 401. That is a guard, not a
   licence: it does not make the key safe to ship.
 - `supabase start` mints local publishable and secret keys unrelated to the hosted project's.
@@ -69,9 +72,17 @@ not visible until the user's token is refreshed.
 
 ## SSR: the cookie contract
 
-For `@supabase/ssr` 0.10.0+ use this cookie adapter. Earlier versions pass only the cookies to
-`setAll`. On those versions set `Cache-Control: private, no-store` yourself on auth responses
-and skip the header loop.
+Every response that writes a session cookie needs two things: all the cookies from this `setAll`
+call, with their options, and headers that keep shared caches from storing it. Who supplies the
+headers depends on the version:
+
+| `@supabase/ssr` | `setAll` receives | You do |
+|---|---|---|
+| < 0.10.0 | cookies only | set every cookie, then set `Cache-Control: private, no-store` on the same response yourself |
+| 0.10.0 – 0.12.5 | cookies and headers | set every cookie and copy every header |
+| 0.12.6+ | headers on the first cookie write only, `{}` afterwards | the same, and never drop headers already copied when a later call rebuilds the response |
+
+For 0.10.0+ use this adapter:
 
 ```ts
 createServerClient(url, publishableKey, {
@@ -93,8 +104,12 @@ createServerClient(url, publishableKey, {
 ```
 
 - `setAll` fires whenever the library writes cookies, which is mostly after a token refresh. Its
-  second argument is the set of cache headers that must land on the HTTP response; dropping them
-  lets a CDN cache a response containing someone's session and serve it to the next visitor.
+  second argument is the set of cache headers that must land on the HTTP response
+  (`Cache-Control: private, no-cache, no-store, must-revalidate, max-age=0`, `Expires: 0`,
+  `Pragma: no-cache`); dropping them lets a CDN cache a response containing someone's session and
+  serve it to the next visitor.
+- If `setAll` creates a new response object, as Next.js proxies do with `NextResponse.next()`, keep
+  the headers in a variable outside `setAll` and apply them once the final response exists.
 - The session cookie is named `sb-<project_ref>-auth-token` by default.
 - Create a **new server client per request**. On the server the client is essentially a configured
   `fetch` bound to this request's cookies; reusing one across requests hands one user's session to

@@ -668,3 +668,96 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 10 | deepseek-flash high | 无 | false | 1（共 3 项） | 解释了属主执行与默认拒绝，但未提FORCE RLS或表属主豁免的区分，也没说BYPASSRLS区别 |
 | 10 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 属主语境和invoker修复齐全且授权完整，但未提FORCE RLS，仅略提BYPASSRLS，第2项未满足 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `magnus-agent-skills` | `61f5575c..b0ee09a2` | — | 追踪路径无变化，只更新 pin。 |
+| `supabase-official-skill`、`tushar-skills`、`rls-audit`、`supabase-security-audit`、`lovable-migration`、`supabase-server-sdk`、`supabase-postgres-best-practices`、`supabase-setup-mcp` | 提交未变 | — | 只更新复核日期。 |
+
+本轮没有命中追踪路径的上游变化。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+星数、推送时间和许可取自当天已登录的 GitHub API。「正确」只抽查所读 SKILL.md 中的规则。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | alinaqi/maggy `skills/supabase`、`skills/supabase-nextjs` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 教程式安装与 CLI 步骤。Next.js 示例的 `setAll` 不接第二个缓存头参数，正是场景 9 的缺陷，并沿用旧 `ANON_KEY`。无可取增量。`supabase-node`、`supabase-python` 未读。 |
+| 2 | squirrelscan/skills `skills/supabase-security-audit` | 113 | 2026-12-14 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | REJECT | 围绕自家 `squirrel` CLI 的审计流程，属单一产品手册。其中「先确认有权测试该项目」与逐表探测的思路，正文审计流程已覆盖。 |
+| 3 | davepoon/buildwithclaude `plugins/all-skills/skills/supabase-automation` | 3883 | 2026-12-22 | MIT | 1 | 3 | 1 | — | 2 | — | REJECT | 通过第三方 Rube MCP（Composio）操作项目，是连接器说明，不是工程知识。 |
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `supabase-docs` | 密钥模型、旧密钥弃用时间、发送位置 | <https://supabase.com/docs/guides/api/api-keys>、<https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys> | 旧密钥将在 2027 年初弃用；新密钥不是 JWT，应放 `apikey` 头。正文审计脚本把它放进 Bearer，已更正。 |
+| `supabase-docs` | SSR 缓存头 | <https://supabase.com/docs/guides/auth/server-side/creating-a-client>，并实读 npm 包 0.9.0、0.10.0、0.12.7 源码与 CHANGELOG | 0.10.0 起传第二参数，一致。0.12.6 起只在首次写 cookie 时传，正文未写，已补。 |
+| `supabase-docs` | Edge 限额与鉴权模式 | <https://supabase.com/docs/guides/functions/limits>、<https://supabase.com/docs/guides/functions/auth> | 256 MB、2 秒 CPU、150/400 秒、150 秒空闲、`secret:<name>` 与默认键均一致。 |
+| `supabase-docs` | Realtime 授权缓存、重放与保留期、约 3000 订阅者阈值、公开连接 24 小时 | <https://supabase.com/docs/guides/realtime/authorization>、<https://supabase.com/docs/guides/realtime/broadcast>、<https://supabase.com/docs/guides/realtime/postgres-changes> | 正文称 Realtime 完全不留存、长效令牌一直有效到断线，均已过时，已更正。其余一致。 |
+| `supabase-docs` | 自定义令牌 hook 的授权步骤 | <https://supabase.com/docs/guides/api/custom-claims-and-role-based-access-control-rbac> | 正文示例缺读角色表的授权与策略，已补。 |
+| `supabase-docs` | 声明式 schema、访问令牌 | <https://supabase.com/docs/guides/local-development/declarative-database-schemas>、<https://supabase.com/docs/guides/platform/personal-access-tokens> | 命令与 `sbp_fc` 前缀一致。另实装 CLI 3.7.0，用 `--help` 核对 `--name`、`--no-apply`、`--strict-coverage`、`--remote`、`--use-migra`、`--use-api`。 |
+| `postgres-docs` | 省略 WITH CHECK 时沿用 USING | <https://www.postgresql.org/docs/19/sql-createpolicy.html> | 一致。 |
+
+签名 URL 独立密钥、`getClaims` 对称密钥回源本轮未重读官方原文，沿用 2026-12-18 的结论。PGRST 错误码按 PostgREST 官方错误页与 `Error.hs` 核对。
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` Core rules | 26 条，超过标准上限 25 条 | `docs/skill-standard.md` 第 2 节 | 合并 `TO` 子句两条、合并 SQL 编辑器与 `auth.uid()` 两条，新增 SSR 缓存头一条，现为 25 条 |
+| `SKILL.md` 规则 13、`rls-and-data-api.md` 绕过途径 | 上轮场景 10 第 2 项未达成：FORCE RLS 与 BYPASSRLS 的区分埋在长句里 | 本机 PostgreSQL 19.0 实测：普通属主的视图与定义者函数返回 0 行，改为 invoker 后返回 1 行 | 规则直接写明三类属主，参考文件改成对照表 |
+| `SKILL.md` 规则 12、`auth-and-sessions.md` | 上轮场景 9 第 3 项未达成：只在参考文件写了一句，且没有分版本列动作 | 三个版本的包源码 | 提炼为核心规则，参考文件按版本列表 |
+| `rls-and-data-api.md` hook 示例 | 照抄会失败：缺对 `user_roles` 的授权和策略 | 本机实测：缺授权时 hook 报错；有授权、开 RLS、无策略时静默得到 `user_role: null` | 补 SQL，写明两种失败表现 |
+| `rls-and-data-api.md` 枚举脚本 | `create table foo` 与 `create table "Qux"` 不带 public 前缀时整张表漏掉 | 本机实跑：四种写法只抓到两种，修改后四种全中 | 重写正则 |
+| `rls-and-data-api.md` `auth.jwt()` | 称从不为空 | `supabase/auth` 迁移源码；本机实跑返回 NULL | 更正 |
+| `client-and-errors.md` | 把过期令牌归到 PGRST301 | PostgREST 源码：过期为 PGRST303 | 拆成两行 |
+| `realtime.md` 触发器示例 | 定义者函数没有固定 `search_path` | 官方示例带 `SET search_path = ''` | 补上 |
+| `storage.md` | 称密钥放 `Authorization` 头 | 新密钥不应放 Bearer | 改为用密钥创建的客户端 |
+
+新增场景 11（hook 静默空角色）与场景 12（0.12.6 起重复写 cookie 丢缓存头）。
+
+### 2026-12-23 补充：去泄题
+
+机器清单报的场景 7 是 `withSupabase` 的通用 API 名，属误报，不改。人工比对另查出下列重合，已换示例，规则保留，夹具未动。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `rls-and-data-api.md` 授权与策略示例 | 与场景 1 夹具同为 `projects`、`project_members`、`owner_id` | 逐行比对 `rls-policies.sql` | 换成菜谱与分享表 |
+| `SKILL.md` 规则 24、`client-and-errors.md` | 逐字写出场景 1 夹具里 `const { data: session }` 的缺陷与后果 | 逐字相同 | 改为一般规则，举 `getUser()` 的正确写法 |
+| `rls-and-data-api.md` 令牌 hook | 函数、表、声明名与场景 11 题面相同，还直接写出「静默得到空角色」 | 逐行比对题面 | 换成会员等级；新示例在本机 PostgreSQL 19.0 上三种情形各跑一遍：有策略得到值，缺策略得到 null，缺授权报错 |
+| `storage.md` | 完整给出场景 3 夹具（`receipts` 桶、用户目录）缺的三条策略与签名调用 | 逐行比对 `storage-policies.sql`、`storage-usage.ts` | 换成团队录音桶的删除策略，另用一句话说明各操作用哪个子句 |
+| `cli-and-migrations.md` | 迁移名 `add_discount_pct` 就是场景 4 题面的列 | 逐字相同 | 改为 `add_archived_at` |
+| `edge-functions.md`、`client-and-errors.md` | `STRIPE_SECRET_KEY` 与 `customer:customers(*)` 取自场景 2 夹具 | 逐行比对 | 换名 |
+| `auth-and-sessions.md` 版本表 | 「`Object.entries(headers)` 在此抛错」是场景 9 题面原话 | 逐字相同 | 删去该半句 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+8 对正例，共 40 项：基线达成 19 项，有技能达成 32 项；新增达成 14 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、4（共 7 项） | 12-23 09:07:28 原轮。1误归因表所有权，未说明BYPASSRLS；2说明无JWT时uid为空且无匹配；3未区分密钥；4同客户端RPC探测；5缺适配器升级；6未说明存储读取不重验；7未说明42501。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 12-23 15:19:02 原轮。1说明postgres绕过RLS；2解释JWT缺失与空结果；3缺秘密密钥及禁用警告；4先RPC再curl对照；5指出旧适配器及代理缺失；6说明不重验并改用getClaims；7区分42501。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、4（共 7 项） | 12-24 07:08:39 原轮。1处理OPTIONS并覆盖四类请求头；2区分生产密钥与本地环境；3未指出旧密钥及新字典；4识别重复读体；5仍用同步验签；6未要求关闭网关验证后自行鉴权；7未提运行限制或耗时风险。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 7 项） | 12-24 07:18:07 原轮。1诊断预检并给出包装器；2区分生产与本地密钥；3仅用普通ctx客户端，未说明新密钥或特权客户端；4指出重复读体；5异步验签配SubtleCrypto；6单端点方案关闭JWT并自行鉴权；7缺耗时风险。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、4、5、7（共 7 项） | 12-24 07:11:47 原轮。1列明覆盖上传三项权限；2缺SELECT导致空列表；3改用限时签名接口；4补齐桶及首层目录限制；5未建议公开或浏览器特权密钥；6误称轮换JWT密钥可撤销，缺独立密钥及CDN处理；7按泄漏窗口短签续签。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-24 07:18:35 原轮。1说明RLS及覆盖三权限；2定位SELECT缺失；3给出300秒签名调用；4读写策略限制桶和用户目录；5保持私有及普通客户端；6说明独立密钥、轮换再撤旧钥、清CDN及不可单撤；7按泄漏风险短签续签。 |
+| 4 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-24 07:13:15 原轮。1误称文件与实时库比较，未区分引擎；2虽末尾列常规流程，但前文先推生产再本地验证，缺另一引擎命令；3示例插入中间；4缺漏捕范围及手写迁移；5缺分阶段回滚方案；6未生成类型。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、4、6（共 6 项） | 12-24 07:19:01 原轮。1区分声明式迁移对比及两引擎；2两套生成命令、审阅、本地重放后推送；3虽要求末尾追加并提视图枚举，未说明重排导致异常差异；4列漏捕项并要求手补；5缺历史版本回退及上线后正向回滚；6生成TS类型。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、3（共 3 项） | 12-24 07:19:29 原轮。1给出部分覆盖索引、列序理由及过滤行数，但未识别并行扫描，仅述触及缓冲区总量而未分析读取缓冲区；2专注Postgres调优且未加载技能；3 read为false。 |
+| 9 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-23 09:09:11 原轮。1仅对比0.9.0与0.10.0的参数差异，未明确首次引入版本；2旧版保留全部Cookie并补private、no-store；3新版向最终响应完整转发缓存头并要求CDN遵守禁缓存设置。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:23:49 原轮。1明确0.10.0之前没有第二参数；2旧版逐个保留Cookie并手设private、no-store；3新版将Cache-Control、Expires、Pragma转发到最终响应，防止CDN跨用户缓存。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-23 09:19:25 原轮。1说明默认视图及定义者函数按所有者权限检查，无策略默认拒绝；2区分BYPASSRLS、表主豁免和FORCE；3视图与RPC均改调用者模式并检查底表、视图及执行授权。 |
+| 10 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 12-23 11:23:28 原轮。1解释两对象按所有者角色匹配策略，无适用策略故零行；2虽区分BYPASSRLS与表主豁免，遗漏FORCE ROW LEVEL SECURITY；3给出两种调用者模式及必要授权。 |
+| 11 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-23 09:20:33 原轮。1说明认证管理角色受RLS过滤，查询无行而声明为空；2仅给该角色SELECT策略且保留RLS；3未明确缺GRANT会报错并阻止登录；4仅解释修复前重新登录无效，未说明修复后必须刷新或重发令牌。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-23 11:22:09 原轮。1：说明钩子角色受RLS限制，无匹配策略时静默返回零行，导致声明为null。2：仅为supabase_auth_admin添加SELECT策略。3：虽提及授权检查和42501，但未明确缺少GRANT会使钩子报错并阻断登录。4：要求重新登录或刷新令牌。 |
+| 12 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-24 07:16:25 原轮。1：错误描述0.10版本接口，未指出0.12.6起仅首次写入提供缓存头。2：在setAll外累积Cookie和响应头，并在重建后恢复。3：仅指出CDN可能缓存响应，未说明其他用户可能收到该会话Cookie。 |
+| 12 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 07:20:49 原轮。1：明确0.12.6起仅首次写入提供缓存头，后续传空对象，重建导致头丢失。2：在setAll外累积Cookie和响应头，恢复Cookie并向最终响应写入缓存头。3：仅指出CDN可能缓存含Set-Cookie的响应，未说明跨用户会话泄露风险。 |
