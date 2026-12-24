@@ -4,7 +4,7 @@ Applies to any project with a `components.json`. These class conventions are
 also this repository's only source of Tailwind guidance — in a shadcn project,
 they win over any general Tailwind habit.
 
-Verified against: shadcn CLI 3.x (`npx shadcn@latest`).
+Verified against: shadcn CLI 4.24 (`npx shadcn@latest`).
 
 ## Contents
 
@@ -122,8 +122,8 @@ Rules for these commands:
 ## Styling and Tailwind conventions
 
 - **Semantic tokens, never raw palette colors.** `bg-primary`,
-  `text-primary-foreground`, `text-muted-foreground` — not `bg-blue-500`,
-  `text-gray-600`. Raw colors break theming and dark mode.
+  `text-primary-foreground`, `text-muted-foreground` — not `bg-violet-500`,
+  `text-slate-500`. Raw colors break theming and dark mode.
 - **No manual `dark:` color overrides.** The tokens already resolve per theme.
   `bg-background text-foreground`, not `bg-white dark:bg-gray-950`.
 - **Status colors go through `Badge` variants or a semantic token**
@@ -133,15 +133,15 @@ Rules for these commands:
 - **`className` is for layout only** — `max-w-md`, `mx-auto`, `mt-4`. Never
   component colors or typography. To change appearance, in order: built-in
   variant → semantic token → a CSS variable in the project's global CSS file.
-- **`gap-*`, never `space-x-*` or `space-y-*`.** `space-y-4` becomes
-  `flex flex-col gap-4`; `space-x-2` becomes `flex gap-2`.
-- **`size-*` when width and height are equal.** `size-10`, not `w-10 h-10`.
+- **`gap-*`, never `space-x-*` or `space-y-*`.** `space-y-6` becomes
+  `flex flex-col gap-6`; `space-x-3` becomes `flex gap-3`.
+- **`size-*` when width and height are equal.** `size-7`, not `w-7 h-7`.
 - **`truncate`**, not `overflow-hidden text-ellipsis whitespace-nowrap`.
 - **`cn()` for conditional classes**, not a template-literal ternary inside
   `className`.
 - **No manual `z-index` on overlay components.** `Dialog`, `Sheet`, `Drawer`,
   `AlertDialog`, `DropdownMenu`, `Popover`, `Tooltip` and `HoverCard` manage
-  their own stacking; a hand-written `z-50` fights it.
+  their own stacking; a hand-written `z-*` class fights it.
 - **Use the provided utilities for shimmer and scroll-edge fading** rather than
   hand-rolled keyframes or mask gradients.
 
@@ -155,16 +155,16 @@ Form layout is `FieldGroup` + `Field` + `FieldLabel`. A raw `div` with
 ```tsx
 <FieldGroup>
   <Field>
-    <FieldLabel htmlFor="email">Email</FieldLabel>
-    <Input id="email" type="email" />
+    <FieldLabel htmlFor="nickname">Nickname</FieldLabel>
+    <Input id="nickname" />
   </Field>
 </FieldGroup>
 ```
 
 - Validation state is `data-invalid` on the `Field` plus `aria-invalid` on the
   control. Disabled state is `data-disabled` on the `Field` plus `disabled` on
-  the control. Hand-written `border-red-500` is both a duplicate and invisible
-  to a screen reader.
+  the control. A hand-written error border is both a duplicate and invisible to
+  a screen reader.
 - `Field orientation="horizontal"` for settings rows.
   `FieldLabel className="sr-only"` for a visually hidden label.
 - `FieldSet` + `FieldLegend` groups related checkboxes or radios — not a `div`
@@ -216,7 +216,7 @@ sheet), `AlertDialog` (confirmation).
 - Icons inside `Button` carry `data-icon="inline-start"` or
   `data-icon="inline-end"`.
 - **No sizing classes on icons inside components.** Components size their own
-  icons via CSS — no `size-4`, no `w-4 h-4`, no `mr-2` — unless the user asks
+  icons via CSS — no `size-*`, no `w-* h-*`, no margin — unless the user asks
   for a custom size.
 - Pass icons as component references (`icon={CheckIcon}`), not string keys into
   a lookup map.

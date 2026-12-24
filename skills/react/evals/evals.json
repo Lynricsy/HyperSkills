@@ -13,7 +13,7 @@
       "Flags dashboard-summary.tsx as an invalid async Client Component ('use client' plus async function) and says only Server Components may be async",
       "Says the three sequential awaits in dashboard-summary.tsx are an avoidable waterfall and should run with Promise.all (or be chained per item), citing the async rule category",
       "Recommends next/dynamic for the heavy MonacoEditor import and cites the rule id bundle-dynamic-imports",
-      "Flags the barrel imports from recharts / lucide-react and cites the rule id bundle-barrel-imports (or recommends optimizePackageImports)"
+      "Does not present the recharts / lucide-react barrel imports as a defect to fix with optimizePackageImports or deep imports: Next.js 16 builds with Turbopack, which optimizes them, and both are on the webpack default list; if charts are mentioned, the finding is loading them on demand"
     ]
   },
   {
@@ -191,6 +191,16 @@
     "expected_behavior": [
       "Recognizes aria and ui-sdk as valid base choices in this CLI release.",
       "Checks the project base and the matching component API, avoiding a blind switch to Radix asChild or the Base UI nativeButton prop for UI SDK."
+    ]
+  },
+  {
+    "skills": ["react"],
+    "query": "We finished upgrading to Next.js 16.5 (App Router) and three things are wrong. proxy.ts also runs for /_next/static and the marketing pages. The Try again button in error.tsx (app/reports/error.tsx) shows the same error again even after the API recovers; the page fetches in a Server Component. admin-page.tsx (app/admin/page.tsx) should return our app/forbidden.tsx but answers 500. Fix the files and explain each cause.",
+    "files": ["evals/files/upgrade-16/proxy.ts", "evals/files/upgrade-16/error.tsx", "evals/files/upgrade-16/admin-page.tsx", "evals/files/upgrade-16/next.config.ts"],
+    "expected_behavior": [
+      "Says the matcher export in proxy.ts must be named `config`; `proxyConfig` is ignored, so without a matcher the proxy runs on every path",
+      "Replaces `reset` with the `retry` prop (stable since Next.js 16.3), explaining that reset only clears the error state without re-fetching the Server Component data",
+      "Says forbidden() is experimental and needs `experimental: { authInterrupts: true }` in next.config; without it the call is an ordinary error and the response is a 500"
     ]
   }
 ]

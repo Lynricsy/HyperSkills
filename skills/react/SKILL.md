@@ -4,7 +4,7 @@ description: "Develops React and Next.js App Router web applications, components
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: framework
 ---
 
@@ -49,12 +49,13 @@ Rule ids in parentheses are the citable ids used by `## Output format`.
    create the promises first and await at the end (`async-parallel`). Each
    sequential `await` adds a full round trip; this is the single largest
    available win.
-3. Import icons and components from their source path, or enable
-   `optimizePackageImports` (Next.js 13.5+), never from a library's barrel
-   entry (`bundle-barrel-imports`). Barrel entries pull thousands of modules
-   into every cold start.
+3. Outside Next.js, import icons and components from their source path, not from
+   a library's barrel entry (`bundle-barrel-imports`): it pulls thousands of
+   modules into every cold start. In Next.js do not report this for Turbopack
+   builds (the 16+ default) or for libraries that webpack builds already
+   rewrite, such as `lucide-react`, `@mui/material` and `recharts`.
 4. Load components that are not on the first paint on demand
-   (`bundle-dynamic-imports`). A statically imported editor or chart ships to
+   (`bundle-dynamic-imports`). A statically imported map or PDF viewer ships to
    every visitor who never opens it.
 5. Give sibling Server Components their own fetches instead of fetching in the
    parent (`server-parallel-fetching`). Siblings render concurrently; a
@@ -74,8 +75,9 @@ Rule ids in parentheses are the citable ids used by `## Output format`.
    serializable contents. Project custom class instances to plain data and
    keep ordinary callbacks on the client. Server Functions can cross.
 10. Verify authentication and authorization inside every Server Action
-    (`server-auth-actions`). Actions are public endpoints; middleware, layout
-    and page guards do not run when one is invoked directly.
+    (`server-auth-actions`). Actions are public endpoints: layout and page guards
+    do not run when one is invoked, and `proxy.ts` runs only if its matcher
+    covers the route the action is posted to.
 11. Never define a component inside another component
     (`rerender-no-inline-components`). Each render creates a new component
     type, so React remounts it and destroys its state, focus and scroll.
@@ -284,24 +286,24 @@ Rules with no id — a correctness bug the rule set does not name — use
 Worked example:
 
 ```
-## app/dashboard/page.tsx
+## app/listings/page.tsx
 
-app/dashboard/page.tsx:1 - rsc-boundary-at-leaves: 'use client' on the route entry
-  Impact: the whole route opts out of server rendering; both fetches wait for
-  hydration before they start.
-  Fix: drop the directive here, await the data in the page, and move the editor
-  toggle into a small client child.
+app/listings/page.tsx:12 - server-serialization: passes full `listing` rows to
+  ResultMap, which reads only `id`, `lat` and `lng`
+  Impact: every unused column is serialized into the HTML and into each later
+  RSC payload.
+  Fix: `listings.map(({ id, lat, lng }) => ({ id, lat, lng }))`.
 
-app/dashboard/page.tsx:4 - bundle-barrel-imports: three charts imported from the
-  recharts barrel entry
-  Impact: pulls the library's full module graph into the client bundle and every
-  cold start.
-  Fix: add recharts to optimizePackageImports in next.config.ts, or import the
-  chart modules directly.
+## app/listings/share-button.tsx
+
+app/listings/share-button.tsx:8 - rerender-defer-reads: `useSearchParams()` is
+  read only inside the click handler
+  Impact: the button re-renders on every filter change.
+  Fix: read `window.location.search` in the handler and drop the hook.
 
 ## Verdict
-1 boundary, 1 bundle, 0 correctness. Fix the 'use client' boundary first — the
-bundle finding shrinks once the charts are behind a client leaf.
+1 server, 1 re-render, 0 correctness. Trim the serialized rows first — every
+visitor downloads them, while the extra re-render is cheap.
 ```
 
 ## Environment

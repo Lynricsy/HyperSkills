@@ -1,7 +1,7 @@
 # Upstream provenance for this skill. Schema: docs/skill-standard.md section 7.
 # `commit` is filled automatically by: uv run tools/check_upstream.py --pin react
 skill: react
-version: "2026.12.18"           # must equal SKILL.md metadata.version
+version: "2026.12.22"           # must equal SKILL.md metadata.version
 upstreams:
   - id: vercel-react-bp
     kind: repo
@@ -12,7 +12,7 @@ upstreams:
     commit: 18e8440f8e9eebe072fe1617bf19af957e942a97
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Impact-ordered React performance rules with their stable ids, plus the composition and state-contract rules."
     notes: "Repo declares no root license; the skill frontmatter declares MIT. Its rerender-memo-with-default-value rule is rewritten: a non-primitive default parameter does not break memo()'s own prop comparison (defaults apply after it), but it does destabilise downstream hook dependencies and memoized children."
   - id: addy-frontend-ui
@@ -21,10 +21,10 @@ upstreams:
     url: https://github.com/addyosmani/agent-skills
     paths: [skills/frontend-ui-engineering]
     ref: main
-    commit: 57d90c8b288b6d87787e6451f24af6e095ef4488
+    commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Colocated file layout, composition over configuration, container/presentation split, the state-location ladder, prop-drilling limit, and loading/empty/error state requirements."
     notes: "Only the architecture and state sections are merged; the design and accessibility sections belong to the frontend-design skill. The upstream reference to a repo-level references/ directory is dropped because a per-skill install does not copy it."
   - id: nextjs-cache-components
@@ -38,10 +38,10 @@ upstreams:
       - skills/next-dev-loop
       - skills/next-bundle-optimizer
     ref: canary
-    commit: f9319615037ba9fb54ae30cbbcf2b019125d113c
+    commit: 9fdf547fdaa8d5a902075e711b4051ae71468991
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Cache Components adoption sequence and the instant-navigation loop: phases and gates, the blocking-shape fixes, the instant() guard, loading-UI reuse, and the post-optimization prefetching check. next-bundle-optimizer surfaced the 16.4 rename of the bundle analyzer command (`next analyze`, with `experimental-analyze` kept as an alias)."
     notes: "Tracked on the canary branch, which is where these skills ship. Version floor Next.js 16.3+ is stated in the reference because none of its verdicts hold below it. The analyzer rename was verified in `packages/next/src/bin/next.ts` at v16.4.0 (`command('analyze').alias('experimental-analyze')`) against v16.3.8 (only `experimental-analyze`); next-bundle-optimizer's snapshot/export workflow was not merged."
   - id: openai-plugins-nextjs
@@ -50,22 +50,22 @@ upstreams:
     url: https://github.com/openai/plugins
     paths: [plugins/vercel/skills/nextjs]
     ref: main
-    commit: 9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4
+    commit: 84267b5457bcc380c35113b68caf6599099c31b5
     license: NONE
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "App Router API semantics: file conventions, RSC boundary validity, async request APIs, runtime choice, directives, error handling, data-pattern selection, route handlers, metadata, image, font, scripts, hydration, suspense bailout, parallel routes, bundling, self-hosting and dev-server debugging."
-    notes: "No license grant; included under fair-use with attribution per project policy. Codex-specific frontmatter (metadata.priority, docs, sitemap, pathPatterns, bashPatterns, promptSignals) was stripped."
+    notes: "No license grant; included under fair-use with attribution per project policy. Codex-specific frontmatter (metadata.priority, docs, sitemap, pathPatterns, bashPatterns, promptSignals) was stripped. Its rules naming the proxy matcher export proxyConfig, using next/image priority, and offering only reset in error.tsx are outdated or wrong on Next.js 16.5.3 (built and run at the 2026-12-22 sync) and were replaced."
   - id: shadcn-official
     kind: repo
     repo: shadcn-ui/ui
     url: https://github.com/shadcn-ui/ui
     paths: [skills/shadcn]
     ref: main
-    commit: b19754fa65a9b47d361d1c4c3d4167505fdaf41c
+    commit: b37b8de86abf8da35698ac8a0249118959330ed6
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "The shadcn workflow (info, docs, search, add, review), the styling and Tailwind conventions, form and composition rules, icon rules, base-vs-radix API differences, registry rules and theming."
     notes: "Claude-Code-specific frontmatter (user-invocable, allowed-tools) was stripped, and the upstream load-time command-injection block was rewritten as an explicit first step of the add-shadcn-component workflow."
   - id: anthropic-web-artifacts
@@ -77,7 +77,7 @@ upstreams:
     commit: c82f95bc9d46711013adb11f692bcd915f559ce0
     license: NOASSERTION
     relation: reference
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Read for scaffolding conventions when starting a React project from scratch; no content was copied."
     notes: "Per-skill LICENSE.txt. Reference only: its scaffolding is bound to the Claude artifact runtime, and the shadcn CLI covers the same ground portably."
   - id: terminalskills-react
@@ -89,7 +89,7 @@ upstreams:
     commit: 7e76370418c652bea0e656b351cdc1644b446fee
     license: Apache-2.0
     relation: reference
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Surfaced the missing rule that RSC apps must keep `react-server-dom-*` on a patched release; the rule as written (latest patch of the line, Next.js vendoring, evidence to close) rests on the React and Next.js security advisories. No content copied."
     notes: "The rest of the file is tutorial material this skill already covers."
   - id: react-security-advisories
@@ -97,7 +97,7 @@ upstreams:
     url: https://github.com/facebook/react/security/advisories
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "The RSC security-release section in references/nextjs-ops-and-debug.md and core rule 21: every RSC advisory since December 2025 patches `react-server-dom-webpack`/`-turbopack`/`-parcel` on all supported lines at once (19.0.x, 19.1.x, 19.2.x and, from October 2026, 19.3.x)."
     notes: "Read through `gh api repos/facebook/react/security-advisories` and the React CHANGELOG on 2026-10-15: ten advisories from GHSA-fv66-9v8q-g76r (2025-12-03) to GHSA-xqc2-xf4c-x3h3 (2026-10-14, patched in 19.0.9/19.1.10/19.2.9/19.3.1); re-read 2026-11-30, no newer React advisory. Next.js App Router vendors these packages under `packages/next/src/compiled/react-server-dom-*`, and vercel/next.js publishes its own advisories (most recently 2026-11-03, patched in 16.4.6)."
   - id: react-docs
@@ -105,14 +105,14 @@ upstreams:
     url: https://react.dev/reference
     license: CC-BY-4.0
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Correctness arbiter and version floors; the sole source for the Actions form-state section (useActionState, useFormStatus, useOptimistic)."
-    notes: "React 19.2 release notes fix the availability floor for Activity and useEffectEvent; GitHub releases report react 19.3.1 as current (2026-11-30). The useOptimistic example follows the reference's rule that the setter runs inside an Action, re-checked by rendering it under react-dom 19.3.1."
+    notes: "React 19.2 release notes fix the availability floor for Activity and useEffectEvent; GitHub releases report react 19.3.1 as current (2026-12-22). The useOptimistic example follows the reference's rule that the setter runs inside an Action, re-checked by rendering it under react-dom 19.3.1."
   - id: nextjs-docs
     kind: docs
     url: https://nextjs.org/docs
     license: MIT
     relation: merged
-    synced_at: "2026-12-18"
+    synced_at: "2026-12-22"
     contributes: "Arbiter for data-fetching and caching semantics, and for the cacheComponents and instant-navigation version facts."
-    notes: "Same repository and license as vercel/next.js; GitHub releases report next 16.4.6 (2026-11-09) as current GA (2026-11-30). Verified 0cf37690 (exposeTestingApiInProductionBuild must be enabled at both next build and next start) and 24380575 (instant() dev iteration vs production verdict) in vercel/next.js docs."
+    notes: "Same repository and license as vercel/next.js; npm reports next 16.5.3 as current GA (2026-12-22); facts were read from the documentation bundled in that package (dist/docs) and checked against a small build. Verified 0cf37690 (exposeTestingApiInProductionBuild must be enabled at both next build and next start) and 24380575 (instant() dev iteration vs production verdict) in vercel/next.js docs."

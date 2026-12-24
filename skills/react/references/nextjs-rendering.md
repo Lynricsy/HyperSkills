@@ -4,7 +4,7 @@ Everything between the route file and the pixels: metadata and social images,
 `next/image`, `next/font`, `next/script`, error and not-found UI, the Suspense
 bailout rules, and parallel/intercepting routes.
 
-Verified against: Next.js 16.3.
+Verified against: Next.js 16.5.
 
 ## Contents
 
@@ -110,7 +110,7 @@ import Image from 'next/image'
 
 // Local import — dimensions and blur hash are inferred
 import hero from './hero.png'
-<Image src={hero} alt="Hero" placeholder="blur" priority />
+<Image src={hero} alt="Hero" placeholder="blur" preload />
 
 // Remote — width and height are required, and the host must be allowed
 <Image src="https://cdn.example.com/a.jpg" alt="A" width={800} height={400} />
@@ -130,8 +130,11 @@ Rules that matter:
 - `fill` without `sizes` downloads the largest candidate. Always pair them:
   `sizes="100vw"` for a full-width hero,
   `sizes="(max-width: 768px) 100vw, 33vw"` for a three-column grid.
-- `priority` on the LCP image only. Everything below the fold is lazy by
+- `preload` on the LCP image only (`priority` is its deprecated name from
+  Next.js 16; use `priority` on 15). Everything below the fold is lazy by
   default and needs nothing.
+- `quality` values must be listed in `images.qualities`, which defaults to
+  `[75]` from Next.js 16; any other value is coerced to the nearest one listed.
 - `width` and `height` are display dimensions, not an aspect ratio. `width={16}
   height={9}` requests a 16-pixel image.
 - With `output: 'export'` there is no optimizer: use `unoptimized`, or a custom
@@ -196,20 +199,26 @@ Strategies: `afterInteractive` (default), `lazyOnload` (idle time),
 
 ## Error and not-found UI
 
-`error.tsx` must be a Client Component and receives `error` and `reset`:
+`error.tsx` must be a Client Component and receives `error`, `retry`
+(Next.js 16.3+) and `reset`:
 
 ```tsx
 'use client'
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <div>
       <h2>Something went wrong</h2>
-      <button onClick={reset}>Try again</button>
+      <button onClick={() => retry()}>Try again</button>
     </div>
   )
 }
 ```
+
+`retry()` re-fetches the segment and renders it again. `reset()` only clears the
+error and re-renders what is already there, so an error thrown by a Server
+Component comes straight back. Below 16.3, call `router.refresh()` and `reset()`
+together inside `startTransition`.
 
 Errors bubble to the nearest `error.tsx` at or above the failing segment. An
 error thrown by the root layout itself is caught only by `global-error.tsx`,
@@ -230,7 +239,9 @@ import { redirect, permanentRedirect, notFound, forbidden, unauthorized } from '
 - `permanentRedirect()` — 308; browsers cache it, so use it only for a real URL
   migration.
 - `notFound()` / `forbidden()` / `unauthorized()` — render `not-found.tsx`,
-  `forbidden.tsx`, `unauthorized.tsx`.
+  `forbidden.tsx`, `unauthorized.tsx`. The last two are experimental: without
+  `experimental: { authInterrupts: true }` they throw an ordinary error and the
+  response is a 500, not a 403 or 401.
 
 All of them signal by throwing. Never call one inside a `try` block whose
 `catch` swallows errors: the navigation is cancelled and replaced by your error
@@ -244,7 +255,7 @@ branch. Call them after the `try`, or start the `catch` with
 | Hook | Needs a Suspense boundary |
 |---|---|
 | `useSearchParams()` | yes, always in a static route |
-| `usePathname()` | yes in a dynamic route (optional with `generateStaticParams`) |
+| `usePathname()` | only with `cacheComponents`, in a dynamic route whose params are not all in `generateStaticParams` |
 | `useParams()` | no |
 | `useRouter()` | no |
 
@@ -299,9 +310,10 @@ segment up, `(..)(..)` two, `(...)` from the root. If `@modal` lives in
 
 Three gotchas, in order of how often they bite:
 
-1. **Every `@slot` folder needs `default.tsx`.** Without it, refreshing any page
-   404s, because Next.js cannot decide what to render in the slot. Nested route
-   groups each need their own.
+1. **Every `@slot` folder needs `default.tsx`.** From Next.js 16 a missing one
+   is an error; on 15 it is a 404 when the page is refreshed, because Next.js
+   cannot decide what to render in the slot. Nested route groups each need their
+   own.
 2. **Close a modal with `router.back()`**, never `router.push()` or a `<Link>`.
    `push` adds a history entry (so Back re-opens the modal) and does not clear
    the intercepted route.

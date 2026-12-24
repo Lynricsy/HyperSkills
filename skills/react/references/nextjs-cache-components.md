@@ -4,7 +4,7 @@ Two jobs: turning `cacheComponents` on without drowning in blocking-route
 errors (adoption), and growing a route's static shell until its navigation is
 instant, with a test that keeps it that way (optimization).
 
-Verified against: Next.js 16.4, `@next/playwright` 16.4. Requires Next.js
+Verified against: Next.js 16.5, `@next/playwright` 16.5. Requires Next.js
 16.3+ with `cacheComponents: true`; below that, none of the verdicts here mean
 anything — upgrade with `npx @next/codemod@latest upgrade latest` first, then
 read the version upgrade guide for what the codemod does not cover.
@@ -164,15 +164,15 @@ verdict comes from the build, not the platform. Two invariants:
   no-ops (startup alone cannot add the client lock). Because `next start`
   reloads `next.config`, omitting it at startup lets initial page loads render
   request-time content during `instant()` while client navigations still pause.
-  Run both stages with the env var set (`EXPOSE_TESTING_API=1 pnpm build &&
-  EXPOSE_TESTING_API=1 pnpm start --port 3000`), never in real production:
+  Give both stages the same flag (an env var of your own, `INSTANT_RIG` below),
+  never in real production:
 
 ```ts
 // next.config.ts
 export default {
   cacheComponents: true,
   experimental: {
-    exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1',
+    exposeTestingApiInProductionBuild: process.env.INSTANT_RIG === 'on',
   },
 }
 ```

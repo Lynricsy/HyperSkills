@@ -4,7 +4,7 @@ Which mechanism moves the data, and how to keep the server side off the
 critical path. Read this when deciding how data flows, or when reviewing server
 performance.
 
-Verified against: Next.js 16.3.
+Verified against: Next.js 16.5.
 
 ## Contents
 
@@ -76,7 +76,7 @@ export async function createPost(formData: FormData) {
 Requirements, in order: validate the input, verify the session, check
 authorization, then mutate. `server-auth-actions` is CRITICAL because an Action
 is a public endpoint — an unauthenticated caller can invoke it directly, and no
-middleware or layout guard runs.
+layout or page guard runs.
 
 Constraints: POST only, internal callers only, serializable return values only.
 

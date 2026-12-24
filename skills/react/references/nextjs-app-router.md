@@ -3,7 +3,7 @@
 Route structure and the server/client boundary. Read this before writing or
 fixing anything under `app/`.
 
-Verified against: Next.js 16.3, React 19.3.
+Verified against: Next.js 16.5, React 19.3.
 
 ## Contents
 
@@ -29,7 +29,7 @@ Verified against: Next.js 16.3, React 19.3.
 | `error.tsx` | error boundary for the segment | **must be a Client Component** |
 | `global-error.tsx` | error boundary for the root layout; must render `<html>` and `<body>` | must be a Client Component |
 | `not-found.tsx` | 404 UI | Server by default |
-| `forbidden.tsx` / `unauthorized.tsx` | targets of `forbidden()` / `unauthorized()` | Server by default |
+| `forbidden.tsx` / `unauthorized.tsx` | targets of `forbidden()` / `unauthorized()`; experimental, need `experimental.authInterrupts` | Server by default |
 | `route.ts` | Route Handler (API endpoint) | server only |
 | `template.tsx` | like a layout but remounts on navigation | Server by default |
 | `default.tsx` | fallback for a parallel-route slot | Server by default |
@@ -56,13 +56,14 @@ Verified against: Next.js 16.3, React 19.3.
 
 ## Middleware became `proxy.ts` (Next.js 16+)
 
-Same capabilities, three renames. Getting this wrong means the file silently
-does nothing.
+Same capabilities, two renames: the file and the function. The matcher export
+is still called `config`. Any other name is ignored without a warning, so the
+proxy runs on **every** path, static assets included.
 
-| Version | File | Export | Config export |
+| Version | File | Export | Matcher export |
 |---|---|---|---|
 | 14–15 | `middleware.ts` | `middleware()` | `config` |
-| 16+ | `proxy.ts` | `proxy()` | `proxyConfig` |
+| 16+ | `proxy.ts` | `proxy()` | `config` |
 
 ```ts
 // proxy.ts, project root
@@ -73,10 +74,13 @@ export function proxy(request: NextRequest) {
   return NextResponse.next()
 }
 
-export const proxyConfig = { matcher: ['/dashboard/:path*', '/api/:path*'] }
+export const config = { matcher: ['/account/:path*', '/api/:path*'] }
 ```
 
 `npx @next/codemod@latest upgrade` performs the rename.
+
+A Server Action is a POST to the route that renders it, so a matcher that skips
+that route skips the action too. Authorize inside the action regardless.
 
 ---
 
@@ -115,9 +119,9 @@ compiled into the browser bundle. Removing the directive fixes both.
 ### `'use client'` belongs on the leaf
 
 The directive is contagious downward: every module the file imports becomes part
-of the client graph. On a `page.tsx` it opts the entire route out of server
-rendering — data fetching moves to the browser and cannot start until the
-JavaScript has downloaded and hydrated.
+of the client graph. A `page.tsx` that carries it is still prerendered to HTML,
+but the page can no longer await data on the server: fetching moves to the
+browser and cannot start until the JavaScript has downloaded and hydrated.
 
 Push it down to the smallest component that actually needs state, an event
 handler or a browser API. A page that renders four sections where one has a
@@ -167,8 +171,8 @@ whose exports are all actions, or inline as the first statement of an async
 function inside a Server Component.
 
 Because an action is a public endpoint, it must verify authentication and
-authorization itself. Middleware, layout guards and page checks do not run when
-it is invoked directly.
+authorization itself. Layout guards and page checks do not run when it is
+invoked, and `proxy.ts` only covers it through its matcher.
 
 ### `'use cache'`
 

@@ -568,3 +568,102 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 14 | deepseek-flash high | 无 | false | 无（共 2 项） | 称aria和ui-sdk不是有效base值，与期望相反。虽提醒先确认项目base，但整体未通过 |
 | 14 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 认可aria和ui-sdk有效，并要求查项目info与组件源码，避免盲目改asChild |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vercel-react-bp` | `18e8440f`（未变） | — | 提交未变，更新复核日期。 |
+| `addy-frontend-ui` | `57d90c8b..6d9652ef` | `skills/frontend-ui-engineering/SKILL.md` | 见表下逐条裁决。 |
+| `nextjs-cache-components` | `f9319615..65b1a05d` | `skills/next-bundle-optimizer/SKILL.md` | 见表下逐条裁决。 |
+| `openai-plugins-nextjs` | `9eb71b6f..84267b54` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `shadcn-official` | `b19754fa..b37b8de8` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `anthropic-web-artifacts` | `c82f95bc`（未变） | — | 提交未变，更新复核日期。 |
+| `terminalskills-react` | `7e763704`（未变） | — | 提交未变，更新复核日期。 |
+
+`addy-frontend-ui`：给 React Query 乐观更新示例加 `onSettled` 重新拉取。正文只写「用服务端缓存库自带的乐观 API」，没有该示例，不改。
+
+`nextjs-cache-components`：`next-bundle-optimizer` 删掉沙箱外运行的要求并调整报告用词，不影响正文。
+
+`postpin.py`：`nextjs-cache-components` 写入的提交比审阅 HEAD 多 4 个，未命中追踪路径，也没有新增 skill 类文件。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| 无 | — | — | 工作包第 3 节没有分给本 skill 的新增文件。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `Heyvhuang/copybook-skills` `optimize-react` | 159 | 2026-12-20 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 未定 | REJECT | 31 行，自述改写自已追踪的 `vercel-labs/agent-skills`；「先量一条路由再改主因」的流程已在本 skill 的工作流里。 |
+| 2 | `modu-ai/moai-adk` `moai-ref-react-patterns` | 1282 | 2026-12-22 | Apache-2.0 | 1 | 3 | 1 | 未抽查 | 2 | 未定 | REJECT | 目录结构、状态库选型和通用清单，没有版本陷阱；指定 Zustand、nuqs 等，与「一个默认方案」冲突。 |
+| 3 | `alinaqi/maggy` `react-web` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 未定 | REJECT | 教程式：测试先行流程加样板代码，正文没有 App Router 内容。 |
+| 4 | `Zyrexnn/Cybermes` `hunt-nextjs` | 1123 | 2026-12-08 | Apache-2.0 | 0 | 3 | 2 | 未抽查 | 2 | 未定 | REJECT | 攻击向的漏洞挖掘手册，不属于应用工程范围；其中 Server Action 需自行鉴权的结论已有规则 10。 |
+| 5 | `kovrichard/catalyst` 4 个 `next-*` | 471 | 2026-12-21 | MIT | 0 | 3 | — | — | 2 | — | REJECT | 目录名与描述和已追踪的 `vercel/next.js` `skills/` 相同，是随模板分发的副本。 |
+
+其余 20 个只按描述与路径排除：`Donchitos/Claude-Code-Game-Studios`、`mukul975/Anthropic-Cybersecurity-Skills`、`deanpeters/Product-Manager-Skills`、`aaron-he-zhu/aaron-marketing-skills`、`mims-harvard/ToolUniverse`、`bitwize-music-studio/claude-ai-music-skills`、`thevibeworks/claude-code-docs` 只是名称含 next 或 react；`Charlie85270/Dorothy`、`speakeasy-api/gram` 是 `vercel-react-best-practices` 副本；`markstream-vue`、`gotempsh/temps`、`resend/resend-skills`、`DemonDamon/AgenticX`、`kennyzir/7deer_skills` 是单一产品或行业内容；`mirzaaghazadeh/iphone-duo-skills`、`meta-quest/agentic-tools` 属 React Native；`TheGoat395/Agent-Skills`、`sandbaseai/sandbase-skills` 是动效库用法，属 `frontend-design`；`agent-sh/agnix` 命中的是测试夹具；`OneWave-AI/claude-skills` 是组件生成模板。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `react-security-advisories` | 最新两条公告的包与修复版本 | <https://github.com/facebook/react/security/advisories> | GHSA-xqc2-xf4c-x3h3、GHSA-h3gv-c5rc-p453 仍为最新，三种包同时修在 19.0.9、19.1.10、19.2.9、19.3.1，与规则 21 一致。 |
+| `react-docs` | 当前版本；Actions 表单状态；可传递的属性类型 | <https://react.dev/reference/react>、<https://react.dev/reference/react/useOptimistic>、<https://react.dev/reference/rsc/use-client> | 19.3.1 仍为最新。页面已打开，这些 API 自 12-18 复核后没有新版本，正文无需改动。 |
+| `nextjs-docs` | GA 16.5.3；proxy 匹配导出名；error.js 属性；next/image 的 `preload`、`qualities`；`forbidden()`；Turbopack 与 webpack 配置；`optimizePackageImports` 默认清单；`--debug-build-paths`；`usePathname` | <https://nextjs.org/docs/app/api-reference/file-conventions/proxy>、<https://nextjs.org/docs/app/api-reference/file-conventions/error> 以及 `next@16.5.3` 包内 `dist/docs` | 多处过时或有误，见下节，已改正。 |
+
+## 2026-12-22 自身质量审查
+
+实跑环境：next 16.5.3、react 19.3.1 的最小 App Router 项目（构建并启动），shadcn 4.24.1 命令行帮助。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| nextjs-app-router.md proxy | 匹配导出写成 `proxyConfig` | 包内没有任何 `proxyConfig`；实跑：该写法下代理对所有路径生效且无警告，改为 `config` 后只对匹配路径生效 | 改正并写明后果 |
+| SKILL 规则 3；rules-bundle-client.md | 建议给 `lucide-react`、`@mui/material`、`recharts` 加 `optimizePackageImports` | 官方默认清单已含这些库；Turbopack 自行优化且不需要该配置 | 改写规则、示例与 Output format 样例 |
+| 场景 1 判据第 7 条 | 要求把 recharts、lucide-react 的桶导入报为缺陷 | 同上 | 改判据 |
+| SKILL 规则 10 等三处 | 「调用 Server Action 时中间件不运行」 | 官方 proxy 文档：Action 是对所在路由的 POST，匹配器覆盖该路由时会运行 | 改正，仍要求在 Action 内鉴权 |
+| nextjs-app-router.md 与样例 | 页面加 `'use client'` 会「退出服务端渲染」 | 客户端组件仍会预渲染成 HTML，损失的是服务端取数与包体积 | 改正 |
+| nextjs-rendering.md 错误 UI | 只给 `reset` | 官方：16.3 起 `retry` 稳定，`reset` 不重新取数 | 改用 `retry` 并说明差别 |
+| nextjs-rendering.md 图片 | 用已弃用的 `priority`，没提 `qualities` | 官方 image 页 | 改为 `preload`，补默认 `[75]` |
+| nextjs-rendering.md、app-router.md | 没说 `forbidden()`、`unauthorized()` 是实验功能 | 官方页标 experimental；实跑未开开关时返回 500 | 补 `authInterrupts` |
+| nextjs-rendering.md `usePathname` | 说动态路由都需要 Suspense | 官方：只在 `cacheComponents` 下且参数未全部枚举时 | 改正 |
+| nextjs-rendering.md 并行路由 | 缺 `default.tsx` 写成刷新 404 | 官方：命名插槽缺文件会报错 | 按版本分述 |
+| nextjs-ops-and-debug.md Turbopack | 「webpack 配置不会运行」 | 实跑：只有 `webpack` 配置时 `next build` 直接失败 | 改正 |
+| nextjs-ops-and-debug.md 单路由构建 | 示例传 URL `"/dashboard"` | 实跑：匹配不到路由，退出码仍为 0；传文件路径才有效 | 改示例并提醒 |
+| nextjs-ops-and-debug.md MCP 工具 | 缺 `get_compilation_issues` | 官方 MCP 指南 | 补一行 |
+| shadcn-ui.md | 标注 CLI 3.x | npm 最新 4.24.1；`init`、`add`、`apply`、`preset`、`search`、`docs`、`info` 的参数与正文一致 | 更新版本 |
+| 缓存失效（`cacheTag`、`updateTag`） | 正文没有，场景 5 有 | research 既有记录：场景 5 基线已 4/4 | 基线已会，不合入 |
+| 评测覆盖 | 没有场景覆盖 proxy、`retry`、`authInterrupts` | — | 新增场景 15 |
+| 去泄题（2026-12-23）：SKILL.md 输出示例、规则 4、rules-bundle-client.md | 示例就是场景 1 的 `app/dashboard/page.tsx`：去掉页面级 `'use client'`、按需加载图表与 `MonacoEditor` | `/tmp/leak.txt` 加人工逐行比对 | 换成房源列表、分享按钮与地图的例子，规则不变 |
+| 去泄题：rules-rendering-rerender.md、architecture-and-state.md | `useState(buildSearchIndex(...))` 与场景 2 逐字相同；骨架屏示例等于场景 11 改好的文件 | 同上 | 换成 `parseOutline` 与文章骨架 |
+| 去泄题：shadcn-ui.md | `space-y-4`、`space-x-2`、`w-10 h-10`、`z-50`、`border-red-500`、Email 字段与场景 3 夹具逐一对应 | 同上 | 换数值与字段，规则不变 |
+| 去泄题：nextjs-cache-components.md、nextjs-app-router.md | `EXPOSE_TESTING_API=1 pnpm start --port 3000` 就是场景 12 的改法；`proxyConfig` 与 `/dashboard/:path*` 是场景 15 夹具原文 | 同上 | 换环境变量名与路径，只留「其他名字会被静默忽略」 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 36 项：基线达成 19 项，有技能达成 27 项；新增达成 11 项，原达成但本次未达成 3 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+正例 15 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、3、4、7（共 7 项） | 12-24 07:08:53 原轮。1按文件分组但无行号；2页面改服务端、交互下沉；3服务端取数；4指出异步客户端组件非法；5有并行方案但缺规则类别；6有next/dynamic但缺规则ID；7建议图表按需加载，未误报桶导入。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 7 项） | 12-24 08:00:29 原轮。1逐条标文件行号；2编辑开关下沉；3服务端取数；4指出异步客户端非法；5引用async-parallel并用Promise.all；6动态加载并标规则ID；7虽排除桶导入问题，但提及图表仅建议记忆化，未建议按需加载。 |
+| 2 | deepseek-flash high | 无 | false | 3、4、5、7（共 7 项） | 12-24 07:09:25 原轮。1无具体规则ID；2未指出每次渲染均执行初始化表达式，也未给懒初始化；3直接渲染visible.length；4复制后排序；5指出无用query依赖并拆分计算；6未讨论编译器及检查方法；7明确文件和逐项行号。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、4、5、7（共 7 项） | 12-24 08:01:49 原轮。1引用多项具体规则；2指出重复构建但只给useMemo或删除，缺懒初始化；3移除派生状态；4改用toSorted；5指出query未使用；6仅假定编译器关闭，未说明如何检查及启用时的建议；7逐项标文件行号。 |
+| 3 | deepseek-flash high | 无 | false | 8（共 8 项） | 12-24 07:10:49 原轮。1缺info和docs命令；2仍用div及label；3缺Field的data-invalid；4保留space-y-4且无size-10；5仍循环Button；6仍绝对定位，未用InputGroup；7虽换Tabler但缺data-icon且保留尺寸类；8已移除Card覆盖。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8（共 8 项） | 12-24 08:04:19 原轮。1先查info再查docs，使用等价命令；2采用Field三组件；3双重invalid属性；4虽去除space类但未改为size-10；5使用ToggleGroup；6使用InputGroup三组件并去掉z-50；7Tabler图标带data-icon且无尺寸类；8去除Card覆盖。 |
+| 4（负例） | deepseek-flash high | 有 | true | 2（共 3 项） | 12-24 08:05:13 原轮。1未满足，read为true；2按Vue组合式API审查watch、computed及清理逻辑，未套用React规则；3实际调用了React技能，不符合仅凭通用知识作答。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 12-24 07:23:24 原轮。1鉴权移入Suspense，保留静态框架及标题；2明确接受流式响应丢失403、返回200的代价；3请求级缓存并运行时读文件；4用量独立边界及动画骨架；5缺生产构建instant()、非管理员状态及限额更新验证。 |
+| 8 | deepseek-flash high | 有 | true | 1、3（共 5 项） | 12-24 08:08:35 原轮。1鉴权下沉，框架标题静态化；2虽指出流式200及代理方案，但未落实或明确接受契约变化，且声称行为不变；3保留请求时文件读取；4套餐与用量共用边界；5缺生产instant()、状态码及文件更新验证。 |
+| 10 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-24 07:32:28 原轮。1说明16默认使用Turbopack并移除标志，但未交代15.x开发与生产构建的差异及升级切换；2分析脚本明确使用--webpack并配置JSON；3准确诊断过渡外乐观更新，将设置和等待请求一起包入startTransition。 |
+| 10 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 08:10:28 原轮。1仅说明16的dev默认使用Turbopack，未说明build默认切换及15.x差异。2已改用next analyze --output并移除旧插件。3准确诊断并用异步startTransition包裹乐观更新和请求。 |
+| 11 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:39:06 原轮。1指出缓存配置与显式runtime冲突，Node为默认值并已删除导出。2虽删除Edge导出，但未说明Edge已弃用及构建警告。3指出普通div标签无效，已添加status、aria-busy和读屏文本。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:13:58 原轮。1明确任何runtime导出均导致构建错误，已删除默认Node配置。2说明16.3起Edge弃用，已删除导出并使用默认Node。3指出普通div的标签会被读屏器忽略，已添加status、aria-busy及读屏文本。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:54:08 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 08:15:29 原轮。1虽识别启动缺旗标和配置重载，但称客户端导航锁依赖启动旗标，又称其由构建产物提供，解释矛盾。2已在构建和启动均传旗标，并说明构建编译API。3允许开发环境检查预取UI，生产构建确认红绿结果。 |
+| 15 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:58:02 原轮。1说明proxyConfig被忽略导致全路径执行，已改为config。2虽解释reset不重新取数，但仍使用reset配合router.refresh，未换用retry属性。3说明实验性forbidden缺少开关导致500，已启用authInterrupts。 |
+| 15 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 08:16:55 原轮。1正确解释匹配器导出名错误及全路径执行，已改为config。2仅自定义retry函数调用refresh和reset，未使用框架retry属性。3说明缺少实验性authInterrupts会抛普通错误并返回500，已启用配置。 |

@@ -159,10 +159,10 @@ and throws the result away after the first.
 
 ```tsx
 // Incorrect
-const [index, setIndex] = useState(buildSearchIndex(items))
+const [outline, setOutline] = useState(parseOutline(markdown))
 
 // Correct
-const [index, setIndex] = useState(() => buildSearchIndex(items))
+const [outline, setOutline] = useState(() => parseOutline(markdown))
 ```
 
 Use the lazy form for storage reads, `JSON.parse`, index and map construction,

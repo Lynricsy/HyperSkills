@@ -3,8 +3,7 @@
 Read this for a build or runtime import error, a bundle-size investigation, a
 self-hosting question, or a React Server Components security advisory.
 
-Verified against: Next.js 16.3; bundle analysis and RSC security releases
-against Next.js 16.4 and React 19.3.
+Verified against: Next.js 16.5 and React 19.3.
 
 ## Contents
 
@@ -109,11 +108,12 @@ well as the client bundle.
 ## Turbopack migration
 
 Turbopack is the default bundler for `next dev` and `next build` from Next.js 16
-(stable for `dev` since 15.0). A `webpack: (config) => ...` block in
-`next.config.js` does not run under it. Most real uses translate to
-`serverExternalPackages` or `transpilePackages`; keep webpack only for a
-loader with no Turbopack equivalent, and note that this opts the project out of
-the default toolchain.
+(stable for `dev` since 15.0). A `webpack: (config) => ...` block with no
+`turbopack` config makes `next build` fail on purpose — and a config plugin may
+be what adds it. Most real uses translate to `serverExternalPackages`,
+`transpilePackages` or `turbopack.rules`; keep webpack (`next build --webpack`)
+only for a loader with no Turbopack equivalent, and note that this opts the
+project out of the default toolchain.
 
 ---
 
@@ -180,6 +180,7 @@ curl -X POST http://localhost:<port>/_next/mcp \
 | Tool | Returns |
 |---|---|
 | `get_errors` | current build and runtime errors with source-mapped stacks |
+| `get_compilation_issues` | compile errors for the whole project, no browser session needed |
 | `get_routes` | every route, discovered from the filesystem |
 | `get_project_metadata` | project path and dev-server URL |
 | `get_page_metadata` | the render tree of the current page (needs a live browser session) |
@@ -199,10 +200,13 @@ streamed in.
 ## Rebuilding one route
 
 ```bash
-next build --debug-build-paths "/dashboard"     # one route
-next build --debug-build-paths "/api/*"         # a glob
+next build --debug-build-paths "app/dashboard/page.tsx"   # one route
+next build --debug-build-paths "app/api/**/route.ts"      # a glob
 next build --debug-prerender                    # full stacks, and past the first failure
 ```
+
+The patterns are file paths, not URLs: `"/dashboard"` matches nothing and the
+build still exits successfully having built no route.
 
 `--debug-build-paths` turns a multi-minute verification loop into seconds when
 you are iterating on one route's build or prerender error.

@@ -144,12 +144,12 @@ A component that handles only the success path is unfinished. Requirements:
 - Error: say what failed, in the user's terms, and offer a retry.
 
 ```tsx
-function TaskListSkeleton() {
+function ArticleSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading tasks">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-      ))}
+    <div role="status" aria-busy="true">
+      <span className="sr-only">Loading article</span>
+      <Skeleton className="h-8 w-2/3" />
+      <Skeleton className="mt-4 h-40 w-full" />
     </div>
   )
 }

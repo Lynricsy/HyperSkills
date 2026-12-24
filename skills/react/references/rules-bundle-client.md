@@ -4,7 +4,7 @@
 Largest Contentful Paint directly. `client-*` covers data and listeners once
 the code is there.
 
-Verified against: React 19.3, Next.js 16.3.
+Verified against: React 19.3, Next.js 16.5.
 
 ## Contents
 
@@ -30,20 +30,21 @@ hundreds of milliseconds per cold start and seconds of extra dev-server work.
 Tree shaking does not save you. If the library is external it is not optimized
 at all, and bundling it to enable shaking makes builds substantially slower.
 
-```tsx
-// Incorrect
-import { Check, X, Menu } from 'lucide-react'
-import { Button, TextField } from '@mui/material'
-```
+In Next.js, check whether there is anything to fix first:
 
-Preferred fix in Next.js (13.5+) — keep the ergonomic import and let the build
-rewrite it:
+- Turbopack, the default for `dev` and `build` from Next.js 16, optimizes these
+  imports by itself and ignores the option below.
+- With webpack (15 and earlier, or `next build --webpack`), a default list is
+  already rewritten: `lucide-react`, `@mui/material`, `@mui/icons-material`,
+  `@tabler/icons-react`, `react-icons/*`, `@headlessui/react`, `recharts`,
+  `date-fns`, `lodash-es`, `ramda`, `rxjs`, `react-use`, `antd` and a few more.
+- Only a library outside that list, on webpack, needs an entry:
 
 ```js
 // next.config.js
 module.exports = {
   experimental: {
-    optimizePackageImports: ['lucide-react', '@mui/material'],
+    optimizePackageImports: ['@acme/design-system'],
   },
 }
 ```
@@ -57,11 +58,7 @@ import Button from '@mui/material/Button'
 One caveat with direct paths: some libraries (notably `lucide-react`) ship no
 type declarations for their deep paths, so the import resolves to `any` and
 fails under `noImplicitAny`. Check for `.d.ts` files at the subpath before
-switching, or prefer `optimizePackageImports`.
-
-Commonly affected: `lucide-react`, `@mui/material`, `@mui/icons-material`,
-`@tabler/icons-react`, `react-icons`, `@headlessui/react`, `@radix-ui/react-*`,
-`lodash`, `ramda`, `date-fns`, `rxjs`, `react-use`.
+switching.
 
 ---
 
@@ -71,13 +68,13 @@ Impact: CRITICAL. A component that is not on the first paint should not be in
 the first bundle.
 
 ```tsx
-// Incorrect — the editor ships to everyone
-import { MonacoEditor } from './monaco-editor'
+// Incorrect — the map ships to everyone
+import { RouteMap } from './route-map'
 
 // Correct (Next.js)
 import dynamic from 'next/dynamic'
-const MonacoEditor = dynamic(
-  () => import('./monaco-editor').then((m) => m.MonacoEditor),
+const RouteMap = dynamic(
+  () => import('./route-map').then((m) => m.RouteMap),
   { ssr: false },
 )
 ```
