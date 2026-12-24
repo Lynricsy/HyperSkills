@@ -1,6 +1,6 @@
 # Responses, status codes and errors
 
-Verified against: FastAPI 0.141.
+Verified against: FastAPI 0.168.
 
 ## Contents
 
@@ -20,27 +20,29 @@ Verified against: FastAPI 0.141.
 Annotate the return type. FastAPI uses it to validate, filter, document and serialise:
 
 ```python
-@router.get("/items/{item_id}")
-async def get_item(item_id: int) -> Item: ...
+@router.get("/recipes/{recipe_id}")
+async def get_recipe(recipe_id: int) -> Recipe: ...
 ```
 
 Use `response_model=` only when the declared public schema differs from what the function actually
 returns — the classic case being an internal object filtered down to a public model:
 
 ```python
-@router.get("/items/{item_id}", response_model=Item)
-async def get_item(item_id: int) -> Any:
-    return internal_item  # has secret_key; Item does not declare it
+@router.get("/recipes/{recipe_id}", response_model=Recipe)
+async def get_recipe(recipe_id: int) -> StoredRecipe:
+    return stored  # has secret_key; Recipe does not declare it
 ```
 
-Annotate the return as `Any` in that case, otherwise the type checker and FastAPI disagree about
-which type wins. Writing both a matching return type *and* `response_model` for the same type is
-redundant — `ruff`'s `FAST001` flags it.
+`response_model` takes priority over the annotation, so keep the annotation the function's real
+return type and let the type checker verify the body; `-> Any` works but checks nothing. Writing
+both a matching return type *and* `response_model` for the same type is redundant — `ruff`'s
+`FAST001` flags it.
 
-A return annotation FastAPI cannot build a schema from — a `Response` subclass, an ORM class, any
-non-Pydantic type — raises `FastAPIError` with the message "Invalid args for response field" at
-import time, not at request time [verified]. `response_model=None` is the fix: it tells FastAPI to
-skip the response field entirely and keeps the annotation for your type checker.
+`Response` and its subclasses are valid annotations on their own: `-> RedirectResponse` needs
+nothing else. What fails is a type FastAPI cannot build a schema from, typically a union such as
+`Response | dict`, or an ORM class. It raises `FastAPIError` with the message "Invalid args for
+response field" at import time, not at request time [verified]. `response_model=None` is the fix: it
+tells FastAPI to skip the response field entirely and keeps the annotation for your type checker.
 
 ## The response is validated twice
 
@@ -70,12 +72,12 @@ Declare the success code on the decorator, not by returning a hand-built respons
 | everything else | `200` | the default |
 
 ```python
-@router.post("/items", status_code=201)
-async def create_item(payload: ItemCreate) -> Item: ...
+@router.post("/recipes", status_code=201)
+async def create_recipe(payload: RecipeCreate) -> Recipe: ...
 
 
-@router.delete("/items/{item_id}", status_code=204, response_model=None)
-async def delete_item(item_id: int) -> None: ...
+@router.delete("/recipes/{recipe_id}", status_code=204, response_model=None)
+async def delete_recipe(recipe_id: int) -> None: ...
 ```
 
 A `204` sends no body: Starlette drops whatever the handler returned, with no error anywhere
@@ -96,7 +98,7 @@ never as a performance choice.
 ## HTTPException
 
 ```python
-raise HTTPException(status_code=404, detail="Item not found")
+raise HTTPException(status_code=404, detail="Recipe not found")
 ```
 
 Raise it from anywhere in the call stack, including helpers and dependencies; the rest of the
@@ -135,14 +137,14 @@ both handlers, not just the one you noticed.
 Define domain exceptions that carry no HTTP knowledge and map them at the edge:
 
 ```python
-class ItemNotFound(Exception):
-    def __init__(self, item_id: int) -> None:
-        self.item_id = item_id
+class RecipeNotFound(Exception):
+    def __init__(self, recipe_id: int) -> None:
+        self.recipe_id = recipe_id
 
 
-@app.exception_handler(ItemNotFound)
-async def item_not_found(request: Request, exc: ItemNotFound) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": f"item {exc.item_id} not found"})
+@app.exception_handler(RecipeNotFound)
+async def recipe_not_found(request: Request, exc: RecipeNotFound) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": f"recipe {exc.recipe_id} not found"})
 ```
 
 The service layer stays testable without an HTTP context, and the status-code decision lives in one
@@ -157,9 +159,10 @@ async def handler(request: Request, exc: MyError) -> Response: ...
 
 Handlers are matched by exception class, most specific first. Two limits to know:
 
-- A handler for bare `Exception` runs, but the response then goes out *after* Starlette's
-  `ServerErrorMiddleware` has already been involved; keep it to logging plus a generic 500 body and
-  do not rely on it for control flow.
+- A handler for bare `Exception` runs in Starlette's `ServerErrorMiddleware`, outside every
+  middleware you added, so its response skips them (no CORS headers, no request-id header). The
+  exception is then raised again for the server to log, and `TestClient` raises it in the test
+  unless built with `raise_server_exceptions=False`. Keep it to a generic 500 body.
 - Exceptions raised inside a `BackgroundTasks` function happen after the response is sent, so no
   handler can turn them into a response. They need their own try/except and their own logging.
 
@@ -193,11 +196,11 @@ To change only the status code or add headers while keeping the model, declare a
 parameter and mutate it:
 
 ```python
-@router.put("/items/{item_id}")
-async def upsert(item_id: int, payload: ItemCreate, response: Response) -> Item:
-    item, created = await service.upsert(item_id, payload)
+@router.put("/recipes/{recipe_id}")
+async def upsert(recipe_id: int, payload: RecipeCreate, response: Response) -> Recipe:
+    recipe, created = await service.upsert(recipe_id, payload)
     response.status_code = 201 if created else 200
-    return item
+    return recipe
 ```
 
 Note that the declared `status_code` is what OpenAPI documents; a runtime override is invisible to

@@ -1,7 +1,7 @@
 # Testing a FastAPI application
 
-Verified against: FastAPI 0.141, Starlette 1.6, httpx2 2.12; re-checked on FastAPI 0.143.1,
-Starlette 1.8.0 and httpx2 2.13.1, and on FastAPI 0.162.0 with Starlette 1.10.0.
+Verified against: FastAPI 0.168, Starlette 1.11, httpx2 2.18; version-gated notes were checked on
+the versions they name.
 
 ## Contents
 
@@ -31,7 +31,7 @@ Default to `TestClient`. It is shorter, it runs lifespan, and it needs no async 
 
 ## Install `httpx2`
 
-Starlette's test client (1.6 through 1.10) imports `httpx2` and falls back to `httpx` with
+Starlette's test client (1.6+) imports `httpx2` and falls back to `httpx` with
 `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2
 instead.` [verified]. Up to FastAPI 0.143.3, `fastapi[standard]` pulls in httpx v1 only, so a
 default install hits the warning — and a project with `filterwarnings = ["error"]` fails on import.
@@ -100,20 +100,25 @@ def anyio_backend() -> str:
     return "asyncio"
 ```
 
-`pytest.mark.asyncio` is fine if the project already uses `pytest-asyncio`, but an unregistered
-marker silently does nothing more than warn, and the coroutine is never awaited.
+`pytest.mark.asyncio` is fine if the project already uses `pytest-asyncio`. Without that plugin
+the marker does nothing: pytest 9 fails the test with "async def functions are not natively
+supported", while older versions only warned and skipped it.
 
 ## Override dependencies, do not patch them
 
 ```python
-app.dependency_overrides[get_current_user] = lambda: User(id=1, email="t@example.com")
+app.dependency_overrides[get_viewer] = lambda: Viewer(id=1, locale="nl")
 ```
 
 The key is the original callable, the value is the replacement. FastAPI resolves the override at
 request time for every place the dependency is used — path operation, router `dependencies=[...]`,
 sub-dependency.
 
-`monkeypatch.setattr("my_app.deps.get_current_user", fake)` does **not** work [verified]: the route
+A `scope="lifespan"` dependency is the exception: it is resolved at startup, so set its override
+before entering `with TestClient(app)`. An override added later is silently ignored and the real
+resource stays in use [verified on 0.168.4].
+
+`monkeypatch.setattr("my_app.deps.get_viewer", fake)` does **not** work [verified]: the route
 captured the function object when the decorator ran, so rebinding the module attribute afterwards
 changes nothing. This is the single most common wasted hour in a FastAPI test suite — the patch
 applies cleanly, the test still calls production.
@@ -122,33 +127,30 @@ Overrides live on the app object and therefore leak between tests. Clear them in
 
 ```python
 @pytest.fixture
-def override_user() -> Iterator[None]:
-    app.dependency_overrides[get_current_user] = fake_user
+def as_guest() -> Iterator[None]:
+    app.dependency_overrides[get_viewer] = guest_viewer
     yield
     app.dependency_overrides.clear()
 ```
 
 Use `.clear()` rather than `= {}` if anything else holds a reference to the dict.
 
-An override may itself be a `yield` function, which is how you inject a session bound to a
-transaction that is rolled back afterwards.
+An override may itself be a `yield` function, which is how you inject a resource that is undone
+afterwards: a transaction that rolls back, an index in a temporary directory.
 
 ## A conftest that scales
 
 ```python
 @pytest.fixture
-def session() -> Iterator[Session]:
-    connection = engine.connect()
-    transaction = connection.begin()
-    with Session(bind=connection) as s:
-        yield s
-    transaction.rollback()
-    connection.close()
+def index(tmp_path: Path) -> Iterator[SearchIndex]:
+    index = SearchIndex.open(tmp_path / "recipes.idx")
+    yield index
+    index.close()
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
-    app.dependency_overrides[get_db] = lambda: session
+def client(index: SearchIndex) -> Iterator[TestClient]:
+    app.dependency_overrides[open_index] = lambda: index
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -156,8 +158,7 @@ def client(session: Session) -> Iterator[TestClient]:
 
 Two properties make this worth copying: the override is set before the client is built, so no
 request can slip through against the real dependency; and the teardown order is
-client-then-overrides-then-transaction, so nothing is rolled back while a request could still be
-running.
+client-then-overrides-then-index, so nothing is closed while a request could still be running.
 
 Build the app itself with a factory (`create_app(settings)`) when the suite needs several
 configurations. Overriding settings on one module-level `app` works until two tests want different
@@ -169,7 +170,7 @@ Override the dependency that produces the user, not the one that parses the toke
 not the identity provider's HTTP client:
 
 ```python
-app.dependency_overrides[get_current_user] = lambda: admin_user
+app.dependency_overrides[get_viewer] = lambda: editor
 ```
 
 Overriding the security scheme itself (`oauth2_scheme`) leaves your own token-decoding code
@@ -183,7 +184,7 @@ Assert on the HTTP surface, because that is the contract:
 - `response.status_code` — a route that returns 200 where 201 was intended is a contract change no
   unit test on the service will catch.
 - `response.json()` — and specifically that fields you excluded are **absent**:
-  `assert "password_hash" not in body`. A leak test that checks the happy fields only passes forever.
+  `assert "pairing_secret" not in body`. A leak test that checks the happy fields only passes forever.
 - Aliases: assert on the response body, not on `model_dump()`, since path operations serialise with
   aliases by default while `model_dump()` does not.
 - The 422 shape for one representative invalid payload, so a change to the error contract is visible.
@@ -205,16 +206,16 @@ failures in production. A task that only works because the test client is strict
 Use the streaming API rather than `response.text`, which waits for the whole body:
 
 ```python
-with client.stream("GET", "/events") as response:
-    lines = [line for _, line in zip(range(3), response.iter_lines())]
+with client.stream("GET", "/recipes/stream") as response:
+    first = json.loads(next(response.iter_lines()))
 ```
 
 Bound what you read. A test that consumes an unbounded stream to completion hangs the suite instead
 of failing it.
 
 The `TestClient` only streams from Starlette 1.9. Up to 1.8, `client.stream()` does not return until
-the application has finished the whole response, so an endless SSE or event generator hangs the test
-even when the loop above reads three lines [verified: hangs on 1.8.0, returns on 1.10.0]. From 1.9,
+the application has finished the whole response, so an endless generator hangs the test even when it
+reads a single line, as above [verified: hangs on 1.8.0, returns on 1.10.0]. From 1.9,
 leaving the `with` block early cancels the application. On an older Starlette, make the generator
 finite under test (an override or parameter that caps the events) instead of relying on the bounded read.
 

@@ -1,7 +1,6 @@
 # Pydantic models at the HTTP boundary
 
-Verified against: Pydantic 2.13, FastAPI 0.141; aliases and the ORM-row response re-checked on
-Pydantic 2.14.1 and FastAPI 0.143.1.
+Verified against: Pydantic 2.14, FastAPI 0.168.
 
 ## Contents
 
@@ -25,12 +24,12 @@ field sets:
 
 | Model | Contains | Notes |
 |---|---|---|
-| `UserCreate` | what a client may send on create | includes `password`, never `id` |
-| `UserUpdate` | same fields, all optional | `PATCH` semantics; distinguish "absent" from `null` with `model_fields_set` |
-| `User` | what the API returns | no secrets, no internal columns |
+| `DeviceCreate` | what a client may send on create | includes `pairing_code`, never `id` |
+| `DeviceUpdate` | same fields, all optional | `PATCH` semantics; distinguish "absent" from `null` with `model_fields_set` |
+| `Device` | what the API returns | no secrets, no internal columns |
 
-Sharing one model across all three is how `password_hash` reaches a client. Trimming it back with
-`response_model_exclude={"password_hash"}` is a filter someone can forget to add to the next
+Sharing one model across all three is how `pairing_secret` reaches a client. Trimming it back with
+`response_model_exclude={"pairing_secret"}` is a filter someone can forget to add to the next
 endpoint; a model that never declares the field cannot leak it.
 
 Keep the shared fields in a small base model and inherit — but only for field reuse, not to make the
@@ -39,13 +38,13 @@ API and the database the same type.
 ## Field metadata: assignment or Annotated
 
 ```python
-class Item(BaseModel):
+class Recipe(BaseModel):
     # assignment form: metadata a type checker needs to see
-    name: str = Field(alias="itemName")
+    name: str = Field(alias="recipeName")
     created: datetime = Field(default_factory=utcnow)
 
     # Annotated form: everything else, and any number of pieces
-    price: Annotated[float, Field(gt=0), WithJsonSchema(...)]
+    minutes: Annotated[float, Field(gt=0), WithJsonSchema(...)]
 ```
 
 `alias`, `default` and `default_factory` change what a static type checker should accept, so they go
@@ -68,8 +67,9 @@ age: Annotated[int, Field(ge=0, le=130)]
 slug: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True)]
 ```
 
-`StringConstraints` is the only way to express `strip_whitespace`, `to_upper`, `to_lower`,
-`pattern` and `ascii_only` — reaching for a validator to call `.strip()` is the common mistake.
+`strip_whitespace`, `to_upper`, `to_lower` and `ascii_only` exist only on `StringConstraints`
+(`pattern` and the length limits are on `Field` too) — reaching for a validator to call `.strip()`
+is the common mistake.
 
 ## Validators
 
@@ -121,11 +121,11 @@ You do need it when *your own* code calls `Model.model_validate(row)` — in a s
 background task or a test:
 
 ```python
-class User(BaseModel):
+class Device(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    email: str
+    label: str
 ```
 
 Either way, every declared field is read as an attribute, so a lazy relationship is loaded during
@@ -190,9 +190,12 @@ Generics (`Main[Sub1]`) work when the caller knows the concrete type.
 
 ## Separate input and output schemas
 
-A model with defaulted fields used on both sides produces two OpenAPI schemas: `Item-Input`, where
-the defaulted field is optional, and `Item-Output`, where it is required — because the response
-always contains it, possibly as `null`. This is correct and makes generated clients better.
+A model used on both sides produces two OpenAPI schemas, `Recipe-Input` and `Recipe-Output`, whenever
+its validation and serialisation schemas differ: a `computed_field`, a `validation_alias`, a custom
+serialiser, a `Decimal` field. A plain defaulted field is **not** enough, although FastAPI's
+documentation says it is: with the default config both sides share one `Recipe` in which the field is
+optional [verified on FastAPI 0.115–0.168]. To mark defaulted fields as required in responses, set
+`json_schema_serialization_defaults_required=True` in `model_config`; that also causes the split.
 
 If existing generated SDKs cannot absorb the split yet, `FastAPI(separate_input_output_schemas=False)`
 turns it off for the whole app. Prefer distinct `Create`/`Read` models over the flag: then the two

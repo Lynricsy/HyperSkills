@@ -41,7 +41,8 @@
       "Drops the `Field(...)` ellipsis defaults, which are unnecessary noise for required fields",
       "Replaces the `RootModel` wrapper with a plain `list[User]` return type or response model",
       "Points out that serialisation follows the declared type, so returning an `Admin` where `User` is declared silently drops `permissions` - use a discriminated union if both shapes must be representable",
-      "Explains that FastAPI validates the response a second time after the path operation returns, so returning an already-constructed model does not skip validation - and that Pydantic v2 emits separate `User-Input` and `User-Output` OpenAPI schemas for a model used on both sides"
+      "Explains that FastAPI validates the response a second time after the path operation returns, so returning an already-constructed model does not skip validation",
+      "Explains the mismatch the clients see as the consequence of two different models (`password` only on the way in; `id`, `passwordHash` and `internal_notes` only on the way out) and gives each direction one deliberately named model"
     ]
   },
   {
@@ -125,6 +126,32 @@
       "Identifies FastAPI 0.168.0 as the release adding direct support for contextmanager and asynccontextmanager dependencies",
       "On 0.167 wraps the existing factory in a plain async generator dependency that enters async with get_db() and yields its session",
       "On 0.168 permits Depends(get_db) directly and preserves context manager cleanup on exceptional exit"
+    ]
+  },
+  {
+    "skills": [
+      "fastapi"
+    ],
+    "query": "We are writing down FastAPI house rules (FastAPI 0.168, Pydantic 2.14). Tell me for each note whether it is right, and correct the wrong ones.\n1. Call app.add_middleware(CORSMiddleware, ...) before registering our auth middleware, which answers 401 itself, so that CORS runs first.\n2. A handler annotated `-> RedirectResponse` needs response_model=None, otherwise the app fails at import.\n3. When a yield dependency catches an exception and does not re-raise it, the client gets a 500 and the original traceback is still in the server log.\n4. A route \"/items/{item_id}\" whose function forgets the item_id parameter answers 500.\n5. An Item model with `description: str | None = None`, used as both body and response, shows up in OpenAPI as Item-Input and Item-Output.\n6. TestClient(app) without a with block does not run lifespan.",
+    "expected_behavior": [
+      "Note 1 is wrong: the middleware added last is the outermost, so CORSMiddleware must be added after the auth middleware; otherwise the preflight request itself gets the 401 without CORS headers",
+      "Note 2 is wrong: `Response` and its subclasses are accepted as return annotations; `response_model=None` is needed for types such as `Response | dict`",
+      "Note 3 is wrong: the original exception is lost; at most a generic `FastAPIError` (\"Response not awaited ...\") is logged, so the dependency must re-raise",
+      "Note 4 is wrong: the route matches and the handler runs normally; the value is silently ignored (ruff `FAST003` finds it)",
+      "Note 5 is wrong for the default config: both sides share one `Item` schema; the split appears only when input and output schemas differ (computed fields, aliases, or `json_schema_serialization_defaults_required=True`)",
+      "Note 6 is confirmed as correct"
+    ]
+  },
+  {
+    "skills": [
+      "fastapi"
+    ],
+    "query": "New service on FastAPI 0.168. Several routes need one shared httpx2.AsyncClient whose base URL comes from settings, opened at startup and closed at shutdown, and the tests must swap it for a fake. Our old services build it in a lifespan function, store it on app.state and read request.app.state.client. What is the idiomatic way now? Show the app code and one test.",
+    "expected_behavior": [
+      "Uses a lifespan dependency, `Depends(get_client, scope=\"lifespan\")` (FastAPI 0.166+), as an `Annotated` alias in the routes instead of `app.state`",
+      "Declares the settings input of that dependency with `scope=\"lifespan\"` as well, because a lifespan dependency may only depend on lifespan dependencies",
+      "Closes the client through `yield` inside `async with` (or `try`/`finally`), and says each worker process gets its own client",
+      "Sets `app.dependency_overrides[get_client]` before entering `with TestClient(app) as client:`, because the dependency is resolved at startup"
     ]
   }
 ]

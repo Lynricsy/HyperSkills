@@ -1,6 +1,6 @@
 # Async boundaries, lifespan and background work
 
-Verified against: FastAPI 0.141, Starlette 1.6, AnyIO 4.
+Verified against: FastAPI 0.168, Starlette 1.11, AnyIO 4.
 
 ## Contents
 
@@ -62,17 +62,17 @@ When a handler must stay `async def` — it awaits other things too — wrap the
 ```python
 from asyncer import asyncify
 
-@router.get("/report")
-async def report() -> Report:
-    data = await service.fetch()                 # async
-    pdf = await asyncify(render_pdf)(data)       # blocking, now off the loop
-    return Report(url=upload(pdf))
+@router.get("/share-card/{recipe_id}")
+async def share_card(recipe_id: int) -> ShareCard:
+    recipe = await repository.get(recipe_id)     # async
+    image = await asyncify(draw_card)(recipe)    # blocking, now off the loop
+    return ShareCard(url=await store.put(image))
 ```
 
 FastAPI's own skill prefers `asyncer` over `fastapi.concurrency.run_in_threadpool` and over raw
 AnyIO/asyncio: `asyncify` keeps the wrapped function's parameter and return types for the type
 checker, and `asyncer.syncify` does the reverse for calling async code from a `def` handler. Both
-run in the same AnyIO threadpool, so `run_in_threadpool(render_pdf, data)` is not wrong — keep it
+run in the same AnyIO threadpool, so `run_in_threadpool(draw_card, recipe)` is not wrong — keep it
 where the codebase already uses it rather than mixing the two.
 
 Neither helps a CPU-bound call: the GIL means a thread does not give you a second core. Genuine
@@ -90,7 +90,24 @@ threshold, which points at the frame instead of at the endpoint.
 ## Lifespan
 
 Resources shared by all requests — a connection pool, an HTTP client, a loaded model — are created
-once in `lifespan`:
+once at startup. On FastAPI 0.166+ declare each one as a lifespan dependency [verified on 0.168.4]:
+
+```python
+def load_ranker() -> Iterator[Ranker]:
+    ranker = Ranker.load("ranker.onnx")
+    try:
+        yield ranker
+    finally:
+        ranker.close()
+
+
+RankerDep = Annotated[Ranker, Depends(load_ranker, scope="lifespan")]
+```
+
+Handlers take `RankerDep` like any other dependency, with no `request.state` read and no `cast`. Its
+own inputs must be lifespan dependencies too, or startup fails with `DependencyScopeError`.
+
+Below 0.166, and for startup work that no handler receives, use the `lifespan` function:
 
 ```python
 @asynccontextmanager
@@ -185,8 +202,12 @@ historically broken streaming handlers.
 Anything that needs dependency injection, per-route configuration or the parsed body is a dependency,
 not a middleware.
 
-`CORSMiddleware` is the exception you should still use as-is, and it must be added before any
-middleware that can return early, or preflight responses lose their headers.
+`CORSMiddleware` is the exception you should still use as-is, and it must be the **last** middleware
+added. Each `add_middleware` or `@app.middleware` call wraps everything registered so far, so the
+last one is outermost. Registered before an authentication middleware that returns early, it never
+sees the request: the preflight itself gets the 401, and the 401 on the real request carries no CORS
+headers [verified]. A 500 from an unhandled exception is produced outside every user middleware and
+has no CORS headers either way.
 
 ## Workers and concurrency
 

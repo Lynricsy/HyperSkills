@@ -4,7 +4,7 @@ description: "Guides Python FastAPI services with Pydantic v2, dependency inject
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -19,8 +19,8 @@ lifespan-managed resources, streaming and Server-Sent Events, background work, s
 dependencies, the framework's native OpenTelemetry support, testing, and the FastAPI-specific parts
 of the toolchain.
 
-The body is written against **FastAPI 0.141**, **Pydantic 2.13** and **Starlette 1.6**; the native
-telemetry material against **FastAPI 0.142.1**, where it first shipped.
+The body is checked against **FastAPI 0.168**, **Pydantic 2.14** and **Starlette 1.11**; anything
+that needs a newer release than 0.141 names its version.
 
 Not covered:
 
@@ -52,63 +52,65 @@ Paths below are relative to this skill's directory.
    Pydantic versions decide which of these rules apply, and an existing project's router
    layout and error shape are the truth even where they differ from the defaults here.
 2. Declare parameters and dependencies with `Annotated`: `q: Annotated[str | None, Query()]`,
-   `user: Annotated[User, Depends(get_current_user)]`. The `= Depends(...)` default form puts
+   `viewer: Annotated[Viewer, Depends(get_viewer)]`. The `= Depends(...)` default form puts
    a sentinel in the default slot, so the function can no longer be called or type-checked
-   outside a request. `ruff`'s `FAST002` finds and rewrites them.
-3. Name reusable dependencies as type aliases (`CurrentUser = Annotated[User, Depends(...)]`)
-   and use the alias everywhere. One place to change when the dependency changes.
-4. No `...` as a default. A field or parameter with no default is already required, and
+   outside a request. `ruff`'s `FAST002` finds and rewrites them. Name a reused dependency as
+   an alias (`CurrentViewer = Annotated[Viewer, Depends(...)]`) and use the alias everywhere.
+3. No `...` as a default. A field or parameter with no default is already required, and
    `Field(...)` is noise that hides real metadata.
-5. The body of a path operation decides its keyword: fully awaited → `async def`; contains any
+4. The body of a path operation decides its keyword: fully awaited → `async def`; contains any
    blocking call → `def`, which FastAPI runs in the threadpool. One `requests.get` inside
    `async def` stalls every other request on that worker, not just its own.
-6. The threadpool has 40 slots by default, and `def` dependencies take slots too. If that is
+5. The threadpool has 40 slots by default, and `def` dependencies take slots too. If that is
    the real ceiling, raise `anyio.to_thread.current_default_thread_limiter().total_tokens` in
    `lifespan` — deliberately, and in step with the connection pool behind it.
-7. When a handler must stay `async def`, push the blocking call out with `asyncer.asyncify`
+6. When a handler must stay `async def`, push the blocking call out with `asyncer.asyncify`
    (or the project's existing `run_in_threadpool`), not by hoping it is fast enough.
-8. Annotate the return type and let FastAPI validate, filter, document and serialise from it.
-   Use `response_model=` only when the public schema differs from what the function returns,
-   and then annotate the return `-> Any`; declaring both for the same type is what `FAST001`
-   flags.
-9. Filter secrets structurally. A response model that never declares `password_hash` cannot
+7. Annotate the return type and let FastAPI validate, filter, document and serialise from it.
+   Use `response_model=` only when the public schema differs from what the function returns; it
+   takes priority over the annotation, so keep the annotation truthful. Declaring both for the
+   same type is what `FAST001` flags.
+8. Filter secrets structurally. A response model that never declares `pairing_secret` cannot
    leak it; `response_model_exclude` is a list someone forgets to extend on the next endpoint.
-10. Pydantic serialises according to the **declared** type, not the runtime class. Returning a
-    subclass where the base is declared silently drops the subclass's fields — no error, no
-    warning. Use a discriminated union when both shapes are real.
-11. Router-level `prefix`, `tags` and `dependencies` belong on the `APIRouter(...)`
+9. Pydantic serialises according to the **declared** type, not the runtime class. Returning a
+   subclass where the base is declared silently drops the subclass's fields — no error, no
+   warning. Use a discriminated union when both shapes are real.
+10. Router-level `prefix`, `tags` and `dependencies` belong on the `APIRouter(...)`
     constructor, not on `include_router()`. What guards a router should be readable in the
     router's own file.
-12. One HTTP method per function. `@app.api_route(methods=["GET", "POST"])` with a branch on
+11. One HTTP method per function. `@app.api_route(methods=["GET", "POST"])` with a branch on
     `request.method` produces one OpenAPI operation for two behaviours.
-13. Declare the success status code on the decorator: `201` for create, `202` for accepted and
+12. Declare the success status code on the decorator: `201` for create, `202` for accepted and
     queued, `204` (with `response_model=None`) for no body. A `204` handler that returns data
     does not fail — Starlette drops the body and the client gets nothing.
-14. Raise `ValueError` from a validator, not `HTTPException`: FastAPI turns it into the standard
+13. Raise `ValueError` from a validator, not `HTTPException`: FastAPI turns it into the standard
     422 with the field path. And never `assert` in a validator — assertions vanish under
     `python -O`, so validation silently stops.
-15. Register exception handlers against **Starlette's** `HTTPException`, not FastAPI's
+14. Register exception handlers against **Starlette's** `HTTPException`, not FastAPI's
     subclass. Otherwise the 404s and 405s Starlette itself raises bypass your handler and your
     API answers in two different error shapes.
-16. One error contract for the whole API, applied to `HTTPException`, validation failures and
+15. One error contract for the whole API, applied to `HTTPException`, validation failures and
     your own domain exceptions. Define domain exceptions with no HTTP knowledge and map them to
     status codes in one handler module.
-17. Dependencies with `yield` use `try`/`finally`, and any `except` that catches must re-raise.
-    Swallowing the exception still returns 500 but leaves the server with no log line at all.
-18. A `yield` dependency's exit code runs *after the response is sent* by default. Use
+16. Dependencies with `yield` use `try`/`finally`, and any `except` that catches must re-raise.
+    Swallowing the exception still returns 500, but the original error is lost: the log holds at
+    most a generic `FastAPIError: Response not awaited`.
+17. A `yield` dependency's exit code runs *after the response is sent* by default. Use
     `Depends(f, scope="function")` when it must close before the client sees a byte — a session
     held across a slow response is a connection-pool leak.
-19. Dependency results are cached for the duration of one request, so decompose into small
+18. Dependency results are cached for the duration of one request, so decompose into small
     dependencies freely; a shared sub-dependency runs once. `use_cache=False` is the
     exception that needs a comment.
-20. Long-lived resources — connection pools, HTTP clients, loaded models — are created in an
-    `asynccontextmanager` `lifespan` and read from `request.state`, not built per request and
-    not stashed on `app.state`. `@app.on_event` is deprecated and stops firing entirely once a
-    `lifespan` exists.
-21. `BackgroundTasks` runs in the same worker process after the response, with no retry and no
+19. Long-lived resources — connection pools, HTTP clients, loaded models — are created once per
+    worker at startup, not per request, and not stashed on `app.state`. On FastAPI 0.166+ make
+    each one a `yield` dependency declared with `Depends(f, scope="lifespan")`, whose own inputs
+    must be lifespan dependencies too; below that, build it in an `asynccontextmanager`
+    `lifespan` and read it from `request.state`. `@app.on_event` is deprecated and stops firing
+    entirely once a `lifespan` exists.
+20. `BackgroundTasks` runs in the same worker process after the response, with no retry and no
     persistence. If losing the work would page someone, return `202` with a job id and hand it
     to a real queue.
-22. On FastAPI 0.142+, request traces, metrics and exception logs are recorded natively; configure
+21. On FastAPI 0.142+, request traces, metrics and exception logs are recorded natively; configure
     them with `FastAPI(telemetry={...})` and do not add `opentelemetry-instrumentation-fastapi`.
     Exporting is version-gated: 0.142 attaches OTLP exporters from the `OTEL_*` variables by
     default, 0.143+ only with `FASTAPI_OTEL_AUTO_CONFIGURE=true` (or `auto_configure: True`), so
@@ -117,16 +119,16 @@ Paths below are relative to this skill's directory.
     `lifespan` is silently refused. A gRPC or non-OTLP environment aborts startup on 0.142.0–0.142.1
     and only logs a warning from 0.142.2. Exception messages are exported with the logs, so keep
     secrets out of them (`references/opentelemetry.md`).
-23. Override dependencies in tests with `app.dependency_overrides[dep] = fake`, and clear them
+22. Override dependencies in tests with `app.dependency_overrides[dep] = fake`, and clear them
     in teardown. Patching the module attribute does nothing: the route captured the callable
     when the decorator ran.
-24. `TestClient(app)` without a `with` block never runs `lifespan`, so startup state is missing
+23. `TestClient(app)` without a `with` block never runs `lifespan`, so startup state is missing
     and the failure surfaces as an unrelated `AttributeError`. Use `with TestClient(app) as
     client:` in a fixture.
-25. Use `TestClient` for tests that only send requests; switch to
+24. Use `TestClient` for tests that only send requests; switch to
     `AsyncClient(transport=ASGITransport(app=app))` only when the test body itself awaits
     application code. `AsyncClient(app=app)` is not a thing any more.
-26. Finish with the gate: `uv run ruff format`, `uv run ruff check` (with `FAST` enabled), the
+25. Finish with the gate: `uv run ruff format`, `uv run ruff check` (with `FAST` enabled), the
     project's type checker, `uv run pytest`, and one request against the running app for the
     path you touched. Report the commands and their output.
 
@@ -182,7 +184,7 @@ Paths below are relative to this skill's directory.
       the HTTP-library level.
 - [ ] Build the client in a fixture with `with TestClient(app)` so `lifespan` runs, and set the
       overrides before the client is created so no request can reach the real dependency.
-- [ ] Override the dependency that produces the value (`get_current_user`, `get_db`), not the
+- [ ] Override the dependency that produces the value (`get_viewer`, `open_index`), not the
       security scheme and not the transport. Clear `app.dependency_overrides` in teardown.
 - [ ] Keep exactly one test on the real token-decoding path with a locally signed token; the
       rest override the user.
@@ -245,7 +247,7 @@ Paths below are relative to this skill's directory.
   Then `fastapi dev` (reload, localhost) and `fastapi run` (production) work from anywhere in
   the project.
 - Add `httpx2` as a test dependency (`uv add --group test httpx2`). Starlette's `TestClient`
-  (1.6–1.10) prefers it and emits a deprecation warning when it falls back to httpx v1 — the only
+  (1.6+) prefers it and emits a deprecation warning when it falls back to httpx v1 — the only
   client `fastapi[standard]` installs up to 0.143.3 (0.143.4+ adds `httpx2` to the extras).
 - Enable the FastAPI lint group explicitly — it is off by default:
 

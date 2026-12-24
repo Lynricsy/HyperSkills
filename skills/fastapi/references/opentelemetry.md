@@ -31,7 +31,7 @@ to the `observability` skill. This file covers only what FastAPI itself does.
 
 From FastAPI 0.142, with no code at all, the framework records:
 
-- a server span per HTTP request (`POST /charges`) and per WebSocket connection (`WS /ws/{room}`);
+- a server span per HTTP request (`POST /recipes`) and per WebSocket connection (`WS /ws/{room}`);
 - child "operation spans" for dependency resolution (`fastapi.dependencies`), the path operation
   (`fastapi.endpoint`), response serialisation (`fastapi.serialization`) and each `BackgroundTasks`
   task — the background spans stay in the request's trace but start after the server span ends, so
@@ -79,8 +79,8 @@ Everything is configured through one dict on the constructor, `FastAPI(telemetry
 An explicit `auto_configure` in the dict overrides `FASTAPI_OTEL_AUTO_CONFIGURE` in both
 directions. [verified]
 
-Health checks: `telemetry={"exclude": lambda scope: scope["path"] == "/healthz"}` — it receives the
-scope, not a URL string, so the contrib instrumentor's `excluded_urls="healthz"` regex does not carry
+Probe noise: `telemetry={"exclude": lambda scope: scope["path"] == "/ready"}` — it receives the
+scope, not a URL string, so the contrib instrumentor's `excluded_urls="ready"` regex does not carry
 over. [verified]
 
 A mounted sub-application shares the global providers; independent telemetry settings per mounted
@@ -155,13 +155,13 @@ Where the native server span is the current span:
 | a dependency | the `fastapi.dependencies` operation span |
 | the path operation | the `fastapi.endpoint` operation span |
 
-So a per-request attribute such as a tenant id goes in middleware: [verified]
+So a per-request attribute such as the client's release goes in middleware: [verified]
 
 ```python
 @app.middleware("http")
-async def tag_tenant(request: Request, call_next):
-    if tenant_id := request.headers.get("x-tenant-id"):
-        trace.get_current_span().set_attribute("tenant.id", tenant_id)
+async def tag_release(request: Request, call_next):
+    if release := request.headers.get("x-app-release"):
+        trace.get_current_span().set_attribute("client.release", release)
     return await call_next(request)
 ```
 
@@ -172,9 +172,9 @@ Setting it from a dependency lands on the operation span instead — unless `ope
 
 Every unhandled exception becomes an ERROR log record with `exception.type`, `exception.message` and
 `exception.stacktrace`, exported to `/v1/logs` whether or not the trace was sampled. Anything
-interpolated into an exception message — a card number, a token, an email address — is now shipped
-to the telemetry backend. [verified: `ValueError(f"... {card_number}")` arrived verbatim in the
-OTLP log payload]
+interpolated into an exception message — a password, a token, an email address — is now shipped
+to the telemetry backend. [verified: a value interpolated into a `ValueError` message arrived
+verbatim in the OTLP log payload]
 
 When upgrading, grep the `raise` sites for interpolated request data. Then choose: keep secrets out of
 exception messages (the fix that also protects every other log sink), redact with a log-record
@@ -191,10 +191,10 @@ provider.add_span_processor(SimpleSpanProcessor(exporter))
 app = create_app(telemetry={"tracer_provider": provider, "auto_configure": False})
 
 with TestClient(app) as client:
-    client.get("/items/1", headers={"x-tenant-id": "acme"})
+    client.get("/recipes/1", headers={"x-app-release": "8.2"})
 
-(server,) = [s for s in exporter.get_finished_spans() if s.name == "GET /items/{item_id}"]
-assert server.attributes["tenant.id"] == "acme"
+(server,) = [s for s in exporter.get_finished_spans() if s.name == "GET /recipes/{recipe_id}"]
+assert server.attributes["client.release"] == "8.2"
 ```
 
 Global providers can be set only once per process, so a test that needs `trace.set_tracer_provider`

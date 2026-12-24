@@ -37,8 +37,8 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 app = FastAPI()
 
 
-@app.get("/events", response_class=EventSourceResponse)
-async def stream_events() -> AsyncIterable[ServerSentEvent]:
+@app.get("/imports/{import_id}/progress", response_class=EventSourceResponse)
+async def import_progress(import_id: int) -> AsyncIterable[ServerSentEvent]:
     yield ServerSentEvent(data={"status": "started"}, event="status", id="1")
     yield ServerSentEvent(data={"progress": 50}, event="progress", id="2")
 ```
@@ -63,13 +63,13 @@ not SSE plus a second endpoint.
 Declare the item type and yield:
 
 ```python
-@router.get("/items/stream")
-async def stream_items() -> AsyncIterable[Item]:
-    async for item in repository.iterate():
-        yield item
+@router.get("/recipes/stream")
+async def stream_recipes() -> AsyncIterable[Recipe]:
+    async for recipe in repository.iterate():
+        yield recipe
 ```
 
-Each item is validated against `Item` and emitted as one JSON object per line. This is the shape to
+Each item is validated against `Recipe` and emitted as one JSON object per line. This is the shape to
 give a data consumer: it is resumable by line, needs no streaming JSON parser, and each record is
 independently valid.
 
@@ -82,9 +82,9 @@ class PngStreamingResponse(StreamingResponse):
     media_type = "image/png"
 
 
-@router.get("/thumbnail/{item_id}", response_class=PngStreamingResponse)
-def thumbnail(item_id: int):
-    with open_thumbnail(item_id) as f:
+@router.get("/thumbnail/{recipe_id}", response_class=PngStreamingResponse)
+def thumbnail(recipe_id: int):
+    with open_thumbnail(recipe_id) as f:
         yield from f
 ```
 
@@ -117,8 +117,8 @@ it sets `Content-Length` and supports range requests.
 ## WebSockets
 
 ```python
-@app.websocket("/ws")
-async def ws(websocket: WebSocket) -> None:
+@app.websocket("/translate")
+async def translate(websocket: WebSocket) -> None:
     await websocket.accept()
     try:
         async for message in websocket.iter_text():

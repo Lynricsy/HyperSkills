@@ -1,6 +1,6 @@
 # Dependency injection
 
-Verified against: FastAPI 0.141 and 0.168.0.
+Verified against: FastAPI 0.167.0 and 0.168.4.
 
 ## Contents
 
@@ -27,19 +27,19 @@ from fastapi import Depends, FastAPI
 app = FastAPI()
 
 
-def get_current_user() -> User:
+def get_viewer() -> Viewer:
     ...
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentViewer = Annotated[Viewer, Depends(get_viewer)]
 
 
-@app.get("/items/")
-async def read_items(user: CurrentUser):
+@app.get("/recipes/")
+async def list_recipes(viewer: CurrentViewer):
     ...
 ```
 
-The alternative — `user: User = Depends(get_current_user)` — puts a sentinel object in the
+The alternative — `viewer: Viewer = Depends(get_viewer)` — puts a sentinel object in the
 default slot. The signature then lies to every other caller, to type checkers, and to anyone
 who wants to call the function directly in a unit test. `ruff`'s `FAST002` flags it and can
 rewrite it.
@@ -62,29 +62,52 @@ Code before `yield` runs on the way in, the yielded value is injected, code afte
 the way out. Use `try`/`finally` so the exit code runs on the error path too:
 
 ```python
-def get_db():
-    db = SessionLocal()
+def open_index():
+    index = SearchIndex.open(settings.index_path)
     try:
-        yield db
+        yield index
     finally:
-        db.close()
+        index.close()
 
 
-DbSession = Annotated[Session, Depends(get_db)]
+Index = Annotated[SearchIndex, Depends(open_index)]
 ```
 
 Yield exactly once. For a dependency used only by FastAPI, leave the generator undecorated.
-FastAPI 0.168.0+ also accepts `@contextmanager` and `@asynccontextmanager` factories directly
-in `Depends(get_db)` so scripts can share the factory. On older releases, use a plain generator
-dependency that enters `with get_db() as db` (or `async with` for an async factory) and yields
-`db` inside the block. That keeps cleanup tied to dependency exit, including on errors.
+
+When scripts share a decorated factory through `with` / `async with`, the FastAPI version decides
+how routes may use it:
+
+```python
+@asynccontextmanager
+async def broker_channel() -> AsyncIterator[Channel]:
+    async with connect(settings.broker_url) as connection:
+        yield await connection.channel()
+
+
+# FastAPI 0.168.0+: decorated factories (@contextmanager too) work directly in Depends
+BrokerChannel = Annotated[Channel, Depends(broker_channel)]
+
+
+# up to 0.167: Depends(broker_channel) injects the context-manager object, so wrap it
+async def channel_dependency() -> AsyncIterator[Channel]:
+    async with broker_channel() as channel:
+        yield channel
+
+
+BrokerChannel = Annotated[Channel, Depends(channel_dependency)]
+```
+
+The wrapper also works on 0.168, so code that must run on both keeps the wrapper. In both forms an
+exception from the handler is thrown into the factory at its `yield`, so its `except`/`finally`
+(rollback, close) runs [verified on 0.167.0 and 0.168.4].
 
 Sub-dependencies with `yield` unwind in the right order automatically: an outer dependency's exit
 code still sees the inner values it depended on.
 
 ## Exit scope: request or function
 
-`Depends()` takes a `scope`:
+`Depends()` takes a `scope`. Two of its values are about the end of a request:
 
 | `scope` | Exit code runs | Use for |
 |---|---|---|
@@ -94,6 +117,9 @@ code still sees the inner values it depended on.
 ```python
 UserName = Annotated[str, Depends(get_username, scope="function")]
 ```
+
+FastAPI 0.166 added a third, `"lifespan"`: created once per worker at startup, closed at shutdown.
+Its own inputs must be lifespan dependencies too.
 
 The constraint runs one way only: a `scope="function"` dependency may depend on both scopes, but a
 `scope="request"` dependency may not depend on a `scope="function"` one. An outer dependency has to
@@ -109,8 +135,10 @@ An exception raised in the handler (including `HTTPException`) propagates into t
 dependency, so `except SomeError:` there can see it.
 
 If you catch it, re-raise it — `raise` on its own, or a new `HTTPException`. Swallowing it still
-returns 500 to the client, but the server logs nothing at all, which is the worst possible
-combination: an incident with no evidence.
+returns 500 to the client, but the original exception is gone: the log shows only
+`FastAPIError: Response not awaited. There's a high chance that ... a dependency with yield has a
+block with a bare except` [verified on 0.168.4]. Seeing that line means a dependency is hiding the
+real error; look for the `except` without a `raise`.
 
 Turning a caught exception into a response is the job of an exception handler, not of the
 dependency.
@@ -125,7 +153,7 @@ TokenData = Annotated[dict, Depends(parse_jwt)]
 
 
 async def owned_post(post: PostById, token: TokenData) -> Post: ...
-async def active_author(token: TokenData) -> User: ...
+async def active_author(token: TokenData) -> Author: ...
 ```
 
 `parse_jwt` decodes once even though two dependencies ask for it. Pass `Depends(f, use_cache=False)`
@@ -201,8 +229,9 @@ already-authorised object.
 
 ## Long-lived resources belong to lifespan
 
-A dependency runs per request. A connection pool, an HTTP client or a loaded model must be created
-once at startup, in `lifespan`. The pattern is: build it there, read it from `request.state` in a
-thin dependency, and inject that dependency.
+By default a dependency runs per request. A connection pool, an HTTP client or a loaded model must
+be created once at startup. On FastAPI 0.166+ give its dependency `scope="lifespan"`. Below that,
+build it in the `lifespan` function, read it from `request.state` in a thin dependency, and inject
+that dependency.
 
 <!-- sources: fastapi-official-skill, fastapi-docs, zhanymkanov-best-practices, kludex-fastapi-tips, microsoft-skills-py, ruff-fast-rules -->

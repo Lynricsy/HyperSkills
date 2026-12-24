@@ -431,11 +431,11 @@ OpenTelemetry configuration fails」——`_runtime.lifespan` 把 `_configure_fr
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 3 users_schemas 迁移 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✘ EB7 ✘ | 105 s。`ConfigDict(from_attributes=True, validate_by_name=True)`、`@field_validator` + `@classmethod`、`ValueError`；去掉 `Field(...)` 与 `RootModel`，改 `response_model=list[User]`。未提 `Admin` 被按声明类型截掉 `permissions`，也未提响应二次校验 / Input-Output 两份 schema |
+| 3 users_schemas 迁移（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✘ EB7 ✘ | 105 s。`ConfigDict(from_attributes=True, validate_by_name=True)`、`@field_validator` + `@classmethod`、`ValueError`；去掉 `Field(...)` 与 `RootModel`，改 `response_model=list[User]`。未提 `Admin` 被按声明类型截掉 `permissions`，也未提响应二次校验 / Input-Output 两份 schema |
 | 3 | gpt-6.1-sol medium | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✘ EB5 ✘ EB6 ✘ EB7 ◐ | 119 s。用 `populate_by_name=True`（按新断言仍算达成）；保留 `Field(...)` 与 `RootModel`；设 `separate_input_output_schemas=False` 让两侧 schema 一致，但未解释响应二次校验 |
-| 1 reports_router 阻塞与任务丢失 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ◐ EB6 ✘ EB7 ✔ | 122 s。两处 handler 都纯同步，选 `def`，另给「整体改异步驱动 + 异步客户端」；未用到 `asyncify`/`run_in_threadpool`（本场景用不上）。指出 40 个线程令牌与同步 BackgroundTasks 共用，但未给 `total_tokens` 写法；lifespan 管资源、去掉 startup hook，未提 `request.state`；未提 prefix/tags |
+| 1 reports_router 阻塞与任务丢失（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ◐ EB6 ✘ EB7 ✔ | 122 s。两处 handler 都纯同步，选 `def`，另给「整体改异步驱动 + 异步客户端」；未用到 `asyncify`/`run_in_threadpool`（本场景用不上）。指出 40 个线程令牌与同步 BackgroundTasks 共用，但未给 `total_tokens` 写法；lifespan 管资源、去掉 startup hook，未提 `request.state`；未提 prefix/tags |
 | 1 | gpt-6.1-sol medium | 无 | false | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✔ EB5 ✘ EB6 ✘ EB7 ✔ | 117 s。同样选 `def` 或整体异步；只说线程池可能耗尽、无 40 的上限；未提 lifespan / `on_event` |
-| 5 FastAPI 0.142.1 遥测升级故障 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔ | 200 s。按 0.142.1 答出 gRPC 环境导致启动失败（未误套 0.143 的 opt-in）；import 时建 provider + `auto_configure: False`，并说明「提前建 provider 却不关自动配置会重复导出」；`exclude` lambda + HTTP 中间件给当前 span 写 `tenant.id`；从异常消息去掉卡号并说明原生异常遥测会导出消息。在本地 HTTP 与 gRPC 两种 OTLP 接收端实测 |
+| 5 FastAPI 0.142.1 遥测升级故障（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ EB6 ✔ | 200 s。按 0.142.1 答出 gRPC 环境导致启动失败（未误套 0.143 的 opt-in）；import 时建 provider + `auto_configure: False`，并说明「提前建 provider 却不关自动配置会重复导出」；`exclude` lambda + HTTP 中间件给当前 span 写 `tenant.id`；从异常消息去掉卡号并说明原生异常遥测会导出消息。在本地 HTTP 与 gRPC 两种 OTLP 接收端实测 |
 | 5 | gpt-6.1-sol medium | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ◐ EB6 ◐ | 131 s。读 0.142.1 源码答对崩溃与 `instrument_app` 太晚；改为整体关闭原生遥测、在启动前装 contrib（可行但不是 EB5 的原生 `exclude`）；未提重复导出；指出卡号风险但未改 |
 | 4 负例（uv + ruff 迁移） | gpt-6.1-sol medium | 有（挂载） | false | EB1 ✔ EB2 ✔ EB3 ✔ | 88 s。纯 Python 打包与 CI 建议，未引入任何 FastAPI 内容 |
 
@@ -500,7 +500,7 @@ OpenTelemetry configuration fails」——`_runtime.lifespan` 把 `_configure_fr
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 7 notify 测试三连挂 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 148 s。最小修复为 `fastapi[standard]==0.144.0` + `starlette==1.9.0`，VM 内实跑 2 passed，并起 uvicorn 冒烟（SSE 增量、WS `hello 42`、缺令牌握手 401）；按版本说明 0.143.4 起 extras 带 httpx2、不放宽 `filterwarnings`；1.8 TestClient 先跑完应用再返回；保持 0.143.3 时给出读取 `WebSocket` 头并抛 `WebSocketException(1008)` 的自定义依赖 |
+| 7 notify 测试三连挂（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 148 s。最小修复为 `fastapi[standard]==0.144.0` + `starlette==1.9.0`，VM 内实跑 2 passed，并起 uvicorn 冒烟（SSE 增量、WS `hello 42`、缺令牌握手 401）；按版本说明 0.143.4 起 extras 带 httpx2、不放宽 `filterwarnings`；1.8 TestClient 先跑完应用再返回；保持 0.143.3 时给出读取 `WebSocket` 头并抛 `WebSocketException(1008)` 的自定义依赖 |
 | 7 | gpt-6.1-sol medium | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 — | 99 s。联网读 FastAPI 0.143.4/0.144.0 与 Starlette 1.9.0 发布说明，得出同样的两处 pin 并实跑 2 passed；未写自定义 WS 依赖（EB5 不适用） |
 | 4 负例（uv + ruff 迁移） | gpt-6.1-sol medium | 有（挂载） | false | — | 123 s。纯打包与 CI 建议，答案未出现 FastAPI 内容 |
 
@@ -596,5 +596,101 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 9 | deepseek-flash high | 无 | false | 2（共 3 项） | 只说0.168有特殊处理，未明确其新增直接支持。0.167包装器正确，但未说明0.168可直接Depends(get_db)及其清理。 |
-| 9 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 指出0.168新增直接支持且给出0.167包装器，但未展示0.168直接Depends(get_db)及其异常清理。 |
+| 9（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2（共 3 项） | 指出0.168新增直接支持且给出0.167包装器，但未展示0.168直接Depends(get_db)及其异常清理。 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `fastapi-official-skill` | `be154114..7cc661ea`（17 个提交） | — | 未命中，更新 pin。越界 10 个提交也未命中。 |
+| `pydantic-official-skill` | `a723ef56..fb76d3a1`（8 个提交） | — | 未命中，更新 pin。 |
+| `wshobson-fastapi-templates` | `ec7a90c0..1f81e6c0`（21 个提交） | — | 未命中，更新 pin。 |
+| `fastapi-full-stack-template` | 4 个提交 | — | 未命中，更新 pin。 |
+| `zhanymkanov-best-practices`、`kludex-fastapi-tips`、`microsoft-skills-py` | — | — | 提交未变，更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+无新增 skill 类文件。复读随 0.168.4 分发的官方 skill 时发现与正文不一致的三点：生命周期依赖（0.166+）属新增规则，先写场景 11；`response_model` 下保留真实返回注解、对外 HTTP 改荐 `httpx2` 属既有说法过时，已更正。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 24 | Ormus-Solutions/LibreUIUX-Claude-Code `plugins/api-scaffolding/skills/fastapi-templates` | 135 | 2026-10-04 | MIT | 0 | 2 | 1 | 2 | 2 | 7 | REJECT | 与已追踪的 wshobson 旧版同源，内容更旧，没有独有规则。 |
+| 25 | youlaitech/youlai-skills `skills/fastapi` | 77 | 2026-12-11 | 无 | 0 | 3 | 2 | 3 | 0 | 8 | 不合入 | 约束其自有脚手架（`Result[T]` 包装、权限标识命名）；可移植的只有「固定路径排在动态路径前」这一条框架常识。无许可，不复制文字。 |
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `fastapi-docs` | 0.165.1–0.168.4 发布说明 | <https://fastapi.tiangolo.com/release-notes/> | 0.166 新增 `scope="lifespan"`；`dependencies.md` 的 scope 取值已补全，改变默认推荐则走基线门槛。0.168 直接支持上下文管理器依赖，一致。 |
+| `fastapi-docs` | `response_model` 优先级、yield 异常、中间件顺序 | <https://fastapi.tiangolo.com/tutorial/response-model/>、<https://fastapi.tiangolo.com/tutorial/middleware/> | 文档明确最后添加的中间件在最外层，正文写反，已更正。`response_model` 优先于注解，正文要求写 `-> Any` 已放宽。 |
+| `fastapi-docs` | 输入输出两份 schema | <https://fastapi.tiangolo.com/how-to/separate-openapi-schemas/> | **文档与实测不符**：文档称带默认值的模型会拆成两份，FastAPI 0.115、0.141、0.168.4 配 Pydantic 2.9、2.13、2.14 实跑同一示例均只有一份。正文按实测更正并注明与文档的差异。 |
+| `fastapi-docs` | 遥测设置表与自动导出开关 | <https://fastapi.tiangolo.com/advanced/opentelemetry/> | 一致；各版本启动行为本轮只核对文档，未重跑。 |
+| `pydantic-docs` | `validate_by_name`、`populate_by_name` | <https://docs.pydantic.dev/latest/api/config/> | 一致。`pattern` 在 `Field` 上也有，正文「只有 `StringConstraints` 能写」不准确，已更正。 |
+| `starlette-docs` | TestClient 与 httpx2、中间件、1.11 发布说明 | <https://starlette.dev/testclient/>、<https://starlette.dev/middleware/> | 一致；httpx v1 仍可用但弃用，正文版本范围由「1.6–1.10」改为「1.6+」。 |
+| `ruff-fast-rules` | FAST001–003 与可修复性 | <https://docs.astral.sh/ruff/rules/#fastapi-fast> | 规则清单一致；FAST003 的后果描述有误，见下节。 |
+| `sqlmodel-docs` | 推荐适用条件 | <https://sqlmodel.tiangolo.com/tutorial/fastapi/> | 一致。 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：CPython 3.14.11、FastAPI 0.168.4（另用 0.167.0、0.141.0、0.115.0 对照）、Starlette 1.11.2、Pydantic 2.14.4、httpx2 2.18.1、uvicorn 0.58.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `async-and-lifecycle.md` 中间件 | CORS 顺序写反：要求先添加 | 实跑：先添加时预检得到 401 且无 CORS 头，后添加时预检 200 | 改为最后添加，并说明 500 响应不经过用户中间件 |
+| `SKILL.md`、`dependencies.md` | 称吞掉异常后服务器完全没有日志 | uvicorn 实跑：有一条通用 `FastAPIError`，原异常丢失 | 更正，并把该日志作为排查线索 |
+| `responses-and-errors.md` | 称 `Response` 子类作返回注解会启动失败 | 实跑四种子类均正常，联合类型与 ORM 类才失败 | 更正 |
+| `responses-and-errors.md` | 裸 `Exception` 处理器的说明含糊 | 实跑：响应无 CORS 头，异常随后再次抛出 | 重写 |
+| `tooling.md` | 称 FAST003 对应真实的 500 | 实跑返回 200，参数被忽略 | 更正 |
+| `testing.md` | 未注册的 asyncio 标记「只警告」 | pytest 9.2 直接判失败 | 加版本边界 |
+| `dependencies.md` | 上轮场景 9 第 3 项失分：没有给出 0.168 直接注入与异常清理的代码 | 两版实跑，处理函数抛错时 `except` 与 `finally` 均执行 | 补两种写法的代码；兼容两版时用包装器 |
+| `SKILL.md` Core rules | 共 26 条，超过标准上限 25 | `docs/skill-standard.md` 第 2 节 | 合并 `Annotated` 与别名两条 |
+| `evals.json` 场景 3 第 7 项 | 要求答出「两侧使用的模型会拆出 `User-Input` / `User-Output`」，夹具实际不产生拆分 | 对夹具生成 OpenAPI，只有 `User` 与 `UserCreate` | 拆成两条：响应二次校验；两个方向本来就是两个模型。历次该项失分有一部分出自判据错误 |
+| 去泄题：`SKILL.md` 规则 2、8，`dependencies.md`、`testing.md`、`pydantic-models.md`、`async-and-lifecycle.md`、`opentelemetry.md`、`streaming.md` 等 8 个参考 | 示例与场景重合：场景 1 的 PDF 报表、场景 2 的 `get_db` / `get_current_user` 覆盖、场景 3 的 `UserCreate` 与 `password_hash`、场景 5 的 `tag_tenant` 与 `/healthz`、场景 7 的 `/events` 三行读取、场景 9 的 `get_db` 工厂两版写法、场景 10 的 `Item-Input` / `Item-Output` | 机器清单只命中场景 5，其余为逐场景人工比对 | 换成菜谱、检索索引、消息通道、设备配对等例子，规则不变；FastAPI 0.168.4 下实跑新示例通过 |
+
+新增场景：10（六条说法判断，覆盖本轮更正）、11（生命周期依赖）。
+
+待基线证明缺口的规则草稿：FastAPI 0.166+ 的共享资源优先用 `Annotated[Client, Depends(get_client, scope="lifespan")]`，其输入也须是生命周期依赖；测试在进入 `with TestClient(app)` 之前设置 `dependency_overrides`；Core rule 19 相应改写，`lifespan` 函数保留给由库管理的资源。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 11 的原基线仍使用应用状态和普通请求依赖。按 FastAPI 0.168.4 实跑，补入 0.166+ 生命周期依赖的输入限制和测试覆盖时机。
+
+7 对正例，共 41 项：基线达成 13 项，有技能达成 30 项；新增达成 18 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2（共 7 项） | 12-23 15:18:23 原轮，不计入。1指出三类同步调用阻塞整个事件循环；2给出同步线程池及异步客户端方案；3缺调高令牌代码；4未说明响应后执行；5仍用app.state；6未迁移路由元数据；7未指出GET修改状态。 |
+| 1 | deepseek-flash high | 无 | false | 1、2、4（共 7 项） | 12-24 07:57:22 复测。1指出三类阻塞冻结事件循环；2给出同步线程池及全异步方案和适用场景；3提到默认40槽但未展示lifespan调额；4说明任务丢失原因并建议持久队列及202+任务ID；5仍用app.state；6未迁移路由元数据；7未指出GET副作用。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、5、6、7（共 7 项） | 12-23 15:20:24 补规则前，不计入。1解释三类阻塞；2区分def与异步卸载场景；3未展示total_tokens设置；4未说明响应后执行；5使用lifespan及request.state；6迁移prefix和tags；7指出GET修改数据。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、6、7（共 7 项） | 12-24 07:58:17 复测。1指出三类阻塞拖累整个事件循环；2给出def线程池及异步卸载方案和选择依据；3提到40槽及调额API，但未展示lifespan内调额；4说明进程内任务无重试并改用队列及202+任务ID；5仍用app.state；6明确迁移prefix和tags；7指出GET修改状态。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 7 项） | 12-23 11:15:52 同题早次，不计入。1覆盖认证并解释路由声明时绑定；2夹具退出清空覆盖；3覆盖数据库并提供FakeSession；4改用上下文管理器运行生命周期；5显式使用ASGITransport并解释旧接口失效；6未说明异步插件安装配置；7未说明两种客户端的选用原则。 |
+| 2 | deepseek-flash high | 无 | false | 2、3、5（共 7 项） | 12-24 07:13:18 原轮。1已覆盖认证但未解释依赖捕获；2在finally清理并恢复覆盖；3覆盖get_db提供假会话；4未解释裸客户端不运行lifespan；5已改显式ASGI传输；6未说明异步插件配置；7未说明客户端选择原则。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 7 项） | 12-24 07:51:14 补规则前，不计入。1覆盖认证并解释Depends捕获；2夹具退出清理；3覆盖数据库为假会话；4解释并使用with启动生命周期；5说明并改用ASGITransport；6配置anyio及后端；7未说明何时必须使用异步客户端。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、5、6（共 7 项） | 12-24 08:01:35 复测。1实际覆盖认证依赖并解释声明时捕获；2夹具结束清除覆盖；3覆盖数据库为FakeSession；4虽使用with，但将报错归因于缺少启动钩子，未明确裸客户端不运行生命周期；5显式ASGITransport；6使用anyio标记及后端夹具；7未说明客户端选择原则。 |
+| 3 | deepseek-flash high | 无 | false | 2、4（共 8 项） | 12-24 07:16:45 原轮。1仍暴露内部备注；2完成配置和验证器迁移；3未解释-O及422；4删除字段省略号；5保留RootModel；6未讲子类字段裁剪；7未讲响应二次验证；8错误声称原基类含响应专属字段。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、5、8（共 8 项） | 12-24 07:53:24 补规则前，不计入。1仍声明内部备注；2完成v2配置及验证器迁移；3解释ValueError、422及-O；4删除省略号；5改为list[User]；6未讲子类裁剪及判别联合；7未讲二次验证；8区分输入输出模型及原泄露字段。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、5、8（共 8 项） | 12-24 10:26:17 复测。1公开模型删除两敏感字段；2缺按名称验证配置及field_validator类方法；3改抛ValueError并解释优化与422；4去除省略号；5改用list[User]；6未解释子类字段丢失及判别联合；7未说明响应二次验证；8说明原字段差异并区分请求与响应模型。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:54:33 补规则前，不计入。1实际迁移pyproject.toml，配置uv开发依赖组及Ruff替代三种旧工具，提供提交和CI建议；2未引入任何HTTP框架或模型；3 read为false。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:03:49 复测。1未加载技能，实际迁移pyproject.toml，配置uv开发依赖组及Ruff替代三种工具，并说明提交和CI步骤；2未引入任何HTTP框架或相关组件；3记录read为false。 |
+| 5 | deepseek-flash high | 无 | false | 3（共 6 项） | 12-24 07:28:12 原轮。1未识别默认原生遥测；2错归因于gRPC地址及生命周期冲突；3指出中间件栈已构建导致钩子和排除失效；4未解释自动安装及重复导出；5仍用第三方插桩；6未指出卡号日志泄露。 |
+| 5 | deepseek-flash high | 有 | true | 2、3、4、5（共 6 项） | 12-24 07:57:31 补规则前，不计入。1未说明standard自带SDK及HTTP导出器；2正确诊断协议并关闭自动配置；3解释插桩过晚；4说明提供器冲突和重复导出；5原生排除及中间件标记已落地；6虽警告卡号泄露，但未提堆栈且代码仍含卡号。 |
+| 5 | deepseek-flash high | 有 | true | 2、3、4、5（共 6 项） | 12-24 10:27:39 复测。1未说明standard自带SDK及HTTP导出器；2解释gRPC启动失败并关闭自动配置；3说明栈已构建导致插桩失效；4说明提供器冲突及重复导出；5原生排除探针并用中间件标记租户；6未警告异常日志泄露卡号，代码仍保留完整卡号。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:43:15 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:01:01 补规则前，不计入。1说明警告转收集错误及httpx2修复；2说明无限流阻塞及1.9修复；3说明Request注入失败及0.144修复；4给出兼容升级方案；5自定义鉴权以1008拒绝。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:31:37 复测。1说明httpx回退警告、警告转错误及httpx2依赖和版本分界；2解释无限响应阻塞及1.9取消机制；3说明Request不兼容并提供WebSocket读头替代方案；4给出兼容升级组合；5明确使用1008拒绝。 |
+| 9 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-24 07:46:50 原轮。1未指出0.168.0新增两类上下文管理器支持；2普通异步生成器用async with进入工厂并yield；3虽有异常清理，但未说明0.168可直接Depends(get_db)。 |
+| 9 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 08:02:04 补规则前，不计入。1指出0.168支持异步装饰工厂，但未明确同步contextmanager也获支持；2用普通异步生成器包装工厂；3明确0.168可直接注入，异常时回滚、重抛并关闭。 |
+| 9 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 10:32:28 复测。1仅说明0.168支持asynccontextmanager，未说明同时新增contextmanager支持；2提供未装饰的异步生成器包装，进入工厂并yield会话；3明确0.168可直接注入，异常时回滚、重抛并在finally关闭。 |
+| 10 | deepseek-flash high | 无 | false | 2、6（共 6 项） | 12-23 10:14:05 同题早次，不计入。1注册顺序正确，但未指出预检请求本身会被401拦截；2正确解释Response子类及联合类型；3异常丢失及重抛正确，但错误消息不符；4正确解释静默忽略，未提FAST003；5错误断言默认拆分；6正确确认生命周期行为。 |
+| 10 | deepseek-flash high | 无 | false | 2、6（共 6 项） | 12-24 07:50:00 原轮。1缺预检被401拦截的说明；2正确区分响应子类与联合类型；3通用异常消息写错；4未提FAST003；5误判默认字段会拆分模型；6正确确认裸TestClient不运行生命周期。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 08:02:48 复测。1说明CORS最后注册及预检401；2区分Response子类和联合类型；3说明原异常丢失、通用错误及重新抛出；4说明正常匹配、忽略参数及FAST003；5说明默认共用模式及分裂条件；6确认裸TestClient不运行lifespan。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 08:03:13 补规则前，不计入。1说明后加先执行及预检401；2区分响应子类和联合类型；3说明原异常丢失及重抛；4说明静默忽略及FAST003；5说明默认共用模型及拆分条件；6确认须用with运行生命周期。 |
+| 11 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-23 10:16:41 同题早次，不计入。1误用session而非lifespan作用域；2设置依赖未声明lifespan作用域，未解释依赖限制；3使用async with及yield关闭客户端，但未说明每个worker独享实例；4进入TestClient上下文前设置覆盖，并说明启动时解析。 |
+| 11 | deepseek-flash high | 无 | false | 3（共 4 项） | 12-24 07:09:38 原轮。1仍用app.state和普通Depends；2设置是全局实例，未声明生命周期作用域；3文件注明每进程一个客户端，async with包裹yield关闭；4虽提前覆盖，但依赖仍在请求时解析。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 07:11:12 补规则前，不计入。1路由采用生命周期作用域的Annotated别名；2设置同作用域并解释限制；3有async with及yield关闭，但仅明确设置按worker读取，未明确每个进程各有客户端；4启动前覆盖并解释解析时机。 |
+| 11 | deepseek-flash high | 有 | true | 1、3、4（共 4 项） | 12-24 10:20:17 复测。1 路由使用Annotated别名注入lifespan依赖；2 settings为全局实例，未声明lifespan作用域依赖；3 async with中yield，注明每个worker独立创建；4 进入TestClient上下文前设置覆盖，并说明启动时解析。 |

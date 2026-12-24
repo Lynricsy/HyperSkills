@@ -1,6 +1,6 @@
 # Tooling in a FastAPI project
 
-Verified against: FastAPI 0.141, ruff (FAST rule group).
+Verified against: FastAPI 0.168, ruff 0.17 (FAST rule group).
 
 ## Contents
 
@@ -75,16 +75,16 @@ extend-select = ["FAST"]
 
 `FAST002` is the one worth adopting first: it mechanically converts a legacy codebase to the
 `Annotated` style, which is the prerequisite for every other convention in this skill. `FAST003`
-catches a genuine 500 — the parameter is undeclared, so the route never matches the way the author
-intended.
+catches a silent bug: the route still matches and returns 200, but the value from the URL is never
+validated and never reaches the handler, so `/recipes/1` and `/recipes/2` answer the same.
 
 ## Type checking
 
 The rest of the toolchain is generic, with two FastAPI-specific notes:
 
 - `response_model=` and the return annotation can legally disagree (that is the point of
-  `response_model`). Annotate such handlers `-> Any` so the checker is not asserting a type FastAPI
-  will override.
+  `response_model`). Annotate what the function really returns; FastAPI uses `response_model`, the
+  checker uses the annotation.
 - Decorated path operations lose nothing type-wise, but `Depends` in a default value defeats the
   checker entirely — another reason for `Annotated`.
 
@@ -93,7 +93,7 @@ The rest of the toolchain is generic, with two FastAPI-specific notes:
 Do not restructure an existing project to match a template. Two layouts are in wide use and both
 work:
 
-- **By feature** — `src/orders/{router,schemas,service,dependencies}.py`. Scales with team size,
+- **By feature** — `src/recipes/{router,schemas,service,dependencies}.py`. Scales with team size,
   keeps a change in one directory.
 - **By layer** — `app/{api,schemas,services,repositories}/`. Familiar, and what most generated
   projects use.
@@ -111,13 +111,15 @@ One default, one escape hatch, so a codebase does not accumulate three HTTP clie
 
 | Job | Use | Instead of |
 |---|---|---|
-| HTTP calls out | `httpx` (async and sync) | `requests`, `aiohttp` |
+| HTTP calls out | `httpx2` (async and sync) | `httpx` v1, `requests`, `aiohttp` |
 | SQL with Pydantic models | `SQLModel` | plain SQLAlchemy, unless the project already uses it |
 | crossing the async/blocking boundary | `asyncer` | hand-rolled `to_thread` wrappers |
 | settings | `pydantic-settings` | `os.environ` reads scattered around |
 
 These are FastAPI's own recommendations, not the only workable choices. Do not migrate a working
-SQLAlchemy or `aiohttp` codebase to satisfy this table; apply it to new code.
+SQLAlchemy, `httpx` or `aiohttp` codebase to satisfy this table; apply it to new code. `httpx` and
+`httpx2` define distinct exception and transport classes, so move client code, `except` clauses and
+test doubles together.
 
 Database schema design, query tuning and migration tooling are outside this skill entirely.
 
