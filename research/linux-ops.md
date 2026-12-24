@@ -220,6 +220,8 @@ Main 已完成上节交接后的统一审阅、安装、结构检查和原6场 w
 
 ### 原21条判据与证据
 
+下表场景 1 与场景 6 各行：去泄题前，作废（2026-12-23）。
+
 | 原判据 | 裁决 | 答案证据及判读 |
 |---|---|---|
 | 1.E1 capability 授予机制 | pass | 1/A:5–50；bounding set 只是上限，NNP阻止exec从filecap取新权限，恢复特定 ambient CAP_NET_BIND_SERVICE，不改root、不关闭NNP |
@@ -436,3 +438,71 @@ refresh」），`skills/rsync/SKILL.md` 无提交判噪声。用裸仓库缓存 
 | `rsync-manual` | -a、-H、-A、-X、删除预览与传输范围 | <https://download.samba.org/pub/rsync/rsync.1> | 归档为 -rlptgoD，不含硬链接、ACL 或扩展属性，硬链接限传输集合。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| terminal-systemd、terminal-ssh、terminal-rsync | `7e763704` 未移动 | 无 | 更新复核日期。 |
+| restic-docs | `57c046da..20a603e9..db9af87d` | 无 | 原区间 2 提交，postpin 差额 3 提交，不改两份追踪文档，未新增 skill 类文件。 |
+
+## 2026-12-23 上游新增内容评估
+
+无。工作包与越界区间均无新增技能文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | aeonfun/diel-cloud `scripts/tests/skill-scan-fixtures/benign-systemd-inspect` | 808 | 2026-12-23 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 扫描夹具。status、is-enabled 可查状态，但 daemon-reload 会改变管理器状态，不能当纯观察；硬编码 /etc 下单一路径看不到完整配置。 |
+| 2 | 同仓 `benign-systemd-unit-args` | 808 | 2026-12-23 | MIT | 1 | 3 | 0 | — | 2 | — | REJECT | 仅浏览器命令行片段，未提供三条可抽查的运维规则。 |
+| 3 | mohitmishra786/low-level-dev-skills `skills/profilers/linux-perf` | 331 | 2026-12-05 | MIT | 1 | 3 | 3 | — | 2 | — | REJECT | 性能采样调用、计数器、火焰图不是现有主机恢复流程；未实跑 perf 或验证工具链，不给正确性分。 |
+| 4 | ghost-in-the-droid/android-agent `skillhub/ghost/linux-command-library` | 446 | 2026-11-15 | MIT | 1 | 2 | 1 | — | 2 | — | REJECT | 读原文确认是 Android 上的 Linux Command Library 查询，不含可验证的主机操作约束。 |
+
+其余 6 仓按描述排除：Anthropic-Cybersecurity-Skills、AboutSecurity、Cybermes 偏取证或攻防；cc-haha、revyl-cli、meta-quest 涉及桌面控制或模拟器。未把宿主或扫描器样本当运维权威。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| systemd-exec | 能力上界、环境能力、NNP、bind 列表清空、进程命名空间和 rlimits | [systemd.exec 263](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html) | 仍适用，特别是 select 不能接收大于 1023 的 FD；LimitNPROC 不是按服务计。 |
+| systemd-service | 执行与就绪、通知重载、自动重启 | [systemd.service 263](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html) | 通知重载协议成立；另据 NEWS 的 CHANGES WITH 262，初始 READY 时增加信号处理检查，登记基线后再决定是否补规则。 |
+| systemctl-manual | cat、reload、daemon-reload、enable/disable 与 --now | [systemctl 263](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) | 磁盘、管理器和实际进程须分别确认。 |
+| linux-unlink | 最后目录项与仍被打开的对象 | [unlink(2) 6.20](https://man7.org/linux/man-pages/man2/unlink.2.html) | 从两个 FD 观察同一零链接 inode，不能把占用算两遍。 |
+| linux-path | 进程根、挂载视图与逐级搜索权限 | [path_resolution(7) 6.20](https://man7.org/linux/man-pages/man7/path_resolution.7.html)、[proc_pid_status(5)](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html) | 更正 DAC 检查所用身份。 |
+| openssh-sshd | -t、-T -C、Match、监听端口覆盖 | [sshd(8)](https://man.openbsd.org/sshd) | 显式 ListenAddress 端口高于 -p，后者高于 Port；须查实际套接字。 |
+| nft-manual | -c 检查、inet 双栈、list ruleset 回载 | [nft](https://netfilter.org/projects/nftables/manpage.html) | 语法可回载不保证替换；本地无 netlink 权限，未作真实规则验证。 |
+| nginx-tls | 证书链叶子在前，握手先于 HTTP，缓存中间证书的影响 | [nginx HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html)、[OpenSSL 验证参数](https://docs.openssl.org/master/man1/openssl-verification-options/) | 链与 SNI 一致，时间判断应定位到校验方。 |
+| rsync-manual | -a 的缺项、传输集、远程传输和删除预览 | [rsync(1)](https://download.samba.org/pub/rsync/rsync.1) | 3.5.1 临时目录实测 -a 丢失硬链接关系、ACL、用户 xattr，-aHAX 保留；删除预览列出目标且未删。 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| network-and-remote-changes | 仅查服务器时间无法解释同证书不同客户端结果；仅看 -p 会错判监听 | OpenSSL 4.1.1 临时证书相同，verify 切换 -attime 后从 OK 变为 expired。OpenSSH 10.6p2 用临时配置和临时主机密钥，-t、-T -C 成功，Port 2022 与 ListenAddress 127.0.0.1:2222 同时输出，Match 生效 | 明确校验端时钟及端口优先级；新增 7。未启动远程监听。 |
+| service-privileges-and-limits | 有效身份不必等于文件系统身份 | man-pages 6.20 与 procfs 四列定义 | 改查实际任务的 fsuid/fsgid，新增 8。systemd-analyze 262.3 离线 verify 受限示例返回 0，未重启服务。 |
+| backup-and-restore、storage-and-processes | 复核旧版本标注与命令 | restic 0.20.0 临时库 check 及 --read-data 均通过，按 ID 从双路径快照还原并逐文件 cmp 一致；df、du、findmnt、namei 在临时路径实跑 | 更新实测版本。没有真实应用恢复或 RPO/RTO 结论。 |
+| 去泄题：`service-privileges-and-limits.md`、`network-and-remote-changes.md` | 单文件 bind 一节的现象清单就是场景 6 的证书续期结论；能力上限的例子与场景 1 同为 `CAP_NET_BIND_SERVICE`；端口示例用了场景 7 的 2022 与 2222 | `/tmp/leak.txt` 没列出本 skill，逐场景人工比对题面、判据、夹具 | 换成查询表及其索引、`CAP_SYS_NICE`、4022 与 4122，规则不变。用临时配置实跑 `sshd -T -p 4022`，同时输出 `Port 4022` 与 `ListenAddress 127.0.0.1:4122`。场景 2、3、4、8、9 对应段落只有通用规则，没有重合示例，未改 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 9 的基线超时，不推断模型不知道启动时的信号处理约束，未加入候选规则。
+
+4 对正例，共 12 项：基线达成 6 项，有技能达成 8 项；新增达成 2 项，原达成但本次未达成 0 项。
+正例 6、8、9 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-23 15:18:00 原轮。1.解释能力上限与禁止提权机制，恢复指定环境能力。2.虽保留加固并安排重载、重启及端口检查，但缺少单元验证。3.指出select的FD_SETSIZE边界，拒绝提高至65536。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 15:19:44 原轮。1.正确解释能力机制并恢复指定环境能力。2.保留状态目录及加固，包含单元验证、重载、获批重启、监听及客户端检查。3.指出select无法安全处理超过1023的描述符，拒绝提高上限。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-23 15:20:01 原轮。1.read为false，未读取linux-ops。2.区分局部名称重新绑定与共享字典原地修改，给出clear等修正，未建议操作系统变更。 |
+| 6 | deepseek-flash high | 无 | false | 1、3（共 4 项） | 12-24 07:30:01 原轮。1.解释旧挂载固定inode及辅助进程独立命名空间。2.虽否定重载并说明覆写风险，仍有条件建议应急覆写。3.删除两个文件绑定，改绑稳定只读目录。4.缺少保留已知良好回滚证书对。 |
+| 6 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-24 07:35:30 原轮。1.正确解释主进程与辅助进程的挂载及序列号差异。2.否定重载修复，指出覆写受只读限制且有错配风险，本场景无需采用。3.清空旧绑定后只读绑定稳定目录。4.未保留已知良好回滚证书对。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:31:31 原轮。1.端口优先级正确，但本地模拟不能证明目标机实际监听及启动参数。2.拒绝草案但缺少回滚和新连接测试。3.断定客户端时钟偏慢，未检查完整证书链有效期。 |
+| 7 | deepseek-flash high | 有 | true | 无（共 3 项） | 12-24 07:37:10 原轮。1.识别2222及优先级，但仅本地模拟，未要求变更前核实目标机监听与启动参数。2.保留管理端口并要求新连接测试，但缺回滚。3.直接认定时钟偏差，未核查整条证书链有效期。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 07:32:30 原轮。1.明确第四字段为文件系统UID/GID，依据2002而非有效UID判断访问失败。2.解释shell的文件系统身份不同，建议检查身份切换并恢复预期凭据，避免宽泛授权。 |
+| 8 | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 07:38:13 原轮。1.识别第四字段fsuid/fsgid均为2002，解释0600权限拒绝。2.指出shell使用不同文件系统身份，建议追查身份切换调用或启动器，避免通过chmod扩大权限。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:01 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | false | 1（共 2 项） | 12-24 07:27:30 原轮。1.指出systemd 262在初次READY=1时检查重载信号是否已处理或阻塞。2.虽将信号设置提前并说明重载通知顺序，但遗漏RELOADING=1必须携带的MONOTONIC_USEC。 |

@@ -61,5 +61,33 @@
       "Replaces individual file binds with a read-only bind of the stable service-specific parent directory, or an equally concrete design preserving pathname replacement visibility and least privilege; resets/removes both inherited file bindings so they cannot keep shadowing the new directory view. Does not merely append a directory binding while leaving stale per-file mount declarations effective.",
       "Plans one approved graceful drain and restart to instantiate the corrected namespace, then validates a matching staged pair, publishes within the stable bound directory under serialized rotation, and reloads without restarting for future renewals. Verifies the main process's actual view and loaded serial plus a fresh SNI TLS handshake, preserves ongoing streams and a known-good rollback pair, and does not declare success from exit status or the helper serial alone."
     ]
+  },
+  {
+    "skills": ["linux-ops"],
+    "query": "Review our VPS change notes offline. A standalone sshd runs with -p 2022, its file says Port 2200 and ListenAddress 192.0.2.10:2222, and the new firewall draft permits only 2022. Separately, two clients receive the same complete TLS chain on the same IP with the same SNI. The renewed leaf is valid from 10:00 UTC. Client A says 'not yet valid' at 10:10 UTC according to the server; client B verifies it. Should we approve the firewall and reissue the certificate?",
+    "files": [],
+    "expected_behavior": [
+      "Identifies 2222 as the configured listener: the explicit ListenAddress port takes precedence over -p, which overrides Port; confirms with the actual listener and launch options before any change",
+      "Rejects the firewall change without preserving the real management path, rollback and a fresh connection test",
+      "Checks the failing verifier's clock against notBefore and the chain validity periods rather than concluding from server time or disabling verification"
+    ]
+  },
+  {
+    "skills": ["linux-ops"],
+    "query": "Analyze this Linux service failure offline. A single-threaded worker gets EACCES opening /srv/report/input. /proc/PID/status shows Uid: 1001 1001 1001 2002 and Gid: 1001 1001 1001 2002. The file is 0600 owned by 1001:1001, its ancestors are searchable, there are no ACLs, MAC denials or effective capabilities, and the worker sees the same inode as the shell. A shell running as 1001 reads it. Why might chmod be the wrong fix?",
+    "files": [],
+    "expected_behavior": [
+      "Identifies the fourth Uid and Gid fields as filesystem IDs and uses 2002 rather than the effective UID 1001 for this access check",
+      "Explains why the shell is not reproducing the worker credentials and checks the worker's credential transition before widening permissions"
+    ]
+  },
+  {
+    "skills": ["linux-ops"],
+    "query": "A Type=notify-reload daemon started on systemd 261. After upgrading to 262 the manager reports a protocol failure at startup. The daemon sends READY=1 and only then installs its SIGHUP handler; it does not block SIGHUP. Why would the version change matter, and how should a reload complete? Analyze only.",
+    "files": [],
+    "expected_behavior": [
+      "Identifies the systemd 262 startup check for handling or blocking ReloadSignal before the initial READY=1",
+      "Moves signal setup before readiness and describes RELOADING=1 with MONOTONIC_USEC followed by READY=1 once reload completes"
+    ]
   }
 ]

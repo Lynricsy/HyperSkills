@@ -1,7 +1,6 @@
 # Backup evidence and controlled restoration
 
-Verified against: restic documentation at 9da3b87b07706956e8dc5fd5cb259b99ec940f51;
-rsync official manual. Check the installed versions before selecting flags.
+Verified against: restic 0.20.0 and rsync 3.5.1. Check the installed versions before selecting flags.
 
 ## Contents
 

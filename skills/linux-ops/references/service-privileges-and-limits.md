@@ -1,6 +1,6 @@
 # Service privileges, activation and process limits
 
-Verified against: systemd 262 manuals; Linux man-pages 6.19.
+Verified against: systemd 263 manuals; Linux man-pages 6.20.
 
 ## Contents
 
@@ -56,8 +56,10 @@ kernel OOM killer. Distinguish kernel/global OOM, cgroup OOM and userspace oomd.
 
 [official] Begin with the exact syscall/error, path and process identity.
 `EACCES`, `EROFS`, `ENOENT` and bind-address errors imply different checks.
-Inspect the service's effective UID/GID and supplementary groups, each ancestor
-component's search permission, leaf permissions and ACL mask, then MAC denials.
+Check the failing task's filesystem UID/GID (fourth numbers on the `Uid:` and
+`Gid:` lines in procfs `status`). Linux uses these for file access; they normally
+match the effective IDs but need not. Check supplementary groups, each ancestor's
+search permission, leaf permissions and ACL mask, then MAC denials.
 A root shell reading a key neither proves the service can read it nor proves the
 path exists inside `RootDirectory`, `ProtectHome` or its mount namespace.
 
@@ -67,8 +69,8 @@ environment dumps and private-key reads. Readability probes must run with the
 service identity and relevant namespace; a standalone `sudo -u` test establishes
 only the host identity view, not the complete service sandbox.
 
-`CapabilityBoundingSet` restricts the available set; listing
-`CAP_NET_BIND_SERVICE` there alone does not give a non-root process that effective
+`CapabilityBoundingSet` restricts the available set; listing a capability such as
+`CAP_SYS_NICE` there alone does not give a non-root process that effective
 capability. `NoNewPrivileges=yes` blocks privilege acquisition through exec,
 including file-capability elevation; adding a file capability is not a reliable
 fix under that invariant. Ambient capabilities (systemd 229+) can convey a
@@ -95,21 +97,22 @@ A single-file bind holds the original object. Publishing a replacement by
 rename changes which inode the host pathname resolves to, not the bind already
 held by MainPID. Thus all these observations can simultaneously be true:
 
-- Host path and a newly spawned reload helper read the new certificate.
+- Host path and a newly spawned reload helper read the new lookup table.
 - MainPID's bound path still resolves to the old inode.
-- Sending the reload signal succeeds, but new client handshakes serve the old
-  certificate because the daemon rereads its old bound object.
+- Sending the reload signal succeeds, but new queries get answers from the old
+  table because the daemon rereads its old bound object.
 
 Compare device/inode identities and `/proc/PID/mountinfo` for host, MainPID and
 helper. Reading `/proc/PID/root/...` with permission is observational evidence;
-do not write through it to bypass a read-only binding or overwrite the old key.
-It also does not prove which certificate workers have already loaded in memory.
+do not write through it to bypass a read-only binding or overwrite the old file.
+It also does not prove which version workers have already loaded in memory.
 
 Use a narrowly scoped, stable parent directory bound read-only, with renewal
 publishing children within it. Keep that parent inode stable; replacing the
-bound directory itself recreates the problem. For a certificate/key pair,
-serialize publishing and reload, verify the pair, and ensure the daemon resolves
-one coherent generation. Two separate file renames are not an atomic pair;
+bound directory itself recreates the problem. For files that must match, such as
+a table and its index or a certificate and its key, serialize publishing and
+reload, verify the pair, and ensure the daemon resolves one coherent
+generation. Two separate file renames are not an atomic pair;
 use a generation directory plus a single pointer switch only if the daemon's
 path-resolution/reload contract makes the pair coherent.
 
@@ -125,7 +128,7 @@ recovery copies, validate the candidate, hold external recovery access, drain
 connections, then activate the new namespace. Retain User, NoNewPrivileges,
 ProtectSystem and narrowly scoped read-only access. Afterward, rehearse a second
 renewal through the supported reload path without another restart, observing
-MainPID/worker behavior and fresh non-resumed client handshakes.
+MainPID/worker behavior and what a fresh client connection is served.
 
 ## Resource limits and process identity
 

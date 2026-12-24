@@ -1,6 +1,6 @@
 # Network diagnosis and recoverable remote changes
 
-Verified against: systemd 262; OpenSSH sshd(8); nftables nft(8).
+Verified against: systemd 263 manuals; OpenSSH 10.6p2; nftables nft(8).
 
 ## Contents
 
@@ -51,9 +51,11 @@ that authentication, PAM, authorized_keys or firewall access works.
 
 Before disabling password/root access or changing ports, prove the replacement
 non-root login and required privilege escalation in a new session. Inspect
-socket activation and command-line overrides: a socket unit or sshd `-p` may own
-the listener instead of the edited Port setting. Choose the distribution's actual
-unit name rather than assuming sshd.service.
+socket activation first. For a standalone daemon, `-p` overrides `Port`, but an
+explicit port on `ListenAddress` overrides both. Pass the actual startup options
+to the configuration check: `sshd -T` can show `Port 4022` and `ListenAddress
+127.0.0.1:4122` together. Verify the live socket before editing firewall rules.
+Choose the distribution's actual unit name rather than assuming sshd.service.
 
 After authorized activation, keep the original session and open a distinct new
 TCP connection; disable connection multiplexing for the probe, for example with
@@ -122,10 +124,11 @@ existence guarantees recovery under every link, bridge or reboot condition.
 
 [official] Verify each advertised A and AAAA endpoint with the same hostname and
 SNI, checking SAN, validity time, trusted chain and the served certificate identity.
-A IPv4-only check cannot exonerate a stale IPv6 listener. Use a validating client
+An IPv4-only check cannot exonerate a stale IPv6 listener. Use a validating client
 with an address override that preserves the hostname; do not switch the URL to
-an IP and then disable certificate verification. Check server time if validity
-errors disagree with expected dates.
+an IP and then disable certificate verification. For validity errors, compare
+the **verifier's** clock with each certificate's `notBefore` and `notAfter`.
+The server clock does not establish the time a remote client used. [verified]
 
 A TLS connection carrying SNI selects a certificate before HTTP Host processing.
 A leaf file on disk or a helper reporting its serial is not proof of what the
