@@ -54,7 +54,7 @@ const os = require('os'), fs = require('fs'), path = require('path')
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-ci-'))
 const keyPath = path.join(dir, 'private.key')
-fs.writeFileSync(keyPath, requireEnv('MP_PRIVATE_KEY'), { mode: 0o600 })
+fs.writeFileSync(keyPath, requireEnv('WX_CI_KEY'), { mode: 0o600 })
 try { /* … */ } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 ```
 
@@ -167,7 +167,7 @@ on the platform. It stops the pipeline, not the upload.
 ## A CI script that holds up
 
 ```javascript
-// ci/upload.js
+// tools/publish-mp.js
 const ci = require('miniprogram-ci')
 const fs = require('fs'), os = require('os'), path = require('path')
 
@@ -184,25 +184,25 @@ async function main() {
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-ci-'))
   const keyPath = path.join(dir, 'private.key')
-  fs.writeFileSync(keyPath, requireEnv('MP_PRIVATE_KEY'), { mode: 0o600 })
+  fs.writeFileSync(keyPath, requireEnv('WX_CI_KEY'), { mode: 0o600 })
 
   try {
     const project = new ci.Project({
-      appid: requireEnv('MP_APPID'),
+      appid: requireEnv('WX_CI_APPID'),
       type: 'miniProgram',
       projectPath,
       privateKeyPath: keyPath,
       ignores: ['node_modules/**/*'],
     })
 
-    const robot = Number(process.env.MP_CI_ROBOT || 1)
+    const robot = Number(process.env.WX_CI_ROBOT || 1)
     if (!Number.isInteger(robot) || robot < 1 || robot > 30) {
-      throw new Error(`robot must be an integer in 1..30, got ${process.env.MP_CI_ROBOT}`)
+      throw new Error(`robot must be an integer in 1..30, got ${process.env.WX_CI_ROBOT}`)
     }
 
     await ci.packNpm(project, { reporter: (i) => console.log(i) })
 
-    const version = requireEnv('MP_VERSION')          // from the tag, not package.json
+    const version = requireEnv('WX_CI_VERSION')          // from the tag, not package.json
     const result = await ci.upload({
       project, version, robot,
       desc: `${process.env.GITHUB_REF_NAME}@${(process.env.GITHUB_SHA || '').slice(0, 8)}`,
@@ -253,20 +253,27 @@ later.
 ## Unit testing with miniprogram-simulate
 
 ```bash
-npm i -D miniprogram-simulate jest
+npm i -D miniprogram-simulate jest jest-environment-jsdom
 ```
 
 ```javascript
+/** @jest-environment jsdom */
+const path = require('path')
 const simulate = require('miniprogram-simulate')
 
-test('components/index', () => {
-  const id = simulate.load('/components/index')   // absolute path within the project
-  const comp = simulate.render(id)
+test('price-tag renders its amount', () => {
+  // absolute file-system path, no extension
+  const id = simulate.load(path.join(__dirname, '../components/price-tag/index'))
+  const comp = simulate.render(id, { amount: '9.90' })   // second argument: properties
   comp.attach(document.createElement('parent-wrapper'))  // triggers attached
 
-  expect(comp.querySelector('.index').dom.innerHTML).toBe('index.properties')
+  expect(comp.querySelector('.amount').dom.innerHTML).toBe('9.90')
 })
 ```
+
+Jest 28 and later no longer bundle jsdom: without the extra package and the
+`@jest-environment` line (or `testEnvironment: 'jsdom'`), requiring the simulator throws
+`window is not defined`.
 
 It runs components in a single Node thread over a jsdom tree, so it tests component
 logic and rendered output. It does not emulate: the two-thread scheduler, real `wx.*`

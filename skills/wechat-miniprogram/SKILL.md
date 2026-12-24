@@ -4,7 +4,7 @@ description: "Develops WeChat Mini Programs with WXML, WXSS, Skyline, uni-app an
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -56,8 +56,8 @@ the bridge, so send less" optimises the second-order term and leaves the first o
    Shadow tree — so merging five fields into one `setData` forfeits the fast path, and a
    list bound with `wx:for` never qualifies. `[official]`
 3. One `setData` call carries at most 1024 kB, accepts only JSON-serialisable values, and
-   silently skips any key whose value is `undefined` — the stale value survives and no
-   error is raised. `[verified]`
+   is documented to skip any key whose value is `undefined` — the stale value survives and
+   no error is raised. Send `null` to clear a field. `[official]`
 4. `data` holds only what WXML reads. Render-irrelevant state goes on the instance
    (`this.userData = …`); render-indirect state goes in pure data fields
    (`options.pureDataPattern`, base library 2.8.2+) and is watched with `observers`.
@@ -127,8 +127,10 @@ the bridge, so send less" optimises the second-order term and leaves the first o
     degrades to `type="text"` while consent is missing. `[official]`
 22. Skyline requires the glass-easel component framework and `navigationStyle: "custom"`
     on every Skyline page, and has no page-level scrolling — scrolling moves into
-    `scroll-view`. glass-easel by itself is not Skyline-only: it supports the WebView
-    renderer from base library 3.8.12. `[official]`
+    `scroll-view`. Even with a correct config, real devices stay on WebView until the We
+    Analytics AB experiment is set up or `rendererOptions.skyline.disableABTest` is on.
+    glass-easel by itself is not Skyline-only: it supports the WebView renderer from base
+    library 3.8.12. `[official]`
 23. `wx:key` is not unconditionally right. Specify it when items are reordered, inserted
     or removed in the middle, and whenever items contain stateful components; omit it on
     append-only lists, where the framework can use a faster comparison sub-algorithm.
@@ -231,7 +233,7 @@ the bridge, so send less" optimises the second-order term and leaves the first o
       be in review at a time.
 - [ ] Release in stages for anything user-facing; full release only for small mini
       programs.
-- [ ] **Gate:** `node ci/upload.js` exits zero and prints the returned
+- [ ] **Gate:** `node tools/publish-mp.js` exits zero and prints the returned
       `subPackageInfo`/`pluginInfo`, and the version number appearing in the platform's
       version list matches the commit that produced it.
 
@@ -256,21 +258,19 @@ For `review` and any other report on existing code, group findings by file, orde
 severity, with no preamble:
 
 ```
-pages/feed/feed.js
-  L28 blocking - onPageScroll is declared, so every scroll frame crosses to the logic
-       layer, and the callback then runs selectAll().boundingClientRect() over ~600
-       nodes. This is why taps stop responding, not the list size.
-       before: onPageScroll(e) { this.setData({ scrollTop: e.scrollTop }); … }
-       after:  remove onPageScroll; drive exposure from wx.createIntersectionObserver
-  L54 important - cursor: res.cursor === null ? undefined : res.cursor. setData skips
-       undefined values, so the stale cursor survives with no error.
-  L8  important - categoryTree (~400 KB) sits in data and is echoed back on every page
-       load, although no binding reads it. Move it to this.categoryTree in onLoad.
+pages/lesson/lesson.js
+  L31 blocking - wx.navigateTo targets /pages/schedule/schedule, a tabBar page, so the call
+       goes to fail and the button does nothing.
+       before: wx.navigateTo({ url: '/pages/schedule/schedule' })
+       after:  wx.switchTab({ url: '/pages/schedule/schedule' })
+  L58 important - wx.authorize for scope.record is called again from its own fail callback.
+       After one refusal no dialog ever appears; check wx.getSetting and offer
+       wx.openSetting from a button.
 
-app.json
-  L17 blocking - subPackages root "packageGoods/promo" nests inside "packageGoods";
-       packaging rejects this.
-  ✓ preloadRule is keyed on the page the user is on, which is the intended shape.
+utils/session.js
+  L12 blocking - session_key from the login response is written to storage. It must stay on
+       your server; return only your own token.
+  ✓ wx.login runs at the moment its code is exchanged, not at launch.
 ```
 
 Severities: `blocking` (does not build, breaks at runtime, loses data, exceeds a package
@@ -292,7 +292,7 @@ npm i -D miniprogram-ci              # upload / preview / packNpm, no IDE requir
 npm i -D glass-easel                 # component-framework runtime, for API checks
 npx tsc --noEmit                     # type-check against the official declarations
 npx jest test/components             # miniprogram-simulate load/render/attach
-node ci/upload.js                    # ci.packNpm + ci.upload with a robot number
+node tools/publish-mp.js              # ci.packNpm + ci.upload with a robot number
 ```
 
 `miniprogram-simulate` runs components in a single Node thread with a jsdom tree: `wx.*`

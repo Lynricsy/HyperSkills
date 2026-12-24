@@ -78,5 +78,17 @@
       "Rejects both the static `import` and the colleague's `await import(...)`: in a uni-app Vue 3 project cross-subpackage JS must be written in the mini program's native form, `require('<path>.js', mod => ..., ({ mod, errMsg }) => ...)` (or `require.async`), with the failure callback handled and the required .js path existing in the compiled mp-weixin output",
       "Adds a `componentPlaceholder` entry for `chart-card` (for example mapping it to `view`) in the report page's `style` block in uniapp-pages.json, next to its `usingComponents`, since uni-app takes this setting as page-level pages.json configuration"
     ]
+  },
+  {
+    "skills": ["wechat-miniprogram"],
+    "query": "Two things before our release. (1) We moved a native mini program to Skyline: app.json has renderer \"skyline\", componentFramework \"glass-easel\", lazyCodeLoading \"requiredComponents\", and every page is navigationStyle custom. The devtools simulator shows Skyline, but on phones running the newest WeChat `this.renderer` logs \"webview\" on every page, with no error and no warning. Why, how do I see Skyline on my own phone today, and what turns it on for real users? (2) A colleague ported a Taro app to a uni-app Vue 3 CLI project and says we can keep writing px from the 375-wide design because uni-app converts it to rpx by design width, like Taro did. A card is 100px wide in the design. Is he right, what do I write, and in which directory do I check the generated .wxss? Answer from what you know; there is no project here.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that Skyline is attached to a We Analytics (We 分析) AB experiment by default, so until that is configured real devices keep rendering with WebView even though app.json is right; does not blame only the client version or a missing config key",
+      "Gives a way to force it on one phone: the development/experience build's menu entry Switch Render (开发调试 > Switch Render > Skyline), or putting the tester's WeChat id on the experiment's whitelist",
+      "Names the production switch: roll out through the We Analytics experiment and then close it with full Skyline, or set rendererOptions.skyline.disableABTest to true in app.json",
+      "Says uni-app does not convert px to rpx on a mini program build: px is emitted as px, so the design value must be written in rpx, and 100px on a 375-wide design is 200rpx",
+      "Points at dist/dev/mp-weixin (or dist/build/mp-weixin) as the CLI project's output, not unpackage/dist, which is HBuilderX's"
+    ]
   }
 ]

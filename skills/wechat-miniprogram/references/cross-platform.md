@@ -1,7 +1,7 @@
 # uni-app and Taro
 
-Verified against: Taro 4.2.1 (scaffolded locally), uni-app documentation at the pinned
-commit of `dcloudio/uni-app`.
+Verified against: Taro 4.3.3 scaffold templates, a uni-app Vue 3 CLI build, and the uni-app
+documentation at the pinned commit of `dcloudio/uni-app`.
 
 ## Contents
 
@@ -26,9 +26,14 @@ also offered by its scaffold). Everything in the rest of this skill still applie
 these tools generate `setData` calls, WXML and `app.json`; they do not change the
 runtime's cost model or its limits.
 
-Whichever is used, the diagnosis loop ends in the generated output. Read
-`dist/dev/mp-weixin` (Taro) or `unpackage/dist/dev/mp-weixin` (uni-app) when the
-behaviour on device does not match the source.
+Whichever is used, the diagnosis loop ends in the generated output. Read it when the
+behaviour on device does not match the source:
+
+| Toolchain | Generated mini program |
+|---|---|
+| Taro | `dist/` (`outputRoot` in `config/index.ts`) |
+| uni-app CLI project | `dist/dev/mp-weixin`, `dist/build/mp-weixin` |
+| uni-app built by HBuilderX | `unpackage/dist/dev/mp-weixin`, `unpackage/dist/build/mp-weixin` |
 
 ## uni-app conditional compilation
 
@@ -62,7 +67,7 @@ wx.reportAnalytics('view', {})
 Platform constants relevant here: `MP-WEIXIN`, `MP-ALIPAY`, `MP-BAIDU`, `MP-TOUTIAO`,
 `MP-LARK`, `MP-QQ`, `MP-KUAISHOU`, `MP-JD`, `MP-360`, `MP-XHS`, `MP-HARMONY`, and `MP`
 for all of them. Non-mini-program targets: `H5`/`WEB`, `APP`, `APP-ANDROID`, `APP-IOS`,
-`APP-HARMONY`, `APP-NVUE`. Mode flags: `VUE3`, `VUE2`, `UNI-APP-X`, `uniVersion`.
+`APP-HARMONY`, `APP-HARMONY-JSVM` (HBuilderX 5.41+), `APP-NVUE`. Mode flags: `VUE3`, `VUE2`, `UNI-APP-X`, `uniVersion`.
 
 Two syntax constraints that bite:
 
@@ -71,7 +76,8 @@ Two syntax constraints that bite:
   duplicate binding.
 
   ```javascript
-  // wrong: `a` is declared twice after the compiler strips one branch's comments
+  // wrong: the uncompiled file declares `a` twice, so the editor, ESLint and tsc reject it
+  // even though each platform's compiled output is fine
   // #ifdef MP-WEIXIN
   import a from 'a/wx'
   // #endif
@@ -95,8 +101,9 @@ Two syntax constraints that bite:
   // #endif
   ```
 
-- In stylesheets the block markers must be `/* */` comments even in Sass/Less/Stylus;
-  `//` comments there are stripped before the preprocessor runs and the block is lost.
+- In stylesheets the block markers must be `/* */` comments even in Sass/Less/Stylus.
+  That is the documented form. The Vite-based CLI happens to honour `//` markers as well,
+  so a working build does not prove the file is portable to HBuilderX or an older compiler.
 
 ## The typo that ships the wrong branch
 
@@ -119,7 +126,6 @@ while a typo in the `#ifndef` form adds code, which does not.
 | `manifest.json` | Per-platform build config; the `mp-weixin` node carries `appid`, `setting`, `optimization` |
 | `App.vue` | App lifecycle (`onLaunch`, `onShow`) |
 | `uni.scss` | Global variables |
-| `unpackage/dist/<mode>/mp-weixin` | The generated mini program that devtools opens |
 
 Subpackage size limits, tabBar-in-main-package and independent subpackages all apply
 exactly as they do natively; `pages.json` is just another way to write `app.json`. The
@@ -144,7 +150,7 @@ compare before enabling it globally.
 
 ## Taro project shape
 
-A `taro init` project (4.2.1) produces:
+A `taro init` project (4.3) produces:
 
 ```
 config/index.ts        designWidth, deviceRatio, framework, compiler, mini.postcss
@@ -168,8 +174,9 @@ npm run build:weapp    # taro build --type weapp
 ```
 
 and the other `--type` values the scaffold wires up: `alipay`, `swan`, `tt`, `qq`,
-`jd`, `h5`, `rn`, `harmony-hybrid`. The mini program to open in devtools is
-`dist/` (or `dist/dev/...` depending on the configured `outputRoot`).
+`jd`, `h5`, `rn`, `harmony-hybrid`. Every target writes to the same `outputRoot` (`dist`),
+so building a second platform overwrites the first unless `outputRoot` includes
+`process.env.TARO_ENV`.
 
 `compiler` in `config/index.ts` is `'webpack5'` or `'vite'`; the scaffold asks at init
 time and the answer is not trivially reversible later.
@@ -199,17 +206,20 @@ because these hooks are registered on the generated `Page`.
 `rpx` is the mini program's own unit: the screen is always 750rpx wide, so `rpx`
 scales with device width.
 
-Both frameworks let you write `px` in source and convert:
+The two frameworks treat `px` in source differently, which is the trap when porting
+between them:
 
-- Taro's `config/index.ts` sets `designWidth: 750` and a `deviceRatio` map, and
-  `mini.postcss.pxtransform` performs the conversion. With `designWidth: 750`, `1px` in
-  source becomes `1rpx` in the output — so a value copied from a 375-wide web design
-  comes out half size.
-- uni-app converts `px` to `rpx` according to the design width configured in
-  `pages.json`/`manifest.json`.
+- **Taro converts.** `config/index.ts` sets `designWidth: 750` and a `deviceRatio` map, and
+  `mini.postcss.pxtransform` rewrites stylesheets. With `designWidth: 750`, `1px` in source
+  becomes `1rpx` in the output — so a value copied from a 375-wide web design comes out
+  half size.
+- **uni-app does not.** `px` reaches the generated WXSS as `px` and stays a fixed size on
+  every phone. Write `rpx` yourself: `750 * size / designWidth`, so 48px on a 640-wide
+  design is about `56rpx`. The `rpxCalc*` keys in `pages.json` tune how web and app targets
+  resolve `rpx`; they convert no `px` and do nothing on WeChat.
 
-Decide once whether the codebase writes `px` (converted) or `rpx` (literal) and keep it
-consistent; a file that mixes both is impossible to review.
+In a Taro codebase decide once whether stylesheets write `px` (converted) or `rpx`
+(literal) and keep it consistent; a file that mixes both is impossible to review.
 
 ## What the abstraction does not hide
 
@@ -246,7 +256,8 @@ consistent; a file that mixes both is impossible to review.
 - [ ] Style conditionals use `/* */`, including in Sass/Less/Stylus.
 - [ ] Subpackages are declared in `pages.json`/`app.config.ts`, and tabBar pages are in
       the main package.
-- [ ] `px`-vs-`rpx` policy is consistent with `designWidth`.
+- [ ] Taro: `px`-vs-`rpx` policy is consistent with `designWidth`. uni-app: sizes that should
+      scale are written in `rpx`, because nothing converts `px`.
 - [ ] WeChat-only capabilities (login, phone number, privacy consent, `open-type`
       buttons) are inside platform conditionals.
 - [ ] The generated `mp-weixin` output has been opened in devtools, not just the source

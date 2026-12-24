@@ -27,9 +27,9 @@ The platform documents two factors and their order:
 
 and states that the first matters more than the second. Almost all folklore about
 `setData` inverts this, because the bridge-serialisation story is easy to tell. The
-practical difference is large: on a page holding one 7000-node tree, hand-writing a
-payload diff changes the second-order term while every update still walks 7000 nodes.
-Moving the rows into a `<feed-row>` component that calls `setData` on itself cuts the
+practical difference is large: on a page holding one 5000-node tree, hand-writing a
+payload diff changes the second-order term while every update still walks 5000 nodes.
+Moving the rows into a `<message-row>` component that calls `setData` on itself cuts the
 walked tree to one row.
 
 So the fix order for a slow page is:
@@ -97,15 +97,17 @@ Decide by what the fields drive:
 
 ```javascript
 this.setData(
-  { 'list[2].liked': true, 'obj.a.b': 1 },   // data paths need no pre-declaration
+  { 'tasks[2].done': true, 'obj.a.b': 1 },   // data paths need no pre-declaration
   () => { /* runs after the data is fully applied to the renderer */ },
 )
 ```
 
 - The value must be JSON-serialisable.
 - **One call carries at most 1024 kB.**
-- A key whose value is `undefined` is skipped. `cursor: res.cursor ?? undefined` is a
-  silent no-op that leaves the previous cursor in place — use `null` for "cleared".
+- Never send `undefined`. The platform documents that such a key is not set, so
+  `remark: form.remark ?? undefined` is a silent no-op that leaves the previous remark in
+  place; standalone glass-easel 1.3.0 (and so a unit test) clears the field instead. Use
+  `null` for "cleared", which behaves the same everywhere.
 - Mutating `this.data` directly does not update the view and desynchronises the two
   copies; always go through an update API.
 - The callback fires late, after the data has reached the renderer. It is the right tool

@@ -6,6 +6,7 @@ Verified against: base library 3.x, devtools Stable 1.06.2307260+.
 
 - [What Skyline is](#what-skyline-is)
 - [Turning it on](#turning-it-on)
+- [Getting it onto real devices](#getting-it-onto-real-devices)
 - [rendererOptions](#rendereroptions)
 - [Migration granularity](#migration-granularity)
 - [The local-scrolling layout](#the-local-scrolling-layout)
@@ -58,6 +59,36 @@ scroll enabled alongside a `scroll-view` produces conflicting gestures.
 
 The devtools `setting.skylineRenderEnable` in `project.config.json` only affects the
 simulator. It does not decide what a real client does.
+
+## Getting it onto real devices
+
+A correct `app.json` is not enough. Skyline sits behind a We Analytics (We 分析) AB
+experiment by default: until that is configured, every phone — including the developer's —
+keeps rendering with WebView, with no error. `this.renderer` then reads `webview` on a
+device while the simulator shows Skyline.
+
+| Goal | How |
+|---|---|
+| See Skyline on one phone | Development/experience build menu → 开发调试 → Switch Render → Skyline. It also overrides the live version on that phone until set back to Auto |
+| Give testers Skyline | Experiment with 0% traffic plus their WeChat ids on the Skyline group's whitelist |
+| Roll out gradually | 小程序基础库实验 in We Analytics. 100% experiment traffic is still a 50/50 split between renderers; to reach everybody, end the experiment and choose the Skyline group as full |
+| Skip the experiment | `rendererOptions.skyline.disableABTest: true` in app.json or the page JSON, with a version range |
+
+```json
+{
+  "rendererOptions": {
+    "skyline": {
+      "disableABTest": true,
+      "sdkVersionBegin": "3.0.1",
+      "sdkVersionEnd": "15.255.255"
+    }
+  }
+}
+```
+
+`sdkVersionEnd` must be that maximum value; a real version number there switches Skyline
+off for every later base library. Clients that do not support Skyline fall back to WebView
+on their own.
 
 ## rendererOptions
 
@@ -233,9 +264,13 @@ Page({
 ```
 
 ```css
-.panel     { position: fixed; }
-.panel.sk  { position: absolute; }
+.panel     { position: sticky; top: 0; }
+.panel.sk  { position: relative; }   /* sticky comes from <sticky-header> there */
 ```
+
+`position: fixed` does not need such a branch: Skyline supports it from WeChat client
+8.0.43, relative to the viewport only. Give it explicit offsets, because `auto` for
+`top`/`left`/`bottom`/`right` is not resolved.
 
 Enhanced Skyline features degrade on their own: a custom route falls back to the default
 animation, a shared element transition falls back to no animation. Do not branch on
@@ -266,7 +301,9 @@ it does not compete with the current page's own startup.
 - [ ] `this.animate()` calls converted to worklets.
 - [ ] Any `web-view` page left on the WebView renderer.
 - [ ] Text truncation moved onto `<text>` with `max-lines`.
-- [ ] Verified on a device on both renderers, including the WebView fallback for older
-      clients.
+- [ ] Verified on a device on both renderers (Switch Render), including the WebView fallback
+      for older clients.
+- [ ] Release path chosen: We Analytics experiment, or `disableABTest` with
+      `sdkVersionEnd: "15.255.255"`.
 
 <!-- sources: wx-skyline-skills, wx-official-docs, wx-glass-easel -->

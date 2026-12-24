@@ -27,7 +27,7 @@ The platform's stated ceilings for one page:
 
 These are not stylistic. Node count drives memory, layout time, and — because the
 default update algorithm is a depth-first walk — the cost of every data update on that
-page. A page that renders 600 rows of a dozen nodes each is six to ten times over the
+page. A page that renders 800 rows of a dozen nodes each is almost ten times over the
 budget, which is what turns "the list got longer" into "the page became unusable".
 
 The way back under budget is component boundaries, not fewer features: a row component
@@ -76,7 +76,7 @@ Under glass-easel, express list changes as splices rather than array rebuilds:
 Under exparser the equivalent is path-addressed `setData`:
 
 ```javascript
-this.setData({ [`list[${i}].liked`]: true, [`list[${i}].likeCount`]: n })
+this.setData({ [`tasks[${i}].done`]: true, [`tasks[${i}].doneAt`]: now })
 ```
 
 Both beat `this.setData({ list })` by a wide margin, because rebuilding the array makes
@@ -86,7 +86,7 @@ the framework re-diff every row.
 
 Ordered by how much they buy:
 
-1. **Row components.** Each row owns a small tree; a like-button tap updates one row's
+1. **Row components.** Each row owns a small tree; ticking a checkbox updates one row's
    tree instead of the page's.
 2. **Do not keep everything rendered.** Under Skyline, `<scroll-view type="list">`
    renders its *direct* children on demand — a wrapper `<view>` between the
@@ -120,7 +120,7 @@ Component({
   attached() {
     this._io = this.createIntersectionObserver({ observeAll: true })
       .relativeToViewport({ bottom: 0 })
-      .observe('.feed-card', (res) => {
+      .observe('.lesson-item', (res) => {
         if (res.intersectionRatio > 0) report(res.dataset.id)
       })
   },

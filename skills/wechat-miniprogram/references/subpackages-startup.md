@@ -34,7 +34,7 @@ either a false alarm on every build or a gate that never fires.
 
 ```javascript
 const res = await ci.upload({ project, version, robot: 3 })
-// res.subPackageInfo: [{ name: '__FULL__', size }, { name: '__APP__', size }, { name: 'packageGoods', size }, …]
+// res.subPackageInfo: [{ name: '__FULL__', size }, { name: '__APP__', size }, { name: 'packageCourse', size }, …]
 ```
 
 `__FULL__` is the whole mini program; `__APP__` is the main package; any other name is
@@ -44,11 +44,11 @@ a subpackage.
 
 ```json
 {
-  "pages": ["pages/index/index", "pages/mine/mine"],
+  "pages": ["pages/schedule/schedule", "pages/account/account"],
   "subPackages": [
-    { "root": "packageGoods", "pages": ["pages/detail/detail"], "entry": "index.js" },
-    { "root": "packageLive", "name": "live", "independent": true,
-      "pages": ["pages/room/room"] }
+    { "root": "packageCourse", "pages": ["pages/lesson/lesson"], "entry": "index.js" },
+    { "root": "packageExam", "name": "exam", "independent": true,
+      "pages": ["pages/paper/paper"] }
   ]
 }
 ```
@@ -67,8 +67,7 @@ a subpackage.
 
 - Anything outside every declared `root` ends up in the main package. There is no
   "unpackaged" state — files you forgot are main-package weight.
-- A `root` may not be inside another `root`. `packageGoods` plus `packageGoods/promo` is
-  rejected at packaging time.
+- A `root` may not be inside another `root`; nested roots are rejected at packaging time.
 - **tabBar pages must be in the main package.** A tabBar entry pointing into a
   subpackage fails the build, and `wx.switchTab` to it cannot work.
 - Subpackage A cannot `require` JS from subpackage B, `import` B's templates, or use B's
@@ -113,7 +112,7 @@ correctness of layout either way.
 ```json
 {
   "preloadRule": {
-    "pages/index/index": { "network": "all", "packages": ["packageGoods"] }
+    "pages/schedule/schedule": { "network": "wifi", "packages": ["packageCourse"] }
   }
 }
 ```

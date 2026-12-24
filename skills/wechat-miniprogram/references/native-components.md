@@ -66,14 +66,14 @@ Same-layer rendering removed the layering limits. It did not remove these:
 
 ```html
 <!-- wrong: the colon form, catch, and capture all fail silently on a native component -->
-<map bind:markertap="onMarkerTap" catchtap="onMapTap" />
-<video bind:play="onPlay" catch:error="onVideoError" />
-<canvas type="2d" bind:touchstart="onChartTouch" />
+<camera bind:initdone="onCameraReady" catch:error="onCameraError" />
+<live-player bind:statechange="onStreamState" />
+<textarea capture-bind:input="onDraft" />
 
 <!-- right -->
-<map bindmarkertap="onMarkerTap" bindtap="onMapTap" />
-<video bindplay="onPlay" binderror="onVideoError" bindrendererror="onRenderError" />
-<canvas type="2d" bindtouchstart="onChartTouch" bindrendererror="onRenderError" />
+<camera bindinitdone="onCameraReady" binderror="onCameraError" bindrendererror="onRenderError" />
+<live-player bindstatechange="onStreamState" bindrendererror="onRenderError" />
+<textarea bindinput="onDraft" />
 ```
 
 Component reference pages show attributes as `bind:tap` because that is the generic
@@ -94,15 +94,15 @@ Every native component should therefore carry `bindrendererror` and a degradatio
 
 ```javascript
 Page({
-  data: { mapFallback: false },
-  onMapRenderError(e) {
+  data: { stageFallback: false },
+  onRenderError(e) {
     // log e.detail, then fall back to something that does not need same-layer rendering
-    this.setData({ mapFallback: true })
+    this.setData({ stageFallback: true })
   },
 })
 ```
 
-A sensible fallback is a static image plus a "open in map" action, not a `cover-view`
+A sensible fallback is a static image plus an action that needs no overlay, not a `cover-view`
 rebuild of the overlay — `cover-view` does not fix a failed same-layer render, it adds
 another native component to the same page.
 
@@ -128,14 +128,13 @@ The modern shape is ordinary components with ordinary stacking:
 
 ```html
 <view class="screen">
-  <map class="map" longitude="{{c.lng}}" latitude="{{c.lat}}" bindmarkertap="onMarkerTap"
-       bindrendererror="onRenderError" />
+  <live-player class="stage" src="{{streamUrl}}" mode="live" autoplay
+       bindstatechange="onStreamState" bindrendererror="onRenderError" />
 
-  <view class="mask" wx:if="{{showCoupon}}" catchtouchmove="noop">
-    <view class="coupon-card">
-      <image class="coupon-bg" src="/img/coupon-bg.png" />
-      <text class="coupon-title">{{coupon.title}}</text>
-      <view class="btn primary" bindtap="onClaim">领取</view>
+  <view class="scrim" wx:if="{{quizOpen}}" catchtouchmove="noop">
+    <view class="quiz">
+      <text>{{quiz.question}}</text>
+      <view wx:for="{{quiz.choices}}" wx:key="id" data-id="{{item.id}}" bindtap="onAnswer">{{item.text}}</view>
     </view>
   </view>
 </view>
@@ -143,14 +142,14 @@ The modern shape is ordinary components with ordinary stacking:
 
 ```css
 .screen { position: relative; height: 100vh; }
-.map    { position: absolute; inset: 0; }   /* not fixed: native components ignore fixed */
-.mask   { position: absolute; inset: 0; z-index: 10; }
+.stage  { position: absolute; inset: 0; }   /* not fixed: native components ignore fixed */
+.scrim  { position: absolute; inset: 0; z-index: 10; }
 ```
 
-Note `catchtouchmove` on the mask — that is an ordinary `view`, so `catch` works there;
-it is the `map` underneath that cannot take `catch`.
+Note `catchtouchmove` on the scrim — that is an ordinary `view`, so `catch` works there;
+it is the `live-player` underneath that cannot take `catch`.
 
-For a bottom dock that slides in, use a CSS transition on the `view`, not the
+For a panel that slides in, use a CSS transition on the `view`, not the
 `animation="{{ … }}"` attribute: the animation-object API drives frames from the logic
 layer across the thread boundary, and under Skyline it is replaced by worklets.
 
@@ -174,7 +173,7 @@ Retrieve the node through a selector query scoped to the component:
 
 ```javascript
 this.createSelectorQuery()
-  .select('#trendChart')
+  .select('#signature')
   .fields({ node: true, size: true })
   .exec((res) => {
     const canvas = res[0].node
@@ -186,7 +185,7 @@ this.createSelectorQuery()
   })
 ```
 
-Skipping the `pixelRatio` scaling is the standard cause of "the chart is blurry on
+Skipping the `pixelRatio` scaling is the standard cause of "the drawing is blurry on
 device but fine in the simulator".
 
 ## Review checklist

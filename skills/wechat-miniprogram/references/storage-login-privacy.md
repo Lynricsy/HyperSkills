@@ -47,9 +47,9 @@ Always version what you write, so a schema change does not crash on a stale valu
 
 ```javascript
 const CACHE_VERSION = 3
-wx.setStorage({ key: 'feed', data: { v: CACHE_VERSION, items } })
-const cached = wx.getStorageSync('feed')
-const items = cached && cached.v === CACHE_VERSION ? cached.items : []
+wx.setStorage({ key: 'timetable', data: { v: CACHE_VERSION, lessons } })
+const saved = wx.getStorageSync('timetable')
+const lessons = saved && saved.v === CACHE_VERSION ? saved.lessons : []
 ```
 
 Never store `session_key`, a server session secret, or unencrypted personal data.

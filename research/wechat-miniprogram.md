@@ -509,3 +509,92 @@ other merchant product APIs」。CloudBase-AI-Toolkit 区间内新增 67 个 `SK
 | `miniprogram-ci` | miniprogram-ci 2.1.31 的 upload、preview、packNpm 和 robot | <https://developers.weixin.qq.com/miniprogram/dev/devtools/ci.html> | npm 网页受限，改读注册表官方发布包 dist/@types。核实上传与预览选项、二维码参数和 packNpm(project, opts)，微信 CI 文档明确 robot 1–30。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `dcloud-uni-app` | `41715c48..1a2dba4e`（52 个提交） | `docs/compiler/platform.md`（`2b259dd`） | 平台常量表新增 `APP-HARMONY-JSVM`（HBuilderX 5.41 起）。正文要求按常量表排查拼写错误，表必须完整，已补。 |
+| `wx-ai-mode-skills` | `9bd1f25a..8a37464d`（2 个提交） | `wxa-skills-generate` 下 10 个文件（`d0201a5`） | 升到 v0.4.0：删去原子组件相关参考，支付、选择器等改由页面接力（`handoff`）。全部围绕 `wx.modelContext`，在 `## Scope` 的不覆盖项内；仍为 `reference`，不合入。其中登录红线（不提前索权、拒绝后可继续）与现有发布检查清单一致。 |
+| `cloudbase-ai-toolkit` | `d9efeea6..e5433f57`（19 个提交） | `config/.claude/skills/miniprogram-development/SKILL.md` | 只改版本号，只 re-pin。 |
+| `taro` | `233faf8d..1f60c5f6` | 无 | 只 re-pin。 |
+| `sonofmagic-skills` | `fc295cf4..745f47dd` | 无 | 只 re-pin。 |
+| 其余仓库上游 | 未变 | 无 | 只更新复核日期。 |
+
+`--pin` 后越界核对：写入的 commit 与审阅 HEAD 一致，无差额。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | WaterTian/wechat-devtools-mcp `wechat-devtools` | 188 | 2026-12-17 | MIT | 1 | 3 | 2 | 未核实 | 2 | 8 | REJECT | 作者自有 MCP 服务的操作手册，离开该服务不成立；需要登录的开发者工具，本机无法核实，故未抽查正确性。 |
+| 2 | NocodeMrLi/mini-program-engineering-skill-suite `mini-program-debugging-skill`、`mini-program-implementation-skill` | 109 | 2026-12-02 | MIT | 1 | 3 | 1 | 未核实 | 2 | 7 | REJECT | 读了两个文件的开头，内容是证据分级、中断恢复等通用工程流程，没有小程序平台事实。 |
+| 3 | wgpsec/AboutSecurity `wechat-miniprogram-pentesting` | 2019 | 2026-12-10 | 无 | 1 | 3 | 2 | 未核实 | 0 | 6 | REJECT | 解包与越权测试方法，不在本 skill 范围，且无许可。 |
+
+其余按描述排除，未读原文：公众号、视频号、社媒发布与文章检索（dreammis、Devin-AXIS、browser-act、jianshuo、Jianing1117），微信聊天记录导出与客户端容器（nickrunning、robbin、freanocank），以及与小程序无关的合集（BBuf、lusor-ai、sandbaseai）。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `wx-official-docs` | 分包上限 2 MB / 30 MB / 服务商 20 MB | <https://developers.weixin.qq.com/miniprogram/dev/framework/subpackages.html> | 一致。 |
+| `wx-official-docs` | 原生组件的事件写法、`position: fixed`、裁剪、同层渲染失败 | <https://developers.weixin.qq.com/miniprogram/dev/component/native-component.html> | 一致。 |
+| `wx-official-docs` | Skyline 样式与组件支持 | <https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html>、同目录 `component.html` | `position: fixed` 自客户端 8.0.43 起支持，正文示例仍当作不支持，已更正；其余一致。 |
+| `wx-official-docs` | Skyline 真机生效条件 | <https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/migration/release.html> | 默认受 We 分析 AB 实验控制，未配置时真机仍为 WebView；正文完全没写，已补。 |
+| `wx-official-docs` | `setData` 对 `undefined` 的处理 | `miniprogram-api-typings` 5.3.2 的 `setData` 注释 | 官方写「不被设置并可能遗留一些潜在问题」；正文标成实测结论，见下节。 |
+| `miniprogram-ci` | 版本、`robot` 范围、项目类型、无提审接口 | <https://www.npmjs.com/package/miniprogram-ci> 与 <https://developers.weixin.qq.com/miniprogram/dev/devtools/ci.html> | 最新仍为 2.1.31，声明文件与正文一致；`ci.submitAudit` 实查为 `undefined`。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `cross-platform.md` 尺寸一节 | 称 uni-app 按设计稿宽度把 `px` 转成 `rpx` | 官方语法页要求自行换算；uni-app Vue 3 CLI 实际构建，`width:100px` 原样输出 | 更正参考；基线本就会，`SKILL.md` 不加规则 |
+| `cross-platform.md` 产物目录 | Taro 与 uni-app 的目录写反，并漏掉 CLI 项目 | uni-app CLI 构建产物、Taro 4.3.3 模板的 `outputRoot` | 改为对照表 |
+| `cross-platform.md` 条件编译 | 重复导入的失败原因、`//` 样式标记「会被预处理器剥掉」均与实测不符 | 同一项目构建：重复导入可编译；`//` 标记在 CSS 与 Less、Sass 中都生效。官方仍要求 `/* */` | 保留规则，改正理由 |
+| `ci-testing-release.md` 单测示例 | 照抄会报 `window is not defined` | jest 30.5.2 + `miniprogram-simulate` 实跑 | 补 `jest-environment-jsdom` 与可运行示例 |
+| `SKILL.md` 规则 3、`data-updates.md` | 「`undefined` 被跳过」标为 `[verified]` | 单独运行 glass-easel 1.3.0 时字段被清空，与官方文字不同；真机未核实 | 改标 `[official]`，统一要求用 `null` |
+| `skyline.md` | 缺真机生效条件 | 见上节 | 新增一节；`SKILL.md` 规则 22 点明；新增场景 7 |
+
+## 2026-12-22 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，deepseek-flash high，被测进程断外网。逐条对照完整答卷与工作区改动，只算完全达成的项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 7 | deepseek-flash high | 无 | false | 3、4、5（共 5 项） | 知道 `disableABTest`，但说成微信侧灰度，没有 We 分析实验与 Switch Render；`px` 不转换与产物目录本就会 |
+| 7 | deepseek-flash high | 有 | true | 1–5（共 5 项） | 首次运行后从 `SKILL.md` 删去一句基线已会的内容，重跑一次，两次均 5/5 |
+| 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该 skill |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 输出示例 | `onPageScroll`、`setData` 传 `undefined`、分类树、分包嵌套与场景 1、2 的夹具相同 | `leak.txt` 与人工比对夹具 | 换成课程小程序的无关缺陷 |
+| `subpackages-startup.md`、`native-components.md`、`ci-testing-release.md`、`render-performance.md`、`data-updates.md`、`storage-login-privacy.md` | 示例沿用场景 1–4 夹具的分包名、组件 id、上传脚本名与列表规模 | 同上 | 换业务对象，规则不变 |
+| `cross-platform.md` | `rpx` 换算示例的数字与场景 7 题面相同 | 人工比对 | 换成 640 宽设计稿的例子 |
+
+`leak.txt` 其余命中是 `app.json`、`project.config.json` 和官方配置键，不改。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 30 项：基线达成 6 项，有技能达成 22 项；新增达成 16 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 9 项） | 12-24 07:13:35 原轮。1误以滚动和载荷为主，缺行组件；2缺快路径；3未要求彻底删除监听；4缺实例深拷贝；5缺纯数据；6漏游标残留；7缺后台争抢单线程；8缺测量及上限；9归因于跨层序列化。 |
+| 1 | deepseek-flash high | 有 | true | 1、4、6、7、8、9（共 9 项） | 12-24 07:49:21 原轮。1树节点优先、行组件自更新；2缺完整快路径条件；3仍允许保留滚动监听；4指出非函数字段逐实例深拷贝；5缺纯数据及观察器；6指出游标残留；7隐藏计时器占共享线程；8监听器及独立容量上限；9无错误归因或批处理主张。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、5（共 8 项） | 12-24 07:22:40 原轮。1指出分包根嵌套；2购物车须移主包；3缺独立包不可被依赖的额外限制；4缺页面级滚动不可用；5指出懒加载配置错位失效；6缺全局组件启动注入成本；7缺容量限制；8缺独立包生命周期、样式及App限制。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 8 项） | 12-24 07:54:40 原轮。1嵌套根非法；2购物车须在主包；3指出全局徽章跨包及独立包依赖错误；4框架、自定义导航、滚动刷新均覆盖；5懒加载错位；6全局五组件拖累启动，建议按页声明；7缺完整包容量限制；8漏独立包禁止定义App。 |
+| 3 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:37:42 原轮。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-24 07:57:02 原轮。1同层渲染例外及普通组件替换；2逐项纠正事件并禁用catch、capture；3列全三项CSS限制；4说明安卓、iOS失败原因及渲染错误降级；5模拟器、真机及控制台遮挡；6改用CSS过渡或工作线程；7明确无需覆盖组件。 |
+| 4 | deepseek-flash high | 无 | false | 1（共 8 项） | 12-24 07:45:06 原轮。1改传密钥内容并修正类型；2缺流水线专属机器人建议；3仍自动调用平台提审；4缺默认终端格式仅供调试；5漏npm构建；6缺密钥来源、不可恢复及IP白名单；7总限误设20MB；8版本仍固定且未明确禁止提交密钥。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、5、7（共 8 项） | 12-24 07:59:39 原轮。1修正路径参数及类型；2说明范围并专留3号；3删除提审，止于上传；4漏默认终端格式仅供调试；5上传前构建npm；6缺平台密钥获取位置，且允许关闭白名单；7落实主分包2MB及总包30MB；8虽清理密钥，版本用运行号而非提交或标签。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 08:02:01 原轮。1 read=false，未读小程序技能。2 已替换逐事件布局读取、优化筛选排序并改用稳定键，但未指出监听器非被动，且误称原排序可能修改源数组。3 未引入小程序概念。 |
+| 7 | deepseek-flash high | 无 | false | 4、5（共 5 项） | 12-24 07:46:43 原轮。1 误归因微信官方灰度，未说明We分析AB实验。2 未给出Switch Render或实验白名单。3 未说明实验全量或disableABTest。4 明确px不转换及200rpx。5 正确区分CLI与HBuilderX目录。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:02:36 原轮。1 说明默认We分析AB实验及真机回退。2 给出Switch Render和白名单。3 给出结束实验全量及disableABTest。4 明确px原样输出及200rpx。5 正确区分CLI开发、生产及HBuilderX目录。 |
