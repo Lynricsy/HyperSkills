@@ -1,6 +1,6 @@
 # Execution performance and demand control
 
-Verified against: dataloader 2.2, graphql-js 17, Apollo Server 5.
+Verified against: dataloader 2.2, graphql-js 17, Apollo Server 6.
 
 ## Contents
 
@@ -106,9 +106,12 @@ async function batchCommentsByPost(postIds) {
 }
 ```
 
-If the relationship is paginated, the key is the parent id **plus** the page arguments, and the
-batched query needs a per-parent window (a lateral join or a window function). Do not fetch every
-child and slice in memory: that is the unbounded fetch the pagination existed to prevent.
+If the relationship is paginated, the key is the parent id **plus** the page arguments. An object
+key like that needs a `cacheKeyFn`, for example `(k) => JSON.stringify([k.postId, k.first, k.after])`
+for a forward-only page where absent and null mean the same thing:
+the cache compares objects by identity and otherwise never deduplicates. The batched query needs
+a per-parent window (a lateral join or a window function). Do not fetch every child and slice in
+memory: that is the unbounded fetch the pagination existed to prevent.
 
 ## Batching counts and aggregates
 
@@ -153,8 +156,8 @@ this order, because each one is cheaper to enforce than the next:
 4. Complexity budget.
 5. Rate limiting denominated in cost.
 
-Everything from 2 onward is enforced **at validation time**, before any resolver runs, so a
-rejected operation costs parsing rather than database load. [community]
+Limits 2 to 4 are enforced **at validation time**, before any resolver runs, so a rejected
+operation costs parsing rather than database load. [community]
 
 ## Depth limiting
 

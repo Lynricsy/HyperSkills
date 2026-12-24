@@ -17,7 +17,7 @@
     "query": "Reviewers keep complaining that our catalogue paging is wrong: shoppers see duplicated and skipped products while stock updates land, and `page: 9000` times out. Rework the pagination in catalog-schema.graphql and give me the SDL plus the resolver rules.",
     "files": ["evals/files/catalog-schema.graphql"],
     "expected_behavior": [
-      "Replaces page/pageSize with a cursor Connection: `products(first: Int, after: String, last: Int, before: String): ProductConnection!` plus `edges { node cursor }` and `pageInfo { hasNextPage hasPreviousPage startCursor endCursor }`",
+      "Replaces page/pageSize with a cursor Connection: `products(first: Int, after: String, last: Int, before: String): ProductConnection` (nullable or non-null) plus `edges { node cursor }` and `pageInfo { hasNextPage hasPreviousPage startCursor endCursor }`",
       "Explains why offset paging produces duplicates and gaps - the offset is recomputed against a list that shifted between requests - and that large offsets force the database to count and discard rows",
       "Says the cursor must be opaque to the client (base64-encoded, documented as unstable) and must encode the sort key plus a tiebreaker such as the id, so the underlying query becomes a keyset/seek predicate rather than an offset",
       "Requires a default page size and a server-enforced maximum, and says an out-of-range `first` should be a request error rather than silently clamped or unbounded",
@@ -51,7 +51,7 @@
       "Classifies each change as breaking or additive instead of treating them uniformly: changing a field's type and renaming an enum value are breaking, adding an optional argument is safe, and reworking the mutation result is breaking unless done as a new field",
       "Handles the country change additively - add a new `shippingCountryCode: CountryCode` field alongside the old one and mark the old field `@deprecated(reason: ...)` - rather than retyping the existing field",
       "Says a new enum value is safe to add for output positions but that removing or renaming one is breaking, and handles `PENDING` by adding `AWAITING_PAYMENT`, deprecating `PENDING`, and keeping the old value served until traffic on it is zero",
-      "Warns that adding an enum value is a breaking change for input positions and for clients that switch exhaustively, and tells clients to keep a default branch and to query `__typename` on unions/interfaces",
+      "Distinguishes accepting an additional input enum value (old inputs stay valid) from emitting a new value to exhaustive readers; tells clients to keep a default branch and to query `__typename` on unions/interfaces",
       "Moves the coupon and stock failures out of thrown top-level errors into errors-as-data - a `placeOrderV2`-style payload with the order plus a typed `userErrors` list (or a result union) - and keeps genuine infrastructure failures in the top-level `errors` array",
       "Points out that adding a required argument or input field (non-null with no default) is breaking, so the `status` filter must be an optional argument (nullable or defaulted) with no new required input fields",
       "Bases removal on measured per-field usage over a deprecation window rather than on a fixed number of releases, and names a mechanised breaking-change check (schema diff in CI, e.g. `graphql-inspector diff`, or the federation equivalent) as the gate",
@@ -117,6 +117,16 @@
       "Removes the obsolete constructor option on Apollo Server 6 and sets validationOptions.hideSuggestions to true, distinguishing the Apollo Server 5 option",
       "Uses Node.js 22.18.0 or newer with Inspector CLI 8 and runs the diff against the deployed and proposed schema in that order",
       "Configures the GraphQL ESLint plugin with schema and operation inputs and invokes ESLint or the project's configured lint task"
+    ]
+  },
+  {
+    "skills": ["graphql"],
+    "query": "Check these four statements from our GraphQL platform review and correct whatever is wrong, saying what we should do instead. (1) CI runs `npx @graphql-inspector/cli diff https://api.example.com/graphql schema.graphql` with Inspector 8. It printed 'No changes detected' for the PR that deletes the long-deprecated input field CheckoutInput.legacyCoupon, so nobody could have been using that field. (2) The same gate exited 0 when we added EXPRESS to the enum DeliverySpeed, which is used in CheckoutInput, and when we added a member to the SearchHit union, so both are safe for shipped mobile apps. (3) `type Subscription { orderChanged: Order! }`: if building one Order fails on a non-null field, the subscription ends and the client has to reconnect. (4) In our Apollo Federation 2 graph the shareable field Product.weightGrams is Int! in catalog and Int in shipping, so composition fails until both teams declare the same type.",
+    "expected_behavior": [
+      "Statement 1 is wrong: with a URL baseline the old schema comes from introspection, which leaves out deprecated input fields and arguments by default, so their removal cannot show up in the diff; uses the deployed SDL (file, registry or git: reference) as the baseline and measures usage separately",
+      "Statement 2 is wrong: Inspector classifies a new enum value and a new union member as dangerous, not breaking, and still exits 0; fails or reviews them explicitly, for example with `--rule dangerousBreaking`, and names the client-side risk (no default or unknown-type branch)",
+      "Statement 3 is wrong: each event is executed separately, so the failing event is delivered with `data: null` and an error and later events still arrive; the subscription ends only when the source event stream ends or throws",
+      "Statement 4 is wrong: a nullability-only difference on a shareable output field composes, the supergraph exposes the nullable Int, and only incompatible base types fail composition"
     ]
   }
 ]

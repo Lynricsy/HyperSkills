@@ -53,7 +53,7 @@ the parent object without it still be useful?
 | A field only some roles may read | no | Authorisation is a per-field outcome; null is the answer for the others. |
 | A list you always return, even when empty | the list may be ` ! ` | Empty list is a value; a non-null list says "I will always give you an array". |
 | Elements of a list whose items can fail individually | no | `[T!]` makes one bad element destroy the page. |
-| Root fields (`Query.order`, `Query.viewer`) | almost never | A non-null root field puts `data: null` one error away. |
+| Root fields (`Query.order`, `Query.viewer`, a root connection, a mutation payload) | almost never | A non-null root field puts `data: null` one error away. |
 | Arguments and input fields that are genuinely required | yes | See below — the input side is the opposite trade. |
 
 Inputs invert the trade-off. A non-null argument or input field costs nothing at execution time
@@ -62,9 +62,9 @@ later: adding a required argument, or a non-null field with no default to an exi
 object, is a breaking change for every client already sending that input. A schema default
 makes the new position optional again.
 
-graphql-js 17 exposes an operation-level `@experimental_disableErrorPropagation` directive that
-turns null-bubbling off for one operation, and the executor reads it into an `errorPropagation`
-flag. It is experimental and non-standard: know it exists so you recognise it in a codebase, but
+graphql-js 17 recognises an operation-level `@experimental_disableErrorPropagation` directive that
+turns null-bubbling off for one operation. It only validates if the schema declares it. It is
+experimental and non-standard: know it exists so you recognise it in a codebase, but
 do not reach for it instead of making a fallible field nullable. [verified]
 
 ## Naming
@@ -154,7 +154,8 @@ input ProductLookup @oneOf {
 }
 ```
 
-  Older servers will not know the directive. Check that yours enforces it before relying on it;
+  Every field of a `@oneOf` input must be nullable and must not have a default; schema validation
+  rejects anything else. Older servers will not know the directive. Check that yours enforces it before relying on it;
   if it does not, keep the fields nullable and validate in the resolver.
 
 - Default values belong on the schema, not in the resolver, so they appear in introspection:
@@ -171,7 +172,7 @@ used:
 
 | Change | Output positions | Input positions |
 |---|---|---|
-| Add a value | safe on the wire; breaks clients that switch exhaustively without a default | **breaking**: an old client's validation and generated types do not include it, and a server that starts *accepting* it changes the contract for peers |
+| Add a value | safe on the wire; breaks clients that switch exhaustively without a default | old inputs remain valid; new writers must wait until all servers accept it |
 | Remove or rename a value | breaking | breaking |
 | Reorder values | safe | safe |
 
@@ -229,7 +230,7 @@ extend type Query {
 }
 
 extend type Mutation {
-  placeOrder(input: PlaceOrderInput!): PlaceOrderPayload!
+  placeOrder(input: PlaceOrderInput!): PlaceOrderPayload
 }
 ```
 

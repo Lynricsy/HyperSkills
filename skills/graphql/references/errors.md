@@ -1,6 +1,6 @@
 # Error modelling
 
-Verified against: GraphQL specification (September 2026 edition), GraphQL Yoga 6, Apollo Server 5.
+Verified against: GraphQL specification (September 2026 edition), GraphQL Yoga 6.2, Apollo Server 6.0 and 5.5.
 
 ## Contents
 
@@ -41,7 +41,7 @@ something specific to say.
 
 ```json
 {
-  "data": { "placeOrder": { "order": null, "userErrors": [ … ] } },
+  "data": { "viewer": { "name": "Jo", "recommendations": null } },
   "errors": [
     {
       "message": "Ranking service unavailable",
@@ -78,45 +78,47 @@ list of typed errors:
 
 ```graphql
 type Mutation {
-  placeOrder(input: PlaceOrderInput!): PlaceOrderPayload!
+  reserveRoom(input: ReserveRoomInput!): ReserveRoomPayload
 }
 
-type PlaceOrderPayload {
+type ReserveRoomPayload {
   """Null when userErrors is non-empty."""
-  order: Order
-  userErrors: [PlaceOrderError!]!
+  booking: Booking
+  userErrors: [ReservationError!]!
 }
 
-interface PlaceOrderError {
+interface ReservationError {
   message: String!
-  """Path into the input that caused this, e.g. ["lineItems", "0", "sku"]."""
+  """Path into the input that caused this, e.g. ["guests"]."""
   path: [String!]
 }
 
-type CouponRejected implements PlaceOrderError {
+type RoomUnavailable implements ReservationError {
   message: String!
   path: [String!]
-  code: CouponRejectionCode!
+  nextSlot: String
 }
 
-type InsufficientStock implements PlaceOrderError {
+type CapacityExceeded implements ReservationError {
   message: String!
   path: [String!]
-  sku: String!
-  requested: Int!
-  available: Int!
+  capacity: Int!
 }
 ```
 
 Why this and not thrown errors:
 
-- The client can render `InsufficientStock.available` — a top-level error string cannot carry it
+- The client can render `CapacityExceeded.capacity` — a top-level error string cannot carry it
   without clients parsing prose.
 - The failure modes are visible in introspection, so a client author discovers them without
   reading server code.
 - `userErrors` is non-null and can be empty, so success and failure have one shape and the
   client has one code path.
 - The payload can gain fields later without breaking anyone.
+
+The mutation field itself stays nullable. With a non-null payload, one unexpected exception
+nulls the whole `data` entry, even if an earlier root field in the same mutation operation
+already committed a write.
 
 The `message` field is for humans, so localise it or keep it in English and let the client
 localise from `code`. Never make the client match on `message` text.
@@ -164,25 +166,25 @@ nullable position, potentially nulling `data` entirely
 
 Consequences to check when reviewing:
 
-- A mutation returning PlaceOrderPayload! from a resolver that *throws* on a rejected coupon
-  produces `data: null` and loses any other field in the same request. The payload only helps if
-  the resolver returns it.
-- Putting `userErrors` in the payload but leaving the entity non-null (order: Order!) recreates
-  the problem: on failure you have nothing to put there, so you throw, so `data` is null.
-- Two failing fields in one selection set produce two entries in `errors`, each with its own
-  `path`. Clients should key error display off `path`, not off array position.
+- A mutation declared ReserveRoomPayload! whose resolver *throws* on a scheduling conflict produces
+  `data: null` and loses any other field in the same request. The payload only helps if the
+  resolver returns it.
+- A non-null entity inside the payload cannot represent an absent booking. Returning null for
+  that entity would null the payload and discard its typed errors.
+- Key error display off `path`, not array position. Independent nullable failures can produce
+  several errors; propagation can also cancel sibling work.
 
 ## Masking: what each server does by default
 
 Never let an unknown error reach a client verbatim: messages carry connection strings, table
 names and internal hostnames. How much work that is depends entirely on the server. [verified]
 
-| | GraphQL Yoga 6 | Apollo Server 5 | graphql-js 17 |
+| | GraphQL Yoga 6 | Apollo Server 6 (same in 5 unless noted) | graphql-js 17 |
 |---|---|---|---|
 | Plain `Error` thrown in a resolver | masked to `Unexpected error.` | message passed through, `extensions.code: INTERNAL_SERVER_ERROR` | passed through; the library does not mask |
-| Stack trace in the response | only when `NODE_ENV=development`, under `extensions.originalError` | `includeStacktraceInErrorResponses` defaults to **true** unless `NODE_ENV` is `production` or `test` | not added |
+| Stack trace in the response | only when `NODE_ENV=development`, under `extensions.originalError` | `includeStacktraceInErrorResponses` defaults to **true** unless `NODE_ENV` is `production` or `test`; 6 appends the stacks of the whole `cause` chain | not added |
 | How to expose an intended message | throw `GraphQLError` — its message is not masked | any error; use `formatError` to normalise | throw `GraphQLError` |
-| "Did you mean …" suggestions on validation errors | passed through | `hideSchemaDetailsFromClientErrors` defaults to **false** in 5. Version 6 rejects it. Use `validationOptions: { hideSuggestions: true }` on 6. | `hideSuggestions` execution option |
+| "Did you mean …" suggestions on validation errors | passed through | passed through; set `validationOptions: { hideSuggestions: true }`. On 5 the option is `hideSchemaDetailsFromClientErrors: true`, which 6 rejects at construction | `hideSuggestions` execution option |
 
 Two consequences:
 

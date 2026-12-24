@@ -4,7 +4,7 @@ description: "Designs GraphQL schemas, operations, resolvers, federation and que
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -19,8 +19,8 @@ demand control, the differences between server implementations, federated subgra
 authorisation placement, introspection, and evolving a schema without breaking clients.
 
 Facts here are checked against the GraphQL specification and graphql.org, then against
-**graphql-js 17**, **GraphQL Yoga 6**, **Apollo Server 5** and **Pothos 4** where behaviour
-differs by implementation. Rules that hold only for one server say so in the same sentence.
+**graphql-js 17**, **GraphQL Yoga 6**, **Apollo Server 6** (and 5, deprecated on 2026-12-10)
+and **Pothos 4** where behaviour differs by implementation. Rules that hold only for one server say so in the same sentence.
 
 Not covered:
 
@@ -75,10 +75,10 @@ Paths below are relative to this skill's directory.
    object lets a client fetch what it needs; an `authorId` scalar forces a second round trip and
    never grows.
 9. Use enums for closed sets instead of free strings, and treat the set as append-only:
-   removing or renaming a value is breaking, and adding one breaks input positions and clients
-   that switch exhaustively (`references/evolution.md`).
+   removing or renaming a value is breaking. Adding one preserves old inputs but can break
+   clients that switch exhaustively on outputs (`references/evolution.md`).
 10. Give each mutation a single input object argument named after the operation
-    (`placeOrder(input: PlaceOrderInput!)`), and name the mutation after the business operation
+    (`reserveRoom(input: ReserveRoomInput!)`), and name the mutation after the business operation
     rather than the CRUD verb.
 11. A mutation returns a payload type: the affected entity, nullable, plus a non-null list of
     typed errors (userErrors: [UserError!]!). Use a result union instead only when the
@@ -193,8 +193,8 @@ Paths below are relative to this skill's directory.
 ### evolve-a-schema-without-breaking-clients
 
 - [ ] Classify every requested change first: additive (new type, new field, new optional
-      argument, new output enum value) or breaking (retype, rename, remove, new argument or input
-      field that is non-null with no default, new union member, removed enum value) —
+      argument), dangerous for existing clients (new enum value or union member), or breaking
+      (retype, rename, remove, new argument or input field that is non-null with no default) —
       `references/evolution.md`.
 - [ ] For each breaking change, design the additive equivalent: a new field beside the old one,
       a new mutation beside the old one, a new enum value served alongside the old one.
@@ -209,7 +209,8 @@ Paths below are relative to this skill's directory.
       they asked for.
 - [ ] **Gate — the diff says what you think it says:** run a schema diff against the deployed
       schema (`npx @graphql-inspector/cli diff <old> <new>`, or your registry's check) and show
-      that every reported breaking change is one you intended.
+      that every reported breaking change is one you intended. Take the old schema from SDL, not
+      from a URL, and read the "dangerous" lines too: they exit 0 (`references/evolution.md`).
 
 ### add-or-change-a-federated-subgraph
 
@@ -253,7 +254,7 @@ schema/order.graphql
     A parcel not yet accepted makes Order null, and Query.order is non-null, so data is null.
     -> trackingNumber: String
   L31 Order.lineItems: [LineItem!]!  — unbounded list.
-    -> lineItems(first: Int = 20, after: String): LineItemConnection!
+    -> lineItems(first: Int = 20, after: String): LineItemConnection
 ```
 
 Then one **Verdict** line naming the single change with the largest effect, and a **Gate** line
@@ -266,8 +267,9 @@ blank a screen, an unbounded list, a shared loader — not by line number.
   those files or use the project's lint task. The plugin has no standalone executable.
 - Breaking-change diff: `npx @graphql-inspector/cli diff <old-schema> <new-schema>`. Inspector
   CLI 8 requires Node.js 22.18.0 or later. Both
-  arguments accept a file, a URL or a `git:` reference, so the deployed schema can be the
-  baseline directly.
+  arguments accept a file, a URL or a `git:` reference. Prefer the deployed SDL or a `git:`
+  reference as the baseline: a URL is read by introspection, which hides deprecated arguments
+  and input fields, so removing one reports no change.
 - Federated graphs use their gateway's own composition and subgraph checks instead of the plain
   diff; the plain diff cannot see the other subgraphs.
 - Verifying `data: null` behaviour needs no tooling: run the operation with the failing

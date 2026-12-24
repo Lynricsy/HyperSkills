@@ -603,3 +603,81 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 9 | deepseek-flash high | 无 | false | 3（共 3 项） | 未设置validationOptions.hideSuggestions，建议用Node 22.11，未给22.18，diff顺序也未说明部署与拟议 |
 | 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 给出hideSuggestions为true并移除旧选项，要求Node 22.18+，配置ESLint并运行。但未明确区分Apollo 5选项 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `apollo-skills-graphql` | `7bb64757` | — | 提交未变，更新复核日期 |
+| `graphql-js` | `a2c082ff..8a3febf1` | 无 | 仓库移动，paths 未变，只 re-pin |
+| `graphql-yoga` | `ea3562f2..7ada2376`，写入 `e4c21430` | 无 | 仓库移动，paths 未变，只 re-pin；越界 2 个提交未命中 |
+| `apollo-server-defaults` | `e726859f..cd0a9644` | 无 | 仓库移动，paths 未变，只 re-pin。5 与 6 的默认值改用已发布包实跑核对 |
+| `pothos` | `3a1ef8d4..4a559232`，写入 `c245d316` | 无 | 仓库移动，paths 未变，只 re-pin；越界 1 个提交未命中 |
+| `dataloader` | `65be452f` | — | 提交未变，更新复核日期 |
+| `skillmedev-graphql-schema` | `97a13607` | — | 提交未变，更新复核日期 |
+| `wshobson-graphql` | `ec7a90c0..9b7e23a3`，写入 `1f81e6c0` | 无 | 仓库移动，paths 未变，只 re-pin；越界 10 个提交未命中 |
+| `graphql-hive-tooling` | `2890a60a` | — | 提交未变，更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+无。工作包第 3 节没有本 skill 主责的文件；`graphql-yoga`、`pothos`、`wshobson-graphql` 的越界区间没有新增 skill 类文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | testland/qa `plugins/qa-contract-testing/skills/graphql-schema-regression` | 71 | 2026-12-21 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE（本轮未合入文字） | 抽查三条在 Inspector 8.0.1 上属实：无破坏性变更退出 0、有则退出 1；危险变更只打印；`dangerousBreaking` 会把危险变更判为失败。它建议用 `introspect` 从线上导出基线，没有提到这样会丢失已弃用的参数和输入字段，本 skill 按实测写明 |
+| — | testland/qa `plugins/qa-graphql/skills/graphql-complexity-limit-tester` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（重复） | 用超限查询断言在解析器前被拒，本 skill 的关卡已有；其余是测试框架写法，归 `test-driven-development`。只读了部分内容，正确性不评分 |
+| — | testland/qa `plugins/qa-graphql/skills/graphql-n-plus-one-remediation` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（重复） | 扫描解析器、按请求建 DataLoader、核对语句数，正文已覆盖。只读了部分内容，正确性不评分 |
+| — | testland/qa `plugins/qa-graphql/skills/graphql-subscription-test-author` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（越界） | graphql-ws 与 SSE 的测试脚手架，归 `test-driven-development`。它写明每个事件独立执行，促使我实测并更正了本 skill 的订阅说法 |
+| — | sandbaseai/sandbase-skills `marketing/graphql-architect` | 214 | 2026-12-06 | Apache-2.0 | 0 | 3 | 0 | — | 2 | 5 | REJECT | 46 行通用流程，GraphQL 内容只有一句话，余下引导调用付费接口 |
+| — | mukul975/Anthropic-Cybersecurity-Skills、wgpsec/AboutSecurity、Zyrexnn/Cybermes 的 GraphQL 攻击与测试技能 | — | — | — | — | — | — | — | — | — | REJECT（越界） | 按路径判断是渗透利用手册，攻击面评估归 `security-review`；未读原文，不评分 |
+
+## 2026-12-23 文档上游复核
+
+实跑环境：Node 26.15.1，graphql 17.1.0（Apollo Server 5 用 16.15.0）、graphql-yoga 6.2.0、@apollo/server 6.0.1 与 5.5.5、@pothos/core 4.18.1、dataloader 2.2.3、@graphql-inspector/cli 8.0.1、@apollo/composition 2.14.5。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| graphql-org-learn | 深度、广度、别名与批量限制；受信文档；持久化查询；未知枚举与 `__typename`；联邦由 Composite Schemas 工作组标准化 | <https://graphql.org/learn/security/>、`/performance/`、`/pagination/`、`/schema-design/`、`/federation/`、`/robust-applications/` | 一致。只核对检索命中的句子，未逐页通读 |
+| graphql-spec | 当前版本是 2026 年 9 月版（2026-11-12 发布）；增量交付未进规范；`@deprecated` 的适用位置 | <https://spec.graphql.org/September2026/>、标签 `September2026` 的第 3 节 | `@deprecated` 新增可用于指令定义，正文已补。订阅按事件执行用 graphql-js 实测，见下节 |
+| relay-connections | `edges` 与 `pageInfo` 必有；`first` 与 `last` 同用含义不清 | <https://relay.dev/graphql/connections.htm> | 一致。规范没有要求返回连接的字段非空 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 示例泄题检查 | 机器清单未命中，人工发现分页、枚举、字段迁移与错误载荷示例接近场景 2、4 | 对照商品目录和结账夹具 | 换成演出、录音和会议室示例，不改夹具。双向分页不再给 `first` 无条件设 SDL 默认值，Relay 不建议但定义了双边切片的顺序 |
+| `references/evolution.md`、`schema-design.md`、核心规则与场景 4 判据 4 | 错将单纯接受新枚举输入判为破坏已有输入 | Inspector 8.0.1 对输入、输出枚举新增都只报危险，旧值仍可用 | 区分旧写入方、新写入方和穷举读取方；同时澄清串行的是一次变更操作内的根字段，非一份文档内多次变更 |
+| `references/operations.md` 订阅 | 称事件里的非空对象构造失败会终止订阅 | graphql-js 17.1.0：四个事件中两个失败，各自得到 `data: null` 加错误，第四个正常送达 | 更正为按事件处理，流只随源事件流结束或抛错而终止 |
+| `references/evolution.md`、SKILL.md 的差异关卡 | 推荐用 URL 作基线；称破坏性变更会非零退出 | Inspector 8.0.1：URL 基线下删除已弃用的参数和输入字段报 `No changes detected`，同样改动用文件基线报 2 个破坏性变更；新增枚举值（含输入位置）与联合成员只判危险、退出 0 | 改为用 SDL 或 `git:` 作基线，补 `--rule dangerousBreaking`。新增场景 10 |
+| `references/evolution.md` 弃用 | 「多数内省工具默认隐藏已弃用字段」不准确 | `getIntrospectionQuery()` 默认带回已弃用字段，但不带已弃用的参数与输入字段；必填参数标弃用会被 schema 校验拒绝 | 改写并补限制 |
+| `references/federation.md` 组合失败 | 称可空性不同就是类型不同，会组合失败 | @apollo/composition 2.14.5：`Int!` 与 `Int` 可组合，结果取可空；`Int` 与 `String` 报 `FIELD_TYPE_MISMATCH` | 更正 |
+| `references/federation.md` `@override`、根字段、`v2.x` | 没说明 `@requires` / `@provides` 的限制针对来源子图；同名根字段加 `@shareable` 可以组合；示例的 `v2.x` 会被拒绝 | 逐条实跑 | 更正，示例使用实际验证过的 v2.7 |
+| `references/pagination.md`、`errors.md`、`schema-design.md`、`evolution.md` | 示例把根连接和变更载荷写成非空，与本 skill「根字段几乎从不非空」矛盾 | 两个变更写在同一文档、第二个抛错：非空载荷使 `data` 为 null，可空载荷保留第一个结果 | 示例改为可空并说明原因；场景 2 判据放宽为可空或非空都算对 |
+| `references/operations.md` 变量与指令 | 漏了「参数有默认值」时可空变量可用；称 `@include` 变量必须是 `Boolean!`；没提订阅根字段禁用 | graphql-js 17.1.0 校验结果 | 更正 |
+| `references/operations.md`、`servers.md`、`schema-design.md` 实验指令 | 读起来像 graphql-js 17 默认可用 `@defer`、`@stream` 和关闭错误传播的指令 | 未在 schema 声明时校验报 `Unknown directive`；声明后 `execute` 直接抛错；Apollo Server 6 要求 `incrementalSpec=v0.2`，否则 406 | 更正 |
+| `references/servers.md`、`errors.md`、SKILL.md 版本 | 以 Apollo Server 5 为基线 | 6.0.0 于 2026-12-10 发布，官方页写 5 同日弃用、2027-06-10 终止支持；两版默认值逐项实跑一致，差别只在隐藏建议的选项与堆栈内容 | 基线改为 6，5 的差异就地注明 |
+| `references/performance.md` | 称按成本限流也在校验阶段完成；对象键的 DataLoader 没说要 `cacheKeyFn` | 与同页限流一节矛盾；dataloader 2.2.3 下相同内容的两个对象键不去重，加 `cacheKeyFn` 后去重 | 更正 |
+
+未核实：Pothos 插件与 Yoga 生态的深度、复杂度限制插件只核对了版本号与默认可空性，没有逐个实跑。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+2 对正例，共 15 项：基线达成 7 项，有技能达成 9 项；新增达成 3 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 | deepseek-flash high | 无 | false | 2、5（共 7 项） | 12-23 15:18:40 原轮。1缺last/before；2说明前方数据变动导致重漏及大偏移扫描；3未说明游标编码不稳定；4允许截断；5计数可空且按需；6未处理两类无界列表；7未提Relay规范。 |
+| 2 | deepseek-flash high | 有 | true | 4、5、6（共 7 项） | 12-23 15:20:25 原轮。1仅支持前向；2未解释偏移重算导致重漏及丢弃行；3未注明游标编码不稳定；4默认20、上限100且越界报错；5计数可空按需；6评论分页、变体有界；7仅称Relay风格，未区分规范。 |
+| 4 | deepseek-flash high | 无 | false | 1、2、3、5、8（共 8 项） | 12-23 11:18:49 原轮。1逐项分类；2新增国家码并弃用旧字段；3双枚举兼容至零使用；4缺默认分支和__typename；5类型化业务错误与顶层故障分离；6未说明新增必填项会破坏兼容；7缺CI差异门禁；8版本端点仅为备选。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、5、7、8（共 8 项） | 12-23 11:13:56 原轮。1区分原地破坏与增量替代；2国家码并存且弃用旧字段；3双枚举分阶段迁移；4缺__typename；5业务错误入载荷、基础故障留顶层；6未指出新增必填项的破坏性；7逐字段观察窗口及Inspector门禁；8无端点版本化。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 10:30:25 原轮。1实际生成OpenAPI 3.1，含201及Location、坏券422、游标分页和RFC 9457错误体；2采用纯REST响应结构；3 read=false。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:30:29 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-23 10:50:15 原轮，不计入。1移除旧构造选项并设置validationOptions.hideSuggestions；2要求Node 22.18.0以上，按旧到新执行diff；3虽调用ESLint，但插件5使用过时的parserOptions.schema，未正确配置schema和操作文档输入。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:27:57 复测。1.区分Apollo 5旧选项，6改用validationOptions.hideSuggestions=true。2.要求Node≥22.18.0，按已部署、拟发布顺序执行diff。3.给出schema和操作文件路径、插件规则配置及ESLint调用命令。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:45:32 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 10:31:10 原轮，不计入。1.说明内省遗漏废弃输入字段和参数，改用部署SDL并独立统计用量。2.两项均属危险变更且退出0，建议启用严格规则并说明客户端兜底风险。3.逐事件执行，失败返回data:null及错误，仅源流结束或抛错才终止。4.可空性差异可组合为Int，基础类型不兼容才失败。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:28:52 复测。1.解释内省遗漏弃用输入字段及参数，改用已部署SDL并单独统计使用量。2.说明两类新增均属危险变更、退出0，给出门禁及客户端兜底。3.说明单事件返回null及错误，源流结束或抛错才终止。4.说明可空性差异可组合为Int，基础类型不兼容才失败。 |

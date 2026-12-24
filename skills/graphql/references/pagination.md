@@ -31,26 +31,26 @@ exactly or do not claim to be a connection.
 
 ```graphql
 type Query {
-  products(
+  concerts(
     first: Int
     after: String
     last: Int
     before: String
-    filter: ProductFilter
-    orderBy: ProductOrder = { field: CREATED_AT, direction: DESC }
-  ): ProductConnection!
+    filter: ConcertFilter
+    orderBy: ConcertOrder = { field: CREATED_AT, direction: DESC }
+  ): ConcertConnection
 }
 
-type ProductConnection {
-  edges: [ProductEdge!]!
+type ConcertConnection {
+  edges: [ConcertEdge!]!
   pageInfo: PageInfo!
-  """Exact count of matching products. Omit unless the UI needs it: this is a
+  """Exact count of matching concerts. Omit unless the UI needs it: this is a
   second, unindexed-in-the-worst-case query on every page."""
   totalCount: Int
 }
 
-type ProductEdge {
-  node: Product!
+type ConcertEdge {
+  node: Concert!
   """Opaque. Position of this node in this ordering; not stable across orderings."""
   cursor: String!
 }
@@ -65,10 +65,12 @@ type PageInfo {
 
 Notes on the non-null choices, which are not arbitrary:
 
-- The connection itself is non-null — the field always returns a page object, even an empty one.
-- `edges` is a non-null list of non-null edges and `node` is non-null here because a product that
+- The field returning the connection is nullable. An empty page is still a page object, so null
+  means only "this list failed to load"; declared non-null, that failure would null the parent, and
+  on a root field the whole `data` entry.
+- `edges` is a non-null list of non-null edges and `node` is non-null here because a concert that
   exists in the page cannot fail on its own. If your nodes are hydrated from a separate service
-  that can fail per item, `node: Product` and nullable edge elements are the honest shape —
+  that can fail per item, `node: Concert` and nullable edge elements are the honest shape —
   otherwise one missing node nulls the whole page (`references/schema-design.md`).
 - `pageInfo` is non-null; `startCursor`/`endCursor` are nullable because an empty page has none.
 - `totalCount` is nullable so you can decline to compute it.
@@ -113,8 +115,9 @@ cheap and `totalCount` is not.
 
 Three numbers, all decided in the schema or the resolver rather than left to the caller:
 
-- **Default** when the client omits `first`/`last`: 20–25 is a normal choice. Declare it in the
-  SDL (`first: Int = 20`) so it shows up in introspection.
+- **Default** when the client omits both sizes: 20–25 is a normal choice. On a forward-only
+  field declare `first: Int = 20` in SDL. On a bidirectional field default in the resolver
+  only when neither was supplied, or a backward request also receives a forward limit.
 - **Maximum**: 100 is the conventional ceiling for a public API. Enforce it server-side.
 - **Behaviour on excess**: return a request error naming the limit. Silently clamping to the
   maximum makes a client's paging loop silently wrong, and honouring `first: 100000` is a
@@ -128,8 +131,9 @@ which is why demand control starts with pagination rather than with rate limits
 
 - Forward: `first` + `after`.
 - Backward: `last` + `before`.
-- Do not mix them in one request. `first` with `before`, or `first` and `last` together, has no
-  well-defined meaning; reject it as a request error rather than picking one.
+- Prefer one direction at a time. Relay defines cursor filtering, then slicing by `first`
+  and then `last`, but discourages using both sizes together. Document stricter local limits
+  as API policy, not a GraphQL validation rule.
 - Backward paging is genuinely more work: you seek in the opposite direction, take `last` rows,
   and reverse them before building edges. Skip `last`/`before` entirely if no client needs it —
   but then say so in the field's description rather than declaring arguments you ignore.
@@ -153,23 +157,21 @@ created, who added the item) goes on the edge, which is the reason the edge laye
 ## Filtering and ordering alongside pagination
 
 ```graphql
-input ProductFilter {
-  category: ID
-  inStock: Boolean
-  priceCentsMin: Int
-  priceCentsMax: Int
+input ConcertFilter {
+  venue: ID
+  soldOut: Boolean
 }
 
-enum ProductOrderField { CREATED_AT, PRICE, TITLE }
+enum ConcertOrderField { CREATED_AT, DATE, TITLE }
 enum OrderDirection { ASC, DESC }
 
-input ProductOrder {
-  field: ProductOrderField!
+input ConcertOrder {
+  field: ConcertOrderField!
   direction: OrderDirection!
 }
 ```
 
-- Ordering must be **total** for cursors to work: every `ProductOrderField` gets the same
+- Ordering must be **total** for cursors to work: every `ConcertOrderField` gets the same
   tiebreaker appended. An ordering by a non-unique column with no tiebreaker will duplicate rows
   at page boundaries no matter how good the cursor encoding is.
 - A cursor is only valid within one ordering and one filter. Changing `orderBy` mid-pagination
@@ -183,17 +185,17 @@ input ProductOrder {
 Every growable relationship field gets the same treatment as a root field:
 
 ```graphql
-type Product {
-  reviews(first: Int = 20, after: String): ReviewConnection!
-  variants: [Variant!]!   # bounded by the product's own configuration
+type Concert {
+  performances(first: Int = 20, after: String): PerformanceConnection
+  stages: [Stage!]!   # bounded by the venue's stage count
 }
 ```
 
 A list is only safe unpaginated when its size is bounded by something structural — enum-derived
 permissions, size/colour variants, a user's roles. Say which bound in a comment or description;
-"it is small today" is how a 40 000-review product happens.
+"it is small today" is not a bound.
 
-Nested connections multiply: `products(first: 100) { reviews(first: 100) }` is 10 000 nodes from
+Nested connections multiply: 100 concerts with 100 performances each gives 10 000 nodes from
 a legal query. That is what nested-list depth limits and complexity budgets are for
 (`references/performance.md`).
 

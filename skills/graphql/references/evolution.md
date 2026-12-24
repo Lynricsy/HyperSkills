@@ -1,6 +1,6 @@
 # Schema evolution
 
-Verified against: GraphQL specification (September 2026 edition), `@graphql-inspector/cli` 7,
+Verified against: GraphQL specification (September 2026 edition), `@graphql-inspector/cli` 8.0,
 graphql.org/learn/robust-applications.
 
 ## Contents
@@ -46,7 +46,7 @@ Do this classification before designing anything, because it decides the shape o
 | New field on an existing type | The core additive move. |
 | New optional argument on an existing field | Must have a default or be nullable. |
 | New nullable input field, or a non-null one with a default | Existing documents stay valid; omitted, it takes the default. `graphql-inspector` reports the defaulted non-null form as dangerous, not breaking. |
-| New enum value | Safe **only** in output positions — see below. |
+| New enum value | Existing inputs stay valid. Check exhaustive clients before emitting the value. |
 | New interface implementation by a new type | Existing selections still validate. |
 | Making a nullable output field non-null | Safe for clients; a new promise for the server. |
 | Making a non-null argument or input field nullable | Loosens a requirement. |
@@ -60,7 +60,7 @@ Do this classification before designing anything, because it decides the shape o
 | Change a field's type | Even `Int` → `Float`; generated client types and parsers differ. |
 | Make an output field nullable | Clients built against ` ! ` do not handle null. |
 | Add an argument or input field that is non-null with no default | Existing documents that omit it stop validating. |
-| Remove an enum value, or add one in an input position | See below. |
+| Remove an enum value | Old inputs can become invalid. |
 | Add a member to a union, or a new implementation clients must handle | Only breaking for clients without a fallback branch — which is most of them. |
 | Remove an interface from a type | Selections through the interface stop resolving to it. |
 | Change a default value | Changes behaviour for every client relying on the old one. |
@@ -91,22 +91,13 @@ Adding a value is the change teams get wrong most often, because it is only half
   branch will crash or silently drop the case, and long-lived native apps keep old versions
   running for months. graphql.org treats this as an application-robustness requirement:
   always have a default branch. [official]
-- **Input position:** breaking. An older client's generated types and validation do not include
-  the value, and any peer that receives it may not handle it.
+- **Input position:** accepting another value does not invalidate old inputs. New clients must
+  wait for all serving versions to support it before sending it. Check downstream consumers too.
 
-So: an enum used only in output positions can grow with a client-side announcement; an enum used
-in an input position needs a new input enum, or the value gated behind a new argument.
-
-Removing or renaming a value is breaking either way. To rename `PENDING` to `AWAITING_PAYMENT`:
-
-1. Add `AWAITING_PAYMENT` to the enum.
-2. Have the server return the new value **only** once clients handle it; until then keep
-   returning `PENDING`. There is no way to return both.
-3. Deprecate `PENDING` (`@deprecated` works on enum values).
-4. Switch the server to emit the new value; watch for client errors.
-5. Remove `PENDING` when no client sends it as input and every client tolerates unknown values.
-
-Steps 2 and 4 are the real cost, and they are why "just rename it" is never just a rename.
+Removing or renaming a value is breaking either way. For a rename, add the replacement, keep
+accepting the old value, and deprecate it. Change what the server emits only when readers are
+ready. Measure old inputs separately before removal: output compatibility does not prove that
+writers migrated.
 
 ## Abstract type evolution
 
@@ -135,11 +126,10 @@ mutation that takes it, and deprecate the old one.
 
 ## Replacing a field: the additive procedure
 
-The general recipe, using "shippingCountry: String! should become an ISO code enum":
+The general recipe for replacing a legacy field:
 
-1. **Add** the new field beside the old one, with the new type and a name that does not collide:
-   `shippingCountryCode: CountryCode`. Nullable, because it may be underivable for historical
-   rows.
+1. **Add** the replacement beside the old one, with the new type and a name that does not
+   collide. Leave it nullable when it cannot be derived for historical rows.
 2. **Backfill** so the new field answers for existing data, or document exactly when it is null.
 3. **Deprecate** the old field with a reason naming the replacement.
 4. **Serve both** for as long as the deprecation window requires. Resolvers derive one from the
@@ -153,29 +143,26 @@ clients you shipped are still out there.
 ## `@deprecated`
 
 ```graphql
-type Order {
-  shippingCountry: String!
-    @deprecated(reason: "Use shippingCountryCode. Removal once usage reaches zero.")
-  shippingCountryCode: CountryCode
-  status: OrderStatus!
-}
-
-enum OrderStatus {
-  AWAITING_PAYMENT
-  PENDING @deprecated(reason: "Renamed to AWAITING_PAYMENT.")
-  PAID
+type Recording {
+  lengthSeconds: Int
+    @deprecated(reason: "Use durationMs for sub-second precision.")
+  durationMs: Int
 }
 ```
 
-- Applies to fields, arguments, input fields and enum values.
+- Applies to fields, arguments, input fields, enum values and, since the September 2026 edition,
+  directive definitions. Not to types. A *required* argument or input field cannot be deprecated:
+  make it nullable or give it a default first, then deprecate it.
 - The `reason` is read by humans deciding what to migrate to, and by lint rules that flag
   deprecated usage in client documents. "Deprecated" as a reason is useless; name the
   replacement.
 - A deprecated field is still fully functional and still served. Deprecation is a signal, not a
   behaviour change, and a field that starts returning null when deprecated is a breaking change
   wearing a label.
-- Deprecated fields are hidden from most introspection tooling by default, so a new client will
-  not discover them — which is the mechanism that makes usage decay.
+- Introspection omits deprecated elements unless the query passes `includeDeprecated: true`.
+  graphql-js's `getIntrospectionQuery()` passes it for fields and enum values but not for
+  arguments and input fields (`inputValueDeprecation` defaults to false), so a tool that reads a
+  schema from a URL usually cannot see a deprecated input at all. [verified]
 
 ## Retiring a field on measured usage
 
@@ -196,17 +183,10 @@ nobody could prove it was safe to remove.
 ## Replacing a mutation
 
 Mutations replace as a unit rather than field by field, because their input and their result
-change together. To move `placeOrder` from throwing on business failures to errors-as-data:
-
-1. Add placeOrderV2(input: PlaceOrderInput!): PlaceOrderPayload! returning the payload with
-   `userErrors` (`references/errors.md`). Reuse the input type if it is unchanged.
-2. Implement the old mutation in terms of the new one — call the new path, throw where the old
-   contract threw — so behaviour cannot drift while both exist.
-3. Deprecate the old mutation naming the new one.
-4. Migrate clients, measure, remove.
-
-Version suffixes on field names are ugly and they are still the least-bad option; the
-alternative is a name that describes the mechanism (`placeOrderWithResult`) which ages worse.
+change together. Introduce a sibling mutation rather than changing a return type in place.
+Reuse an unchanged input type and share the business operation underneath both resolvers.
+Adapt the outcome to each contract, including the old error behaviour. Deprecate the old
+mutation, migrate its callers and measure usage before removal.
 
 ## What clients must do to make this work
 
@@ -231,9 +211,18 @@ Inspector CLI and CI runtime together. Version 8 requires Node.js 22.18.0 or lat
 npx @graphql-inspector/cli diff <old-schema> <new-schema>
 ```
 
-Both arguments take a file, a URL or a `git:` reference, so the deployed schema can be the
-baseline directly. The command exits non-zero on breaking changes, which is what makes it a CI
-gate rather than a report.
+Both arguments take a file, a URL or a `git:` reference. The command exits non-zero on breaking
+changes, which is what makes it a CI gate rather than a report. Two cases pass it silently,
+measured on 8.0.1:
+
+- **A URL baseline cannot show the removal of a deprecated argument or input field.** The CLI
+  introspects without `inputValueDeprecation`, so the diff says "No changes detected" for exactly
+  the removals a deprecation leads to. SDL saved by `graphql-inspector introspect` has the same
+  gap. Use the deployed SDL (registry, committed file or `git:`
+  reference) as the baseline.
+- **"Dangerous" changes exit 0.** That covers a new enum value (in input positions too), a new
+  union member, a new interface implementation and a changed default. Pass
+  `--rule dangerousBreaking` to fail on them, or require a review of the ⚠ lines.
 
 - Intended breaking changes are approved explicitly (an allow-list entry, a label on the pull
   request) so the record says a human decided.

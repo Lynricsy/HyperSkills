@@ -61,12 +61,13 @@ when team boundaries, not fashion, force it. [official]
 
 ## Opting a subgraph in
 
-Federation 2 subgraphs opt in explicitly and import only the directives they use:
+Federation 2 subgraphs opt in explicitly and import only the directives they use. For example,
+on a graph that supports 2.7:
 
 ```graphql
 extend schema
   @link(
-    url: "https://specs.apollo.dev/federation/v2.x"
+    url: "https://specs.apollo.dev/federation/v2.7"
     import: ["@key", "@shareable", "@external", "@requires", "@provides"]
   )
 ```
@@ -150,8 +151,9 @@ Notes:
 - `@shareable` on a field two subgraphs compute *differently* is a bug that composition cannot
   catch — the client gets whichever the query planner picked. Use it for values that are
   genuinely the same, not to end a composition error.
-- `@override` cannot target `@external` fields, fields carrying `@provides`/`@requires`, or the
-  subgraph itself, and `from` must match the subgraph name exactly.
+- `@override` cannot sit on an `@external` field, name its own subgraph, or take over a field that
+  carries `@requires`/`@provides` in the *source* subgraph. `from` must match the subgraph name
+  exactly; a wrong name surfaces as a field-sharing error, not as an unknown name.
 - `@inaccessible` is the tool for landing a shared field in stages: add it everywhere marked
   inaccessible, then remove the directive once every subgraph has it. It is also how a key field
   or a `@requires` dependency stays private (`references/evolution.md`).
@@ -190,12 +192,13 @@ layer — the subgraph is still reachable by anything inside the network, and pe
 Composition fails when subgraphs disagree, and the error names the rule. The recurring causes:
 
 - The same type defined in two subgraphs with fields that are not marked `@shareable`.
-- A field with the same name and different types across subgraphs — including a nullability
-  difference, which is a type difference.
+- A shareable field with different base types across subgraphs (`Int` and `String`). A nullability
+  difference alone composes, with a hint: an output field becomes nullable in the supergraph, an
+  argument becomes required if any subgraph requires it.
 - An entity referenced with a key no subgraph declares `resolvable`.
 - An enum used in both input and output positions whose value sets differ between subgraphs.
 - A `@requires` or `@provides` naming a field that is not `@external` in this subgraph.
-- Two subgraphs contributing the same root field name.
+- Two subgraphs contributing the same root field name without `@shareable` in both.
 
 Fix the disagreement rather than silencing it. Adding `@shareable` to make an error go away is
 how two subgraphs end up returning different values for the same field.

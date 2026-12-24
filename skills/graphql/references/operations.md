@@ -1,7 +1,7 @@
 # Writing operations
 
 Verified against: GraphQL specification (September 2026 edition), graphql-js 17,
-`@graphql-eslint/eslint-plugin` 4.
+`@graphql-eslint/eslint-plugin` 5 (Node.js 22.18.0 or later; 4 also supports older Node).
 
 ## Contents
 
@@ -60,7 +60,8 @@ query Products($first: Int = 20, $after: String, $filter: ProductFilter) {
 ```
 
 - The variable's declared type must match the argument's type, non-nullness included. A
-  nullable variable cannot be passed to a non-null argument unless the variable has a default.
+  nullable variable cannot be passed to a non-null argument unless the variable or the argument
+  has a default. An explicit `null` then still fails at execution.
 - Default values belong on the variable definition when the client owns the default, and on the
   schema argument when the server does. Do not duplicate them in both places with different
   values.
@@ -132,8 +133,8 @@ query Order($id: ID!, $withInvoice: Boolean!) {
 ```
 
 - One document, two shapes. Useful when the same screen has a permission-gated section.
-- The variable must be Boolean!, and both directives apply to fields, fragment spreads and
-  inline fragments.
+- Declare the variable Boolean!, or Boolean with a default. Both directives apply to fields,
+  fragment spreads and inline fragments, but not to the root field of a subscription.
 - With a normalising client cache, a conditionally excluded field is absent from the cached
   object, which can look identical to "null" in consuming code. Handle both.
 - Do not use them to build a single mega-query with a dozen flags. Two named operations are
@@ -142,11 +143,11 @@ query Order($id: ID!, $withInvoice: Boolean!) {
 ## Mutations
 
 ```graphql
-mutation PlaceOrder($input: PlaceOrderInput!) {
-  placeOrder(input: $input) {
-    order { id status totalCents }
+mutation ReserveRoom($input: ReserveRoomInput!) {
+  reserveRoom(input: $input) {
+    booking { id }
     userErrors { __typename message path
-      ... on InsufficientStock { sku available }
+      ... on CapacityExceeded { capacity }
     }
   }
 }
@@ -157,9 +158,9 @@ mutation PlaceOrder($input: PlaceOrderInput!) {
 - Select the fields the UI needs to update from the returned entity so the client can refresh
   without a follow-up query.
 - Top-level mutation fields execute **serially**, in the order written, while everything else may
-  execute in parallel. Two mutations in one document are therefore ordered, but any error
-  handling between them is yours: there is no transaction. If two writes must be atomic, that is
-  one mutation on the server.
+  execute in parallel. This orders fields of **one operation**, not two operations in a document.
+  Execute atomic writes inside one server-side transaction; serial resolution alone will not
+  roll back a completed field.
 
 ## Subscriptions
 
@@ -170,9 +171,10 @@ subscription OnOrderStatusChanged($orderId: ID!) {
 ```
 
 - One root field per subscription operation — the specification allows exactly one.
-- The event payload is a normal type, so the same nullability reasoning applies; a subscription
-  that pushes a non-null object which occasionally cannot be built will terminate rather than
-  degrade.
+- Each event is executed as its own operation, so the same nullability reasoning applies per
+  event: a non-null object that cannot be built turns that one event into `data: null` plus an
+  error, and the stream goes on. What ends the stream is the source event stream itself
+  finishing or throwing, so handle errors inside the generator. [verified]
 - Transport is not specified by GraphQL. Server-Sent Events and the `graphql-transport-ws`
   WebSocket protocol are the two live options and clients must match the server
   (`references/servers.md`).
@@ -182,9 +184,12 @@ subscription OnOrderStatusChanged($orderId: ID!) {
 ## Incremental delivery: `@defer` and `@stream`
 
 `@defer` (on fragment spreads and inline fragments) and `@stream` (on list fields) let a server
-send a fast first payload and fill in slow parts afterwards. graphql-js 17 ships both directives,
-but incremental delivery is **not** part of the current specification edition and support varies
-by server and client. [verified]
+send a fast first payload and fill in slow parts afterwards. Incremental delivery is **not** part
+of the current specification edition and support varies by server and client. graphql-js 17
+exports both directives but does not enable them: the schema has to declare them, and then plain
+`execute` throws and the server must call `experimentalExecuteIncrementally`. Apollo Server 6
+handles that once the schema declares them, and answers 406 unless the client sends
+`accept: multipart/mixed; incrementalSpec=v0.2`. [verified]
 
 Treat it as opt-in and check three things before using it: the server executes it, the client
 understands the multipart response, and any gateway or CDN in between does not buffer the

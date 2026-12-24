@@ -1,6 +1,6 @@
 # Server implementations
 
-Verified against: graphql-js 17.0.2, GraphQL Yoga 6.0.1, Apollo Server 5.5, Pothos 4.13.
+Verified against: graphql-js 17.1.0, GraphQL Yoga 6.2.0, Apollo Server 6.0.1 and 5.5.5, Pothos 4.18.1.
 
 ## Contents
 
@@ -31,14 +31,14 @@ as stated. Masking is a Yoga default and an Apollo Server opt-in.
 
 ## Defaults that differ
 
-| Behaviour | graphql-js 17 | Yoga 6 | Apollo Server 5 |
+| Behaviour | graphql-js 17 | Yoga 6 | Apollo Server 6 (same in 5 unless noted) |
 |---|---|---|---|
 | Plain `Error` from a resolver | message passed through | masked to `Unexpected error.` | message passed through, `extensions.code: INTERNAL_SERVER_ERROR` |
 | Stack traces in responses | not added | only when `NODE_ENV=development`, under `extensions.originalError` | `includeStacktraceInErrorResponses` defaults **true** unless `NODE_ENV` is `production` or `test` |
 | Introspection | not its concern | enabled; disable with a plugin | `introspection` defaults **true**, and **false** when `NODE_ENV=production` |
-| "Did you mean …" validation hints | `hideSuggestions` execution option | passed through | `hideSchemaDetailsFromClientErrors` defaults **false**; Apollo's docs recommend enabling in production |
+| "Did you mean …" validation hints | `hideSuggestions` execution option | passed through | passed through; `validationOptions: { hideSuggestions: true }` hides them (5: `hideSchemaDetailsFromClientErrors: true`) |
 | HTTP request batching | not its concern | `batching` option, off by default; `true` allows 10 operations per request | `allowBatchedHttpRequests` defaults **false** |
-| CSRF protection on `GET` | not its concern | not enabled by default | `csrfPrevention` **enabled** by default; blocks `GET` without specific headers |
+| CSRF protection on `GET` | not its concern | not enabled by default; `GET` mutations get 405 | `csrfPrevention` **enabled** by default; blocks `GET` without specific headers |
 | Recursive-fragment selection cap | none | none | `maxRecursiveSelections` defaults **false** (10 000 000 when `true`) |
 | Parsed-document cache | caller's job | built in | `documentStore`, ~30 MiB LRU by default |
 | Automatic persisted queries | not its concern | plugin | `persistedQueries` supported; **not** an allowlist |
@@ -55,11 +55,11 @@ Two takeaways worth carrying into any review:
 
 The reference implementation and the semantics everything else inherits.
 
-- In graphql-js 17, `@oneOf` is a specified
-  directive; `@defer`/`@stream` directives exist though incremental delivery is not in the
-  current specification edition; and the operation-level
-  `@experimental_disableErrorPropagation` directive turns null-bubbling off for one operation.
-  The last is experimental — recognise it, do not adopt it in place of correct nullability
+- In graphql-js 17, `@oneOf` is a specified directive. `@defer`, `@stream` and the
+  operation-level `@experimental_disableErrorPropagation` (turns null-bubbling off for one
+  operation) exist but are not specified: an operation using them fails validation until the
+  schema declares them, and `execute` refuses a schema with `@defer`/`@stream`
+  (`references/operations.md`). The last is experimental — recognise it, do not adopt it in place of correct nullability
   (`references/schema-design.md`).
 - `hideSuggestions` is an execution option, so a server built directly on graphql-js has to pass
   it; there is no framework doing it for you.
@@ -84,11 +84,12 @@ Cloudflare Workers and other Fetch-based runtimes.
 
 ## Apollo Server
 
-The table above describes Apollo Server 5. Version 6 rejects `hideSchemaDetailsFromClientErrors`
-at construction. Use `validationOptions: { hideSuggestions: true }` on 6 to suppress suggestions.
+Version 6 (December 2026) is current; 5 is deprecated and reaches end of life on 2027-06-10. [official]
 
-- Version 5 (`@apollo/server@5.5.1`). `new ApolloServer({ typeDefs, resolvers })` plus a
-  framework integration (`startStandaloneServer`, `expressMiddleware`, …).
+- Upgrading from 5 means moving to graphql-js 17 and Node.js 22.18+ in the same step, because 5
+  accepts only graphql-js 16 and 6 only 17. Version 6 is ESM-only, throws on
+  `hideSchemaDetailsFromClientErrors`, and drops `status400ForVariableCoercionErrors`.
+- `new ApolloServer({ typeDefs, resolvers })` plus a framework integration (`startStandaloneServer`, `expressMiddleware`, …).
 - The defaults table above is the part to internalise; the rest of the API is product surface
   best read from its own documentation when you need it.
 - `formatError` is the single place to normalise the error shape: map internal errors to a
@@ -118,7 +119,7 @@ schema; the SDL is an output, not the source.
 - A builder can flip both defaults (`defaultFieldNullability` and
   `defaultInputFieldRequiredness`, set in the constructor and in the `SchemaTypes` generic), so
   read the builder constructor before auditing nullability.
-- Version 4 is current (`@pothos/core@4.15.1`, `@pothos/plugin-relay@4.8.1`).
+- Version 4 is current (`@pothos/core@4.18.1`, `@pothos/plugin-relay@4.9.1`).
 
 ## SDL-first versus code-first
 
