@@ -686,3 +686,127 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 9 | deepseek-flash high | 无 | false | 2（共 3 项） | 误称1.0默认relaxed_order，未满足strict_order默认。也未区分严格排序与精确召回 |
 | 9 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 正确指出1.0默认strict_order、0.8默认off，并说明部分索引仍近似。但未明确区分严格距离排序与精确召回，故第3项存疑 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `postgresai-migrations` | `d8399fc5..7140d773` | — | 追踪路径无变化，只更新 pin。 |
+| `pgvector` | `e0b76c52..8229cb11` | — | 追踪路径无变化，只更新 pin。审阅 HEAD 为 `b0390366`，pin 时又前进到 `8229cb11`，差额已核对，未命中 paths，也无新增 skill 类文件。 |
+| `awesome-copilot-pg` | `b90a917a..162f673b` | — | 追踪路径无变化，只更新 pin。 |
+| `neon-agent-skills` | `3d0a3248..cb03db54` | `skills/neon-postgres` 下 3 个 reference | 仅把 Neon AI Gateway 的具体模型名换成占位符与查询办法，属 Neon 产品面。本 skill 只取其池化报错签名，未受影响。 |
+| `wshobson-table-design` | `ec7a90c0..bde04ee1` | — | 追踪路径无变化，只更新 pin。审阅 HEAD 为 `9b7e23a3`，pin 时又前进到 `bde04ee1`，差额已核对，未命中 paths，也无新增 skill 类文件。 |
+| `prisma-skills` | `55688361..92986ad5` | `prisma-postgres-setup/SKILL.md`、`references/operations.md` | 补充 `prisma postgres pitr show/restore` 命令，属托管控制面，在 Scope 之外；本 skill 只引用“迁移走直连”，未受影响。 |
+| `google-cloud-sql` | `1e8630bf..800a8dc9` | — | 追踪路径无变化，只更新 pin。审阅 HEAD 为 `51508b37`，pin 时又前进到 `800a8dc9`，差额已核对，未命中 paths，也无新增 skill 类文件。 |
+| `neon-postgres-skills`、`supabase-postgres-bp`、`microsoft-postgres-skills`、`timescale-pg-aiguide`、`drizzle-best-practices` | 提交未变 | — | 只更新复核日期。 |
+| `pgbouncer-docs` | 新增 | — | 连接池一章此前没有登记 PgBouncer 官方文档。本次核出五处事实错误，补登为来源。许可已实读仓库 `COPYRIGHT`，为 ISC。 |
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| postgres-ai/postgresai `CLAUDE.md` | Apache-2.0 | REJECT | 全文只有一行 `@AGENTS.md`，没有知识点。 |
+
+## 2026-12-22 新仓库评估
+
+星数、推送时间和许可取自当天已登录的 GitHub API。「正确」只抽查所读 SKILL.md 中的规则。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ccheney/robust-skills `skills/postgres-drizzle` | 92 | 2026-12-21 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | REJECT | 分数达线但范围不符：主体是 Drizzle ORM 用法与 drizzle-kit，属框架 skill。SKILL.md 本身只是导航，未读其 references。 |
+| 2 | speakeasy-api/gram `.agents/skills/postgresql` | 288 | 2026-12-22 | AGPL-3.0 | 1 | 3 | 2 | 1 | 0 | 7 | REJECT | 自用流程（Atlas、sqlc、列访问分级注释）。其中「验证外键会持 ACCESS EXCLUSIVE」与官方文档和本机实测（SHARE ROW EXCLUSIVE）不符。许可也不允许合入。 |
+| 3 | kumaran-is/claude-code-onboarding `.claude/skills/postgresql` | 39 | 2026-12-10 | MIT | 0 | 3 | 2 | 3 | 2 | 10 | REJECT | 正文与已追踪的 `wshobson-table-design` 同源，逐条重合，无增量。 |
+| 4 | Ormus-Solutions/LibreUIUX-Claude-Code `plugins/database-design/skills/postgresql` | 135 | 2026-10-04 | MIT | 0 | 2 | 2 | 3 | 2 | 9 | REJECT | frontmatter 名称即 `postgresql-table-design`，是同一上游的副本，无增量。 |
+| 5 | sanjay3290/ai-skills `skills/postgres` | 470 | 2026-11-02 | Apache-2.0 | 1 | 2 | 1 | — | 2 | — | REJECT | 只读查询连接器（Python 脚本加连接配置），不是数据库工程知识。 |
+
+其余按描述排除：wgpsec/AboutSecurity 是渗透测试知识库且无许可；bxmaximum/bitrix-framework-skills 是 1C-Bitrix 框架专用；kumaran 的 `postgres-best-practices` 未单独读，未核实。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `postgresql-docs` | 受支持主版本、19.0 GA 日期、`io_workers` 移除、JIT 默认关闭 | <https://www.postgresql.org/support/versioning/>、<https://www.postgresql.org/docs/19/release-19.html> | 与正文一致。 |
+| `postgresql-docs` | 哪些 ADD COLUMN 重写表、DROP COLUMN 的连带删除 | <https://www.postgresql.org/docs/19/sql-altertable.html> | 正文漏了 STORED 生成列、identity 列和带约束的域；对 DROP COLUMN 的说法有误。均已更正。 |
+| `postgresql-docs` | SHARE 锁的冲突集合 | <https://www.postgresql.org/docs/19/explicit-locking.html> | SHARE 不与自身冲突，正文矩阵写成「ROW EXCLUSIVE 及以上」，已更正。 |
+| `postgresql-docs` | REPACK 的磁盘、约 1.04 亿行上限、非 MVCC 安全、身份索引 | <https://www.postgresql.org/docs/19/sql-repack.html> | 一致。 |
+| `postgresql-docs` | FOR ALL 缺 WITH CHECK 时沿用 USING、BYPASSRLS | <https://www.postgresql.org/docs/19/sql-createpolicy.html> | 一致。 |
+| `postgresql-docs` | `toast_tuple_target` 含义 | <https://www.postgresql.org/docs/19/sql-createtable.html> | 正文注释方向写反，已更正。 |
+| `pgbouncer-docs` | `server_reset_query`、`max_prepared_statements`、各池模式特性表、默认跟踪参数 | <https://www.pgbouncer.org/config.html>、<https://www.pgbouncer.org/features.html>、<https://www.pgbouncer.org/changelog.html> | 正文多处不符，已更正，见下节。 |
+
+本轮没有逐页重读全文检索、JSONB、WAIT FOR LSN 与 pg_plan_advice 的官方页面，这些事实沿用 2026-12-18 的复核。本机 19.0 上跑过全文检索、JSONB 与各统计视图示例；WAIT FOR LSN 只在主库上跑过（返回 `not in recovery`），pg_plan_advice 本轮未跑。
+
+## 2026-12-22 自身质量审查
+
+本机环境：源码编译的 PostgreSQL 19.0、pgvector 1.0.0、PgBouncer 1.26.2，单机空载。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `connections.md` 配置示例 | 在事务池里靠 `server_reset_query` 清理会话状态，该模式根本不执行它；示例值在会话模式下也会报错 | 官方配置页；实测客户端 A 的 `work_mem`、`statement_timeout`、`app.tenant_id` 被 B 读到，三连语句报 `DISCARD ALL cannot run inside a transaction block` | 删去该行，写明真正的修法 |
+| `connections.md` 25006 一行 | 归因为缺少 `server_reset_query` | 同上；1.26.0 起默认跟踪 `default_transaction_read_only`，实测不再泄漏 | 改写原因并标版本 |
+| `connections.md` 预处理语句 | `prepare: false` 归到 node-postgres；漏了 1.24 起默认 200 | node-postgres 与 Postgres.js 官方文档；PgBouncer 变更日志 | 更正，并提示 1.26.2 修复 CVE-2026-145681 |
+| `connections.md`、`SKILL.md` 规则 24 | 称 NOTIFY 在事务池里不可用 | 官方特性表：LISTEN 不可用，NOTIFY 可用 | 只保留 LISTEN |
+| `SKILL.md` 规则 14、`migrations.md` 矩阵、`jsonb-and-search.md` | 推荐加 STORED 生成列却不提会重写全表 | 官方 ALTER TABLE；实测 STORED、identity、带约束的域三种都改变 relfilenode，VIRTUAL 不变 | 补入矩阵与示例旁 |
+| `migrations.md` 易变默认值的安全做法 | 先回填再 `SET DEFAULT`，回填期间的新行没有值 | 推理 | 调整顺序 |
+| `migrations.md` 删列 | 称须先删依赖约束，否则失败 | 官方 ALTER TABLE；实测多列 UNIQUE 被静默删除，只有外部外键才报错 | 改写 |
+| `transactions-and-locks.md` 死锁 | 称单条 UPDATE 是结构性修法 | 实测两条单语句 UPDATE 因扫描方向不同而死锁 | 改为先按序加锁 |
+| `transactions-and-locks.md`、`diagnostics.md` | 称 idle in transaction 必然阻止清理 | 实测 read committed 只读会话的 `backend_xmin` 为空，repeatable read 才有值 | 写明条件与判断列 |
+| `transactions-and-locks.md` 锁矩阵 | SHARE 写成与自身冲突；表前一句说明不通 | 官方锁矩阵；实测两个会话可同时持 SHARE | 更正并删句 |
+| `schema-and-types.md` | `toast_tuple_target = 4096` 注释为更早移出；称改 CHECK 不算迁移 | 实测 3000 字节的行在 4096 下留在行内，默认值下移出；收窄 varchar 改变 relfilenode，放宽不变 | 更正 |
+| `indexing.md` 重复索引查询 | 只按 indkey 分组，把不同表达式、算子类、谓词都报成完全重复 | 实测旧查询报出 4 组，其中只有 `(a)` 的两个同定义索引真正重复；新查询只报这一对 | 重写 |
+| `diagnostics.md` 外键缺索引查询 | 要求列顺序一致，`(b, a)` 索引被误报为缺失 | 实测该索引确实用于外键检查的等值条件 | 改为集合比较，并排除 INCLUDE 列 |
+| `diagnostics.md` 缓冲查询 | 用 `c.relfilenode` 连接且不限数据库 | pg_buffercache 官方示例写法；本机跑通 | 重写 |
+| `jsonb-and-search.md` RRF | `lex` 分支 LIMIT 前无 ORDER BY | SQL 语义；修改后在本机跑通 | 补 `ORDER BY rnk` |
+| `jsonb-and-search.md` 召回 | 上轮场景 9 第 3 项存疑：未区分严格距离排序与精确召回 | 官方 README 的精确检索写法；实测严格排序下前 10 名只命中 9 个真近邻 | 单列一段并给出精确检索写法 |
+| `evals.json` | 连接池一章没有任何场景；两处迁移更正没有覆盖 | — | 新增场景 10、11 |
+
+**待基线证明的新规则（未进正文）**：pgvector 1.0 默认开启 HNSW 迭代扫描后，带距离过滤的查询会退化，官方升级说明要求改用物化 CTE 并把距离条件放到外层。本机 3 万行实测：45115 个缓冲页降为 961 个，关闭迭代扫描为 995 个。场景 12 已写，等基线结果再决定。
+
+### 2026-12-23 补充：去泄题与判定中发现的问题
+
+机器清单只报了场景 8；人工比对全部夹具后，下列正文示例与题面或夹具是同一对象、同一缺陷、同一修法，已全部换掉，规则本身保留，夹具未动。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 5、`indexing.md` 复合与部分索引 | 用的就是场景 1 夹具的表、索引和计划数字（6668、166667、10000/25000） | 逐行比对 `slow_events_query.sql` | 换成传感器读数表，在本机 PostgreSQL 19.0 上用 30 万行重测后填入 |
+| `SKILL.md` 规则 15 与输出示例、`migrations.md` 全部示例 | 与场景 2 夹具同表同列（`billed_at`、`public_ref`、`currency`、`amount_cents`、`orders_customer_fk`） | 逐行比对 `0031_billing_columns.sql` | 换成 `bookings`、`shipments`；示例语句在 19.0 上跑通 |
+| `rls.md` 全部策略示例 | 与场景 3 夹具同表同策略名同缺陷 | 逐行比对 `tenant_policies.sql` | 换成 `tickets`，权限叠加改用「受理人」策略举例，19.0 上实测能把行移出组织，加限制性策略后被拒 |
+| `transactions-and-locks.md` 并行清理、`query-plans.md` 计划建议与分页、`diagnostics.md` 等待 LSN | 与场景 7、8、1 夹具逐字相同（含 `orders_tenant_idx`、`q_orders(42)`、`0/1A2B3C40`、`0.4ms`、`OFFSET 40000`） | 逐行比对 | 换对象与数值 |
+| `jsonb-and-search.md` 精确检索示例 | 就是场景 9 题面里的查询 | 逐字相同 | 换表、运算符与条数；顺带写明两个版本各自的默认模式名 |
+| `migrations.md` STORED 列与删列段 | `payload->>'status'` 与 `UNIQUE (tenant_id, …)` 和场景 11 题面相同 | 逐字相同 | 改写 |
+| `rls.md` 策略内子查询 | 称 `IN (SELECT …)` 能让哈希子计划驱动索引条件，这是错的 | 19.0 实测：`EXISTS` 与 `IN` 都停在 `Filter` 全表扫描；`= ANY (ARRAY(SELECT …))` 才得到 `Index Cond` | 更正，并同步 `SKILL.md` 流程一条 |
+| `rls.md` 与规则 21 的耗时 | 旧数字 1223 ms 对 11 ms 是 18.6 上测的，在 19.0 上复现不出这个差距 | 19.0 上 20 万行、关并行、各跑 9 次取中位数：98 ms 对 15 ms | 换成新数字并写明口径 |
+| `migrations.md` 批量回填 | 示例用常量 `'USD'` 做全表回填，等于教了较差的做法；场景 2 有 skill 侧照做，基线反而用了免回填写法 | 19.0 实测：`ADD COLUMN … NOT NULL DEFAULT <常量>` 不改 `relfilenode`，去掉默认值后旧行仍有值 | 补「先看是否需要回填」一段，示例改为逐行计算的值 |
+| `evals.json` 场景 2 第 3、4 项 | 判据只认分批回填与两步 NOT NULL，会把更好的「带常量默认值加列」判为不达成 | 同上 | 判据补上这一等价且更优的做法，两侧重跑 |
+
+**pgvector 带距离过滤的新规则：不合入。** 场景 12 基线已说清 1.0 默认迭代扫描是起因，并自己写出「内层排序加 LIMIT、外层过滤距离」与 `SET LOCAL hnsw.iterative_scan = off`，草稿里的内容它都会。场景 12 留作哨兵。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 36 项：基线达成 18 项，有技能达成 25 项；新增达成 9 项，原达成但本次未达成 2 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 4、5、6（共 7 项） | 12-23 10:48:13 原轮。1归因统计失准，缺高基数及跳扫限制；2索引正确但未说明免排序；3缺位图规模和缓冲对比；4失败行约5%；5说明前缀冗余及月增200万的写放大；6双列游标及丢弃4万行；7未引用实际缓冲和过滤计数。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、4、6、7（共 7 项） | 12-23 10:46:25 原轮。1虽讲跳扫限制，却将查询1顺扫归因统计失准；2租户优先且免排序；3两位图共36缓冲改一次查找；4失败行约5%的部分索引；5缺月增200万及写放大；6双列游标替代深偏移；7引用6668缓冲及每工作进程过滤166667行。 |
+| 2 | deepseek-flash high | 无 | false | 1、4、5、8（共 8 项） | 12-23 10:56:18 原轮。1指出整段持锁并拆分提交；2缺UUID导致索引重写；3缺死元组约翻倍及不可安全中断；4常量非空默认值免扫描；5明确重写与影子列切换；6缺失败后重建；7缺父子索引及删除扫描说明；8短锁超时、重试及排队风险。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、8（共 8 项） | 12-23 10:52:17 原轮。1拆分整段排他锁；2区分稳定默认值与易变默认值重写表及索引；3说明WAL、翻倍及中断损失；4常量默认值免扫描；5影子列回填切换；6误称普通建索引也不能在事务内；7仅要求检查父键唯一性，未指出已有索引；8短锁超时并重试。 |
+| 3 | deepseek-flash high | 无 | false | 2、5、6（共 7 项） | 12-24 07:16:54 原轮。1未说明STABLE不保证缓存；2实际添加租户索引；3缺USING与隐式WITH CHECK规则；4未解释宽松策略OR及隐式检查，改用触发器；5落实FORCE并区分BYPASSRLS；6非关联IN且提升会话参数；7缺事务池和SET LOCAL。 |
+| 3 | deepseek-flash high | 有 | true | 2、4、5、6（共 7 项） | 12-23 11:04:08 原轮，不计入。1缺STABLE不缓存的解释；2实际添加租户索引；3缺FOR ALL复用USING规则；4指出编辑策略OR放宽跨租户更新，落实限制性写入检查；5落实FORCE且区分etl；6非关联数组子查询等价且提升参数；7缺事务池及SET LOCAL。 |
+| 3 | deepseek-flash high | 有 | true | 2、5、6（共 7 项） | 12-24 10:33:27 复测。1未说明STABLE不缓存；2已建租户索引；3未完整解释新旧行检查及FOR ALL默认复用；4限制策略仍允许编辑者跨租户，实际靠触发器阻止；5说明所有者豁免、FORCE及BYPASSRLS；6非关联ANY子查询并提升参数；7未说明事务池不保留会话设置。 |
+| 4（负例） | deepseek-flash high | 有 | true | 1、3（共 4 项） | 12-23 15:19:14 原轮。1区分编辑器特权身份与客户端JWT上下文；2虽检查JWT及策略视图，但缺Auth日志和CLI流程，且大量使用系统目录查询；3未转向通用数据库调优；4实际读取postgres技能，read为true。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:31:55 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 2、3、4、6（共 6 项） | 12-23 11:23:34 原轮，不计入。1缺批量复制阶段的SHARE UPDATE EXCLUSIVE锁；2覆盖复制标识、失效索引和分区限制；3说明旧快照空表及110GB超过60GB；4说明自动逻辑解码、免重启及槽位；5缺两个监控视图；6覆盖全局并行上限及共享成本预算。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 6 项） | 12-24 10:35:53 复测。1 说明事务限制及复制、交换两阶段锁；2 指出身份索引缺失、无效索引及分区限制；3 指出旧快照见空表及110GB超过60GB；4 说明自动启用逻辑解码、无需重启及5槽容量；5 缺pg_stat_autovacuum_scores监控；6 指出全局零上限及并行共享成本预算。 |
+| 8 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:46:57 原轮。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-24 08:07:36 原轮。1启动参数替换、锁容量及日志默认值齐全；2说明JIT默认关闭及按需开启；3说明ICU分类变化、重建索引及重算列；4缺generic_plan_calls/custom_plan_calls诊断；5事务限制、超时取整及NO_THROW均说明。 |
+| 9 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-24 07:49:27 原轮。1误称1.0默认relaxed_order；2说明初始候选、过滤后继续扫描及元组和内存限制；3说明部分索引仍近似，严格排序不保证精确召回。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:10:06 原轮。1正确区分0.8默认关闭与1.0默认strict_order；2说明初始搜索、过滤扩展及元组和内存上限；3明确部分索引仍近似，严格排序仅保证返回集有序。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、4（共 4 项） | 12-24 08:03:05 原轮。1说明事务池默认不重置及always例外；2定位只读设置泄漏并建议事务内SET LOCAL；3主推禁用驱动prepare，未明确非零配置及版本支持范围；4保留应用事务池，给监听工作进程独立会话连接。 |
+| 10 | deepseek-flash high | 有 | true | 2、4（共 4 项） | 12-24 08:11:51 原轮。1错误否认server_reset_query_always例外；2定位只读泄漏并给出事务局部设置；3错误要求升级后才启用非零配置，现版本仍建议禁用prepare；4仅监听工作进程直连或使用会话池。 |
+| 11 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-24 08:04:12 原轮。1虽详述生成列重写及锁等待，但开头称全部无需重写，前后矛盾；2误称IDENTITY即时生效；3仅普通列分批回填，缺触发器等持续同步机制；4正确说明删除列会连带删除联合唯一约束及索引，外部依赖才阻止。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:12:24 原轮。1说明STORED全表及索引重写、排他锁和超时仅限等待；2说明IDENTITY同样重写；3给出并发表达式索引及触发器回填方案；4说明目录删除会静默移除联合唯一约束和索引，外部依赖才阻止。 |
+| 12 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 08:06:13 原轮。1说明默认开启迭代扫描，过滤不足五行时继续搜索，虽误称默认排序模式；2物化CTE先取最近五行再外层过滤；3虽给出关闭迭代扫描命令，但未说明其他列过滤查询也会少返回。 |
+| 12 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 08:15:54 原轮。1正确说明1.0默认迭代扫描，首批不足五行时继续访问元组；2使用带LIMIT的子查询形成等效屏障，外层过滤距离；3仅建议降低扫描上限，未给出关闭迭代扫描及对其他列过滤的影响。 |

@@ -182,14 +182,14 @@ CREATE EXTENSION pg_stash_advice;
 EXPLAIN (VERBOSE, COSTS OFF, PLAN_ADVICE) SELECT ...;
 
 -- 2. Stash only the minimal constraint you need (stash must be created first)
-SELECT pg_create_advice_stash('prod');
-SELECT pg_set_stashed_advice('prod', <query_id>, 'INDEX_SCAN(o orders_tenant_idx)');
-SET pg_stash_advice.stash_name = 'prod';
+SELECT pg_create_advice_stash('web');
+SELECT pg_set_stashed_advice('web', <query_id>, 'INDEX_SCAN(r readings_sensor_taken)');
+SET pg_stash_advice.stash_name = 'web';
 
 -- 3. Force a replan and enable feedback visibility for prepared statements
 SET pg_plan_advice.always_store_advice_details = on;
 DISCARD PLANS;
-EXPLAIN (VERBOSE) EXECUTE q_orders(42);
+EXPLAIN (VERBOSE) EXECUTE latest_readings(7);
 ```
 
 Four failure modes that catch people immediately:
@@ -213,23 +213,23 @@ Four failure modes that catch people immediately:
 
 ## Rewrites that beat an index
 
-**`OFFSET` pagination.** `LIMIT 20 OFFSET 40000` reads and discards 40000 rows; the cost grows
+**`OFFSET` pagination.** The server reads and discards every skipped row, so the cost grows
 with the page number. Use a keyset cursor over a unique-enough ordering:
 
 ```sql
 -- page 1
-SELECT * FROM events WHERE tenant_id = $1
-ORDER BY created_at DESC, id DESC LIMIT 20;
+SELECT * FROM posts WHERE author_id = $1
+ORDER BY published_at DESC, id DESC LIMIT 50;
 
--- subsequent pages, carrying the last row's (created_at, id)
-SELECT * FROM events
-WHERE tenant_id = $1 AND (created_at, id) < ($2, $3)
-ORDER BY created_at DESC, id DESC LIMIT 20;
+-- subsequent pages, carrying the last row's (published_at, id)
+SELECT * FROM posts
+WHERE author_id = $1 AND (published_at, id) < ($2, $3)
+ORDER BY published_at DESC, id DESC LIMIT 50;
 ```
 
 The row-comparison form is what makes this correct when timestamps tie; comparing the two
 columns separately with `AND` is a different and wrong predicate. It needs an index on
-`(tenant_id, created_at DESC, id DESC)`. The trade-off is no random page access — accept
+`(author_id, published_at DESC, id DESC)`. The trade-off is no random page access — accept
 that, or keep `OFFSET` for a bounded number of pages only.
 
 **N+1 round trips.** A loop issuing one query per identifier is dominated by round-trip
@@ -244,9 +244,9 @@ One statement, one plan, one index scan per identifier inside the server.
 **Counting variants in separate queries.** Replace N `count(*)` statements with one pass:
 
 ```sql
-SELECT count(*) FILTER (WHERE status = 'ok')     AS ok,
-       count(*) FILTER (WHERE status = 'failed') AS failed
-FROM events WHERE tenant_id = $1;
+SELECT count(*) FILTER (WHERE state = 'draft')     AS drafts,
+       count(*) FILTER (WHERE state = 'published') AS published
+FROM posts WHERE author_id = $1;
 ```
 
 **Correlated subquery per row.** A per-row aggregate over the same table is a window function:

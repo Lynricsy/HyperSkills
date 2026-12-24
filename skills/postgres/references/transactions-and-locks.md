@@ -60,8 +60,10 @@ A transaction holds its locks and pins its snapshot until it ends. Two rules fol
   `SET LOCAL lock_timeout = '2s'` inside it, rather than a session-wide setting that a
   pooled connection then carries to the next client.
 
-`idle in transaction` is the pathological state: it holds locks, holds a snapshot, and blocks
-vacuum from cleaning anything newer than it, on every table in the database. Cap it:
+`idle in transaction` is the pathological state: it keeps its locks, and once it has written
+anything or holds a snapshot (`repeatable read` and above, or an open cursor) it also stops
+vacuum from cleaning anything newer than it, on every table in the database. A non-null
+`backend_xid` or `backend_xmin` in `pg_stat_activity` shows which sessions do. Cap it:
 
 ```sql
 ALTER SYSTEM SET idle_in_transaction_session_timeout = '30s';
@@ -69,8 +71,7 @@ ALTER SYSTEM SET idle_in_transaction_session_timeout = '30s';
 
 ## The lock conflict matrix
 
-Table-level modes, weakest to strongest. Each conflicts with every mode marked below it and
-to the right of the diagonal:
+Table-level modes, weakest to strongest:
 
 | Mode | Taken by | Conflicts with |
 |---|---|---|
@@ -78,7 +79,7 @@ to the right of the diagonal:
 | `ROW SHARE` | `SELECT ... FOR UPDATE/SHARE` | `EXCLUSIVE`, `ACCESS EXCLUSIVE` |
 | `ROW EXCLUSIVE` | `INSERT`, `UPDATE`, `DELETE` | `SHARE` and above |
 | `SHARE UPDATE EXCLUSIVE` | `VACUUM`, `ANALYZE`, `CREATE INDEX CONCURRENTLY`, `VALIDATE CONSTRAINT`, `REPACK (CONCURRENTLY)` bulk phase (PG 19+) | itself and above |
-| `SHARE` | `CREATE INDEX` | `ROW EXCLUSIVE` and above — blocks writes, allows reads |
+| `SHARE` | `CREATE INDEX` | `ROW EXCLUSIVE` and above **except itself** — blocks writes, allows reads and a second plain index build |
 | `SHARE ROW EXCLUSIVE` | `CREATE TRIGGER`, `ADD FOREIGN KEY` | `ROW EXCLUSIVE` and above |
 | `EXCLUSIVE` | `REFRESH MATERIALIZED VIEW CONCURRENTLY` | everything but `ACCESS SHARE` |
 | `ACCESS EXCLUSIVE` | most `ALTER TABLE`, `DROP`, `TRUNCATE`, `REPACK` (non-concurrent), `REPACK (CONCURRENTLY)` final swap, `VACUUM FULL`, `CLUSTER` | everything |
@@ -104,17 +105,18 @@ ERROR:  deadlock detected
 DETAIL:  Process 123 waits for ShareLock on transaction 456; blocked by process 789.
 ```
 
-Two structural fixes:
+The structural fix is to acquire in one order everywhere, before writing:
 
 ```sql
--- 1. acquire in a deterministic order
 SELECT * FROM accounts WHERE id IN (1, 2) ORDER BY id FOR UPDATE;
-
--- 2. or make it one statement, which locks in a single pass
 UPDATE accounts
 SET balance = balance + CASE id WHEN 1 THEN -100 WHEN 2 THEN 100 END
 WHERE id IN (1, 2);
 ```
+
+The single `UPDATE` on its own is not enough. It locks rows in whatever order its plan visits
+them, so two such statements with different plans still deadlock (reproduced on 19.0 with a
+sequential scan against a descending index scan). It only shortens the window.
 
 From PG 19, `log_lock_waits` is **`on` by default** (on 15–18 it defaults to `off` and must
 be enabled to log lock waits beyond `deadlock_timeout`). PG 19 also adds `pg_stat_lock`
@@ -184,8 +186,8 @@ ORDER BY n_dead_tup DESC
 LIMIT 20;
 ```
 
-The single most common reason this number will not fall is one `idle in transaction` session
-somewhere holding an old snapshot. Check that before tuning anything.
+The single most common reason this number will not fall is one long or `idle in transaction`
+session somewhere holding back the horizon. Check that before tuning anything.
 
 `VACUUM` also refreshes the visibility map, which is what index-only scans need — a table
 that is never vacuumed produces index-only scans with large `Heap Fetches`.
@@ -214,15 +216,14 @@ table in parallel (index vacuuming and cleanup phases only; requires >= 2 indexe
 `min_parallel_index_scan_size`, one worker per index). Two traps break naive tuning:
 
 1. **Per-table `autovacuum_parallel_workers` is a cap, not an override.** It is capped by
-   cluster-wide `autovacuum_max_parallel_workers`, which defaults to **`0`**. Setting
-   `ALTER TABLE orders SET (autovacuum_parallel_workers = 4)` alone succeeds silently and does
-   nothing. Raise the global GUC first (`sighup` — reload, no restart, still capped by
-   `max_parallel_workers`):
+   cluster-wide `autovacuum_max_parallel_workers`, which defaults to **`0`**. Setting only the
+   table option succeeds silently and does nothing. Raise the global GUC first (`sighup` —
+   reload, no restart, still capped by `max_parallel_workers`):
 
    ```sql
-   ALTER SYSTEM SET autovacuum_max_parallel_workers = 4;
+   ALTER SYSTEM SET autovacuum_max_parallel_workers = 3;
    SELECT pg_reload_conf();
-   ALTER TABLE orders SET (autovacuum_parallel_workers = 4, autovacuum_vacuum_cost_limit = 2000);
+   ALTER TABLE hot_table SET (autovacuum_parallel_workers = 2, autovacuum_vacuum_cost_limit = 2000);
    ```
 
 2. **Parallel vacuum workers now share the cost limit (PG 19+).** Leader and parallel workers

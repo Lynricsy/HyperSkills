@@ -85,6 +85,10 @@ ALTER TABLE docs
 CREATE INDEX docs_price ON docs (price_cents);
 ```
 
+Adding a `STORED` column rewrites the whole table under `ACCESS EXCLUSIVE`, and so does adding
+the `tsvector` column below. On a large live table build an expression index concurrently
+instead, or follow the staged column pattern in `migrations.md`.
+
 Guard the payload's shape while you are there, because JSONB accepts scalars and arrays at
 the top level too:
 
@@ -239,13 +243,29 @@ Forty-one candidates discarded to produce five results — and with a more selec
 walk runs out first. Three responses, in order of preference:
 
 1. A **partial HNSW index** per filter value, when the filter takes a handful of known values:
-   `CREATE INDEX ... USING hnsw (...) WHERE tenant_id = 42` restricts the graph to that tenant.
-   HNSW remains approximate even with strict distance ordering.
-2. **Iterative scan**. On pgvector 0.8.x opt in with `SET hnsw.iterative_scan = strict_order;`.
-   HNSW defaults to `strict_order` in 1.0. Check `hnsw.max_scan_tuples` (an approximate limit
-   on further visits) and `work_mem` times `hnsw.scan_mem_multiplier` when a scan stops early.
+   `CREATE INDEX ... USING hnsw (...) WHERE lang = 'de'` restricts the graph to those rows.
+2. **Iterative scan**. The default depends on the version, so name the mode, not just "on":
+   pgvector 0.8.x defaults to `off` (opt in with `SET hnsw.iterative_scan = strict_order;`),
+   1.0 defaults to `strict_order` for HNSW. `relaxed_order`, the default in neither, may return
+   rows slightly out of distance order. Check `hnsw.max_scan_tuples` (an approximate limit on
+   further visits) and `work_mem` times `hnsw.scan_mem_multiplier` when a scan stops early.
 3. Raise `hnsw.ef_search` so the first batch is bigger — the blunt option, and it costs
    latency on every query, filtered or not.
+
+**Ordering and recall are separate guarantees.** `strict_order` means the rows that come back
+are sorted by exact distance; it does not mean they are the nearest rows. A true neighbour the
+graph walk never reached is simply missing, with a partial index as much as with a full one.
+When the exact nearest rows are required, or to measure recall, bypass the index:
+
+```sql
+BEGIN;
+SET LOCAL enable_indexscan = off;   -- exact search, 100% recall
+SELECT photo_id FROM photo_vectors WHERE album_id = $2 ORDER BY v <-> $1 LIMIT 25;
+COMMIT;
+```
+
+When the filter leaves only a few thousand rows, a B-tree on the filter column plus an exact
+sort is often fast enough to use permanently.
 
 ## Hybrid retrieval
 
@@ -256,7 +276,7 @@ sum of scores, because `ts_rank` and cosine distance are not on comparable scale
 WITH lex AS (
     SELECT id, row_number() OVER (ORDER BY ts_rank(search, q) DESC) AS rnk
     FROM docs, websearch_to_tsquery('english', $1) q
-    WHERE search @@ q LIMIT 50
+    WHERE search @@ q ORDER BY rnk LIMIT 50
 ), vec AS (
     SELECT id, row_number() OVER (ORDER BY embedding <=> $2) AS rnk
     FROM docs ORDER BY embedding <=> $2 LIMIT 50

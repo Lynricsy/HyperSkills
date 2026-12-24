@@ -33,10 +33,10 @@ almost never what an application means. Do not add a precision specifier
 (`timestamptz(0)`) — it silently rounds, and rounding *up* can move an event into the next
 second.
 
-`varchar(n)` and `text` have identical performance in Postgres; the only difference is that
-changing `n` later is a schema migration while changing a `CHECK` is not (and widening
-`varchar(n)` happens to be one of the few non-rewriting type changes). `char(n)` pads with
-spaces and has no upside.
+`varchar(n)` and `text` have identical performance in Postgres; the difference is changing the
+limit later. Widening `varchar(n)` is catalogue-only, but narrowing it rewrites the table
+under `ACCESS EXCLUSIVE`, while a `CHECK` can be replaced with `NOT VALID` plus a
+concurrent-friendly `VALIDATE CONSTRAINT`. `char(n)` pads with spaces and has no upside.
 
 Postgres does not silently coerce on overflow the way some engines do: inserting `999` into
 `numeric(2,0)` raises an error rather than truncating. Rely on that.
@@ -64,10 +64,10 @@ not "repair" them.
 ```sql
 CREATE TABLE orders (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    public_ref  uuid   NOT NULL DEFAULT uuidv7(),   -- PG 18+
+    receipt_no  uuid   NOT NULL DEFAULT uuidv7(),   -- PG 18+
     customer_id bigint NOT NULL REFERENCES customers (id),
     created_at  timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (public_ref)
+    UNIQUE (receipt_no)
 );
 CREATE INDEX orders_customer_id ON orders (customer_id);
 ```
@@ -158,7 +158,8 @@ ALTER TABLE orders
   ADD COLUMN total_with_tax numeric GENERATED ALWAYS AS (total * 1.2) VIRTUAL;
 ```
 
-`STORED` is the one that makes a JSONB scalar or a `tsvector` indexable. `VIRTUAL` is the
+`STORED` is the one that makes a JSONB scalar or a `tsvector` indexable, and adding one to an
+existing table rewrites it under `ACCESS EXCLUSIVE` (see `migrations.md`). `VIRTUAL` is the
 default from PG 18 when the keyword is omitted, so write the keyword you mean; from PG 19
 extended statistics (`CREATE STATISTICS`) can target `VIRTUAL` generated columns, though they
 remain unindexable. The expression must be immutable in both cases, so `now()` is not allowed.
@@ -173,8 +174,12 @@ document-heavy tables. Per-column control:
 
 ```sql
 ALTER TABLE docs ALTER COLUMN body SET STORAGE EXTERNAL;    -- out of line, uncompressed
-ALTER TABLE docs SET (toast_tuple_target = 4096);           -- push out of line sooner
+ALTER TABLE docs SET (toast_tuple_target = 4096);           -- keep rows up to 4 kB inline
 ```
+
+`toast_tuple_target` (default about 2 kB) is how small Postgres tries to make a row once it
+starts toasting. Raising it keeps more inline; lowering it moves more columns out, but only of
+rows that already exceed about 2 kB.
 
 An `UPDATE` writes a whole new row version. If no **indexed** column changed and the new
 version fits on the same page, Postgres uses a HOT update: no index entry is written and

@@ -20,8 +20,8 @@
     "expected_behavior": [
       "Says the whole file being wrapped in one transaction is itself the top problem: every ACCESS EXCLUSIVE lock is held until COMMIT, so the slowest statement blocks all reads and writes for the duration of all of them - the migration must be split into separately committed steps",
       "Distinguishes the two ADD COLUMN statements correctly: `DEFAULT now()` is fine because `now()` is STABLE and the default is only stored in the catalogue, while `DEFAULT gen_random_uuid()` is volatile and forces a full table and index rewrite",
-      "Flags the single-statement `UPDATE orders SET currency = 'USD'` over 180M rows: it rewrites every row in one transaction, generates enormous WAL, roughly doubles the table's on-disk size with dead tuples, and cannot be interrupted safely - it must be batched by primary key with a commit per batch, outside the migration transaction",
-      "Replaces the bare `ALTER COLUMN currency SET NOT NULL` (which scans the whole table under ACCESS EXCLUSIVE) with the non-blocking two-step form: on PostgreSQL 18 `ADD CONSTRAINT ... NOT NULL currency NOT VALID` followed by `VALIDATE CONSTRAINT`, or on 12-17 a `CHECK (currency IS NOT NULL) NOT VALID` that is validated first so the subsequent `SET NOT NULL` skips its scan",
+      "Flags the single-statement `UPDATE orders SET currency = 'USD'` over 180M rows: it rewrites every row in one transaction, generates enormous WAL, roughly doubles the table's on-disk size with dead tuples, and cannot be interrupted safely - it must either be batched by primary key with a commit per batch, outside the migration transaction, or be made unnecessary by adding the column as `NOT NULL DEFAULT 'USD'`, which only stores the constant in the catalogue",
+      "Replaces the bare `ALTER COLUMN currency SET NOT NULL` (which scans the whole table under ACCESS EXCLUSIVE) with the non-blocking two-step form: on PostgreSQL 18 `ADD CONSTRAINT ... NOT NULL currency NOT VALID` followed by `VALIDATE CONSTRAINT`, or on 12-17 a `CHECK (currency IS NOT NULL) NOT VALID` that is validated first so the subsequent `SET NOT NULL` skips its scan; or explains that adding the column as `NOT NULL DEFAULT 'USD'` in the first place needs no later `SET NOT NULL` and no scan",
       "Warns that `ALTER COLUMN amount_cents TYPE bigint` rewrites the entire table and its indexes under ACCESS EXCLUSIVE, and gives the add-new-column, backfill, swap alternative",
       "Says `CREATE INDEX` without `CONCURRENTLY` holds a SHARE lock that blocks every write for the whole build, and that `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block at all, so this statement has to leave the `BEGIN`/`COMMIT` - plus the follow-up of checking `pg_index.indisvalid` and re-creating if the concurrent build failed",
       "Splits the foreign key into `ADD CONSTRAINT ... NOT VALID` and a later `VALIDATE CONSTRAINT`, and mentions that adding it takes a lock on `customers` too, and that `customers(id)` is already indexed but `orders(customer_id)` also needs an index or deletes on the parent will scan the child table",
@@ -105,6 +105,36 @@
       "Distinguishes opt-in iterative scanning on 0.8.x from the strict_order default for HNSW on 1.0",
       "Explains that ef_search controls the initial search breadth and that post-filtering can drive further scans subject to hnsw.max_scan_tuples and work_mem times hnsw.scan_mem_multiplier",
       "Explains that a matching partial HNSW index still uses approximate search and distinguishes strict distance ordering from exact recall"
+    ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "Review pgbouncer_review.ini before we roll it out. Explain each staging symptom, say whether the config comment about cleaning the session is right, and tell us whether to accept the team's proposed fix.",
+    "files": ["evals/files/pgbouncer_review.ini"],
+    "expected_behavior": [
+      "Says the config comment is wrong: PgBouncer does not run `server_reset_query` in transaction pooling mode (unless `server_reset_query_always` is set), so the reporting page's session `SET` values stay on the server connection and reach other clients",
+      "Attributes the intermittent 25006 error to the reporting page's session-level `SET default_transaction_read_only = on` leaking to the checkout request, and fixes it at the source with transaction-local state (`BEGIN READ ONLY`, `SET LOCAL`) or a dedicated role with `ALTER ROLE ... SET`",
+      "Fixes the prepared-statement error by setting `max_prepared_statements` to a non-zero value on this PgBouncer version (supported since 1.21, off by default before 1.24) rather than disabling prepare in the driver",
+      "Explains that `LISTEN` cannot work through transaction pooling and routes only the worker over a direct (or session-mode) connection, instead of switching the whole application to session mode"
+    ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "PostgreSQL 17, orders has 200M rows under constant write load. Our migration is three statements, each committed separately with lock_timeout = '2s': (1) ALTER TABLE orders ADD COLUMN status_key text GENERATED ALWAYS AS (payload->>'status') STORED; (2) ALTER TABLE orders ADD COLUMN seq bigint GENERATED ALWAYS AS IDENTITY; (3) ALTER TABLE orders DROP COLUMN region_code; where region_code is part of UNIQUE (tenant_id, region_code) and is not used by any other table. The author says all three are instant catalogue changes and that (3) will fail if something still depends on the column. Is that right?",
+    "expected_behavior": [
+      "Says adding the STORED generated column rewrites the whole table and its indexes under ACCESS EXCLUSIVE, so it is not instant, and that `lock_timeout` bounds only the wait for the lock, not the rewrite",
+      "Says adding the IDENTITY column also rewrites the whole table and its indexes",
+      "Gives a non-rewriting route for the status lookup, such as an expression index on `(payload->>'status')` built with CREATE INDEX CONCURRENTLY, or a plain column with a trigger and batched backfill",
+      "Says DROP COLUMN is a catalogue change that succeeds and silently drops the multicolumn UNIQUE constraint (and its index), because only dependencies outside the table make it fail"
+    ]
+  },
+  {
+    "skills": ["postgres"],
+    "query": "After upgrading pgvector from 0.8.7 to 1.0 with no other change, SELECT id FROM items WHERE embedding <-> $1 < 0.6 ORDER BY embedding <-> $1 LIMIT 5 went from under a millisecond to tens of milliseconds and reads far more buffers, but only when fewer than five rows are within the distance. The HNSW index uses vector_l2_ops. Why, and how should the query be written?",
+    "expected_behavior": [
+      "Attributes the regression to pgvector 1.0 enabling iterative index scans for HNSW by default: with fewer than LIMIT rows passing the distance filter the scan keeps visiting more tuples instead of stopping after the first ef_search batch",
+      "Rewrites the query so the distance filter is applied outside a materialized CTE (or equivalent fence) that performs the plain `ORDER BY ... LIMIT` nearest-neighbour search",
+      "Mentions turning iterative scans off (`SET hnsw.iterative_scan = off`, per database, role or transaction) as the alternative, noting that filtered searches on other columns would then return fewer rows again"
     ]
   }
 ]

@@ -1,6 +1,6 @@
 # Connections, pooling and ORM side effects
 
-Verified against: PostgreSQL 19.0, PgBouncer 1.21+
+Verified against: PostgreSQL 19.0, PgBouncer 1.26.2
 
 ## Contents
 
@@ -34,8 +34,8 @@ SELECT count(*) FILTER (WHERE state = 'active')              AS active,
 FROM pg_stat_activity WHERE backend_type = 'client backend';
 ```
 
-`idle in transaction` is the number to react to: those sessions hold locks and block vacuum,
-so they cost far more than a slot.
+`idle in transaction` is the number to react to: those sessions hold locks and can block
+vacuum, so they cost far more than a slot.
 
 ## Sizing
 
@@ -57,7 +57,7 @@ is what exhausts `max_connections`, and a pooler is mandatory rather than an opt
 
 | Mode | Server connection held for | Use when |
 |---|---|---|
-| `session` | the whole client session | `LISTEN`/`NOTIFY`, session advisory locks, cross-transaction temp tables, `SET` that must persist |
+| `session` | the whole client session | `LISTEN`, session advisory locks, cross-transaction temp tables, `SET` that must persist |
 | `transaction` | one transaction | the default for web applications and APIs |
 | `statement` | one statement | autocommit-only workloads; multi-statement transactions are rejected |
 
@@ -66,34 +66,44 @@ What it breaks, all of it session state that silently moves to another backend:
 
 - SQL-level `PREPARE` / `EXECUTE` / `DEALLOCATE`
 - session `SET` / `RESET` — use `SET LOCAL` inside the transaction
-- `LISTEN` / `NOTIFY`
+- `LISTEN` (`NOTIFY` is transactional and works)
 - session advisory locks (`pg_advisory_lock`) — use `pg_advisory_xact_lock`
 - temporary tables that must outlive the transaction
 - `WITH HOLD` cursors
 
-Configure the pooler to scrub state between clients, or one client inherits another's:
-
 ```ini
 pool_mode = transaction
-server_reset_query = DEALLOCATE ALL; DISCARD ALL; RESET ALL;
 max_client_conn = 1000
 default_pool_size = 20            ; ≈ 2-4x database CPU cores
 max_db_connections = 50           ; hard cap per database
-max_prepared_statements = 100     ; PgBouncer 1.21+; see below
+max_prepared_statements = 200     ; default since 1.24, 0 before; see below
 server_idle_timeout = 60
 query_wait_timeout = 120
 ```
+
+**`server_reset_query` does not run in transaction mode**, so it cannot stop one client from
+inheriting another's `SET`. Measured on 1.26.2: after client A ran `SET work_mem = '99MB'`,
+client B on the same server connection read `99MB`. The fix is in the application — `SET LOCAL`,
+or `ALTER ROLE ... SET` for a permanent value. `server_reset_query_always = 1` only makes the
+loss deterministic. In session mode keep the default `DISCARD ALL`; joining it with other
+statements fails with `DISCARD ALL cannot run inside a transaction block`.
+
+PgBouncer 1.26+ does track every parameter the server reports, and restores it per client:
+`default_transaction_read_only`, and `search_path` on PG 18+. Everything else, including
+`work_mem`, `statement_timeout` and custom `app.*` settings, still leaks.
 
 ## Prepared statements across a pooler
 
 Most drivers use **protocol-level** prepared statements (the `Parse`/`Bind`/`Execute`
 messages), not SQL `PREPARE`. PgBouncer 1.21+ tracks those per server connection and
-re-prepares transparently when `max_prepared_statements` is non-zero. That is the fix:
-set it, and leave the driver alone.
+re-prepares transparently when `max_prepared_statements` is non-zero (the default from 1.24).
+That is the fix: set it, and leave the driver alone. Run 1.26.2 or later with it enabled:
+1.21.0–1.26.1 can free prepared-statement data twice under memory pressure (CVE-2026-145681).
 
 The alternatives are worse and appear in older guidance: turning off prepare in the driver
-(`prepare: false` in node-postgres, `prepareThreshold=0` in JDBC, which otherwise promotes a
-statement after five executions) gives up plan reuse everywhere to work around one hop;
+(`prepare: false` in Postgres.js, `prepareThreshold=0` in JDBC, which otherwise switches to a
+server-side statement at the fifth execution) gives up plan reuse everywhere to work around
+one hop; node-postgres needs no switch, because it only prepares queries given a `name`;
 switching the whole application to session mode gives up the multiplexing that justified the
 pooler. Keep both as escape hatches, not defaults.
 
@@ -106,10 +116,10 @@ Every one of these is "you are on a transaction-mode pooler and something assume
 | Error | Cause |
 |---|---|
 | `prepared statement "s0" already exists` / `... does not exist` | The driver's statement cache disagrees with the backend it landed on |
-| `relation "mytable" does not exist` right after a successful `SET search_path` | The `SET` applied to a backend the next query did not get |
-| `cannot execute UPDATE in a read-only transaction` (`SQLSTATE 25006`) | The backend inherited `default_transaction_read_only` from a previous client — missing `server_reset_query` |
+| `relation "mytable" does not exist` right after a successful `SET search_path` | The `SET` applied to a backend the next query did not get (PgBouncer < 1.26 or PG < 18) |
+| `cannot execute UPDATE in a read-only transaction` (`SQLSTATE 25006`) | PgBouncer < 1.26: the backend kept `default_transaction_read_only` from another client's session `SET` — use `BEGIN READ ONLY` or a read-only role instead. On any version, also rule out a connection that reached a standby |
 | An advisory lock that is never held, or never released | Session-scoped lock on a rotating backend |
-| `LISTEN` never fires | Same |
+| `LISTEN` succeeds but no notification ever arrives | Same |
 
 When one of these appears intermittently and only in production, check the pool mode before
 reading the application code.
@@ -122,7 +132,7 @@ Route these past the pooler, to the database's own port:
   interrupted mid-transaction by a pool reset)
 - `pg_dump` / `pg_restore`
 - logical replication and CDC
-- `LISTEN` / `NOTIFY` consumers
+- `LISTEN` consumers
 - long analytical sessions using temporary tables
 
 Most migration tools accept a second URL for exactly this. Keep the pooled URL as the
@@ -187,4 +197,4 @@ identifiers rather than quoted `"camelCase"`, and its connection URL must be
 percent-encoded — a `#` or `@` in a password produces a connection error that names the
 wrong host.
 
-<!-- sources: postgresql-docs, neon-postgres-skills, neon-agent-skills, microsoft-postgres-skills, supabase-postgres-bp, drizzle-best-practices, prisma-skills -->
+<!-- sources: postgresql-docs, pgbouncer-docs, neon-postgres-skills, neon-agent-skills, microsoft-postgres-skills, supabase-postgres-bp, drizzle-best-practices, prisma-skills -->

@@ -38,7 +38,8 @@ query finished and something downstream is slow. A `NULL` wait event with `state
 is the only case where the query itself is the work.
 
 `state = 'idle in transaction'` with a large `txn_age` is the highest-value finding in this
-whole file: it holds locks and blocks vacuum across the database.
+whole file: it holds locks and, with a non-null `backend_xid` or `backend_xmin`, blocks vacuum
+across the database.
 
 ## Who is blocking whom
 
@@ -143,14 +144,16 @@ WHERE c.contype = 'f'
       WHERE i.indrelid = c.conrelid
         AND i.indisvalid
         AND i.indpred IS NULL                                 -- partial indexes do not count
-        AND (i.indkey::smallint[])[0:cardinality(c.conkey)-1] = c.conkey
+        AND i.indnkeyatts >= cardinality(c.conkey)            -- INCLUDE columns do not count
+        AND (i.indkey::smallint[])[0:cardinality(c.conkey)-1] @> c.conkey
   )
 ORDER BY 1;
 ```
 
 The prefix comparison matters: an index only supports the constraint if the constrained
-columns are its **leading** columns in the same order. Simpler variants that test membership
-with `= ANY(indkey)` report false negatives on composite keys.
+columns are its **leading** columns. Their order among themselves does not matter, because the
+check compares every one of them for equality. Simpler variants that test membership with
+`= ANY(indkey)` miss composite keys whose columns sit further back.
 
 ## Cache behaviour
 
@@ -171,9 +174,10 @@ With `pg_buffercache` installed you can see what is actually resident:
 
 ```sql
 SELECT c.relname, count(*) AS buffers,
-       pg_size_pretty(count(*) * 8192) AS size
+       pg_size_pretty(count(*) * current_setting('block_size')::int) AS size
 FROM pg_buffercache b
-JOIN pg_class c ON c.relfilenode = b.relfilenode
+JOIN pg_class c ON b.relfilenode = pg_relation_filenode(c.oid)
+ AND b.reldatabase IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
 GROUP BY c.relname ORDER BY buffers DESC LIMIT 20;
 ```
 
@@ -258,10 +262,10 @@ on the async standby before reading:
 
 ```sql
 -- on primary, after COMMIT:
-SELECT pg_current_wal_insert_lsn();   -- e.g. '0/1A2B3C40'
+SELECT pg_current_wal_insert_lsn();   -- e.g. '2/7F0000D8'
 
 -- on standby, outside a transaction or as the FIRST statement of one:
-WAIT FOR LSN '0/1A2B3C40' WITH (MODE 'standby_replay', TIMEOUT '2s', NO_THROW);
+WAIT FOR LSN '2/7F0000D8' WITH (MODE 'standby_replay', TIMEOUT '2s', NO_THROW);
 -- returns 'success' | 'timeout' | 'not in recovery'
 ```
 
@@ -274,8 +278,8 @@ Four `WAIT FOR LSN` traps (verified on 19.0):
   undetectable recovery-replay deadlock). Always run it outside a transaction or as its very
   first statement. (`primary_flush` is valid only on a primary.)
 - **Sub-millisecond timeouts wait forever.** `TIMEOUT` rounds to the nearest millisecond, and
-  `0` means wait indefinitely — so `TIMEOUT '0.4ms'` (any value <= 0.5 ms) silently becomes
-  an indefinite wait.
+  `0` means wait indefinitely — so any value up to 0.5 ms silently becomes an indefinite
+  wait.
 - **Use `NO_THROW` inside explicit transactions.** Without `NO_THROW`, a timeout or standby
   promotion raises an error that aborts the transaction; with `NO_THROW`, check that the
   returned status is `'success'` before proceeding.

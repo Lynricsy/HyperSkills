@@ -69,36 +69,41 @@ of equality predicates plus one range predicate; anything after the range column
 filter.
 
 ```sql
--- WHERE tenant_id = $1 AND created_at >= $2 ORDER BY created_at DESC
-CREATE INDEX events_tenant_created ON events (tenant_id, created_at DESC);
+-- WHERE sensor_id = $1 AND taken_at >= $2 ORDER BY taken_at DESC
+CREATE INDEX readings_sensor_taken ON readings (sensor_id, taken_at DESC);
 ```
 
 That index serves the filter and the ordering, so the plan has no `Sort` node. Reverse the
-columns and the same query, on a 500k-row table with 50 tenants, falls back to a parallel
-sequential scan:
+columns and `SELECT count(*) ... WHERE sensor_id = 777` has to walk everything. Measured on
+19.0, 300k rows, 60 of them matching:
 
 ```
--- only (created_at DESC, tenant_id) exists
- Parallel Seq Scan on events   Rows Removed by Filter: 166667   Buffers: shared hit=6668
--- only (tenant_id, created_at DESC) exists
- Index Only Scan using events_tenant_created   Heap Fetches: 100   Buffers: shared hit=6
+-- only (taken_at DESC, sensor_id) exists
+ Index Only Scan using readings_taken_sensor   Index Searches: 1   Buffers: shared hit=876 read=277
+-- only (sensor_id, taken_at DESC) exists
+ Index Only Scan using readings_sensor_taken   Index Searches: 1   Buffers: shared hit=4
 ```
+
+Both plans say `Index Only Scan` with the same `Index Cond`; only the buffers show that the
+first one read the entire index. On other shapes the planner gives up on such an index and
+picks a sequential scan.
 
 PG 18's B-tree **skip scan** lets the planner use an index whose leading column is
 unconstrained by generating one search per distinct leading value. That rescues a leading
 column with a handful of distinct values; it does nothing for a near-unique one such as a
-timestamp, as the plan above shows.
+timestamp, as `Index Searches: 1` above shows.
 
 **Two single-column indexes are not one composite index.** The planner combines them with
 `BitmapAnd`, which builds each side's bitmap in full before intersecting:
 
 ```
--- events_tenant(tenant_id) + events_status(status)
- BitmapAnd   Buffers: shared read=36
-   ->  Bitmap Index Scan on events_tenant   (actual rows=10000.00)  read=12
-   ->  Bitmap Index Scan on events_status   (actual rows=25000.00)  read=24
--- events_tenant_status(tenant_id, status)
- Index Only Scan using events_tenant_status   Heap Fetches: 0   Buffers: shared read=3
+-- readings_sensor(sensor_id) + readings_quality(quality)
+ Bitmap Heap Scan on readings   (actual rows=409.00)  hit=402 read=24
+   ->  BitmapAnd
+         ->  Bitmap Index Scan on readings_sensor    (actual rows=10000.00)  read=11
+         ->  Bitmap Index Scan on readings_quality   (actual rows=12064.00)  read=13
+-- readings_sensor_quality(sensor_id, quality)
+ Index Only Scan using readings_sensor_quality   Heap Fetches: 0   hit=1 read=4
 ```
 
 Bitmap intersection is the planner making the best of what it has, not a design goal.
@@ -106,18 +111,18 @@ Bitmap intersection is the planner making the best of what it has, not a design 
 ## Partial indexes
 
 A partial index is only considered when the planner can prove the query's predicate implies
-the index's. `WHERE status = 'failed'` matches an index declared `WHERE status = 'failed'`;
-it does not match one declared `WHERE status <> 'ok'`, even though the sets may coincide in
+the index's. `WHERE quality = 'suspect'` matches an index declared `WHERE quality = 'suspect'`;
+it does not match one declared `WHERE quality <> 'good'`, even though the sets may coincide in
 practice. Write the index predicate to match the query literally, and use only immutable
 expressions — `WHERE created_at > now() - interval '30 days'` is rejected, because the index
 would decay.
 
-The payoff is size. On the same 500k-row table:
+The payoff is size. On the same 300k-row table, where 4% of rows match:
 
 | Index | Size |
 |---|---|
-| `(tenant_id, created_at DESC)` | 15 MB |
-| `(tenant_id, created_at DESC) WHERE status = 'failed'` | 784 kB |
+| `(sensor_id, taken_at DESC)` | 9264 kB |
+| `(sensor_id, taken_at DESC) WHERE quality = 'suspect'` | 392 kB |
 
 The other standard use is a unique constraint over a subset:
 
@@ -184,11 +189,13 @@ depend on index-only scans over just `a` and `b`, because the narrower index is 
 more of it stays cached — but that is a deliberate trade, not a default.
 
 ```sql
--- exact duplicates
+-- exact duplicates: grouping by indkey alone would also report different expressions,
+-- operator classes, predicates and INCLUDE lists as duplicates of each other
 SELECT indrelid::regclass AS table_name,
        array_agg(indexrelid::regclass) AS duplicates
 FROM pg_index
-GROUP BY indrelid, indkey
+GROUP BY indrelid, indkey, indnkeyatts, indclass, indcollation, indoption,
+         pg_get_expr(indexprs, indrelid), pg_get_expr(indpred, indrelid)
 HAVING count(*) > 1;
 
 -- never-scanned indexes, excluding constraint-backing ones
@@ -209,7 +216,7 @@ report before dropping anything, and drop with `DROP INDEX CONCURRENTLY`.
 ## Building and rebuilding without blocking
 
 ```sql
-CREATE INDEX CONCURRENTLY idx_orders_customer ON orders (customer_id);
+CREATE INDEX CONCURRENTLY shipments_carrier ON shipments (carrier_id);
 ```
 
 - Cannot run inside a transaction block — `ERROR: CREATE INDEX CONCURRENTLY cannot run

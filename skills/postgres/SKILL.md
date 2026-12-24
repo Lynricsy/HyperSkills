@@ -4,7 +4,7 @@ description: "Designs and tunes PostgreSQL schemas, SQL queries, indexes, locks,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -58,10 +58,10 @@ Paths below are relative to this skill's directory.
    distinct, so `(1, NULL)` can be inserted twice. Pair every `CHECK` with `NOT NULL` and
    use `UNIQUE NULLS NOT DISTINCT (...)` (PG 15+) when `NULL` should collide.
 5. In a multicolumn B-tree, equality predicates come first and the range or `ORDER BY`
-   column last. PG 18+'s skip scan only rescues a *low*-cardinality leading column; with a
-   high-cardinality one the index is unusable for a query that does not constrain it —
-   measured here as a parallel sequential scan at 6668 buffers against 6 buffers for the
-   same query on `(tenant_id, created_at DESC)`.
+   column last. PG 18+'s skip scan only rescues a *low*-cardinality leading column; behind a
+   high-cardinality one a query that does not constrain it reads the whole index or table —
+   measured on 300k rows as 1153 buffers with the range column first against 4 with the
+   equality column first.
 6. Two single-column indexes are not a substitute for one composite index: the planner
    intersects them with `BitmapAnd`, materialising each bitmap first, whereas a composite
    index answers with an index-only scan and far fewer buffers. Drop `(a)` once `(a, b)`
@@ -88,17 +88,18 @@ Paths below are relative to this skill's directory.
     not help; the wait is what causes the outage.
 14. Adding a column with a non-volatile default (`now()`, a literal) is a catalogue change.
     Adding one with a volatile default (`gen_random_uuid()`, `clock_timestamp()`) rewrites the
-    table and every index. Check `provolatile` in `pg_proc` when unsure rather than guessing
-    from the name.
-15. Never backfill a large table in one `UPDATE`. One statement over 180M rows floods WAL,
-    doubles the on-disk size with dead tuples, cannot be interrupted cleanly, and holds its
-    locks the whole time. Batch by primary key with a commit per batch.
+    table and every index, and so does adding a `STORED` generated column, an identity column
+    or a column of a constrained domain. Check `provolatile` in `pg_proc` when unsure rather
+    than guessing from the name.
+15. Never backfill a large table in one `UPDATE`. The single statement floods WAL, doubles
+    the on-disk size with dead tuples, cannot be interrupted cleanly, and holds its locks the
+    whole time. Batch by primary key with a commit per batch.
 16. `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, takes two table scans,
     and leaves an invalid index behind when it fails. Follow it with
     `SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;`.
 17. Add constraints in two steps: `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE CONSTRAINT`,
-    which scans under a lock that allows concurrent reads and writes. A validated foreign key
-    added in one step locks the referenced table too.
+    which scans under a lock that allows concurrent reads and writes. A foreign key blocks
+    writes on the referenced table too, for the whole scan if it is validated in one step.
 18. For heap bloat on PG 19+, prefer `REPACK (CONCURRENTLY)` over `VACUUM FULL` — never inside
     a transaction block, never for XID wraparound, never alongside long-lived snapshots (not
     MVCC-safe), and only on non-partitioned logged tables with a PK/replica-identity index
@@ -112,13 +113,14 @@ Paths below are relative to this skill's directory.
     permissive policies for the same command are OR-ed — so one loose policy widens every
     other one. Use `AS RESTRICTIVE` when the intent is AND.
 21. Wrap a function call in an RLS predicate as `(SELECT f())` when the predicate lands in a
-    `Filter` node: measured 1223 ms unwrapped against 11 ms wrapped over 200k rows, because
+    `Filter` node: measured 98 ms unwrapped against 15 ms wrapped over 200k rows, because
     `STABLE` does not mean "cached". Where the predicate becomes an `Index Cond` the planner
     already evaluates it once, so index the policy's columns first and treat the wrap as the
     fix for the rows the index cannot eliminate.
-22. Session `SET` does not survive a transaction-mode pooler. Set request context with
-    `SET LOCAL` or `set_config('app.tenant_id', $1, true)` inside the transaction, and read it
-    with the two-argument `current_setting('app.tenant_id', true)` so an unset value is `NULL`
+22. Session `SET` does not survive a transaction-mode pooler and can leak to the next client;
+    PgBouncer's `server_reset_query` does not run in that mode. Set request context with
+    `SET LOCAL` or `set_config('app.org_id', $1, true)` inside the transaction, and read it
+    with the two-argument `current_setting('app.org_id', true)` so an unset value is `NULL`
     instead of an error.
 23. Size the pool against the server, not the application: total active connections beyond
     roughly four times the database's CPU count buy contention, not throughput. Stacking an
@@ -127,8 +129,8 @@ Paths below are relative to this skill's directory.
 24. Transaction-mode pooling breaks session state, and the errors never mention pooling:
     `prepared statement "s0" already exists`, a `SET search_path` that vanishes before the next
     query, an unexplained read-only transaction (`SQLSTATE 25006`), a session advisory lock
-    that is never held. Run migrations, dumps, `LISTEN`/`NOTIFY` and logical replication over a
-    direct connection.
+    that is never held. Run migrations, dumps, `LISTEN` consumers and logical replication over
+    a direct connection.
 25. Finish with the gate: re-run the affected statement under `EXPLAIN (ANALYZE, BUFFERS)`,
     compare buffers against the before plan, and confirm no new invalid index or unvalidated
     constraint (`pg_index.indisvalid`, `pg_constraint.convalidated`). Report the numbers.
@@ -214,7 +216,8 @@ Paths below are relative to this skill's directory.
       read it with the two-argument `current_setting`.
 - [ ] Index every column a policy references, then re-check the plan: the predicate should be
       an `Index Cond`. If it is still a `Filter`, wrap the function call as `(SELECT f())`.
-- [ ] Replace correlated `EXISTS` lookups over a membership table with a non-correlated form or
+- [ ] Replace correlated `EXISTS` lookups over a membership table with
+      `= ANY (ARRAY(SELECT ...))`, the non-correlated form that can still use an index, or with
       a `SECURITY DEFINER` helper in a non-exposed schema, `SET search_path = ''`, with
       `EXECUTE` revoked from `PUBLIC`.
 - [ ] **Gate — proven from the other side:** `SET ROLE` to the application role and run the
@@ -231,11 +234,11 @@ Paths below are relative to this skill's directory.
 - [ ] Work out the real ceiling: pool size per instance times instances, against
       `max_connections` and against roughly four times the CPU count.
 - [ ] Match the pool mode to what the application needs. Transaction mode is the default;
-      session mode is the escape hatch for `LISTEN`/`NOTIFY`, session advisory locks and
+      session mode is the escape hatch for `LISTEN`, session advisory locks and
       cross-transaction temporary tables.
 - [ ] For prepared statements under transaction pooling, prefer protocol-level prepared
-      statements with PgBouncer's `max_prepared_statements` (1.21+) over disabling prepare in
-      the driver, and never SQL-level `PREPARE`.
+      statements with PgBouncer's `max_prepared_statements` (1.21+, on by default from 1.24)
+      over disabling prepare in the driver, and never SQL-level `PREPARE`.
 - [ ] Route migrations, dumps and logical replication to a direct connection.
 - [ ] **Gate — the failure is reproduced and gone:** re-run the operation that failed over the
       pooled connection and show it succeeding, with the pooler's own counters (`SHOW POOLS`)
@@ -260,8 +263,8 @@ Paths below are relative to this skill's directory.
 When reviewing SQL or DDL, group findings by file and lead each with the location:
 
 ```
-path/to/file.sql:12 - blocking - ALTER COLUMN amount TYPE bigint rewrites the whole table
-  under ACCESS EXCLUSIVE. Add amount_new, backfill in batches, swap, drop.
+path/to/file.sql:12 - correctness - CHECK (discount <= 100) accepts NULL, so a row with no
+  discount passes. Add NOT NULL, or document that NULL means "no discount".
 ```
 
 Order findings by blast radius — statements that take `ACCESS EXCLUSIVE` on a live table

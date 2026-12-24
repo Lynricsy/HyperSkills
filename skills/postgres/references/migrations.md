@@ -38,6 +38,7 @@ Lock levels below were read from `pg_locks` on PG 18.6 and verified unchanged on
 |---|---|---|---|
 | `ADD COLUMN` (no default, or non-volatile default) | `ACCESS EXCLUSIVE` | no | Catalogue only; brief but still queues |
 | `ADD COLUMN ... DEFAULT <volatile>` | `ACCESS EXCLUSIVE` | **yes** | `gen_random_uuid()`, `clock_timestamp()`, `random()` |
+| `ADD COLUMN ... GENERATED ... STORED`, `... AS IDENTITY`, or of a constrained domain | `ACCESS EXCLUSIVE` | **yes** | A `VIRTUAL` generated column (PG 18+) does not rewrite, but cannot be indexed |
 | `DROP COLUMN` | `ACCESS EXCLUSIVE` | no | Column marked dropped; bytes stay until rows are rewritten |
 | `RENAME COLUMN` / `RENAME TABLE` | `ACCESS EXCLUSIVE` | no | Breaks every dependent view, function and client |
 | `SET DEFAULT` / `DROP DEFAULT` | `ACCESS EXCLUSIVE` | no | |
@@ -71,7 +72,7 @@ Bound the wait, and retry rather than queue:
 
 ```sql
 SET lock_timeout = '3s';
-ALTER TABLE orders ADD COLUMN tracking_number text;
+ALTER TABLE bookings ADD COLUMN door_code text;
 -- on ERROR 55P03 lock_not_available: sleep, retry
 ```
 
@@ -82,7 +83,7 @@ the shorter the timeout should be. Do the retry loop in the deploy tool rather t
 PL/pgSQL `EXCEPTION` block — each `EXCEPTION` block is a subtransaction, and thousands of
 them create their own contention.
 
-`LOCK TABLE orders IN ACCESS EXCLUSIVE MODE NOWAIT;` is the zero-queue variant: it fails
+`LOCK TABLE bookings IN ACCESS EXCLUSIVE MODE NOWAIT;` is the zero-queue variant: it fails
 immediately rather than entering the lock queue at all.
 
 Do not use `statement_timeout` as the safety net for DDL. It cannot distinguish waiting for a
@@ -92,9 +93,9 @@ lock from doing useful work, so it will happily kill a `CREATE INDEX CONCURRENTL
 
 ```sql
 -- catalogue only, whatever the table size
-ALTER TABLE orders ADD COLUMN tracking_number text;
-ALTER TABLE orders ADD COLUMN priority integer NOT NULL DEFAULT 0;
-ALTER TABLE orders ADD COLUMN billed_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE bookings ADD COLUMN door_code text;
+ALTER TABLE bookings ADD COLUMN guests integer NOT NULL DEFAULT 1;
+ALTER TABLE bookings ADD COLUMN opened_at timestamptz NOT NULL DEFAULT now();
 ```
 
 `now()` is `STABLE`, so the third statement stores one value in the catalogue and does not
@@ -103,7 +104,7 @@ touch the heap — measured by `pg_class.relfilenode` staying the same. Guidance
 
 ```sql
 -- rewrites the table and every index
-ALTER TABLE orders ADD COLUMN public_ref uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE bookings ADD COLUMN jitter double precision NOT NULL DEFAULT random();
 ```
 
 Check rather than guess:
@@ -113,8 +114,13 @@ SELECT proname, provolatile   -- i = immutable, s = stable, v = volatile
 FROM pg_proc WHERE proname IN ('now', 'clock_timestamp', 'gen_random_uuid', 'uuidv7');
 ```
 
-The safe form for a volatile default on a large table is: add the column nullable, backfill in
-batches, then `SET DEFAULT`, then add the `NOT NULL` constraint as below.
+The safe form for a volatile default on a large table is: add the column nullable, `SET
+DEFAULT` so new rows are covered, backfill the old rows in batches, then add the `NOT NULL`
+constraint as below.
+
+Adding a `STORED` generated column rewrites too, so on a large live table index the expression
+instead (`CREATE INDEX CONCURRENTLY ... (lower(guest_name))`), or add a plain column with a
+trigger and backfill it.
 
 ## Making a column NOT NULL
 
@@ -123,8 +129,8 @@ constraints are first-class catalogue entries, so they can be added unvalidated:
 
 ```sql
 -- PG 18+
-ALTER TABLE orders ADD CONSTRAINT orders_currency_nn NOT NULL currency NOT VALID;
-ALTER TABLE orders VALIDATE CONSTRAINT orders_currency_nn;
+ALTER TABLE bookings ADD CONSTRAINT bookings_channel_nn NOT NULL channel NOT VALID;
+ALTER TABLE bookings VALIDATE CONSTRAINT bookings_channel_nn;
 ```
 
 After the first statement `pg_attribute.attnotnull` is already true — new and updated rows are
@@ -138,11 +144,11 @@ guides and are syntax errors on PG 18+.
 On 15–17 the equivalent is to let a validated `CHECK` do the proving:
 
 ```sql
-ALTER TABLE orders ADD CONSTRAINT orders_currency_nn
-  CHECK (currency IS NOT NULL) NOT VALID;
-ALTER TABLE orders VALIDATE CONSTRAINT orders_currency_nn;
-ALTER TABLE orders ALTER COLUMN currency SET NOT NULL;   -- skips its scan
-ALTER TABLE orders DROP CONSTRAINT orders_currency_nn;
+ALTER TABLE bookings ADD CONSTRAINT bookings_channel_nn
+  CHECK (channel IS NOT NULL) NOT VALID;
+ALTER TABLE bookings VALIDATE CONSTRAINT bookings_channel_nn;
+ALTER TABLE bookings ALTER COLUMN channel SET NOT NULL;   -- skips its scan
+ALTER TABLE bookings DROP CONSTRAINT bookings_channel_nn;
 ```
 
 ## Changing a column's type
@@ -154,13 +160,13 @@ doubt, test on a copy and compare `pg_class.relfilenode` before and after.
 The non-blocking pattern is add, backfill, swap:
 
 ```sql
-ALTER TABLE orders ADD COLUMN amount_cents_new bigint;
+ALTER TABLE shipments ADD COLUMN weight_new numeric(12,3);
 -- backfill in batches (below), plus a trigger or dual-write so new rows stay in sync
-ALTER TABLE orders ALTER COLUMN amount_cents_new SET DEFAULT 0;
+ALTER TABLE shipments ALTER COLUMN weight_new SET DEFAULT 0;
 -- then, in one short transaction:
 BEGIN;
-  ALTER TABLE orders DROP COLUMN amount_cents;
-  ALTER TABLE orders RENAME COLUMN amount_cents_new TO amount_cents;
+  ALTER TABLE shipments DROP COLUMN weight;
+  ALTER TABLE shipments RENAME COLUMN weight_new TO weight;
 COMMIT;
 ```
 
@@ -175,9 +181,9 @@ it cannot be inside a transaction block and that a failed build leaves an invali
 For a unique constraint without a long lock, build the index first and adopt it:
 
 ```sql
-CREATE UNIQUE INDEX CONCURRENTLY orders_public_ref_key ON orders (public_ref);
-ALTER TABLE orders ADD CONSTRAINT orders_public_ref_key
-  UNIQUE USING INDEX orders_public_ref_key;      -- instant, reuses the index
+CREATE UNIQUE INDEX CONCURRENTLY bookings_share_token_key ON bookings (share_token);
+ALTER TABLE bookings ADD CONSTRAINT bookings_share_token_key
+  UNIQUE USING INDEX bookings_share_token_key;   -- instant, reuses the index
 ```
 
 The same trick promotes an index to a primary key, which additionally needs the columns to be
@@ -187,15 +193,15 @@ provably `NOT NULL` first — do that with the `NOT VALID` constraint pattern ab
 ## Adding foreign keys and checks
 
 ```sql
-ALTER TABLE orders ADD CONSTRAINT orders_customer_fk
-  FOREIGN KEY (customer_id) REFERENCES customers (id) NOT VALID;   -- no scan
-ALTER TABLE orders VALIDATE CONSTRAINT orders_customer_fk;         -- concurrent-friendly
+ALTER TABLE bookings ADD CONSTRAINT bookings_venue_fk
+  FOREIGN KEY (venue_id) REFERENCES venues (id) NOT VALID;   -- no scan
+ALTER TABLE bookings VALIDATE CONSTRAINT bookings_venue_fk;  -- concurrent-friendly
 ```
 
-Adding the constraint locks `customers` as well as `orders`, at `SHARE ROW EXCLUSIVE`. And
+Adding the constraint locks `venues` as well as `bookings`, at `SHARE ROW EXCLUSIVE`. And
 Postgres indexes the referenced column automatically but never the referencing one, so pair
-every new foreign key with `CREATE INDEX CONCURRENTLY ON orders (customer_id)` — otherwise
-each delete or key update on `customers` scans `orders`.
+every new foreign key with `CREATE INDEX CONCURRENTLY ON bookings (venue_id)` — otherwise
+each delete or key update on `venues` scans `bookings`.
 
 Postgres has no `ADD CONSTRAINT IF NOT EXISTS`. For an idempotent migration, test the
 catalogue:
@@ -203,9 +209,9 @@ catalogue:
 ```sql
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'orders_customer_fk') THEN
-    ALTER TABLE orders ADD CONSTRAINT orders_customer_fk
-      FOREIGN KEY (customer_id) REFERENCES customers (id) NOT VALID;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'bookings_venue_fk') THEN
+    ALTER TABLE bookings ADD CONSTRAINT bookings_venue_fk
+      FOREIGN KEY (venue_id) REFERENCES venues (id) NOT VALID;
   END IF;
 END $$;
 ```
@@ -219,10 +225,19 @@ sensitive data, rewrite the table or dump and restore.
 
 `RENAME COLUMN` is instant and breaks every view, function and client that names the column.
 For a zero-downtime rename, use the same add/dual-write/backfill/switch/drop sequence as a
-type change. Drop dependent constraints before dropping the column they reference, or the
-`ALTER TABLE` fails on the dependency.
+type change.
+
+`DROP COLUMN` also drops every index and table constraint that includes the column, without
+mentioning it — a multicolumn `UNIQUE` disappears along with any one of its columns. It fails only
+when something outside the table depends on the column, such as a view or another table's
+foreign key. Read `\d` first; do not reach for `CASCADE` to get past the error.
 
 ## Batched backfills
+
+Check first whether a backfill is needed at all. When every existing row gets the same
+constant, `ADD COLUMN ... NOT NULL DEFAULT <constant>` stores the value in the catalogue: no
+rewrite, no `UPDATE`, no validation scan. Drop the default afterwards if writers must supply the
+value. Backfill only values that are computed per row.
 
 One `UPDATE` over a large table is the single most common way to take a database down: it
 writes a new version of every row, floods WAL and any replicas, roughly doubles the table's
@@ -230,10 +245,10 @@ on-disk size with dead tuples, and cannot be interrupted without losing all of i
 
 ```sql
 -- driven from the application, one transaction per batch
-UPDATE orders
-SET    currency = 'USD'
-WHERE  id IN (SELECT id FROM orders
-              WHERE currency IS NULL
+UPDATE bookings
+SET    search_name = lower(guest_name)
+WHERE  id IN (SELECT id FROM bookings
+              WHERE search_name IS NULL
               ORDER BY id
               LIMIT 10000
               FOR UPDATE SKIP LOCKED);
