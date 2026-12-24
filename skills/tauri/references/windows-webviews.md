@@ -50,10 +50,10 @@ stable identifiers chosen once.
 
 Set `decorations: false`, then build the titlebar in HTML. Three things are easy to miss:
 
-- `data-tauri-drag-region` works **only on the element it is set on**, never on its children.
-  That is deliberate — it is what keeps buttons and inputs inside the titlebar clickable — so
-  a drag region is one dedicated element next to the controls, not a wrapper around them. For
-  fully custom drag behaviour, listen for the event yourself and call `startDragging()`.
+- A bare `data-tauri-drag-region` works **only on the element it is set on**, so clicks on a label
+  or icon inside it do not drag. `data-tauri-drag-region="deep"` (2.11+) covers the subtree while
+  buttons, links and inputs stay clickable, and `"false"` opts a region out. For fully custom
+  drag behaviour, listen for the event yourself and call `startDragging()`.
 - On Windows, `*[data-tauri-drag-region] { app-region: drag; }` is what makes the region work
   for touch and pen input.
 - The window controls call core window commands, so the capability needs them explicitly:
@@ -93,9 +93,10 @@ Tray and menu construction happen in Rust (`TrayIconBuilder`, `MenuBuilder`,
 - The context menu opens on **left** click by default. `show_menu_on_left_click(false)` in Rust
   (`menuOnLeftClick: false` in JavaScript) is what frees the left click for an action such as
   toggling the main window.
-- The tray **click event is not emitted on Linux** at all, although the icon appears and the
-  right-click context menu works. Any behaviour attached to a tray click must therefore have a
-  menu-item equivalent, or it simply does not exist for Linux users.
+- The tray **click event is not emitted on Linux** by default, although the icon appears and the
+  right-click context menu works; only the `linux-ksni` Cargo feature adds it. Any behaviour
+  attached to a tray click must therefore have a menu-item equivalent, or it simply does not
+  exist for Linux users.
 - `MenuBuilder` items you want to be reachable by keyboard need accelerators; predefined items
   (copy, paste, quit) already carry the platform-correct ones, so prefer them over hand-rolled
   equivalents.

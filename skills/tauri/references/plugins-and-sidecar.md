@@ -58,9 +58,10 @@ Builder registration is usually order-independent. Two exceptions:
 | single-instance | Desktop only. Its `init` closure receives `(app, argv, cwd)` of the *second* launch; without focusing the existing window there, launching the app again looks like nothing happened. |
 | deep-link | On desktop a second launch carries the URL in `argv`, so pairing it with single-instance is mandatory — enable the `deep-link` feature on `tauri-plugin-single-instance` and check `argv` in its callback. Listening also needs `core:event:default` alongside `deep-link:default`. Desktop schemes registered at runtime are not in the bundle metadata, so they only work while the app has run once. |
 | persisted-scope | Restores fs **and** asset scopes the user granted through dialogs. Asset scope persistence needs the `protocol-asset` Cargo feature. |
-| store | A key-value store, not a database, and writes are not automatically flushed on every set — persist deliberately and treat it as cache-like state, not as the record of truth for anything the user would mourn. |
+| store | A key-value store, not a database. Changes are saved after a 100 ms debounce and again on a normal exit; a crash or kill inside that window loses them, and `autoSave: false` leaves only the exit save. Call `save()` after anything the user would mourn. |
 | fs | Its permissions are separate from the asset protocol's scope. Keep `fs:deny-default` in the capability: it blocks the webview's own data directory (`$APPLOCALDATA`, `EBWebView` on Windows). |
-| shell | `open` (a URL or file with the system handler) and `execute`/`spawn` (a program) are different permissions with different blast radius. Scope the allowed programs and argument patterns. |
+| shell | For running programs only: scope the allowed programs and argument patterns of `execute`/`spawn`. Its `open` is deprecated (since 2.1.0) — use the opener plugin. |
+| opener | Opens URLs and files with the system handler. `opener:default` covers `mailto:`, `tel:`, `http(s)://` URLs and revealing a file; `openPath` needs its own `opener:allow-open-path` entry with a path scope. |
 | updater | Desktop only, and refuses unsigned artifacts unconditionally. |
 | notification, global-shortcut, autostart, tray | Desktop or partially-supported surfaces; check the plugin's platform support table before designing a feature on top of one. |
 

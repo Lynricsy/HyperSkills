@@ -91,7 +91,7 @@ Design commands as product operations, not primitives. The contrast is the whole
 | Dangerous | Why | Instead |
 |---|---|---|
 | `run_shell(cmd: String)` | arbitrary code execution one XSS away | one command per action, fixed program, validated args |
-| `read_any_file(path: String)` | reads keys, cookies, other users' files | `load_project(id: String)` rooted in an app-owned directory |
+| `read_any_file(path: String)` | reads keys, cookies, other users' files | `import_album(id: String)` rooted in an app-owned directory |
 | `write_any_file(path, bytes)` | overwrite anything, including the app | `save_note(id, content)` |
 | `sql_query(q: String)` | injection plus schema exposure | named queries with typed parameters |
 

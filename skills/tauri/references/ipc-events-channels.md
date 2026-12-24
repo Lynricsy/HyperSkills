@@ -30,13 +30,15 @@ use tauri::{AppHandle, Emitter};
 #[tauri::command]
 fn watch_project(app: AppHandle, path: String) {
     app.emit("project-changed", &path).unwrap();          // every listener
-    app.emit_to("quicknote", "project-changed", &path).unwrap();  // one webview label
+    app.emit_to("inspector", "project-changed", &path).unwrap();  // one label, plus Any listeners
 }
 ```
 
-- `emit` is global: it reaches **all** listeners.
-- `emit_to(label, ...)` reaches only listeners registered by that webview, and those events are
-  **not** delivered to plain global listeners.
+- `emit` is global: it reaches **all** listeners, including ones scoped to a window.
+- `emit_to(label, ...)` reaches listeners scoped to that label **and every listener whose target is
+  `Any`**, which is the default of the global JavaScript `listen()` in any window. It narrows
+  delivery; it does not hide the payload. Send anything sensitive as a command result or through
+  a channel. `[verified]` on Tauri 2.13.1 — some official pages still say otherwise.
 - `emit_filter` takes a predicate over `EventTarget` when several specific labels should get it.
 - The payload must be `Serialize + Clone`. Use a struct with
   `#[serde(rename_all = "camelCase")]` rather than a positional tuple — the frontend reads
@@ -51,12 +53,12 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 // listen() hears every event regardless of target unless a target option is given
 const unlisten = await listen<string>('project-changed', (e) => render(e.payload));
 
-// a webview-window listener only hears events emitted to its own target
+// a webview-window listener hears emit() and events emitted to its own label, nothing else
 const win = getCurrentWebviewWindow();
 const unlistenWin = await win.listen<string>('project-changed', (e) => render(e.payload));
 
-// explicit catch-all, including webview-targeted events
-await listen('state-changed', handler, { target: { kind: 'Any' } });
+// the global listen() scoped to one label
+await listen('state-changed', handler, { target: 'inspector' });
 ```
 
 - `listen()` returns a promise for an `unlisten` function. Call it when the component unmounts

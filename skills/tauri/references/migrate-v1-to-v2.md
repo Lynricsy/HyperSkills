@@ -109,7 +109,8 @@ Everything else became a plugin package.
 | `@tauri-apps/api/notification` | `@tauri-apps/plugin-notification` |
 | `@tauri-apps/api/os` | `@tauri-apps/plugin-os` |
 | `@tauri-apps/api/process` | `@tauri-apps/plugin-process` |
-| `@tauri-apps/api/shell` | `@tauri-apps/plugin-shell` |
+| `@tauri-apps/api/shell` `Command` | `@tauri-apps/plugin-shell` |
+| `@tauri-apps/api/shell` `open` | `@tauri-apps/plugin-opener` (`openUrl`, `openPath`); the shell plugin's own `open` is deprecated |
 | `@tauri-apps/api/updater` | `@tauri-apps/plugin-updater` |
 
 Each plugin package needs its Rust crate registered on the builder **and** its permission in a
@@ -135,8 +136,9 @@ capability. The v1 git-hosted `tauri-plugin-<name>-api` packages are now publish
 
 ## Environment variable renames
 
-Every one of these breaks CI silently — the build succeeds and the artifact is unsigned or
-misconfigured:
+`tauri build` ignores the old names without a warning. The updater key is the loud one: with
+`createUpdaterArtifacts` set, the build exits with "A public key has been found, but no private
+key". The rest leave a green build with the wrong configuration:
 
 | v1 | v2 |
 |---|---|
@@ -160,7 +162,7 @@ The system is now target-based rather than source-based:
   than a window.
 - `listen_global` → `listen_any`.
 - In JavaScript, `listen()` behaves like `listen_any` unless a target is passed in the options,
-  while `WebviewWindow.listen` only receives events emitted to that target.
+  while `WebviewWindow.listen` receives global `emit`s plus events emitted to its own label.
 
 Code that relied on "the event I emitted from window A is only heard by window A" needs
 re-checking: that is no longer how `emit` behaves.

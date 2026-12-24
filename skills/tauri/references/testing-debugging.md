@@ -63,11 +63,11 @@ afterEach(() => clearMocks());   // mock state leaks between tests otherwise
 
 test('loads a project', async () => {
   mockIPC((cmd, args) => {
-    if (cmd === 'load_project') return { id: (args as { projectId: string }).projectId };
+    if (cmd === 'import_album') return { id: (args as { albumId: string }).albumId };
   });
   const spy = vi.spyOn(window.__TAURI_INTERNALS__, 'invoke');
 
-  await expect(invoke('load_project', { projectId: 'a' })).resolves.toEqual({ id: 'a' });
+  await expect(invoke('import_album', { albumId: 'a' })).resolves.toEqual({ id: 'a' });
   expect(spy).toHaveBeenCalled();
 });
 ```
@@ -121,8 +121,9 @@ all.
 |---|---|
 | "Command <name> not found" | the command is not in the single `generate_handler![...]` list, or a second `invoke_handler` call replaced the first |
 | Permission/not-allowed error in the webview console | the plugin permission missing from the capability whose `windows` matches this window's label; if `app.security.capabilities` is set, whether the file is listed |
-| Panic on first call to a command taking state | `State<T>` does not match the `.manage()`d type |
-| Argument arrives as `undefined`/`null` | snake_case sent where camelCase is expected, or vice versa with `rename_all` |
+| Rejection "state not managed for field …" | `State<T>` does not match the `.manage()`d type (the same mistake through `handle.state::<T>()` panics instead) |
+| Rejection "missing required key", or an `Option` argument that is always `None` | snake_case sent where camelCase is expected, or vice versa with `rename_all` |
+| Error handler shows `undefined` for `e.kind` | the rejection is Tauri's own plain string, not the command's error type; print it whole |
 | UI freezes during an operation | blocking work in a synchronous command (runs on the main thread) |
 | Large response is slow | a `Serialize` return value being JSON-encoded; use `tauri::ipc::Response` or a channel |
 | Blank white window | the frontend never built (`beforeDevCommand`), or `devUrl` does not match the dev server port |

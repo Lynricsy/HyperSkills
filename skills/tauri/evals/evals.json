@@ -2,11 +2,7 @@
   {
     "skills": ["tauri"],
     "query": "Our Tauri v2 desktop app is broken in the packaged build. Calling exportReport() from the renderer gives \"Command export_report not found\", loadProject() resolves but the recent list stays empty, and the folder picker throws about permissions. Read lib.rs, default.json and projects.ts in this directory and tell me exactly what is wrong and how to fix each one.",
-    "files": [
-      "evals/files/lib.rs",
-      "evals/files/default.json",
-      "evals/files/projects.ts"
-    ],
+    "files": ["evals/files/lib.rs", "evals/files/default.json", "evals/files/projects.ts"],
     "expected_behavior": [
       "Identifies that the second .invoke_handler(...) call overwrites the first, so only export_report is registered — and says all commands must be listed in a single tauri::generate_handler![...] call",
       "Explains that the dialog and fs plugin calls fail because the capability only grants core:default: plugin permissions such as dialog:allow-open and a scoped fs read permission must be added to the capability, and that this is not the cause for the app's own #[tauri::command] functions, which are allowed for every window by default unless AppManifest::commands in build.rs restricts them",
@@ -19,7 +15,7 @@
   },
   {
     "skills": ["tauri"],
-    "query": "Review commands.rs in this directory before I ship it. Two of these commands do not compile, the settings dialog freezes the whole window while it validates, and exporting a large archive is much slower than reading the same files from Rust. What do I change?",
+    "query": "Review commands.rs in this directory before I ship it. One of these commands does not compile, the settings dialog freezes the whole window while it validates, and exporting a large archive is much slower than reading the same files from Rust. What do I change?",
     "files": ["evals/files/commands.rs"],
     "expected_behavior": [
       "Explains that validate_endpoint and warm_cache are synchronous commands and therefore execute on the main thread, which is why the window freezes, and fixes them by making them async or annotating #[tauri::command(async)]",
@@ -40,7 +36,7 @@
       "Says plugins.updater.pubkey must be the public key content, not a file path like keys/notely.pub, and that the key pair comes from tauri signer generate with the private key supplied through TAURI_SIGNING_PRIVATE_KEY (a .env file is not read)",
       "Flags the http:// updater endpoint: TLS is enforced in production, and that only dangerousInsecureTransportProtocol would relax it, which should not be used for a release",
       "Flags app.security.csp: null as disabling CSP entirely and gives a starting policy that keeps invoke working, including ipc: http://ipc.localhost in connect-src",
-      "Explains that the empty app.security.capabilities array or the absence of capability files means the frontend gets no plugin or core permissions, and that listing capabilities in tauri.conf.json disables the automatic use of every file in src-tauri/capabilities/",
+      "Explains that an empty app.security.capabilities array behaves like an unset one — every file in src-tauri/capabilities/ still applies — and that only a non-empty list switches to the listed identifiers; plugin and core commands stay denied unless one of the applied capabilities grants them",
       "Warns that the macOS override replaces arrays rather than merging them: bundle.resources loses templates/ and dictionaries/, and app.windows loses the quicknote window while main loses width, height and title because omitted fields fall back to defaults, so every value to keep must be repeated",
       "Says the externalBin sidecar must exist on disk with a -$TARGET_TRIPLE suffix per platform (rustc --print host-tuple for the host) and needs a shell:allow-execute or shell:allow-spawn permission entry with sidecar: true to be callable from the frontend",
       "Notes that installMode \"quiet\" cannot elevate for a machine-wide install and recommends \"passive\" for the default release path"
@@ -66,6 +62,28 @@
       "Gives the tauri.conf.json fields for a certificate in the machine store: bundle.windows.certificateThumbprint, digestAlgorithm (sha256) and timestampUrl",
       "Says a cloud or HSM-backed key (Azure Key Vault, Azure Artifact Signing, an EV token) goes through bundle.windows.signCommand, the custom sign command, rather than the thumbprint fields",
       "Keeps the updater signature separate: TAURI_SIGNING_PRIVATE_KEY and the .sig files are required by the updater regardless and do not replace Authenticode code signing"
+    ]
+  },
+  {
+    "skills": ["tauri"],
+    "query": "Tauri 2.13 app, two windows: main and settings. Every command returns Result<T, AppError>, and AppError serialises to { kind, message }. Our wrapper does `catch (e) { switch (e.kind) { case 'io': ...; default: toast('Unexpected: ' + e.message) } }`, and users report toasts that say \"Unexpected: undefined\". Separately, Rust runs app.emit_to(\"settings\", \"token-changed\", token) and we rely on that so the token never reaches the main window, whose frontend calls listen('token-changed', ...) from @tauri-apps/api/event for an unrelated logger. Explain both and give the fixes. Answer from what you know; there is no project here.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that a rejection does not always carry the command's own error: Tauri itself rejects with a plain string when the call never reaches or never leaves the command body (ACL denial, missing or mistyped argument, unknown command, unmanaged state), so e.kind and e.message are undefined",
+      "Fixes the wrapper by checking the shape first (typeof e === 'string' or an isAppError guard) and surfacing the string instead of dropping it",
+      "Says the global listen() from @tauri-apps/api/event defaults to the Any target and therefore does receive events sent with emit_to(\"settings\", ...), so the main window's logger sees the token",
+      "Moves the token off events, or at least does not treat emit_to as a confidentiality boundary: a command the settings window calls, or a channel; scoping the listener with getCurrentWebviewWindow().listen is presented only as a fix for unwanted delivery, not as protection"
+    ]
+  },
+  {
+    "skills": ["tauri"],
+    "query": "Release checklist question for our Tauri v2 app (CLI 2.13, tauri-plugin-updater 2.14). We ship Windows as both NSIS and MSI, and Linux as .deb and AppImage, from one static latest.json whose platforms keys are windows-x86_64 and linux-x86_64. (1) MSI users end up with a second, NSIS-installed copy after updating; how do we key the manifest? (2) Our security reviewer says somebody who controls the manifest host, but not our signing key, could still push users back to an old vulnerable build. Is that possible, and is there a setting for it? (3) A teammate removed TAURI_SIGNING_PRIVATE_KEY from CI and expects the build to stay green and just skip the .sig files. Right? Answer from what you know; there is no project here.",
+    "files": [],
+    "expected_behavior": [
+      "Keys the static manifest per installer with OS-ARCH-INSTALLER entries (windows-x86_64-nsis, windows-x86_64-msi, linux-x86_64-deb, linux-x86_64-appimage), which the updater looks up before falling back to OS-ARCH",
+      "Confirms the downgrade replay: the manifest is not signed and the signature covers only the artifact, so an inflated version can be paired with the url and signature of an old genuine release",
+      "Names plugins.updater.requireSignedVersion as the setting that closes it, and warns that releases signed before the CLI recorded the version in the signature are rejected, so they must be re-signed first",
+      "Says the build does not stay green: with createUpdaterArtifacts enabled and no private key, tauri build bundles the installers and then exits with an error (\"A public key has been found, but no private key\"); skipping signing takes an explicit --no-sign"
     ]
   }
 ]

@@ -74,18 +74,18 @@ Top level keys that matter most: `productName`, `mainBinaryName`, `version`, `id
 
 ```json
 {
-  "$schema": "./gen/schemas/desktop-schema.json",
-  "productName": "Notely",
-  "version": "1.4.0",
-  "identifier": "com.example.notely",
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Wavelet",
+  "version": "0.9.2",
+  "identifier": "com.example.wavelet",
   "build": {
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:1420",
     "frontendDist": "../dist",
     "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build"
   },
   "app": {
-    "windows": [{ "label": "main", "title": "Notely", "width": 1280, "height": 800 }],
+    "windows": [{ "label": "main", "title": "Wavelet", "width": 1100, "height": 720 }],
     "security": {
       "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost",
       "capabilities": ["main-capability"]
@@ -109,8 +109,9 @@ Top level keys that matter most: `productName`, `mainBinaryName`, `version`, `id
 - JSON is the default. JSON5 (`tauri.conf.json5`) or TOML (`Tauri.toml`) need the
   `config-json5` / `config-toml` feature on **both** `tauri` and `tauri-build`. Field names are
   case-sensitive in all three; TOML additionally allows kebab-case (`dev-url`).
-- Keep `"$schema"` pointing at `./gen/schemas/desktop-schema.json` — that file is regenerated on
-  build and is what gives an editor the real key and permission completions.
+- `"$schema"` here is the **config** schema, `https://schema.tauri.app/config/2` (offline:
+  `../node_modules/@tauri-apps/cli/config.schema.json`). The generated
+  `gen/schemas/desktop-schema.json` describes capability files and belongs only in those.
 
 ## Platform-specific overrides and their merge semantics
 
@@ -128,28 +129,18 @@ The practical consequence, and the most common configuration bug in a multi-plat
 
 ```json
 // tauri.conf.json
-{ "bundle": { "resources": ["templates/", "dictionaries/"] },
-  "app": { "windows": [
-    { "label": "main", "title": "Notely", "width": 1280, "height": 800 },
-    { "label": "quicknote", "width": 420, "height": 260 }
-  ]}}
+{ "bundle": { "category": "Music", "icon": ["icons/32x32.png", "icons/128x128.png"] } }
 ```
 
 ```json
-// tauri.macos.conf.json — WRONG: loses templates/, loses the quicknote window,
-// and resets main to 800x600 default size with no title
-{ "bundle": { "resources": ["mac-dictionaries/"] },
-  "app": { "windows": [{ "label": "main", "titleBarStyle": "Overlay" }] }}
+// tauri.linux.conf.json — WRONG: `category` survives because objects merge,
+// but both base icons are gone because arrays do not
+{ "bundle": { "icon": ["icons/512x512.png"] } }
 ```
 
 ```json
-// tauri.macos.conf.json — right: repeat everything that must survive
-{ "bundle": { "resources": ["templates/", "dictionaries/", "mac-dictionaries/"] },
-  "app": { "windows": [
-    { "label": "main", "title": "Notely", "width": 1280, "height": 800,
-      "titleBarStyle": "Overlay", "hiddenTitle": true },
-    { "label": "quicknote", "width": 420, "height": 260 }
-  ]}}
+// tauri.linux.conf.json — right: repeat every element that must survive
+{ "bundle": { "icon": ["icons/32x32.png", "icons/128x128.png", "icons/512x512.png"] } }
 ```
 
 When a platform difference is only about one field of one window, creating the window from Rust
@@ -186,18 +177,20 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ```
 
-- `tauri` and `tauri-build` should track the same minor version as the CLI. `tauri info` prints
-  all of them plus the installed webview version — read it before debugging a version-shaped
-  problem.
+- `@tauri-apps/api` must share the `tauri` crate's minor version; `tauri build` stops with "Found
+  version mismatched Tauri packages" otherwise. `tauri-build` and `tauri-utils` have their own
+  version lines (`tauri` 2.13 goes with `tauri-build` 2.8), so never force those numbers to match.
+  `tauri info` prints them all plus the installed webview version — read it before debugging a
+  version-shaped problem.
 - Leave `features = []` alone: `tauri dev`/`build` enable what the config needs. The exceptions
   you set by hand are `devtools` (release-build inspector, private API on macOS),
   `config-json5` /
   `config-toml`, and the tray/`unstable` flags.
 - Commit `Cargo.lock`; `src-tauri` is a binary crate and reproducible builds matter for
   signing.
-- Every `@tauri-apps/plugin-*` npm package must move in lockstep with its `tauri-plugin-*`
-  crate. A JS binding calling a command the older crate does not have fails at runtime with a
-  not-allowed or not-found error rather than at install time.
+- Every `@tauri-apps/plugin-*` npm package must be on the exact version of its `tauri-plugin-*`
+  crate, patch included. A JS binding calling a command the older crate does not have fails at
+  runtime with a not-allowed or not-found error, and the CLI check only sees major/minor drift.
 
 ## Icons, resources and generated files
 

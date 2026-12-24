@@ -4,7 +4,7 @@ description: "Builds Tauri v2 desktop apps with Rust IPC, capabilities, plugins 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -60,7 +60,9 @@ Paths below are relative to this skill's directory.
    into a thread, clone the `AppHandle` (cheap by design) and call `handle.state::<T>()` there.
 9. Return `Result<T, E>` from anything fallible and give `E` a real type: a `thiserror` enum with
    a manual `serde::Serialize` impl, tagged as `{ kind, message }` when the frontend needs to
-   branch. A `String` error erases every distinction the caller might act on.
+   branch. A `String` error erases every distinction the caller might act on. The frontend must
+   still check the shape: when the call never reaches the command (ACL denial, missing argument,
+   unknown command, unmanaged state) Tauri rejects with a **plain string**, not with `E`.
 10. Arguments cross the IPC boundary as a JSON object with **camelCase** keys, so
     `fn load(project_path: String)` is invoked as `{ projectPath }`. Change the mapping with
     `#[tauri::command(rename_all = "snake_case")]`, never by guessing.
@@ -68,21 +70,23 @@ Paths below are relative to this skill's directory.
     `tauri::ipc::Channel`. Anything returned as a plain `Serialize` value is JSON-encoded, which
     is what makes multi-megabyte responses slow.
 12. Use commands for request/response and events only for small fan-out notifications. Events are
-    untyped, JSON-only, uncovered by the capabilities system, and `emit` reaches every listener —
-    `emit_to` targets one webview label, and those events are invisible to `listen` unless the
-    listener opts into the catch-all target.
+    untyped, JSON-only and uncovered by the capabilities system. `emit_to` is not a privacy
+    boundary: the global JavaScript `listen()` defaults to the `Any` target, so every window using
+    it also receives events emitted to another label. Send secrets through a command or channel.
 13. Plugin and `core:` commands are unreachable until a capability grants them. Commands you wrote
     yourself are the opposite: registered through `invoke_handler`, they are callable from **every**
     window by default. Restrict them with `AppManifest::commands(&[...])` in `build.rs`, then let
-    capabilities decide which window may call which. A "Permission denied" therefore never
-    explains a failing call to your own command.
+    capabilities decide which window may call which. Without that manifest, a "not allowed" error
+    never explains a failing call to your own command from bundled content; remote pages do need a
+    `remote` capability for it (2.11.1+).
 14. Target capabilities by window **label**, not title, and keep one capability per privilege
     level instead of `windows: ["*"]`. Permissions from all matching capabilities merge, so a
     single broad file re-grants everything you split apart. Never expose window creation to a
     low-privilege window.
-15. All capability files under `src-tauri/capabilities/` are enabled automatically. The moment
-    `app.security.capabilities` is set in `tauri.conf.json`, only the listed ones apply — adding a
-    file then has no effect until it is listed too.
+15. All capability files under `src-tauri/capabilities/` are enabled automatically. Once
+    `app.security.capabilities` in `tauri.conf.json` is a **non-empty** list, only the listed ones
+    apply and a new file has no effect until it is listed too. An empty list behaves like an unset
+    one: every file still applies.
 16. Deny beats allow in scopes, and the scope is only advisory until the command enforces it. Any
     command taking a caller-supplied path, URL or identifier must canonicalise it and check it
     against an app-owned root in Rust. The webview is never the trust boundary.
@@ -105,13 +109,17 @@ Paths below are relative to this skill's directory.
     `shell:allow-spawn`) with `"sidecar": true`.
 21. The updater refuses unsigned artifacts and this cannot be turned off. Set
     `bundle.createUpdaterArtifacts` (`true`, or `"v1Compatible"` only for already-distributed v1
-    apps), put the **key content** in `pubkey` — a path is rejected — and pass the private key
-    through `TAURI_SIGNING_PRIVATE_KEY`, which is read from the environment and not from a `.env`
-    file. In a manifest, `signature` is likewise the content of the `.sig`, never a path.
-22. Updater endpoints enforce TLS in production and are tried in order only while a response is
-    non-2XX; a dynamic server answers `204` for "no update" and `200` with the manifest otherwise.
-    On Windows prefer `installMode: "passive"` — `"quiet"` cannot request elevation, so it only
-    works for per-user installs.
+    apps), put the **key content** in `pubkey` — a path passes the build and then fails
+    verification on users' machines — and pass the private key through
+    `TAURI_SIGNING_PRIVATE_KEY`, which is read from the environment and not from a `.env` file;
+    without it `tauri build` exits with an error. In a manifest, `signature` is likewise the
+    content of the `.sig`, never a path.
+22. The manifest itself is unsigned: whoever controls the endpoint can pair a higher `version` with
+    an old release's `url` and `signature`. Set `plugins.updater.requireSignedVersion: true`
+    (plugin and CLI 2.12+) from the first release, or re-sign older releases before enabling it.
+    Shipping several installer formats needs one `OS-ARCH-INSTALLER` manifest key each
+    (`windows-x86_64-msi`). On Windows prefer `installMode: "passive"` — `"quiet"` cannot request
+    elevation, so it only works for per-user installs.
 23. Judge behaviour and size on `tauri build` output, not `tauri dev`. Gate debug-only code with
     `cfg!(dev)` for "started by `tauri dev`" and `cfg!(debug_assertions)` for "dev or
     `build --debug`"; they are different. Enabling the `devtools` Cargo feature ships a private
@@ -119,9 +127,11 @@ Paths below are relative to this skill's directory.
 24. Keep `main.rs` a thin call into `lib.rs::run()` and keep the `[lib] crate-type =
     ["staticlib", "cdylib", "rlib"]` block. Everything the builder sets up must live in `run()`,
     because mobile targets replace `main()` with `#[cfg_attr(mobile, tauri::mobile_entry_point)]`.
-25. Pin `tauri` and `tauri-build` to the same minor version as the CLI, and upgrade the npm
-    `@tauri-apps/api` and every `@tauri-apps/plugin-*` package together with their Rust crates. A
-    plugin's JS bindings and its Rust crate are one unit.
+25. Keep the npm `@tauri-apps/api` on the same minor version as the `tauri` crate, and every
+    `@tauri-apps/plugin-*` package on the **exact** version of its Rust crate: a plugin's JS
+    bindings and its crate are one unit. `tauri build` refuses major/minor mismatches.
+    `tauri-build` has its own version line (`tauri` 2.13 goes with `tauri-build` 2.8); do not
+    force the numbers to match.
 
 ## Workflows
 
@@ -146,15 +156,15 @@ Paths below are relative to this skill's directory.
 ### fix-runtime-failure
 
 - [ ] Take the exact message and split it by origin: Rust console (`tauri dev` terminal) for panics
-      and command errors, webview console for permission denials, CSP violations and rejected
-      promises.
+      and plugin initialisation failures, webview console for permission denials, CSP violations
+      and rejected promises, which include every command error.
 - [ ] Match the symptom before theorising:
       "Command not found" → not in `generate_handler![...]`, or a second `invoke_handler` call
       (rule 2). "Permission denied"/"not allowed" → a plugin or `core:` permission missing from
       the capability matching that window label (rules 13, 14, 15).
-      Panic on state access → `State<T>` type mismatch (rule 7).
+      "state not managed for field" → `State<T>` type mismatch (rule 7).
       Frozen UI → blocking work in a synchronous command (rule 4).
-      Argument arrives `undefined` → casing (rule 10).
+      "missing required key" or an `Option` that is always `None` → argument casing (rule 10).
       Sidecar not found → missing target-triple suffix or wrong name on one of the two sides
       (rule 20).
       Blank window → the frontend never built, or `devUrl` does not match the dev server.
@@ -187,15 +197,17 @@ Paths below are relative to this skill's directory.
 
 ### ship-release
 
-- [ ] Set `bundle.createUpdaterArtifacts`, generate the key pair with `tauri signer generate`, and
-      put the public key content into `plugins.updater.pubkey` (rule 21).
+- [ ] Set `bundle.createUpdaterArtifacts`, generate the key pair with `tauri signer generate`, put
+      the public key content into `plugins.updater.pubkey` (rule 21), and enable
+      `requireSignedVersion` (rule 22).
 - [ ] Export `TAURI_SIGNING_PRIVATE_KEY` (and its password) in the build environment — not in a
       file — and confirm the build emits `.sig` files next to the bundles (rule 21).
 - [ ] Configure platform signing: `signingIdentity` plus notarisation credentials on macOS,
       `certificateThumbprint`/`digestAlgorithm`/`timestampUrl` or a custom sign command on Windows
       (`references/updater-distribution.md`).
 - [ ] Serve the manifest over HTTPS with the `.sig` **content** in `signature`, and verify every
-      platform entry — the whole file is validated before the version is even compared (rule 22).
+      platform entry — the whole file is validated before the version is even compared
+      (`references/updater-distribution.md`).
 - [ ] Check the platform config overrides by resolving them mentally against the base file, field
       by field, before trusting them (rule 19).
 - [ ] **Gate:** install the previous version, publish the new manifest, and watch a real update
@@ -212,7 +224,7 @@ Paths below are relative to this skill's directory.
 - [ ] Replace `allowlist` with capability files, one per privilege level, listing only the
       permissions the code actually calls (`references/migrate-v1-to-v2.md`).
 - [ ] Add the plugin crates and npm packages for everything that left core (dialog, fs, http,
-      shell, clipboard, notification, updater, global-shortcut, process, os, cli) and rewrite the
+      shell, opener, clipboard, notification, updater, global-shortcut, process, os, cli) and rewrite the
       imports: `@tauri-apps/api/tauri` → `@tauri-apps/api/core`,
       `@tauri-apps/api/window` → `@tauri-apps/api/webviewWindow`.
 - [ ] Rename the CI environment variables (`TAURI_PRIVATE_KEY` → `TAURI_SIGNING_PRIVATE_KEY` and
@@ -254,20 +266,19 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-src-tauri/src/lib.rs
-  L47 blocking - second .invoke_handler() call replaces the first, so load_project and
-       list_recent are unregistered and fail at runtime with "Command not found".
-       before: .invoke_handler(generate_handler![load_project]).invoke_handler(generate_handler![export])
-       after:  .invoke_handler(generate_handler![load_project, export])
-  L22 blocking - State<AppState> does not match manage(Arc<Mutex<AppState>>); every call is
-       rejected with "state not managed for field". Manage Mutex::new(AppState) and take
-       State<'_, Mutex<AppState>>; drop the Arc.
-  L26 important - export_report is synchronous, so its 40 MB write runs on the main thread and
-       freezes the window. Make it `async fn`.
+src-tauri/capabilities/player.json
+  L6 blocking - "media_keys:allow-listen" contains an underscore, so the build stops with
+       "identifiers can only include lowercase ASCII…". Use the plugin's real identifier.
+       before: "media_keys:allow-listen"
+       after:  "media-keys:allow-listen"
 
-src-tauri/capabilities/default.json
-  L5 important - windows: ["*"] grants the quicknote window everything the main window has.
-       Split into one capability per window label.
+src-tauri/src/main.rs
+  L9 important - the audio plugin is registered in main(), which mobile targets never call, so
+       playback works on desktop and does nothing on Android. Move it into run() in lib.rs.
+
+src-tauri/src/waveform.rs
+  L31 important - every decoded chunk goes out through app.emit(); events are JSON strings with
+       no back-pressure, so the waveform lags on long tracks. Take a tauri::ipc::Channel.
 ```
 
 Severities: `blocking` (runtime panic, unreachable command, unsigned or unverifiable update,

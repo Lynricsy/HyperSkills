@@ -34,8 +34,10 @@ export TAURI_SIGNING_PRIVATE_KEY="…"          # path or key content
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="…" # if the key has one
 ```
 
-A `.env` file is **not** read for these. If the variables are missing, the build simply
-produces no `.sig` files, which then shows up much later as an update that fails verification.
+A `.env` file is **not** read for these. With `createUpdaterArtifacts` set and the key missing,
+`tauri build` writes the installers and then exits with "A public key has been found, but no
+private key"; building unsigned on purpose (a PR check) takes `--no-sign`. A green build with no
+`.sig` files means `createUpdaterArtifacts` is not set.
 
 ## Configuration keys that decide whether it works
 
@@ -46,6 +48,7 @@ produces no `.sig` files, which then shows up much later as an update that fails
     "updater": {
       "pubkey": "<content of the generated .pub file>",
       "endpoints": ["https://releases.example.com/{{target}}/{{arch}}/{{current_version}}"],
+      "requireSignedVersion": true,
       "windows": { "installMode": "passive" }
     }
   }
@@ -55,17 +58,20 @@ produces no `.sig` files, which then shows up much later as an update that fails
 | Key | The trap |
 |---|---|
 | `bundle.createUpdaterArtifacts` | Without it there is no update bundle and no `.sig` at all. `true` for apps whose whole history is v2; `"v1Compatible"` **only** while v1 installs still exist in the wild — it is scheduled for removal in v3, so flip it to `true` once users have migrated. |
-| `pubkey` | Must be the key **content**. A file path is rejected. |
-| `endpoints` | Array of URLs. TLS is enforced in production; `dangerousInsecureTransportProtocol` is the only escape and does not belong in a release. Tauri moves to the next URL **only** on a non-2XX response, so a server that answers 200 with a wrong body ends the search. |
+| `pubkey` | Must be the key **content**. The CLI accepts a path and signs happily; the shipped plugin does not, so verification fails on users' machines. |
+| `requireSignedVersion` | Off by default (plugin and CLI 2.12+; `tauri add updater` turns it on). The manifest is not signed and a signature covers only the artifact, so without this anyone controlling the endpoint can announce a high `version` with the `url` and `signature` of an old vulnerable release. It rejects releases signed before CLI 2.12, which recorded no version: re-sign everything users can still be offered before enabling it in an existing app. |
+| `endpoints` | Array of URLs. TLS is enforced in production; `dangerousInsecureTransportProtocol` is the only escape and does not belong in a release. The next URL is tried after a network failure, a non-2XX status or JSON that is not a manifest. `204` ends the search with "no update", and a 2XX body that is not JSON (a login page) aborts the whole check. |
 | `windows.installMode` | `"passive"` (default, progress window, no interaction) is the right choice for almost everyone. `"quiet"` cannot request elevation, so it works only for per-user installs or an already-elevated app. `"basicUi"` requires the user to click through. |
 
-The URL placeholders are `{{current_version}}`, `{{target}}` (`linux`/`windows`/`darwin`) and
-`{{arch}}` (`x86_64`/`i686`/`aarch64`/`armv7`). Custom placeholders do not exist; a custom
+The URL placeholders are `{{current_version}}`, `{{target}}` (`linux`/`windows`/`darwin`),
+`{{arch}}` (`x86_64`/`i686`/`aarch64`/`armv7`) and `{{bundle_type}}`
+(`appimage`/`deb`/`rpm`/`app`/`msi`/`nsis`). Custom placeholders do not exist; a custom
 `{{target}}` string is the supported way to encode a channel or variant, and it is then matched
 against the manifest's `platforms` keys.
 
-Artifacts produced with `createUpdaterArtifacts: true`: the AppImage plus `.sig` on Linux, a
-`.app.tar.gz` plus `.sig` on macOS, the NSIS `-setup.exe` and/or MSI plus `.sig` on Windows.
+Artifacts produced with `createUpdaterArtifacts: true`: the AppImage, `.deb` and `.rpm`, each with
+a `.sig`, on Linux, a `.app.tar.gz` plus `.sig` on macOS, the NSIS `-setup.exe` and/or MSI plus
+`.sig` on Windows.
 
 ## Static manifest vs dynamic server
 
@@ -86,8 +92,10 @@ Static JSON (S3, GitHub Releases, any CDN):
 
 - `signature` is the **content** of the `.sig` file, which changes with every build. A path or
   URL there does not work.
-- Platform keys are `OS-ARCH`. Required fields are `version` plus each platform's `url` and
-  `signature`.
+- Platform keys are `OS-ARCH-INSTALLER` (`windows-x86_64-msi`, `linux-x86_64-deb`; plugin 2.10+),
+  tried first, then `OS-ARCH`. With several formats per platform and only the short key, everyone
+  gets the one format it points at — an MSI user ends up running the NSIS installer. Required
+  fields are `version` plus each platform's `url` and `signature`.
 - Tauri validates the **whole file** before it even compares versions, so one malformed or
   half-filled platform entry breaks updates for every platform.
 - `version` may carry a leading `v`; `pub_date` must be RFC 3339 if present.
@@ -155,16 +163,17 @@ the store.
   `bundle.windows.certificateThumbprint`, `digestAlgorithm` (typically `sha256`) and a
   `timestampUrl`. For anything else — Azure Key Vault, HSM-backed EV certificates, a vendor
   tool — use the custom sign command hook instead of trying to fit it into those three fields.
-- Signing is what avoids the SmartScreen warning: an EV certificate has reputation
-  immediately, an OV certificate accumulates it, so early OV-signed downloads still warn.
+- Signing builds SmartScreen reputation; it does not grant it. Since 2024 EV certificates get no
+  head start over OV, so early downloads can warn with either. Sign every release with the same
+  certificate so the reputation carries over, and do not buy EV for this reason.
 - `bundle.windows.webviewInstallMode` decides how WebView2 reaches machines that lack it:
   the downloading bootstrapper (default, smallest), `embedBootstrapper`, or `offlineInstaller`
   (largest, works without network). Choose deliberately if the app targets offline machines.
 
 ## Linux packaging
 
-`.deb`, `.rpm` and AppImage come from `bundle.linux.*`. AppImage is the artifact the updater
-uses. Packaging is not signing: distribution channels have their own requirements (an AUR
+`.deb`, `.rpm` and AppImage come from `bundle.linux.*`, and the updater handles all three (plugin
+2.10+). Packaging is not signing: distribution channels have their own requirements (an AUR
 package, a Flatpak manifest, a repository key), and none of them replace the updater's own
 signature. Build on the oldest glibc you intend to support, because the binary will not run on
 older systems than the one it was linked on.

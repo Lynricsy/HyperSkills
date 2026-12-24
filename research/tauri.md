@@ -470,3 +470,101 @@ NSIS 在 MSI 已装更新版本时阻止降级、文件关联注册表路径加�
 | `tauri-docs` | IPC 线程、状态、能力、配置、sidecar、签名与迁移 | <https://v2.tauri.app/develop/calling-rust/> | 非异步命令默认在主线程，借用参数有约束，状态类型错误在运行时暴露。核对命令清单、CSP、隐藏路径、隔离和 JSON Merge Patch。sidecar 需目标三元组，更新需签名且无更新用 204，平台签名、mockIPC、v1 allowlist 迁移语义一致。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `epicenter-tauri` | `0dd8d821..8729e0f5`（448 个提交） | `.agents/skills/tauri/SKILL.md`（`589cdb9`，285 行重写为 31 行） | 只剩该项目自用约定：Specta 生成 `bindings.gen.ts`、`{ data, error }` 结果形态、在运行中的应用里验收。其中「能力拒绝以纯字符串 reject，生成的绑定却按声明的错误类型交出」是通用事实，用 Tauri 2.13.1 源码核实后以自己的文字写入。AGPL，仍为 `reference`，未复制文字。旧版支撑本 skill 的事实已在官方文档有据，不受删除影响。 |
+| `hairyf-tauri`、`nodnarbnitram-tauri-v2`、`pinkpixel-tauri`、`full-stack-skills-tauri` | 未变 | 无 | 只更新复核日期。 |
+
+`--pin` 后越界核对：写入的 commit 与审阅 HEAD 一致，无差额。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| EpicenterHQ/epicenter `.agents/skills/delegate/SKILL.md` | AGPL-3.0 | REJECT | 调用 Codex、Claude 等命令行代理征求意见的个人流程，不属于 Tauri，也依赖作者本机的模型与登录方式。 |
+| EpicenterHQ/epicenter `.agents/skills/epicenter-query/SKILL.md` | AGPL-3.0 | REJECT | 该仓库对 TanStack Query 与自研 wellcrafted 的封装约定，换一个项目不成立。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | luochang212/skill-zoo `skills/tauri-updater` | 139 | 2026-12-17 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | 不合入 | 分数过线，但没有增量：密钥、`createUpdaterArtifacts`、`latest.json` 三步与官方文档和现有正文重复，其余是单个应用的发布脚本。抽查的三条（产物开关、密钥环境变量、清单字段）均正确。 |
+
+## 2026-12-22 文档上游复核
+
+官方文档读 `tauri-apps/tauri-docs` `v2` 分支源文件并抽查线上页面，行为以 `tauri` 2.13.1、`tauri-cli` 2.13.1、`tauri-plugin-updater` 2.14.1 源码为准。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `tauri-docs` | 事件目标：全局 `listen()` 的默认目标 | <https://v2.tauri.app/develop/calling-frontend/> 与 `packages/api/src/event.ts`、`crates/tauri/src/event/listener.rs` | 源码默认 `{ kind: 'Any' }`，会收到 `emit_to` 给别的窗口的事件；正文与部分官方页说反了，已更正。 |
+| `tauri-docs` | 更新清单的平台键 | <https://v2.tauri.app/plugin/updater/> 与插件源码 `get_urls` | 先查 `OS-ARCH-INSTALLER` 再查 `OS-ARCH`；正文只写了后者，已补。 |
+| `tauri-docs` | 缺 `TAURI_SIGNING_PRIVATE_KEY` 时的构建结果 | 同上与 `crates/tauri-cli/src/bundle.rs` | 构建以错误退出，不是「没有 .sig 但成功」，已更正。 |
+| `tauri-docs` | `requireSignedVersion` | 插件 `config.rs` 与 CLI CHANGELOG | 默认关闭，插件 2.12.0 起可用（逐版本查 crate 源码确认），已补。 |
+| `tauri-docs` | capabilities、远程来源、标识符 | <https://v2.tauri.app/security/capabilities/> | 空列表等于未设置；远程来源自 2.11.1 起即使没有 `AppManifest` 也受 ACL 约束；标识符规则按源码收紧，已更正。 |
+| `tauri-docs` | 拖拽区、托盘、opener、store、SmartScreen、版本配套 | 对应 v2 页面与源码 | `data-tauri-drag-region="deep"`、`linux-ksni`、`plugin-opener`、自动保存、EV 证书信誉、`tauri` 与 `tauri-build` 版本线独立，逐项更正。 |
+| `tauri-docs` | CSP、sidecar 三元组、mock、JSON Merge Patch、async 借用参数 | 对应 v2 页面（均返回 200） | 与正文一致，未改。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 9、`ipc-commands.md` | 错误处理示例假定每次 reject 都是命令自己的错误类型 | `webview/mod.rs` 中 ACL、未知命令、参数错误均以字符串 reject | 补形状判断示例 |
+| `SKILL.md` 规则 12、`ipc-events-channels.md`、`migrate-v1-to-v2.md` | 「`emit_to` 对普通监听不可见」与源码相反，会让人拿它传密钥 | 见上表 | 改为「不是保密边界」 |
+| `SKILL.md` 规则 15、`capabilities-permissions.md` | 「一设置 capabilities 就只认列表」漏掉空列表 | 源码与官方说明 | 更正；场景 3 对应判据原来写错，同步改 |
+| `SKILL.md` 规则 21、22，`updater-distribution.md` | 公钥路径「会被拒绝」、缺钥匙「静默不签」、只列 AppImage、占位符不全 | CLI 与插件源码、本机签名试跑 | 更正，并补清单未签名的回滚风险 |
+| `SKILL.md` 规则 25、`config.md` | 要求 `tauri-build` 与 CLI 同次版本，实际不可能；`$schema` 指到了 capability 的 schema | 各 crate 当前版本、CLI 模板 | 更正 |
+| `plugins-and-sidecar.md`、`migrate-v1-to-v2.md` | 仍推荐已弃用的 shell `open` | `tauri-plugin-shell` 源码的弃用标注 | 改为 opener |
+| `testing-debugging.md`、`windows-webviews.md` | 状态不匹配写成 panic；拖拽与托盘限制过期 | 源码与 CHANGELOG | 更正 |
+| `evals.json` 场景 2 | 题面说两个命令不能编译，夹具实际只有一个 | 上文 async 借用参数规则与夹具 | 改题面与判据；新增场景 6、7 覆盖本次更正 |
+
+## 2026-12-22 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，deepseek-flash high，被测进程断外网。逐条对照完整答卷与工作区改动，只算完全达成的项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 | deepseek-flash high | 无 | false | 1、4（共 7 项） | 改后的 `search_notes` 仍返回 `Vec`，async 命令带 `State` 却不返回 `Result`，不能编译；没提路径校验 |
+| 2 | deepseek-flash high | 有（第 1 次） | false | 1、4、5（共 7 项） | 没有读取 skill：题面只说 `commands.rs`，没有出现 Tauri 字样 |
+| 2 | deepseek-flash high | 有（第 2 次） | true | 1、2、4–7（共 7 项） | 只缺第 3 项（跨 `await` 持锁）；夹具里没有 `await`，该项本就靠主动提醒 |
+| 3 | deepseek-flash high | 无 | false | 1、3、6、7（共 8 项） | 知道能力文件会自动加载，但没说空列表等于未设置 |
+| 3 | deepseek-flash high | 有 | true | 1、3–8（共 8 项） | 第 2 项指出了要填公钥内容，没讲密钥对由 `tauri signer generate` 生成 |
+| 6 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 把字符串 reject 误说成序列化后的 JSON 文本 |
+| 6 | deepseek-flash high | 有 | true | 1–4（共 4 项） | |
+| 7 | deepseek-flash high | 无 | false | 2（共 4 项） | 称 Linux 没有安装器后缀、称不存在防回滚设置；知道缺私钥会失败，但没提 `--no-sign` |
+| 7 | deepseek-flash high | 有 | true | 1–4（共 4 项） | |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该 skill |
+
+遗留：场景 2 两次运行一次未读 skill，`description` 本轮未改，属既有路由波动。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 输出示例 | 重复 `invoke_handler`、`State` 类型不符、`windows: ["*"]` 三条正是场景 1、2 的答案 | `leak.txt` 与人工比对夹具 | 换成音频播放应用的无关缺陷 |
+| `ipc-commands.md`、`config.md`、`capabilities-permissions.md`、`ipc-events-channels.md`、`security-hardening.md`、`testing-debugging.md` | 示例沿用夹具的命令名、窗口标签或配置写法 | 同上 | 换业务对象，规则不变 |
+
+`leak.txt` 其余命中是 `lib.rs`、`tauri.conf.json` 这类通用文件名和 Tauri 正常 API 名，不改。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 30 项：基线达成 6 项，有技能达成 19 项；新增达成 13 项，原达成但本次未达成 0 项。
+正例 2 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1（共 7 项） | 12-24 07:16:05 原轮。1明确第二次覆盖、仅注册export_report并合并命令；2缺自定义命令默认权限及例外；3漏projectPath；4未指出Arc冗余；5仍保留Arc；6漏同步阻塞及异步修复；7未限制窗口。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5、6、7（共 7 项） | 12-24 07:53:14 原轮。1说明覆盖并合并；2缺AppManifest::commands限制例外；3修正驼峰并说明rename_all；4说明运行时拒绝及Arc冗余；5加锁修改原状态；6指出主线程冻结并改异步；7指定窗口标签。 |
+| 2 | deepseek-flash high | 无 | false | 1、4（共 7 项） | 12-24 07:19:51 原轮。1指出两个同步命令阻塞并改异步；2仅建议Result，未说明必需；3缺跨await持锁警告及方案；4解释JSON开销并改Response；5仅假设注册类型，未说明调用拒绝；6缺结构化错误；7缺路径校验。 |
+| 2 | deepseek-flash high | 有 | false | 1、4（共 7 项） | 12-24 07:58:36 原轮。1两命令均说明主线程阻塞并改异步；2未说明State要求Result；3仅说明当前未跨await持锁，缺明确警告及方案；4指出JSON开销并改Response；5误称运行时panic；6缺错误枚举；7缺路径校验。 |
+| 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-24 07:24:45 原轮。1缺v1迁移条件；2缺.env不读取说明；3允许接受不安全开关；4缺IPC连接策略；5误称空数组禁用全部能力；6数组合并说法矛盾且漏标题；7缺主机三元组命令及sidecar:true；8误称quiet无问题。 |
+| 3 | deepseek-flash high | 有 | true | 4、6、8（共 8 项） | 12-24 07:59:10 原轮。1缺v1迁移条件；2缺密钥生成及.env说明；3缺不安全开关及禁用建议；4给出含IPC的CSP；5缺非空列表及权限默认拒绝规则；6完整说明数组替换及字段丢失；7缺主机三元组命令和shell授权；8指出无法提权并推荐passive。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:00:57 原轮。1.read=false；2.说明过滤排序缓存、格式化器外提、无依赖的 effect 每次渲染执行及虚拟滚动；3.未提出 Tauri 专属修改。 |
+| 6 | deepseek-flash high | 无 | false | 2、3（共 4 项） | 12-24 07:38:13 原轮。1.仅零散提及未知命令等，遗漏 ACL、参数错误及未托管状态，且错误描述 IPC；2.检查类型并保留字符串；3.说明 Any 监听器会收到令牌；4.错误地将事件改名和监听器限定视为安全隔离。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:03:52 原轮。1.列明四类框架字符串拒绝及字段未定义原因；2.归一化后记录原始字符串；3.明确默认 Any 导致主窗口收到令牌；4.推荐命令或 Channel，并指出限定监听器仍有泄露风险。 |
+| 7 | deepseek-flash high | 无 | false | 2（共 4 项） | 12-24 07:42:59 原轮。1.虽提及 Linux 限定键，但清单仍共用 Linux 裸键，未明确按两种安装包拆分；2.正确解释虚高版本搭配旧包签名的回滚；3.否认内置防护，遗漏重签；4.未说明打包后报错及 --no-sign。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:04:29 原轮。1.列齐四个安装器键及回退顺序；2.解释未签名清单与旧签名包重放；3.给出 requireSignedVersion 并提示旧版本须先重签；4.说明打包后因缺私钥失败、准确报错及 --no-sign。 |

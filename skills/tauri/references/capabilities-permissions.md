@@ -32,16 +32,18 @@ defensive code inside the command can be the fix for a denial.
 
 - **Plugin and `core:` commands are denied** until a capability grants them. This is what
   produces "not allowed"/"permission denied" in the webview console.
-- **Your own `#[tauri::command]` functions are allowed** from every window and webview once
-  they are registered through `invoke_handler`. Capabilities do not gate them until the build
-  script declares a command manifest:
+- **Your own `#[tauri::command]` functions are allowed** from every window and webview that shows
+  bundled content once they are registered through `invoke_handler`. (Remote origins are the
+  exception: since Tauri 2.11.1 they need a `remote` capability even for your own commands.)
+  Capabilities do not gate them for local content until the build script declares a command
+  manifest:
 
 ```rust
 // src-tauri/build.rs
 fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["load_project"])),
+            .app_manifest(tauri_build::AppManifest::new().commands(&["import_album"])),
     )
     .unwrap();
 }
@@ -71,9 +73,10 @@ registration, argument casing or a panic instead.
 
 - Files may be JSON, JSON5 or TOML. **App-defined permissions**, in contrast, may only be TOML.
 - **All** files in `src-tauri/capabilities/` are enabled automatically. As soon as
-  `app.security.capabilities` is set in `tauri.conf.json`, only the listed identifiers are used
-  — a new file then does nothing until it is listed. Set it explicitly when least privilege
-  matters; leave it unset only in small apps where "everything in the folder" is the intent.
+  `app.security.capabilities` in `tauri.conf.json` is a **non-empty** list, only the listed
+  identifiers are used — a new file then does nothing until it is listed. `[]` means the same as
+  leaving it unset: every file applies, so it is not a way to grant nothing. List identifiers
+  explicitly when least privilege matters.
 - Capabilities can be inlined into `app.security.capabilities` as objects, mixed with
   identifiers of files. Inlining is fine for one small capability and unreadable for several.
 - Permissions from **every** matching capability merge. Splitting a broad capability into two
@@ -87,7 +90,7 @@ registration, argument casing or a panic instead.
   `android`. Omit it to apply everywhere.
 
 The label is the privilege boundary, so treat labels as a security-relevant naming decision:
-a `main` capability and a separate, much smaller `quicknote`/`settings` capability, rather than
+a `main` capability and a separate, much smaller `inspector`/`settings` capability, rather than
 one file for the app. Window creation in particular should be reachable only from the
 highest-privilege window — otherwise a compromised low-privilege webview spawns a window with
 a label that has more permissions.
@@ -109,10 +112,10 @@ Per-platform files are also how mobile-only plugins stay out of the desktop buil
   `core:path`, `core:menu`, `core:tray`, `core:resources`, `core:webview`, `core:image`).
   `core:default` is the bundle of their defaults.
 - The `tauri-plugin-` crate prefix is stripped: the crate `tauri-plugin-fs` contributes `fs:…`.
-- Identifiers are lowercase ASCII with hyphens and at most one colon. Underscores, uppercase
-  and a second colon fail the build with an "identifiers can only include lowercase ASCII…"
-  error, which usually points at a plugin name in `Cargo.toml` or a hand-written permission
-  file.
+- Identifiers are lowercase ASCII with hyphens and at most one colon; only `core:<module>:…` may
+  have two. Underscores and uppercase fail the build with an "identifiers can only include
+  lowercase ASCII…" error, which usually points at a plugin name in `Cargo.toml` or a
+  hand-written permission file.
 
 Read `src-tauri/gen/schemas/desktop-schema.json` (or `mobile-schema.json`) for the exact set
 available to the app after a build, and keep `"$schema"` in each capability file so an editor
@@ -161,7 +164,7 @@ Permissions for your own commands live in `src-tauri/permissions/*.toml`:
 [[permission]]
 identifier = "allow-project-read"
 description = "Read project files inside the workspace."
-commands.allow = ["load_project", "list_recent"]
+commands.allow = ["import_album", "list_albums"]
 
 [[permission.scope.allow]]
 path = "$APPDATA/projects/**"

@@ -19,7 +19,7 @@ Verified against: Tauri 2.x
 ```rust
 // src-tauri/src/commands.rs
 #[tauri::command]
-pub fn load_project(project_path: String) -> Result<Project, Error> { /* ... */ }
+pub fn import_album(source_dir: String) -> Result<Album, Error> { /* ... */ }
 ```
 
 ```rust
@@ -30,9 +30,9 @@ mod commands;
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            commands::load_project,
-            commands::list_recent,
-            commands::export_report,
+            commands::import_album,
+            commands::list_albums,
+            commands::rename_album,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -42,8 +42,8 @@ pub fn run() {
 - **One `invoke_handler` per app.** Calling it twice does not append — only the last call is
   used, and the commands from the earlier call fail at runtime with "Command not found". This
   is the single most common cause of that error.
-- The module path is not part of the command name: `commands::load_project` is still invoked as
-  `invoke('load_project')`.
+- The module path is not part of the command name: `commands::import_album` is still invoked as
+  `invoke('import_album')`.
 - Commands declared directly in `lib.rs` cannot be `pub` (macro limitation). Either keep them
   private in `lib.rs` or move them into a module and make them `pub` there.
 - Command names must be unique across the app, including against plugin commands.
@@ -54,15 +54,16 @@ Arguments arrive as one JSON object whose keys are **camelCase**:
 
 ```rust
 #[tauri::command]
-fn load_project(project_path: String, force_reload: bool) { }
+fn import_album(source_dir: String, skip_existing: bool) { }
 ```
 
 ```ts
-await invoke('load_project', { projectPath: path, forceReload: true });
+await invoke('import_album', { sourceDir: path, skipExisting: true });
 ```
 
-- A key that does not match deserialises as missing: `Option<T>` becomes `None`, everything
-  else is a command error. This looks like "the argument arrives as undefined".
+- A key that does not match deserialises as missing: `Option<T>` silently becomes `None`,
+  everything else rejects with ``invalid args `sourceDir` for command `import_album`: … missing
+  required key sourceDir``.
 - To take snake_case keys instead, declare it:
   `#[tauri::command(rename_all = "snake_case")]`.
 - Any argument type works as long as it implements `serde::Deserialize`. Prefer one
@@ -116,7 +117,7 @@ bare string:
 
 ```rust
 #[derive(serde::Serialize)]
-#[serde(tag = "kind", content = "message", rename_all = "camelCase")]
+#[serde(tag = "code", content = "detail", rename_all = "camelCase")]
 enum ErrorKind {
     Io(String),
     OutsideWorkspace(String),
@@ -134,10 +135,22 @@ impl serde::Serialize for Error {
 }
 ```
 
-The frontend then gets `{ kind, message }` and can `switch` on `kind`:
+The frontend then gets `{ code, detail }` and can `switch` on `code` — but only for errors the
+command itself returned. An ACL denial, a missing argument, an unknown command or unmanaged state
+rejects with a **plain string**, so every field read from it is `undefined`. Generated
+bindings have the same hole: they cast the rejection to the declared error type unchecked.
 
 ```ts
-invoke('load_project', { projectPath }).catch((e: { kind: string; message: string }) => {});
+type ImportError = { code: string; detail: string };
+const fromCommand = (e: unknown): e is ImportError =>
+  typeof e === 'object' && e !== null && 'code' in e && 'detail' in e;
+
+try {
+  await invoke('import_album', { sourceDir });
+} catch (e) {
+  if (fromCommand(e)) markAlbumFailed(e.code);
+  else console.error(e);   // Tauri's own rejection: a wiring mistake, not a domain error
+}
 ```
 
 ## Async commands, threads and borrowed arguments
@@ -154,17 +167,17 @@ invoke('load_project', { projectPath }).catch((e: { kind: string; message: strin
 ```rust
 // Compiles: owned argument.
 #[tauri::command]
-async fn search(query: String) -> Vec<Hit> { /* ... */ }
+async fn detect_language(text: String) -> Language { /* ... */ }
 
 // Compiles: borrowed State plus Result return.
 #[tauri::command]
-async fn search_db(query: String, db: tauri::State<'_, Db>) -> Result<Vec<Hit>, Error> {
+async fn translate(text: String, engine: tauri::State<'_, Engine>) -> Result<String, Error> {
     /* ... */
 }
 
-// Does not compile: borrowed &str, and borrowed State without Result.
+// Does not compile: a borrowed parameter (State counts) with a bare return type.
 #[tauri::command]
-async fn search_bad(query: &str, db: tauri::State<'_, Db>) -> Vec<Hit> { /* ... */ }
+async fn engine_ready(engine: tauri::State<'_, Engine>) -> bool { /* ... */ }
 ```
 
 Do not hold a `std::sync::Mutex` guard across an `.await`: either finish with the guard in a
@@ -179,31 +192,31 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 #[derive(Default)]
-struct AppStateInner { recent: Vec<String> }
-type AppState = Mutex<AppStateInner>;
+struct UndoStackInner { steps: Vec<String> }
+type UndoStack = Mutex<UndoStackInner>;
 
 // in run():
-.setup(|app| { app.manage(AppState::default()); Ok(()) })
+.setup(|app| { app.manage(UndoStack::default()); Ok(()) })
 
 #[tauri::command]
-fn push_recent(path: String, state: tauri::State<'_, AppState>) -> usize {
+fn push_undo(step: String, state: tauri::State<'_, UndoStack>) -> usize {
     let mut state = state.lock().unwrap();
-    state.recent.push(path);
-    state.recent.len()
+    state.steps.push(step);
+    state.steps.len()
 }
 ```
 
 - The `State` type parameter must name **exactly** what was passed to `.manage()`. Asking for
-  `State<AppStateInner>` when `Mutex<AppStateInner>` was managed compiles, and then every
+  `State<UndoStackInner>` when `Mutex<UndoStackInner>` was managed compiles, and then every
   `invoke` of that command is rejected with `state not managed for field ...`; outside a
   command, `handle.state::<T>()` on an unmanaged type panics. The type alias above is the
   cheapest way to make the two sides agree.
 - Do not add `Arc`: `State` already shares ownership. When state must move into a thread,
-  clone the `AppHandle` (deliberately cheap) and call `handle.state::<AppState>()` there.
+  clone the `AppHandle` (deliberately cheap) and call `handle.state::<UndoStack>()` there.
 - Outside commands — window event handlers, spawned tasks — reach state through any `Manager`
-  implementor: `app_handle.state::<AppState>()`.
-- Mutating through a clone (`let mut v = state.recent.clone(); v.push(..)`) compiles, changes
-  nothing, and is a frequent silent bug: it is the reason a "saved" value never appears.
+  implementor: `app_handle.state::<UndoStack>()`.
+- Mutating a clone of the managed value compiles, changes nothing, and is a frequent silent bug:
+  it is the reason a "saved" value never appears. Write through the lock guard.
 
 ## Injected parameters and raw requests
 
@@ -250,7 +263,7 @@ To narrow the set that exists at all, declare it in the build script:
 fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["load_project"])),
+            .app_manifest(tauri_build::AppManifest::new().commands(&["import_album"])),
     )
     .unwrap();
 }
