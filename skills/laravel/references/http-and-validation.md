@@ -19,8 +19,8 @@ Verified against: Laravel 13 (13-only APIs are labelled).
 
 Let implicit model binding resolve route parameters; `findOrFail($id)` in the action is the same
 behaviour written by hand. When a nested resource must belong to its parent, add `scopeBindings()`
-so `/users/{user}/posts/{post}` cannot resolve another user's post — this constrains resolution,
-it does not authorize the request.
+so `/artists/{artist}/albums/{album}` cannot resolve another artist's album — this constrains
+resolution, it does not authorize the request.
 
 `Route::resource()` / `Route::apiResource()` when the endpoint fits the seven resource actions;
 explicit routes when it does not. `apiResource()` omits `create` and `edit` and does **not** add an
@@ -48,11 +48,11 @@ they guard:
 
 ```php
 #[Middleware('auth')]
-class CommentController
+class ReviewController
 {
     #[Middleware('subscribed')]
-    #[Authorize('create', [Comment::class, 'post'])]
-    public function store(Post $post) { /* ... */ }
+    #[Authorize('create', [Review::class, 'album'])]
+    public function store(Album $album) { /* ... */ }
 }
 ```
 
@@ -69,7 +69,7 @@ objects and avoids delimiter escapes: `'email' => ['required', 'email', Rule::un
 Pass forward only what was validated:
 
 ```php
-$post = Post::create($request->safe()->only(['title', 'body']));
+$album = Album::create($request->safe()->only(['title', 'released_at']));
 ```
 
 `validated()` still contains every validated key, including control fields the model should never
@@ -100,13 +100,13 @@ Authentication is not permission and validation is not authorization. Every acti
 depends on who is asking gets a policy, a gate, or a form request `authorize()`:
 
 ```php
-Gate::authorize('update', $post);          // throws 403 (or the policy's own response)
+Gate::authorize('update', $album);         // throws 403 (or the policy's own response)
 ```
 
 ```php
 public function authorize(): bool
 {
-    return $this->user()?->can('update', $this->route('post')) ?? false;
+    return $this->user()?->can('update', $this->route('album')) ?? false;
 }
 ```
 

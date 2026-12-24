@@ -26,9 +26,9 @@ non-deterministic until you take control of the value.
 ```php
 // Feature is the Pennant facade; Lottery is a Laravel support helper.
 Feature::define('new-api', fn (User $user) => match (true) {
-    $user->isInternalTeamMember() => true,
-    $user->isHighTrafficCustomer() => false,
-    default => Lottery::odds(1 / 100),
+    $user->isStaff() => true,
+    $user->onLegacyPlan() => false,
+    default => Lottery::odds(1, 20),
 });
 ```
 
@@ -72,8 +72,8 @@ exactly the contexts nobody tests.
 ```php
 Feature::define('new-api', fn (User|null $user) => match (true) {
     $user === null => true,           // decide explicitly what "no scope" means
-    $user->isInternalTeamMember() => true,
-    default => Lottery::odds(1 / 100),
+    $user->isStaff() => true,
+    default => Lottery::odds(1, 20),
 });
 ```
 
@@ -116,8 +116,8 @@ Re-define the feature at the top of the test. The definition in the service prov
 randomness and all — is then irrelevant:
 
 ```php
-test('shows the new checkout', function () {
-    Feature::define('express-checkout', true);
+test('renders the waveform player when the flag is on', function () {
+    Feature::define('waveform-player', true);
     // ...
 });
 ```

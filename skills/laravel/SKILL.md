@@ -4,7 +4,7 @@ description: "Guides Laravel PHP applications: Eloquent, queues, Blade, Livewire
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -53,8 +53,9 @@ Not covered:
    suboptimal convention, so deviate only for a correctness or security defect and say that you
    are deviating.
 2. Confirm the installed version before using a version-sensitive API (`composer show --direct`,
-   `package.json`). Laravel 13 moved a lot of configuration onto PHP attributes; a Laravel 12
-   project has the property form and nothing else.
+   `package.json`). Laravel 13 moved a lot of configuration onto PHP attributes; the job
+   (`#[Tries]`, `#[Timeout]`), model `#[Table]` and controller `#[Middleware]` ones do not exist
+   in Laravel 12, which uses properties and methods for them.
 3. Generate files with `php artisan make:*` and pass `--no-interaction`. `php artisan list` and
    `<command> --help` cost one call and beat guessing an option name.
 4. Never run a destructive Artisan command on your own initiative: `migrate:fresh`,
@@ -67,7 +68,8 @@ Not covered:
 6. Make the N+1 fail loudly instead of relying on review: `Model::preventLazyLoading(!
    app()->isProduction())` in `AppServiceProvider::boot()`. Automatic eager loading
    (`Model::automaticallyEagerLoadRelationships()`) is the opposite strategy — it hides the
-   access instead of surfacing it. Pick one; enabling both is contradictory.
+   access instead of surfacing it. Pick one: with both on, the autoloader runs first and the
+   violation is never raised.
 7. Eager loading a `hasMany` does not populate the inverse on the children, so walking back up the
    relation re-queries the parent per child. Declare the relation with `chaperone()`.
 8. A scope must not read ambient state. `auth()->user()` inside a scope works in a request and
@@ -76,7 +78,7 @@ Not covered:
    on anything filled from request data, and pass `validated()` or `safe()->only([...])`, never
    `$request->all()`.
 10. Bindings protect values, not identifiers. A user-supplied column name or sort direction has to
-    go through an allow-list; there is no binding that makes `ORDER BY {$dir}` safe.
+    go through an allow-list; there is no binding that makes `GROUP BY {$column}` safe.
 11. Authentication is not permission and validation is not authorization. Any action whose outcome
     depends on who is asking needs a policy, a gate or a form request `authorize()`. Where the
     existence of a record is itself confidential, deny as 404 rather than 403.
@@ -94,8 +96,8 @@ Not covered:
 16. A job, queued listener, mailable, notification or broadcast dispatched inside
     `DB::transaction()` can run before the commit. Fix it with `afterCommit()` at the call site or
     `'after_commit' => true` on the connection, and use `ShouldDispatchAfterCommit` for synchronous
-    events. `DB::transaction()` also retries its closure on deadlock, so the closure must be safe
-    to run twice.
+    events. `DB::transaction()` makes one attempt by default; with `attempts: 3` it re-runs the
+    whole closure on deadlock, so that closure must be safe to run twice.
 17. `defer()` runs after the response in the same process with no retry and no durability. The
     moment losing the work would page someone, it is a queued job.
 18. Call `env()` only from `config/*.php`. After `config:cache` the `.env` file is not loaded, so
@@ -126,7 +128,7 @@ Not covered:
     lease admits a second holder mid-callback. Size the lease above that worst case, or better,
     move the call out of every lock — a `lockForUpdate()` row held across it pins a connection and
     blocks other writers just as long. Call first, lock only the re-check and write, and undo the
-    external effect (void the authorisation) when the re-check fails.
+    external effect when the re-check fails.
 25. Finish with the project's own gate: `vendor/bin/pint --dirty`, the narrowest test selection
     that covers the change (`php artisan test --compact --filter=...`), then the wider suite, plus
     whatever static analysis the project runs. Report the commands and their output; when a

@@ -38,14 +38,14 @@ unless it is private to block instantiation.
 
 ```php
 public function __construct(
-    private readonly PaymentGateway $gateway,
+    private readonly AudioEncoder $encoder,
     private readonly LoggerInterface $log,
 ) {}
 ```
 
 Prefer PHPDoc blocks over inline comments, and use them where the language cannot express the type:
 array shapes (`@return array{id: int, name: string}`), generic collections
-(`@return Collection<int, Order>`), and closure signatures. A `@param array $data` PHPDoc that
+(`@return Collection<int, Track>`), and closure signatures. A `@param array $data` PHPDoc that
 repeats the signature is noise; an array shape is not. [official]
 
 ## Enums
@@ -54,26 +54,26 @@ Back a domain enum with a scalar and cast it on the model, so the value is an en
 PHP and a plain column in the database:
 
 ```php
-enum OrderStatus: string
+enum ReleaseStatus: string
 {
-    case Pending = 'pending';
-    case Shipped = 'shipped';
+    case Scheduled = 'scheduled';
+    case Released = 'released';
 
-    public function isTerminal(): bool
+    public function isPublic(): bool
     {
-        return $this === self::Shipped;
+        return $this === self::Released;
     }
 }
 
 // Model
 protected function casts(): array
 {
-    return ['status' => OrderStatus::class];
+    return ['status' => ReleaseStatus::class];
 }
 ```
 
 Use TitleCase for case names unless the codebase already uses another convention. Backed enums
-work directly in validation (`Rule::enum(OrderStatus::class)`), in route model binding, and as
+work directly in validation (`Rule::enum(ReleaseStatus::class)`), in route model binding, and as
 `Feature::define` return values. A pure (unbacked) enum cannot be stored, so use one only for
 in-memory states. [official]
 
@@ -85,9 +85,10 @@ across a queue boundary assumes. Note the interaction that bites: a queued job's
 runs on a **new** instance rebuilt from the payload, so mutating any property during `handle()` —
 readonly or not — is invisible there.
 
-PHP 8.5 adds `clone($object, ['property' => $value])`, which is the only clean way to derive a
-modified copy of a readonly object. Below 8.5, give the class an explicit `with*()` method that
-constructs a new instance.
+PHP 8.5 adds `clone($object, ['property' => $value])` for deriving a modified copy. A `readonly`
+property is writable only from inside its class, so on a readonly object the call belongs in a
+`with*()` method: from outside it throws `Cannot modify protected(set) readonly property`
+[verified on 8.5]. Below 8.5, the `with*()` method constructs a new instance instead.
 
 ## Named arguments and Laravel's backwards-compatibility promise
 
@@ -136,6 +137,8 @@ Use these only when the project's `php` constraint guarantees the version:
   without wrapping parentheses.
 - **8.5**: `array_first()`, `array_last()`; the pipe operator `|>` for left-to-right chains;
   `clone($object, [...])`.
+- **8.6**: `clamp($value, $min, $max)`; partial function application, `str_replace('-', ' ', ?)`,
+  where `?` stands for one argument supplied later.
 
 One conflict to know about: Laravel 13 depends on `symfony/polyfill-php85`, which defines global
 `array_first()` / `array_last()` on PHP below 8.5. Legacy helper packages such as

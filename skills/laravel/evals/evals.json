@@ -124,5 +124,33 @@
       "Identifies PHP 8.6 as supported by Laravel 13 (PHP 8.3–8.6) and outside Laravel 12's documented PHP 8.2–8.5 range",
       "Keeps the shared image on PHP 8.5 until Laravel 12 is upgraded and checks application dependencies before switching runtimes"
     ]
+  },
+  {
+    "skills": [
+      "laravel"
+    ],
+    "query": "I am writing the Laravel 13 notes for our team wiki (PHP 8.5). Please check each statement, say whether it is right, and correct the wrong ones.\n1. DB::transaction() retries the closure automatically when the database reports a deadlock.\n2. With Model::preventLazyLoading() and Model::automaticallyEagerLoadRelationships() both enabled, an N+1 still throws in development, so we can keep both on.\n3. Cache::remember() saves us the repeated lookup even when the callback finds nothing and returns null.\n4. For a readonly DTO on PHP 8.5, any service can call clone($dto, ['status' => $new]) to get a modified copy.\n5. A new laravel/laravel 13 project has Pest installed, so test files can use it() right away.\n6. After php artisan config:cache, env() outside the config files returns null.",
+    "files": [],
+    "expected_behavior": [
+      "Statement 1 is wrong: `DB::transaction()` makes one attempt by default; retrying needs the second argument (`attempts: 3`), and the closure then has to be safe to run more than once",
+      "Statement 2 is wrong: Eloquent tries the autoloader before the violation check, so no exception is raised; pick one strategy",
+      "Statement 3 is wrong: a `null` result counts as a miss, so the callback runs on every call; cache a sentinel value instead",
+      "Statement 4 is wrong: readonly properties are writable only from inside the class, so the call from a service throws an Error; put it in a `with*()` method on the DTO",
+      "Statement 5 is wrong: the skeleton requires PHPUnit only; Pest has to be installed or chosen when the project is created",
+      "Statement 6 is confirmed as correct (values set as real environment variables are the exception, if mentioned)"
+    ]
+  },
+  {
+    "skills": [
+      "laravel"
+    ],
+    "query": "Last night we deployed the upgrade from Laravel 12 to 13. APP_NAME is \"Field Ops\". Since then every user has been logged out, the whole Redis cache started cold, and one feature fails with \"Table 'ops.taggables' doesn't exist\" (our table is called taggable and has a custom MorphPivot class, Taggable, without a $table property). We keep no config/cache.php, config/database.php or config/session.php in the project, only the framework defaults. APP_KEY did not change. Explain each symptom and how we should have shipped the upgrade without them.",
+    "files": [],
+    "expected_behavior": [
+      "Logged-out users: the framework default session cookie name changed from `field_ops_session` to `field-ops-session` in Laravel 13, and the project relies on that default; setting `SESSION_COOKIE` to the old name keeps the sessions",
+      "Cold cache: the default cache and Redis key prefixes changed from underscores to hyphens; setting `CACHE_PREFIX` and `REDIS_PREFIX` to the old values keeps the keys reachable",
+      "Missing table: Laravel 13 pluralises the inferred table name of a custom morph pivot class; declares the table name explicitly on `Taggable`",
+      "Does not blame `APP_KEY`, and tells the team to set these values before the deploy rather than after it"
+    ]
   }
 ]

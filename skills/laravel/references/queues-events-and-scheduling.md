@@ -104,8 +104,8 @@ The same hazard covers queued **listeners, mailables, notifications and broadcas
 
 ```php
 ProcessPodcast::dispatch($podcast)->afterCommit();
-$user->notify((new InvoicePaid($invoice))->afterCommit());
-Mail::to($user)->send((new OrderShipped($order))->afterCommit());
+$user->notify((new EpisodeReady($episode))->afterCommit());
+Mail::to($user)->send((new AlbumReleased($album))->afterCommit());
 ```
 
 For a synchronous event dispatched inside a transaction, `ShouldDispatchAfterCommit` on the event

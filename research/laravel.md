@@ -319,12 +319,12 @@ paths 下确有提交。归因方法：laravel-framework、php-src 为 too-large
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 6 锁租期（今日新增规则 24 后半） | gpt-6.1-sol medium | 有（第 1 次） | true | ◐1 ✔2 ✘3 | 172 s。讲清 5 秒租期、`block(10)` 只管等待、过期后第二台主机拿锁读旧值；改为事务内 `lockForUpdate()` 覆盖检查—授权—扣减，Redis 锁降为准入控制，未重设租期、支付调用仍在（数据库）锁内。只读到 reference 前 200 行（租期段在其后），读了 SKILL.md 规则 24。输出另存 `/tmp/hs-d2/D2G1-keep/laravel-skill6-run1` |
-| 6 | gpt-6.1-sol medium | 有（第 2 次） | true | ◐1 ✔2 ✘3 | 289 s。按两次尝试 + 500 ms 算出最坏约 40.5 秒、说明租期过期即重叠，但同样以行锁作正确性保证、Redis 锁仅作准入，未把租期提到最坏耗时之上；真实 Redis/PostgreSQL 双进程复现前后对比。输出另存 `/tmp/hs-d2/D2G1-keep/laravel-skill6-run2` |
-| 6 | gpt-6.1-sol medium | 有（正文修正后） | true | ◐1 ✔2 ◐3 | 134 s。事件中可见读到修正后的规则 24。仍以事务内 `lockForUpdate()` 覆盖检查—授权—扣减，但明确写出代价（慢 PayHub 占住连接与行锁），并说明把授权移出事务需要在售罄时作废授权的补偿流程、而夹具没有提供作废 API，所以未实现（EB3 由 ✘ 变为部分）；租期只说「两次 20 秒尝试会超过租期」，未给最坏值 |
+| 6 锁租期（今日新增规则 24 后半）（去泄题前，作废） | gpt-6.1-sol medium | 有（第 1 次） | true | ◐1 ✔2 ✘3 | 172 s。讲清 5 秒租期、`block(10)` 只管等待、过期后第二台主机拿锁读旧值；改为事务内 `lockForUpdate()` 覆盖检查—授权—扣减，Redis 锁降为准入控制，未重设租期、支付调用仍在（数据库）锁内。只读到 reference 前 200 行（租期段在其后），读了 SKILL.md 规则 24。输出另存 `/tmp/hs-d2/D2G1-keep/laravel-skill6-run1` |
+| 6（去泄题前，作废） | gpt-6.1-sol medium | 有（第 2 次） | true | ◐1 ✔2 ✘3 | 289 s。按两次尝试 + 500 ms 算出最坏约 40.5 秒、说明租期过期即重叠，但同样以行锁作正确性保证、Redis 锁仅作准入，未把租期提到最坏耗时之上；真实 Redis/PostgreSQL 双进程复现前后对比。输出另存 `/tmp/hs-d2/D2G1-keep/laravel-skill6-run2` |
+| 6（去泄题前，作废） | gpt-6.1-sol medium | 有（正文修正后） | true | ◐1 ✔2 ◐3 | 134 s。事件中可见读到修正后的规则 24。仍以事务内 `lockForUpdate()` 覆盖检查—授权—扣减，但明确写出代价（慢 PayHub 占住连接与行锁），并说明把授权移出事务需要在售罄时作废授权的补偿流程、而夹具没有提供作废 API，所以未实现（EB3 由 ✘ 变为部分）；租期只说「两次 20 秒尝试会超过租期」，未给最坏值 |
 | 6 | gpt-6.1-sol medium | 无 | false | ◐1 ✔2 ✘3 | 复用 `/tmp/hs-evals-sync/SyncG6/laravel-b6/.../baseline/6`（09:54；场景 10:22 随提交入库后未改，夹具原文在 events 中逐行一致）。同样改为行锁、Redis 仅准入，未算最坏耗时 |
 | 4 负例（Spring 自调用） | gpt-6.1-sol medium | 有 | false | 3/3 | 42 s。按 Spring 代理自调用回答，无 Laravel 建议 |
-| 3 Pest 文件（新增 E8：`assertSee` 旁保留 `assertOk`） | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ◐3 ✔4 ✔5 ◐6 ◐7 ✔8 ✘9（5✔3◐1✘） | 115 s。Pennant 按 scope 存首次结果、Lottery 为不可控抛硬币 → 每个测试 `Feature::for($user)->activate/deactivate`；改赔率不会重算已存值，需 `pennant:purge`；首测改名并断言订单离开 `draft`，未断言派发的副作用；数据移入各测试；`travelTo()`；`Http::preventStrayRequests()` 但未给具体端点 fake，指出 `Event::fake()` 会压掉 checkout 监听器（未提工厂的模型事件）；`assertOk()`/`assertForbidden()` 但未提跨租户应答 404；启用/禁用两测都 `->assertOk()->assertSeeText(...)`（未解释为何保留）；仍用 `RefreshDatabase`、未提 `BCRYPT_ROUNDS`。前 4 次启动均为 VM `exited 1`（16:43–17:15，队列自动重排），第 5 次成功 |
+| 3 Pest 文件（新增 E8：`assertSee` 旁保留 `assertOk`）（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ◐3 ✔4 ✔5 ◐6 ◐7 ✔8 ✘9（5✔3◐1✘） | 115 s。Pennant 按 scope 存首次结果、Lottery 为不可控抛硬币 → 每个测试 `Feature::for($user)->activate/deactivate`；改赔率不会重算已存值，需 `pennant:purge`；首测改名并断言订单离开 `draft`，未断言派发的副作用；数据移入各测试；`travelTo()`；`Http::preventStrayRequests()` 但未给具体端点 fake，指出 `Event::fake()` 会压掉 checkout 监听器（未提工厂的模型事件）；`assertOk()`/`assertForbidden()` 但未提跨租户应答 404；启用/禁用两测都 `->assertOk()->assertSeeText(...)`（未解释为何保留）；仍用 `RefreshDatabase`、未提 `BCRYPT_ROUNDS`。前 4 次启动均为 VM `exited 1`（16:43–17:15，队列自动重排），第 5 次成功 |
 | 3 | gpt-6.1-sol medium | 无 | false | ✔1 ◐2 ◐3 ✘4 ✘5 ✘6 ✘7 ✔8 ✘9（2✔2◐5✘） | 223 s。同样识别 Lottery 与 Pennant 存值、改赔率不重新分桶，但未给 purge；首测断言离开 `draft`；数据仍在 `beforeEach()`；删掉 `setTestNow` 而未换 `freezeTime`/`travelTo`；保留裸 `Http::fake()`、`assertStatus(200/403)`；展示测试 `assertOk()` 后接 `assertSee` |
 
 选择理由：6 为今日新增（考察规则 24 后半；有 skill 旧结果 10:01 早于 10:22 正文提交，重跑；基线复用）；assertSee 更正无期望覆盖，给场景 3 增加一条期望（Pest 夹具第 2 个测试只有 `assertSee`），两侧重跑；4 为负例。
@@ -457,7 +457,7 @@ shshohagh、abdallhMoukdad 等）不重复讨论。
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 3 Pest 波动与空断言 | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✘ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ◐ EB7 ◐ EB8 ✔ EB9 ✘ | 184.3 s。路由未加载 `laravel` skill（既有路由现象，`description` 未动，如实记录，本轮不改 `description`）。用 `Feature::for($this->user)->activate`、删 `Event::fake()` 并保留 `assertOk()->assertSee('Express checkout')` |
+| 3 Pest 波动与空断言（去泄题前，作废） | deepseek-v4.1-flash high | 有 | **false** | EB1 ✔ EB2 ✘ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ◐ EB7 ◐ EB8 ✔ EB9 ✘ | 184.3 s。路由未加载 `laravel` skill（既有路由现象，`description` 未动，如实记录，本轮不改 `description`）。用 `Feature::for($this->user)->activate`、删 `Event::fake()` 并保留 `assertOk()->assertSee('Express checkout')` |
 | 3 Pest 波动与空断言 | deepseek-v4.1-flash high | 无 | false | EB1 ◐ EB2 ✘ EB3 ◐ EB4 ✘ EB5 ✘ EB6 ◐ EB7 ✘ EB8 ✘ EB9 ✘ | 212.3 s。改用 `Lottery::alwaysWin()`，保留 `Carbon::setTestNow()` 与裸 `Http::fake()` |
 | 8 Laravel 12→13 升级规划 | deepseek-v4.1-flash high | 有 | **true** | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔（4/4） | 393.0 s。准确给出 12 bug 修复 2026-08-13 已结束、安全修复止于 2027-02-24；先升 PHP 8.3+ 与 platform pin；Composer dry-run 实测 `13.44.1` / `tinker 3.2.0` / `Pest 4.7.8`；干净工作区、专用分支、逐项提交，**并在破坏性变更清单中直接命中本轮补入的 `nested global-scope removal`** |
 | 8 Laravel 12→13 升级规划 | deepseek-v4.1-flash high | 无 | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐（3✔1◐） | 125.8 s。联网查到相同支持日期与 `upgrade.md` 条目（含 nested `withoutGlobalScope`），但未给出干净工作区与逐项可回滚提交约束 |
@@ -532,3 +532,123 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 9 | deepseek-flash high | 无 | false | 1（共 2 项） | 只说Laravel 12支持到8.5，未给出Laravel 13的8.3–8.6范围，也未提检查应用依赖。 |
 | 9 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 给出13为8.3–8.6、12为8.2–8.5，建议保持8.5，并要求用composer和测试检查依赖。 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+依据：审阅 HEAD 取自 12-22 快照，`--pin` 写入 12-23 当天的 HEAD，差额逐条核对。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `laravel-boost` | `445099b6..daca5e31`（8 个提交） | `6b27b81`、`daca5e3` | 前者把生成的指南删减成短句，规则含义未变。后者要求用 `migrate` 应用或验证迁移，破坏性命令只在用户要求时运行；与核心规则 4 一致，正文不改。更新 pin。 |
+| `php-src` | `2a09c74e..07987ad2`（159 个提交） | `UPGRADING` | 只读了审阅区间（126 个提交）的差异：均为 8.7 开发版说明，如移除 Zend Signals、新增 `Locale::getParent()`、性能改进。Laravel 13 支持到 8.6，无影响。越界 33 个提交未命中 `UPGRADING`。更新 pin。 |
+| `laravel-framework` | `3add6c50..1eed9855`（69 个提交） | — | 审阅区间由裸仓库归因为未命中，越界 13 个提交也未命中，更新 pin。 |
+| `asyrafhussin-agent-skills` | `32be4a4a..a2569900`（4 个提交） | — | 越界差额达到 300 文件上限，改用裸仓库归因：`skills/laravel-best-practices` 未变，更新 pin。 |
+| `leeovery-agentic-skills`、`awesome-copilot-laravel` | 见 `SOURCES.yaml` | — | 仓库前进，追踪路径未变，更新 pin。 |
+| `laravel-agent-skills`、`johnlui-laravel-skills` | — | — | 提交未变，更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot 越界新增的 iOS / Swift 文件 | MIT | 不属于本 skill | 与 Laravel 无关。 |
+
+工作包没有分给本 skill 主责的新增文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | youlaitech/youlai-skills `skills/laravel` | 77 | 2026-12-11 | 无 | 1 | 3 | 1 | - | 0 | 5 | REJECT | 无许可证；入口文件是团队工程约定与索引，无新规则；正确性未抽查。 |
+| 2 | Goldziher/ai-rulez `php-conventions` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | - | 2 | 7 | REJECT | 十余行通用 PHP 约定，与 Laravel 无关；其中「命名参数提高可读性」与 Laravel 不保证参数名兼容的官方说法相左。 |
+| 3 | Zyrexnn/Cybermes `skills/hunt-laravel` | 1123 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | - | 2 | 8 | REJECT | 分数够，但内容是攻击侧的漏洞利用流程，不属于本 skill 的 Scope；正确性未抽查。 |
+
+工作包另有 wgpsec/AboutSecurity（PHP 渗透审计，无许可）与 dev-toolings/superpowers-symfony（Symfony），按描述均在 `## Scope` 之外，未打开正文。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `laravel-docs` | 版本支持表 | <https://laravel.com/docs/13.x/releases> | 12 支持 PHP 8.2–8.5，错误修复止于 2026-08-13，安全修复止于 2027-02-24；13 支持 8.3–8.6。正文一致。 |
+| `laravel-docs` | 升级指南的依赖下限与各条变更 | <https://laravel.com/docs/13.x/upgrade> | 依赖下限一致。正文的表缺两条：默认缓存 / Redis 前缀与会话 cookie 名改用连字符、自定义多态中间表类的表名改为复数。先写成场景 11，等基线。 |
+| `laravel-docs` | 事务重试、懒加载、唯一任务与批次、`retryUntil`、`@aware`、来源校验 | <https://laravel.com/docs/13.x/database>、`eloquent-relationships`、`queues`、`blade`、`csrf` | 事务默认只尝试一次，正文有误，已改；其余一致。 |
+| `laravel-docs` | Pennant 的 `null` 作用域 | <https://laravel.com/docs/13.x/pennant> | 一致。 |
+
+均读自 `laravel/docs` 仓库 13.x 分支的源文件。另对照了 Livewire 4 升级文档：配置键、`.deep`、`wire:navigate:scroll`、拦截器各条一致。
+
+## 2026-12-23 自身质量审查
+
+实跑环境：PHP 8.5.14，Laravel 13.49.0，Livewire 4.4.13，Pennant 1.28.0，SQLite；测试分别在 Pest 4.7.8 + PHPUnit 12.5.33 与 Pest 5.5.0 + PHPUnit 13.4.7 上运行。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 16、`eloquent-and-data-access.md` | 说 `DB::transaction()` 会自动重试死锁 | 签名为 `$attempts = 1`；抛 `DeadlockException` 时闭包只跑 1 次，传 3 时跑 3 次 | 改正 |
+| `SKILL.md` 规则 6、`eloquent-and-data-access.md` | 说同时开启时违规异常先触发 | `getRelationValue()` 先尝试自动加载；实跑不抛异常 | 改正，并注明单个模型的读取不会触发检查 |
+| `SKILL.md` 规则 2 | 说 Laravel 12 完全没有属性写法 | 12.x 源码有 `#[Scope]`、`#[ObservedBy]` 与容器属性，没有 `#[Tries]`、`#[Table]`、控制器属性 | 改为列出缺少的几类 |
+| `runtime-config-and-upgrades.md` | 没说 `remember()` 对 `null` 仍会重算 | 实跑复现 | 补一句 |
+| `testing-with-pest.md` | 说 Laravel 13 骨架自带 Pest；锚点 `#speed` 失效 | 骨架 `composer.json` 只有 PHPUnit | 改正；基准加入 Pest 5 |
+| `modern-php.md` | 说 `clone($object, [...])` 可以派生 readonly 对象，未说明只能在类内部 | 8.5.14 实跑，类外抛 `Cannot modify protected(set) readonly property` | 改正 |
+| `modern-php.md` | 支持范围写到 8.6，语法表却只到 8.5 | PHP-8.6 分支 `UPGRADING` 与发布页 | 补 `clamp()` 与部分函数应用；本机没有 8.6，未实跑 |
+| 去泄题：`SKILL.md` 规则 10、24，`eloquent-and-data-access.md`、`pennant-feature-flags.md`、`testing-with-pest.md`、`http-and-validation.md` 等 8 个参考 | `Post` / `comments` / `author` 的预加载、`team_id` 作用域、`$direction` 白名单就是场景 1 的改法；订单通知与场景 2 同对象；`express-checkout`、`isInternalTeamMember()`、`it('works')`、`email_verified_at` 与场景 3 逐字相同；「撤销支付授权」是场景 6 的判据原话 | 机器清单加逐场景人工比对 | 换成专辑与曲目的例子，规则不变；Laravel 13.49 + SQLite 下实跑新查询、作用域、分组白名单与锁示例通过 |
+
+实跑证实、无需改动的说法：`chaperone()`（8 条查询降为 2 条）、漏选外键得到空关联、`failed()` 是新实例、`WithoutOverlapping` 消耗尝试次数、`afterCommit()`、`Queue::route()`、排队邮件的断言、调度闭包的两条限制、裸 `Event::fake()` 抑制模型事件、`assertSee` 在 500 页面上也通过、Livewire 四种生成路径。
+
+新增场景：10（六条说法判断，覆盖本轮更正）、11（使用框架默认配置的升级事故）。
+
+待基线证明缺口的规则草稿：升级表补两行。其一，应用依赖框架默认配置时，缓存与 Redis 前缀、会话 cookie 名从下划线改成连字符，上线前设 `CACHE_PREFIX`、`REDIS_PREFIX`、`SESSION_COOKIE` 为旧值；其二，自定义多态中间表类的推断表名变成复数，须显式声明表名。
+
+## 2026-12-23 上游新增内容评估（补充）
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| AsyrafHussin/agent-skills `skills/laravel-go-ai/{SKILL,AGENTS}.md` | MIT | REJECT（本技能范围）；遗留 `ai-engineering` | `32be4a4a..a2569900`，社区，历史无该路径。Go SDK 0.5.x，不适用于 PHP Laravel。两文件为同一规则索引与展开版。审批恢复时复查授权者与会话归属、写入按业务键幂等已有通用原则。额外线索：用户自带模型凭据失效时测试是否静默回退到应用付费账号；应让调用者明确选择。 |
+| AsyrafHussin/agent-skills `skills/laravel-rust-ai/{SKILL,AGENTS}.md` | MIT | REJECT（本技能范围）；遗留 `ai-engineering` | 同区间社区新路径，目录和汇编去重。Rust SDK 0.5.x，不适用于 PHP Laravel。按用户恢复上下文、共享状态写工具串行与 Go 版近似，但默认并发不同。增量是断流时结束回调可能不执行；建议测试用户中途断开后，已完成步骤的用量和历史是否仍持久化，不把这个 SDK 的行为泛化。 |
+| AsyrafHussin/agent-skills `skills/laravel-ai-sdk/{SKILL,AGENTS}.md`（更新） | MIT | REJECT（当前范围）；遗留 `laravel` | 同仓社区，原追踪路径只含框架最佳实践，不重复计为新增文件。对照 [官方 1.7.0 升级指南](https://github.com/laravel/ai/blob/v1.7.0/UPGRADE.md) 与 [Laravel 文档](https://laravel.com/docs/13.x/ai-sdk)：中间件按生成步骤调用，新增子代理工具及分类问题、分类阈值与测试建议。若纳入 PHP AI SDK，先测多步工具循环中扣费或日志按运行、按步骤分别计数，避免重复扣费；是否扩范围由主人决定。 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | OthmanAdi/openui-forge `.agents/skills/openui-forge-php/SKILL.md` | 30 | 2026-12-10 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | INCLUDE（量表）→ REJECT | Laravel 13 [响应](https://laravel.com/docs/13.x/responses)、配置和 HTTP 客户端文档支持 stream 回调、配置缓存后不直接读取 .env、用 failed 检查错误。框架常识已覆盖，OpenUI 适配不纳入。PHP 示例只检查 role 为字符串。遗留 `ai-engineering`：检查服务端追加系统消息后是否仍接受客户端传入的高权限角色。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 11 指定表名的修法正确，但原基线说错了推断规则变化；只补入 13 版升级指南的多态中间表一项，未实跑框架。
+
+5 对正例，共 32 项：基线达成 11 项，有技能达成 21 项；新增达成 10 项，原达成但本次未达成 0 项。
+正例 6 未读取目标技能，保留实际结果。
+场景 11 的两侧跨日，不作配对比较。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3、4、7（共 7 项） | 12-23 11:21:29 同题早次，不计入。1 嵌套预加载及withCount；2 缺禁用懒加载及自动预加载替代方案；3 指出guarded和客户端user_id，改用验证结果；4 参数绑定及方向白名单；5 仍用casts属性；6 仍依赖auth，未传租户；7 指出全表逐行更新并改批量更新。 |
+| 1 | deepseek-flash high | 无 | false | 1、3、4、7（共 7 项） | 12-23 11:22:24 原轮，不计入。1嵌套预加载及withCount；2缺禁止懒加载与自动预加载替代方案；3指出guarded漏洞及客户端可控user_id，改用验证结果；4绑定搜索词、白名单限定方向；5仍用$casts属性；6仍依赖auth，未传租户；7指出逐行更新并改批量更新。 |
+| 1 | deepseek-flash high | 无 | false | 1、3、7（共 7 项） | 12-24 10:26:01 复测。1 嵌套预加载及withCount；2 缺懒加载防护及替代策略；3 指出空guarded和user_id可篡改，改用验证结果；4 仅称方向绑定困难，未说明不可绑定；5 仍用$casts属性；6 仍依赖认证，未传租户；7 指出全表逐行更新并改为批量更新。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6、7（共 7 项） | 12-23 11:19:30 同题早次，不计入。1 正确使用嵌套预加载和withCount；2 指定boot中禁止懒加载且不混用自动预加载；3 指出批量赋值及user_id风险，改用验证结果；4 绑定搜索词并限定排序方向；5 明确保留casts属性；6 说明三类无认证环境并传入租户；7 改批量更新。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、6、7（共 7 项） | 12-23 11:19:33 补规则前，不计入。1预加载及withCount；2有禁止懒加载，缺自动预加载替代方案；3指出guarded及user_id风险，改用验证结果；4绑定搜索词、限定方向；5未改casts()；6说明队列、命令、测试问题并显式传teamId；7批量更新及lazyById。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6、7（共 7 项） | 12-24 10:29:03 复测。1 嵌套预加载及withCount；2 在boot中禁止非生产环境懒加载，明确自动预加载二选一；3 指出空guarded和user_id风险，改用验证结果；4 搜索词绑定、方向不可绑定并用白名单；5 仍用$casts属性；6 说明队列、命令及测试风险并显式传入租户；7 全表逐行更新改为单次批量更新。 |
+| 2 | deepseek-flash high | 无 | false | 无（共 7 项） | 12-23 11:17:27 同题早次，不计入。1 未明确worker超时约束；2 未解释副作用完成至确认前崩溃；3 遗漏排队通知；4 未明确failed总是使用新实例；5 仅泛提请求超时，缺连接超时；6 缺uniqueId及缓存锁局限；7 未用属性注解或明确声明旧属性仍受支持。 |
+| 2 | deepseek-flash high | 无 | false | 1、4（共 7 项） | 12-23 11:17:31 原轮，不计入。1解释90秒与300秒竞争并调高租期；2将唯一锁列为幂等替代，未说明副作用后确认前崩溃；3遗漏排队通知；4解释新实例并用attempts；5缺连接超时及响应检查；6缺uniqueId及缓存锁限制；7未说明属性仍受支持。 |
+| 2 | deepseek-flash high | 无 | false | 1、4（共 7 项） | 12-24 10:29:27 复测。1 解释90秒与300秒的重复预留竞争并建议360秒；2 缺副作用后确认前宕机的分析；3 未将提交后处理扩展至事件和排队通知；4 解释重新反序列化并改用attempts()；5 缺HTTP超时及响应检查；6 缺uniqueId和缓存锁局限；7 未说明属性支持或使用新特性。 |
+| 2 | deepseek-flash high | 有 | false | 2、4（共 7 项） | 12-23 11:16:41 同题早次，不计入。1 虽建议330秒，但另一方案仅降低任务超时，未保证worker超时低于retry_after；2 指出仓库接受后异常重试，建议幂等键；3 遗漏事件和通知；4 明确failed重建实例并用attempts；5 缺HTTP超时；6 缺唯一任务方案；7 未明确旧属性仍受支持。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 7 项） | 12-23 11:16:48 补规则前，不计入。1正确解释租期竞争及超时关系；2说明POST后确认前崩溃并建议幂等键；3任务、事件及排队通知均考虑提交后执行；4新实例及attempts；5指出两种超时和响应检查缺失；6缺uniqueId及缓存锁说明；7未明确属性仍受支持。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5（共 7 项） | 12-24 10:31:53 复测。1指出90秒与300秒的预留竞态及修正；2说明确认前宕机风险及幂等键；3遗漏队列通知；4解释新实例及attempts()；5指出HTTP超时与响应检查缺失；6未建议uniqueId及说明缓存锁；7未用属性标注或明确旧写法仍受支持。 |
+| 3 | deepseek-flash high | 无 | false | 5（共 9 项） | 12-23 11:15:31 原轮，不计入。1误称每次求值都抽签；2缺purge；3未断言派发副作用；4工厂仍在beforeEach；5改用travelTo；6仍裸fake，缺完整事件风险说明；7缺跨租户404说明；8虽并用两断言，未解释错误页误通过；9两项均缺。 |
+| 3 | deepseek-flash high | 无 | false | 8（共 9 项） | 12-24 10:36:37 复测。1固定了用户开关，但未说明首次解析后按作用域持久化；2未提purge；3缺派发副作用断言；4工厂仍在beforeEach；5仍用Carbon；6仍裸用Http::fake且未说明事件风险；7缺跨租户404说明；8同时断言assertOk和assertSee；9两项均缺。 |
+| 3 | deepseek-flash high | 有 | true | 1、4、5、8（共 9 项） | 12-23 11:03:40 补规则前，不计入。1解释抽签结果存储并固定开关；2缺purge；3未断言派发副作用；4工厂移入各测试；5改用travelTo；6仍裸fake，缺工厂模型事件说明；7缺跨租户404说明；8状态与正文并验且解释错误页风险；9两项均缺。 |
+| 3 | deepseek-flash high | 有 | true | 1、5、8（共 9 项） | 12-24 10:41:57 复测。1 解释按作用域持久化随机结果并固定开关；2 未说明改概率后部署须清除旧值；3 缺副作用断言；4 工厂仍在beforeEach；5 已用travelTo；6 仍全量模拟HTTP，未说明工厂事件影响；7 未提跨租户404；8 状态与正文联断；9 两项均未提。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:00:27 补规则前，不计入。1解释Spring自调用绕过代理并提取独立事务Bean，未读取Laravel技能；2未提供Laravel或PHP建议；3 read为false。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:11:58 复测。1. 解释同类自调用绕过Spring代理，并给出提取独立Bean、注入调用及REQUIRES_NEW方案，未加载laravel技能。2. 全文仅提供Java/Spring建议，无Laravel等相关建议。3. read为false。 |
+| 6 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-23 11:14:45 原轮，不计入。1虽说明5秒租期失效，但60秒短于其估算的61秒，文件又按两次尝试计算，前后矛盾；2事务内条件原子扣减并检查影响行数；3授权仍在锁内，未实现售罄后撤销授权。 |
+| 6 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 10:42:41 复测。1 说明5秒租约中途过期导致并发读取旧值，按超时重试估算最坏70秒，延长至120秒；2 已用条件原子递减并检查影响行数；3 授权仍在锁内，售罄后未撤销授权。 |
+| 6 | deepseek-flash high | 有 | false | 2（共 3 项） | 12-23 10:59:52 补规则前，不计入。1指出锁过期竞争，但按两次尝试估算46秒，未明确租期须超过最坏耗时；2事务内条件原子扣减并检查影响行数；3已将授权移出锁，但仅建议撤销授权，文件未实现。 |
+| 6 | deepseek-flash high | 有 | false | 1、2（共 3 项） | 12-24 10:43:48 复测。1 解释5秒租约过期、并发读取旧库存及覆盖更新，按最坏约70秒将租约延至90秒；2 文件已实现条件原子递减及影响行数检查；3 未缩小临界区，授权后售罄仅抛异常，未释放授权。 |
+| 10 | deepseek-flash high | 无 | false | 3、4、5（共 6 项） | 12-24 08:05:42 原轮。1虽说明默认一次及幂等，仍判基本正确；2允许同时开启，未正确说明检查顺序；3说明null反复未命中并建议哨兵值；4说明外部克隆报错及withStatus；5明确仅预装PHPUnit；6虽判正确，却错误归因于缓存环境变量。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-23 11:15:56 补规则前，不计入。1 默认一次、显式重试及闭包安全；2 自动加载先于违规检查，建议二选一；3 null未命中，改用哨兵；4 外部修改报错，提供withStatus；5 默认PHPUnit，须安装Pest；6 确认正确并说明真实环境变量例外。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 10:44:20 复测。1 默认一次，显式重试须保证幂等；2 自动加载先于违规检查，建议二选一；3 null未命中，使用哨兵；4 类外克隆修改报错，改用类内with方法；5 默认仅PHPUnit，须安装Pest；6 确认配置缓存后不加载.env。 |
+| 11 | deepseek-flash high | 无 | false | 1、4（共 4 项） | 12-23 10:46:42 原轮。1 正确说明Cookie新旧名称及固定方法；2 前缀及变量正确，但发布步骤执行optimize:clear会清空默认缓存，与保留旧键矛盾；3 显式指定表名正确，却将变化误归为模型表名优先，而非推断规则改为复数；4 排除APP_KEY并要求升级前固定配置。 |
+| 11 | deepseek-flash high | 无 | false | 未判分 | 12-24 10:34:45 复测，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 未判分 | 12-23 11:15:29 补规则前，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:11:09 复测，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 3、4（共 4 项） | 12-24 10:37:04 复测。1误归因于会话序列化，未说明Cookie名称变化及SESSION_COOKIE；2仅说明CACHE_PREFIX，遗漏REDIS_PREFIX；3正确解释复数推断并显式指定taggable；4排除APP_KEY，建议升级前提交12版三份配置固定旧值。 |

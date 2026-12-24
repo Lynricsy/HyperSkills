@@ -1,7 +1,8 @@
 # Testing a Laravel application
 
-Verified against: Laravel 13, Pest 4, PHPUnit 12. Every rule below has a PHPUnit equivalent; the
-examples use Pest because the Laravel 13 skeleton installs it.
+Verified against: Laravel 13 with Pest 4 on PHPUnit 12 and Pest 5 on PHPUnit 13. The
+`laravel/laravel` skeleton requires PHPUnit only, so check `composer.json` before writing Pest
+syntax; every rule below has a PHPUnit equivalent.
 
 ## Contents
 
@@ -44,8 +45,8 @@ it('returns 401 when no token is provided', function () { /* ... */ });
 it('does not include deployments from deleted environments', function () { /* ... */ });
 ```
 
-Not `it('works')`, not `it('handleMethod creates record')` — the first specifies nothing, the
-second names a method the file name already identified. Use one declaration style per file.
+Not `it('handles albums')`, not `it('handleMethod creates record')` — the first specifies nothing,
+the second names a method the file name already identified. Use one declaration style per file.
 `describe()` only when one file genuinely covers separate lifecycle actions.
 
 ## Test data
@@ -55,8 +56,8 @@ records created there hide the setup a reader needs and force every test in the 
 shape.
 
 - `create()` when the row must exist; `make()` only when the test does not touch the database.
-- A named factory state carries meaning: `User::factory()->unverified()->create()` says what the
-  state *is*, `create(['email_verified_at' => null])` says only what it contains.
+- A named factory state carries meaning: `Album::factory()->unreleased()->create()` says what the
+  state *is*, `create(['released_at' => null])` says only what it contains.
 - `for()` / relationship helpers to declare ownership, `recycle()` when several records must share
   one parent, `sequence()` when several need different attributes.
 - Create only records that arrange the behaviour or support an assertion.
@@ -84,7 +85,7 @@ Specifics that cause silent wrong results:
 
 - Create each fake **inside** the test that needs it, not in a file-level `beforeEach()` or
   `setUp()` — apart from the suite-wide safety fakes in `Pest.php` or the base `TestCase::setUp()`
-  (see [Speed](#speed) below).
+  (see [Suite speed](#suite-speed) below).
 - Pass class names to `Event::fake()` and `Queue::fake()`. A bare fake swallows every dispatch,
   including ones you did not expect — use it only when the test also asserts `assertNothingPushed()`.
 - Create factory records **before** `Event::fake()`. Factories rely on model events (a `creating`

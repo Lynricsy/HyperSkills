@@ -73,10 +73,10 @@ whether the ⚡ filename prefix is used at all.
 
 | Format | Command | Where it lands |
 |---|---|---|
-| Single-file (v4 default) | `make:livewire create-post` | `resources/views/components/⚡create-post.blade.php` |
-| Full-page | `make:livewire pages::create-post` | `resources/views/pages/⚡create-post.blade.php` |
-| Multi-file | `make:livewire create-post --mfc` | a `⚡create-post/` directory with `.php` + `.blade.php` |
-| Class-based (v3 style) | `make:livewire create-post --class` | `app/Livewire/CreatePost.php` + `resources/views/livewire/create-post.blade.php` |
+| Single-file (v4 default) | `make:livewire create-album` | `resources/views/components/⚡create-album.blade.php` |
+| Full-page | `make:livewire pages::create-album` | `resources/views/pages/⚡create-album.blade.php` |
+| Multi-file | `make:livewire create-album --mfc` | a `⚡create-album/` directory with `.php` + `.blade.php` |
+| Class-based (v3 style) | `make:livewire create-album --class` | `app/Livewire/CreateAlbum.php` + `resources/views/livewire/create-album.blade.php` |
 
 `php artisan livewire:convert <name>` moves an existing component between formats.
 
@@ -95,7 +95,7 @@ whether the ⚡ filename prefix is used at all.
 
 Applies when upgrading, or when reading a v3 codebase:
 
-- Full-page components register with `Route::livewire('/posts/create', CreatePost::class)`.
+- Full-page components register with `Route::livewire('/albums/create', CreateAlbum::class)`.
 - Config keys renamed: `layout` → `component_layout`, `lazy_placeholder` → `component_placeholder`.
 - `wire:model` now ignores child events; `wire:model.deep` restores the old behaviour.
 - `wire:scroll` → `wire:navigate:scroll`; `wire:transition` uses the View Transitions API and its
