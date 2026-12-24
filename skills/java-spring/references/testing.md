@@ -1,6 +1,6 @@
 # Testing a Spring Boot application
 
-Verified against: Spring Boot 4.1 (JUnit 5/6, Mockito 5, AssertJ, Testcontainers).
+Verified against: Spring Boot 4.2 (JUnit 6, Mockito 5, AssertJ, Testcontainers 2).
 
 ## Contents
 
@@ -33,9 +33,9 @@ Reaching for `@SpringBootTest` by default is the single biggest cause of slow su
 
 ```java
 @ExtendWith(MockitoExtension.class)
-class OrderServiceTest {
-    @Mock OrderRepository orders;
-    @InjectMocks OrderService service;
+class AppointmentServiceTest {
+    @Mock AppointmentRepository appointments;
+    @InjectMocks AppointmentService service;
 }
 ```
 
@@ -55,7 +55,7 @@ declaration, which can be folded into a composed annotation:
 
 ```java
 @SpringBootTest
-@MockitoBean(types = { OrderService.class, UserService.class })
+@MockitoBean(types = { AppointmentService.class, PatientService.class })
 @MockitoBean(name = "ps1", types = PrintingService.class)
 class ApplicationTests { }
 ```
@@ -69,18 +69,20 @@ Loads controllers, converters, `@ControllerAdvice` and the security filter chain
 Collaborators are supplied with `@MockitoBean`.
 
 ```java
-@WebMvcTest(OrderController.class)
-class OrderControllerTest {
+@WebMvcTest(AppointmentController.class)
+class AppointmentControllerTest {
     @Autowired MockMvcTester mvc;
-    @MockitoBean OrderService orderService;
+    @MockitoBean AppointmentService appointments;
 
     @Test
-    @WithMockUser(roles = "USER")
-    void rejectsEmptyBody() {
-        assertThat(mvc.post().uri("/api/v1/orders").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("{}"))
-            .hasStatus(HttpStatus.BAD_REQUEST)
-            .bodyJson().extractingPath("$.type").isEqualTo("about:blank");
+    @WithMockUser
+    void returnsTheRoom() {
+        UUID id = UUID.randomUUID();
+        given(appointments.find(id)).willReturn(new AppointmentView(id, "B2"));
+
+        assertThat(mvc.get().uri("/api/appointments/{id}", id))
+            .hasStatusOk()
+            .bodyJson().extractingPath("$.room").isEqualTo("B2");
     }
 }
 ```
@@ -107,28 +109,29 @@ Two rules turn this slice from decorative into useful:
 ```java
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = Replace.NONE)
-@Import(TestcontainersConfig.class)
-class OrderRepositoryTest {
+@Import(PostgresForTests.class)
+class AppointmentRepositoryTest {
     @Autowired TestEntityManager em;
-    @Autowired OrderRepository orders;
+    @Autowired AppointmentRepository appointments;
 
     @Test
-    void findByStatusReturnsOnlyMatching() {
-        em.persist(Order.create(OrderStatus.PENDING));
-        em.persist(Order.create(OrderStatus.SHIPPED));
+    void overlappingIgnoresTouchingSlots() {
+        em.persist(Appointment.book("B2", at("09:00"), at("09:30")));
+        em.persist(Appointment.book("B2", at("09:30"), at("10:00")));
         em.flush();     // SQL actually reaches the database
-        em.clear();     // first-level cache evicted, so the query really runs
+        em.clear();     // context emptied, so entities are rebuilt from the rows
 
-        assertThat(orders.findByStatus(OrderStatus.PENDING)).hasSize(1);
+        assertThat(appointments.findOverlapping("B2", at("09:10"), at("09:30"))).hasSize(1);
     }
 }
 ```
 
 1. **Set up through `TestEntityManager`, not through the repository under test.** Using the
    repository for both setup and assertion means a bug in it can mask itself.
-2. **`flush()` then `clear()` before asserting.** Without `flush()` the insert may still be
-   pending; without `clear()` the repository call is served from Hibernate's first-level cache and
-   the query is never executed. The test passes while asserting nothing.
+2. **`flush()` then `clear()` before asserting.** Without `clear()`, `findById` returns the managed
+   instance and issues no SQL at all. A derived or JPQL query does run (Hibernate flushes first),
+   but each returned row resolves to the instance the test just built, so column mapping,
+   converters, database defaults and a preceding bulk update are never checked.
 
 The surrounding transaction also hides two production failures: lazy associations always resolve,
 and constraint violations surface only at the rollback that never happens. Force a `flush()` where
@@ -148,10 +151,10 @@ engine and let `@ServiceConnection` wire the properties:
 import org.testcontainers.postgresql.PostgreSQLContainer;   // Testcontainers 2
 
 @TestConfiguration(proxyBeanMethods = false)
-class TestcontainersConfig {
+class PostgresForTests {
     @Bean @ServiceConnection
-    PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:17-alpine");
+    PostgreSQLContainer database() {
+        return new PostgreSQLContainer("postgres:18");
     }
 }
 ```
@@ -172,8 +175,8 @@ letting it be the default.
 ```java
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(TestcontainersConfig.class)
-class OrderIntegrationTest {
+@Import(PostgresForTests.class)
+class BookingFlowTest {
     @Autowired RestTestClient client;
 }
 ```

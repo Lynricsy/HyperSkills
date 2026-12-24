@@ -4,7 +4,7 @@ description: "Guides Java and Kotlin Spring Boot services: web, Spring Data JPA,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -79,15 +79,17 @@ Paths below are relative to this skill's directory.
     rollback-only still fails the commit with `UnexpectedRollbackException`.
 13. Never send mail, publish to a broker or invalidate a cache inside the transaction. Publish an
     application event and act on `@TransactionalEventListener(AFTER_COMMIT)` — a rollback cannot
-    unsend an e-mail.
+    unsend an e-mail. An outbox relay is no exception: it claims rows with a lease, commits, then
+    sends (`references/data-jpa.md`, "Side effects after commit").
 14. Map enums with `@Enumerated(EnumType.STRING)` and version with a wrapper `Long`. `ORDINAL`
-    remaps every row when a constant is inserted, and a primitive `version` breaks Spring Data's
-    new-entity detection because JPA reads `0` as already persisted.
+    remaps every row when a constant is inserted, and with an assigned id a primitive `version`
+    leaves Spring Data no null to detect a new entity, so `save()` merges instead of persisting.
 15. Set `fetch = FetchType.LAZY` on every `@ManyToOne` and `@OneToOne`; both default to eager. Keep
     Lombok `@Data` off entities — the generated `equals`/`hashCode`/`toString` walks associations
     and triggers lazy loads.
 16. Fix an N+1 with a projection first, an `@EntityGraph` second, a `join fetch` third. Never
-      `join fetch` two collections in one query: the cartesian product forces in-memory pagination.
+    `join fetch` two collections in one query (`MultipleBagFetchException`, or a cartesian product
+    with sets), and below Boot 4.1 never page a collection fetch: it pages in memory.
 17. Set `spring.jpa.open-in-view=false` and fix what breaks. Left on, every lazy association
     resolves during view rendering, outside a transaction, on a connection held for the whole
     request.
@@ -103,8 +105,8 @@ Paths below are relative to this skill's directory.
 21. Use the narrowest test slice that gives confidence, and `@MockitoBean`/`@MockitoSpyBean` for
     collaborators — `@MockBean` and `@SpyBean` were removed in Boot 4.
 22. In a `@DataJpaTest`, set data up through `TestEntityManager` and call `flush()` then `clear()`
-    before asserting. Without `clear()` the assertion is served from Hibernate's first-level cache
-    and the query is never executed, so the test passes while proving nothing.
+    before asserting. Without `clear()`, `findById` issues no SQL and queries hand back the
+    instances the test just built, so mappings and database defaults are never checked.
 23. Run repository tests against the real engine with Testcontainers and `@ServiceConnection`. An
     embedded database has different SQL, types and constraint behaviour, so a green H2 test says
     nothing about production.
@@ -226,20 +228,18 @@ For `review` (and any other report on existing code), group findings by file, or
 with no preamble:
 
 ```
-src/main/java/com/example/order/OrderService.java
-  L31 blocking - submitBatch calls this.submitOne(id), so the proxy is bypassed and
-       REQUIRES_NEW never takes effect; every item shares the outer transaction.
-       before: ids.forEach(id -> this.submitOne(id));
-       after:  ids.forEach(id -> orderProcessor.submitOne(id));   // separate bean
-  L38 blocking - confirmation e-mail is sent inside the transaction; a later rollback
-       cannot unsend it. Publish OrderSubmitted and handle it in
-       @TransactionalEventListener(phase = AFTER_COMMIT).
-  L45 important - findAll() then getItems()/getCustomer() per row is an N+1 over the whole
-       table. Use a projection query filtered by status.
+src/main/java/com/example/clinic/AppointmentImporter.java
+  L31 blocking - importFile throws the checked CsvFormatException, which does not roll back,
+       so the rows saved before the malformed line stay committed.
+       before: @Transactional
+       after:  @Transactional(rollbackFor = CsvFormatException.class)
+  L57 blocking - a duplicate row's DataIntegrityViolationException from saveAndFlush() is caught
+       and skipped, but the transaction is already rollback-only and the commit throws
+       UnexpectedRollbackException. Look up existing keys before the insert.
 
-src/main/java/com/example/order/Order.java
-  L28 important - @Enumerated(EnumType.ORDINAL): inserting an enum constant silently
-       remaps existing rows. Use EnumType.STRING with an explicit length.
+src/main/java/com/example/clinic/ImportProperties.java
+  L12 important - `Duration pollInterval` is bound from `poll-interval: 30`, which means
+       30 ms. Write `30s`.
 ```
 
 Severities: `blocking` (data loss, wrong behaviour, security hole, removed API), `important`

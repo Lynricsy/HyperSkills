@@ -1,6 +1,6 @@
 # Auto-configuration, beans and configuration properties
 
-Verified against: Spring Boot 4.1.
+Verified against: Spring Boot 4.2.
 
 ## Contents
 
@@ -28,7 +28,8 @@ The two rules that explain most surprises:
 matched, which did not, and why. Read it before adding a bean to "force" something.
 
 Order matters only through `@AutoConfiguration(before = …, after = …)` in an auto-configuration
-class; `@Order` on a plain `@Bean` method does nothing for wiring.
+class. `@Order` on a `@Bean` method only sorts injected collections and ordered chains such as
+`SecurityFilterChain`; it never decides which bean is created or wins.
 
 ## Beans and injection
 
@@ -48,9 +49,9 @@ class; `@Order` on a plain `@Bean` method does nothing for wiring.
 ## Typed configuration properties
 
 ```java
-@ConfigurationProperties("app.payments")
+@ConfigurationProperties("app.geocoder")
 @Validated
-public record PaymentProperties(
+public record GeocoderProperties(
         @NotBlank String baseUrl,
         @NotNull Duration readTimeout,
         @DefaultValue("3") int maxRetries,
@@ -60,11 +61,11 @@ public record PaymentProperties(
 }
 ```
 
-- A record is not a bean by itself: register it with `@EnableConfigurationProperties(PaymentProperties.class)`
+- A record is not a bean by itself: register it with `@EnableConfigurationProperties(GeocoderProperties.class)`
   or `@ConfigurationPropertiesScan`. This is the single most common reason a "properties class"
   binds nothing.
-- `@Validated` needs a validation provider on the classpath (`spring-boot-starter-validation`).
-  Without it the annotations are inert and invalid configuration reaches production.
+- `@Validated` needs `spring-boot-starter-validation`. With only the Jakarta Validation API on the
+  classpath, startup fails with "no implementation could be found".
 - Nested objects need `@Valid` to be validated at all.
 - Durations and sizes take units (`5s`, `10MB`). A bare number is interpreted in the annotated unit
   or in milliseconds — an easy factor-of-1000 outage. `@NotNull` on a `Duration` does not reject
@@ -78,9 +79,11 @@ no metadata, no IDE completion, and no single place to see what a feature needs.
 
 ## Property sources and profiles
 
-Later sources override earlier ones: defaults in the jar, then `application.yml` outside it, then
-profile-specific documents, then environment variables, then command-line arguments. Relaxed
-binding maps `APP_PAYMENTS_BASE_URL` onto `app.payments.base-url`.
+Later sources override earlier ones: `application.yml` in the jar, `application-{profile}.yml` in
+the jar, `application.yml` outside it, `application-{profile}.yml` outside it, environment
+variables, Java system properties, command-line arguments. Location beats profile: a mounted plain
+`application.yml` overrides the packaged `application-prod.yml`. Relaxed binding maps
+`APP_GEOCODER_BASEURL` onto `app.geocoder.base-url`: dots become underscores and dashes are removed.
 
 - YAML lists are replaced wholesale, not merged, when a higher-precedence source defines them.
 - Do not activate a profile from inside a document that profile activates; use
@@ -93,8 +96,8 @@ binding maps `APP_PAYMENTS_BASE_URL` onto `app.payments.base-url`.
 
 ```java
 new ApplicationContextRunner()
-    .withUserConfiguration(PaymentConfig.class)
-    .withPropertyValues("app.payments.base-url=", "app.payments.read-timeout=5s")
+    .withUserConfiguration(GeocoderConfig.class)
+    .withPropertyValues("app.geocoder.base-url=", "app.geocoder.read-timeout=5s")
     .run(context -> assertThat(context).hasFailed());
 ```
 
@@ -110,7 +113,7 @@ Spring Framework 7 annotates its own API with JSpecify, and Boot 4 follows. For 
 
 ```java
 @NullMarked
-package com.example.orders;
+package com.example.clinic;
 
 import org.jspecify.annotations.NullMarked;
 ```

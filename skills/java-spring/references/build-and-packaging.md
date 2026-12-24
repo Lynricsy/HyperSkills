@@ -1,6 +1,6 @@
 # Build, startup and packaging
 
-Verified against: Spring Boot 4.1, GraalVM 25+.
+Verified against: Spring Boot 4.2, GraalVM 25+.
 
 ## Contents
 
@@ -56,19 +56,19 @@ A hand-written Dockerfile must be multi-stage and must extract the jar so depend
 application code land in different layers:
 
 ```dockerfile
-FROM eclipse-temurin:25-jdk AS builder
-WORKDIR /build
-COPY target/app.jar app.jar
-RUN java -Djarmode=tools -jar app.jar extract --layers --destination extracted
+FROM eclipse-temurin:21-jre AS unpack
+WORKDIR /unpack
+COPY build/libs/clinic.jar clinic.jar
+RUN java -Djarmode=tools -jar clinic.jar extract --layers --destination out
 
-FROM eclipse-temurin:25-jre
-WORKDIR /app
-COPY --from=builder /build/extracted/dependencies/ ./
-COPY --from=builder /build/extracted/spring-boot-loader/ ./
-COPY --from=builder /build/extracted/snapshot-dependencies/ ./
-COPY --from=builder /build/extracted/application/ ./
+FROM eclipse-temurin:21-jre
+WORKDIR /srv
+COPY --from=unpack /unpack/out/dependencies/ ./
+COPY --from=unpack /unpack/out/spring-boot-loader/ ./
+COPY --from=unpack /unpack/out/snapshot-dependencies/ ./
+COPY --from=unpack /unpack/out/application/ ./
 USER 1000
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "clinic.jar"]
 ```
 
 A plain `mvn package` does not create `target/dependencies/` or `target/application/`; those come
@@ -83,9 +83,9 @@ it.
 
 - Verify JVM ergonomics under the actual CPU and memory limits. The JVM sizes the heap from the
   container limit, so a limit change silently changes GC behaviour.
-- Configure graceful shutdown (`server.shutdown=graceful`,
-  `spring.lifecycle.timeout-per-shutdown-phase`) to be shorter than the platform's termination
-  grace period, or in-flight requests are killed anyway.
+- Graceful shutdown is the default since Boot 3.4 with 30 s per phase. Keep
+  `spring.lifecycle.timeout-per-shutdown-phase` shorter than the platform's termination grace
+  period, which is also 30 s in Kubernetes, or in-flight requests are killed anyway.
 - Expose liveness and readiness separately (see the observability topic) and give expensive
   initialisation a startup probe.
 

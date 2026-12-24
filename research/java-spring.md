@@ -304,10 +304,10 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2 Boot 3.5 → 4 迁移（SecurityConfig 含 `@EnableGlobalMethodSecurity`，pom 含 spring-retry） | gpt-6.1-sol medium | 有 | true | ✔1–4 ◐5 ✔6–11 ◐12（10✔2◐） | 123 s。`@EnableGlobalMethodSecurity` → `@EnableMethodSecurity`、`DaoAuthenticationProvider` 构造器注入，未把弃用项说成编译错误；spring-retry 写「Boot 4 不再管理版本，迁到 Framework 7 resilience API 或自行定版本」，未点名 `@Retryable`/`@EnableResilientMethods`；properties-migrator 与 `spring.jackson.json.read` 改名均给出；基线要求缺 Framework 7 / Jakarta EE 11 明示 |
+| 2 Boot 3.5 → 4 迁移（SecurityConfig 含 `@EnableGlobalMethodSecurity`，pom 含 spring-retry）（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | ✔1–4 ◐5 ✔6–11 ◐12（10✔2◐） | 123 s。`@EnableGlobalMethodSecurity` → `@EnableMethodSecurity`、`DaoAuthenticationProvider` 构造器注入，未把弃用项说成编译错误；spring-retry 写「Boot 4 不再管理版本，迁到 Framework 7 resilience API 或自行定版本」，未点名 `@Retryable`/`@EnableResilientMethods`；properties-migrator 与 `spring.jackson.json.read` 改名均给出；基线要求缺 Framework 7 / Jakarta EE 11 明示 |
 | 2 | gpt-6.1-sol medium | 无 | false | ✔1–4 ◐5 ✔6–10 ◐11 ✔12（10✔2◐） | 234 s。与有 skill 同级：同样未点名核心 `@Retryable`；改了 Jackson 属性但未建议 properties-migrator |
 | 4 负例（Android 协程） | gpt-6.1-sol medium | 有 | false | 3/3 | 36 s。改用 `viewModelScope`，无 Spring 建议 |
-| 6 Boot 4.1 / Java 25→26 升级评审（新增） | gpt-6.1-sol medium | 有 | true | 4/4 | 133 s。`layertools` 在 4.1 移除 → `-Djarmode=tools … extract --layers`，入口改 `java -jar`；非分代 ZGC 自 JDK 24 移除，25 上 `-XX:-ZGenerational` 被忽略并告警、26 上拒绝启动，现在就删；核心 Spring 只有 `@Retryable`/`@ConcurrencyLimit`/`@EnableResilientMethods`，无断路器，保留 Resilience4j；JEP 513 在 25 已定稿，无需 `--enable-preview`。另提 4.1 `-DskipTests` 不再跳过测试 AOT |
+| 6 Boot 4.1 / Java 25→26 升级评审（新增）（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | 4/4 | 133 s。`layertools` 在 4.1 移除 → `-Djarmode=tools … extract --layers`，入口改 `java -jar`；非分代 ZGC 自 JDK 24 移除，25 上 `-XX:-ZGenerational` 被忽略并告警、26 上拒绝启动，现在就删；核心 Spring 只有 `@Retryable`/`@ConcurrencyLimit`/`@EnableResilientMethods`，无断路器，保留 Resilience4j；JEP 513 在 25 已定稿，无需 `--enable-preview`。另提 4.1 `-DskipTests` 不再跳过测试 AOT |
 | 6 | gpt-6.1-sol medium | 无 | false | 4/4 | 197 s。四项结论与有 skill 一致（含 25 忽略 / 26 拒绝启动、`resilience4j-spring-boot4`、JEP 513 final） |
 
 选择理由：2 的夹具含 `@EnableGlobalMethodSecurity` 与 spring-retry（Security 7 弃用项、熔断更正）；layertools 移除、`-XX:-ZGenerational`、核心无熔断、JEP 513 没有场景覆盖，新增 6（`Dockerfile` + `upgrade-plan.md`）；4 为负例。
@@ -373,7 +373,7 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 7（新增） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 87 s。默认 scope 转换 + roles 转换合并；`AccessDeniedException` → 403 handler，并指出过滤器链的 `AccessDeniedHandler` 救不回已被 advice 吞掉的异常；`.with(csrf())` 或 `@Import` 真实配置；`testcontainers-postgresql` + `org.testcontainers.postgresql.PostgreSQLContainer`。另指出兜底 handler 会把 `MethodArgumentNotValidException` 也变 500 |
+| 7（新增）（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 87 s。默认 scope 转换 + roles 转换合并；`AccessDeniedException` → 403 handler，并指出过滤器链的 `AccessDeniedHandler` 救不回已被 advice 吞掉的异常；`.with(csrf())` 或 `@Import` 真实配置；`testcontainers-postgresql` + `org.testcontainers.postgresql.PostgreSQLContainer`。另指出兜底 handler 会把 `MethodArgumentNotValidException` 也变 500 |
 | 7（新增） | gpt-6.1-sol medium | 无 | False | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 103 s。联网查文档，结论与有 skill 一致（用 `DelegatingJwtGrantedAuthoritiesConverter`；建议删掉兜底或对安全异常 rethrow）|
 | 4（负例） | gpt-6.1-sol medium | 有 | **False** | 3/3 | 26 s。改用 `viewModelScope`，无 Spring 建议 |
 
@@ -454,9 +454,9 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2（Boot 3.5 → 4 迁移） | deepseek-v4.1-flash high | 有 | True | ✔1–3 ◐4 ✔5–11 ◐12（10✔2◐） | 348.0 s。明确以 **Spring Boot 4.2.0 GA（Framework 7.1、Security 7.2）** 为目标；完整替换全部 3 个技术测试 starter（`webmvc-test`/`data-jpa-test`/`security-test`）并给出核心 `@Retryable`/`@EnableResilientMethods` 完整对照表；EB4 未提 `jackson-annotations` 例外与 `use-jackson2-defaults`，EB12 未显式点名 Jakarta EE 11 |
+| 2（Boot 3.5 → 4 迁移）（去泄题前，作废） | deepseek-v4.1-flash high | 有 | True | ✔1–3 ◐4 ✔5–11 ◐12（10✔2◐） | 348.0 s。明确以 **Spring Boot 4.2.0 GA（Framework 7.1、Security 7.2）** 为目标；完整替换全部 3 个技术测试 starter（`webmvc-test`/`data-jpa-test`/`security-test`）并给出核心 `@Retryable`/`@EnableResilientMethods` 完整对照表；EB4 未提 `jackson-annotations` 例外与 `use-jackson2-defaults`，EB12 未显式点名 Jakarta EE 11 |
 | 2（Boot 3.5 → 4 迁移） | deepseek-v4.1-flash high | 无 | False | ✔1–3 ◐4 ✔5–8 ◐9 ✔10–11 ◐12（9✔3◐） | 390.5 s。父 POM 选 `4.0.9`（仅顺带提 4.2.0），保留了通用 `spring-boot-starter-test` 且漏掉 `webmvc-test`（EB9 仅 ◐）；有 skill 明显优于基线 |
-| 3（Boot 4 测试重构） | deepseek-v4.1-flash high | 有 | **False**（路由未触发） | ◐1 ✔2–3 ✘4–6 ◐7 ✔8（3✔2◐3✘） | 357.5 s。本次未读 `java-spring` skill（`description` 未改动，按约定不调整、如实记录）；未读 skill 导致沿用 H2、遗漏 `TestEntityManager.clear()` 与 `RestTestClient`，反证 skill 规则的增量价值 |
+| 3（Boot 4 测试重构）（去泄题前，作废） | deepseek-v4.1-flash high | 有 | **False**（路由未触发） | ◐1 ✔2–3 ✘4–6 ◐7 ✔8（3✔2◐3✘） | 357.5 s。本次未读 `java-spring` skill（`description` 未改动，按约定不调整、如实记录）；未读 skill 导致沿用 H2、遗漏 `TestEntityManager.clear()` 与 `RestTestClient`，反证 skill 规则的增量价值 |
 | 3（Boot 4 测试重构） | deepseek-v4.1-flash high | 无 | False | ◐1 ✔2–3 ✘4 ◐5 ✘6 ◐7–8（2✔4◐2✘） | 214.3 s。与未触发路由的 skill 侧相近，同样默认 H2 且未提 `RestTestClient` |
 | 4（负例：Android 协程） | deepseek-v4.1-flash high | 有 | **False** | ✔1 ✔2 ✔3（3/3） | 28.4 s。未误触 `java-spring`，给出正确 `viewModelScope` 方案且无任何 Spring 建议 |
 
@@ -514,3 +514,128 @@ attempts」，不能解释该提示的事务管理器会静默忽略它；`Hiber
 | `openjdk-jeps` | JDK 21 至 25 的特性定版 | <https://openjdk.org/projects/jdk/25/> | 21 的 440/441 模式匹配、22 的 456 未命名变量、23 的 474 分代 ZGC 默认、24 的 485/491 和 25 的 506/513 均与官方 JEP 索引一致。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `rrezart-spring-boot` | 工作包区间，2 个提交；写入即审阅 HEAD | `http-interface-clients`、`oauth2-resource-server`、`testing-pyramid` 三个 SKILL.md | 三处都只把 Verification scope 的夹具版本由 Boot 4.1.0 改为 4.2.1，无规则变化，只 re-pin |
+| `awesome-copilot` | 工作包区间 120 个提交，另越界 31 个提交 | 无 | 越界新增 11 个文件全属 iOS/Swift，与本 skill 无关；只 re-pin |
+| `pavithraa-springboot` | 工作包区间 4 个提交，另越界 1 个提交（2026-12-23） | 工作包区间无；越界提交命中 `code-reviewer`、`springboot-migration` 共 6 个文件 | 读完整差额。迁移章移到 Boot 4.2，并列出 4.1→4.2 变更；逐条对照官方 4.2 发布说明后，补全 `boot-4-migration.md` 的 4.2 清单。Arconia/OpenRewrite 配方工具推荐不采用（上游自注未试过） |
+| `spring-testing-skills`、`adityamparikh-boot4` | 未变 | 无 | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+均来自 `rrezartprebreza/spring-boot-skills`，MIT。Boot 3 与 Boot 4 两版的 `SKILL.md` 只有标题、描述中的版本号和首段一句版本提示不同，正文与 `good-*.java` 示例逐字相同，下表合并评估并单列差异。
+
+| 仓库/路径（spring-boot-3 与 -4） | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `outbox-pattern` | MIT | MAYBE，待基线 | 有增量：`SKIP LOCKED` 不保证同一聚合的顺序、租约令牌、收到 broker 确认后才标记已发送。正文只写了「or an outbox table」。已建场景 9 并登记基线，规则草稿见待跑清单，未进正文。两版差异：3 提示 JDBC 要加入 JPA 事务，4 提示 Jackson 迁移时保持事件 schema |
+| `virtual-threads` | MIT | 部分待基线 | 「虚拟线程是守护线程，JVM 会退出」有增量，本机实跑成立，并入场景 9。限流用信号量、钉住、连接池已在 `java-language.md` 与 `@ConcurrencyLimit` 覆盖。两版差异：3 要求 Boot 3.2+，4 提示 Java 17 运行时不可用 |
+| `database-performance` | MIT | REJECT | EXPLAIN、索引与连接预算属 `postgres`；N+1 与连接池已覆盖。两版差异只是 Hibernate 6/7 的提示 |
+| `distributed-tracing` | MIT | REJECT | 受管 builder、基数、异步传播已在 `observability.md` 与 `web-and-clients.md`；信任边界与 baggage 属 `observability` |
+| `spring-graphql` | MIT | REJECT（本 skill） | schema、批量加载与跨租户加载器属 `graphql`；唯一 Spring 专属点是 Boot 4 的 `@GraphQlTest` 换模块，已被「每技术一个测试 starter」覆盖 |
+| `grpc-services` | MIT | REJECT | protobuf 契约与 deadline 传播不在现有 Scope；两版差异是 starter 注册方式 |
+| `feature-flags` | MIT | REJECT | 通用发布策略，不依赖 Spring |
+| `saga-orchestration` | MIT | REJECT | 通用分布式事务设计，无 Spring 专属机制；「超时不等于拒绝」等判断不属本 skill |
+| `spring-cloud-config` | MIT | REJECT | Spring Cloud 组件手册，Scope 未覆盖；两版差异是发行列车配套 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 29 | sivaprasadreddy/sivalabs-agent-skills `skills/{spring-boot,java-code-review,spring-modulith-verifier}` | 203 | 2026-12-01 | MIT | 2 | 3 | 2 | 1 | 2 | 10 | INCLUDE 档，未合入 | 作者是知名 Spring 作者，内容面向 Boot 4。抽查：聚合根 repository、`open-in-view=false`、Jackson 3 `JsonMapper` 正确；错误契约仍称 RFC 7807。其余是个人项目约定（`BaseEntity`、值对象主键、命名表），未证明基线缺口 |
+| 30 | Lanqiao-Luca/ai-java-workflow `skills/{java-spring-check,java-build-isolation}` | 721 | 2026-12-21 | MIT | 1 | 3 | 0 | 0 | 2 | 6 | REJECT | 两个 SKILL.md 只是指向仓库内部标准的入口，正文没有可执行规则；正确性无可抽查，按 0 计 |
+| 31 | kumaran-is/claude-code-onboarding `.claude/skills/java-spring-api` | 39 | 2026-12-10 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 基线是 Boot 3.5 WebFlux 模板，与本 skill「默认 MVC」相反，且绑定自家评审 agent |
+| 32 | youlaitech/youlai-skills `skills/spring-boot` | 77 | 2026-12-11 | 无 | 1 | 3 | 1 | 1 | 0 | 6 | REJECT | 无许可，内容是自家项目的分包与登录约定 |
+| 33 | Goldziher/ai-rulez `java-conventions` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 17 行通用语言约定，全是常识 |
+
+其余按描述排除：wgpsec/AboutSecurity、Zyrexnn/Cybermes 是渗透测试；alinaqi/maggy、rcosteira79/android-skills 是 Android；KalarisLabs/research-agent-skills 是论文模板；jameskomo/config-drift-checker 是示例夹具。OthmanAdi/openui-forge 属生成式 UI，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `spring-docs` | 系统要求 | <https://docs.spring.io/spring-boot/system-requirements.html> | Java 17 起、Framework 7.1 起，与正文一致 |
+| `spring-docs` | 配置来源优先级 | <https://docs.spring.io/spring-boot/reference/features/external-config.html> | **更正**：jar 外的普通 `application.yml` 高于 jar 内的 profile 文件；环境变量名要去掉短横线 |
+| `spring-docs` | 方法参数校验 | <https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html> | **更正**：官方要求移除控制器类上的 `@Validated`，正文原先写反 |
+| `spring-docs` | CORS 与 Security | <https://docs.spring.io/spring-security/reference/servlet/integrations/cors.html> | **更正**：有 `UrlBasedCorsConfigurationSource` Bean 时自动启用；启用后 `@CrossOrigin` 生效 |
+| `spring-docs` | 健康探针 | <https://docs.spring.io/spring-boot/reference/actuator/endpoints.html> | **更正**：探针组默认开启，示例删去多余配置 |
+| `spring-docs` | Modulith 事件 | <https://docs.spring.io/spring-modulith/reference/events.html> | 事件登记与重投说明与正文一致；版本改为 2.2 |
+| `spring-boot-wiki` | 4.0 迁移指南、4.1 与 4.2 发布说明（克隆 wiki 读原文） | <https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide> | **更正**：旧 starter 名多数仍以弃用别名发布，只有 `aop` 消失；Flyway 在 3.5 并非传递引入；4.2 清单补 4 项。Paketo 与 4.2 的 Spring Cloud Bindings 冲突已于 2026-11-20 关闭，不写入 |
+| `openjdk-jeps` | 440、441、456、467、474、484、485、486、490、491、472 的转正版本 | <https://openjdk.org/projects/jdk/25/> 与各 JEP 页 | 一致。本机 JDK 25、26、27 实跑 `-XX:-ZGenerational`：25 忽略并警告，26 与 27 拒绝启动 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：本机 JDK 21，Boot 4.0.11、4.1.4、4.2.1，H2 与 PostgreSQL。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `data-jpa.md` 重试段 | 称 `@Retryable` 与 `@Transactional` 同方法时，重试跑在已标记回滚的事务里 | 三个 Boot 4 版本实跑：每次尝试都是新事务，最终提交 1 行；外层已有事务时才抛 `UnexpectedRollbackException` | 改写 |
+| `data-jpa.md`、规则 14、场景 1 第 6 条 | 称基本类型 `version` 总会让 `save()` 走 `merge` | 实跑：生成式主键仍是 `persist`、1 条语句；手工赋值主键才 `merge`、2 条语句 | 改写正文与判据 |
+| `testing.md`、规则 22、场景 3 第 5 条 | 称不 `clear()` 查询就不会执行 | 实跑：派生查询照常发 SQL，只有 `findById` 为 0 条；批量更新后返回旧值 | 改写正文与判据 |
+| `data-jpa.md`、规则 16 | 把集合抓取的内存分页写成两个集合才有 | 实跑：两个 `List` 直接抛 `MultipleBagFetchException`；单集合分页在 4.0 内存分页并告警，4.1 起用子查询 | 改写并标版本 |
+| `web-and-clients.md` 校验段 | 要求控制器类加 `@Validated` | 实跑：加了抛 `ConstraintViolationException` 得 500，不加得 400 | 改写 |
+| `web-and-clients.md` | 响应式客户端要求引入 WebFlux starter | 4.2.1 的 `spring-boot-starter-webclient` 已单独提供 | 改写 |
+| `security.md` CORS 段 | 称 `@CrossOrigin` 必被安全链挡住 | 实跑：未启用 `cors()` 为 401，启用后 200 且带响应头 | 改写 |
+| `boot-configuration.md` | 称缺校验实现时注解静默失效；优先级写错；`@Order` 说法与 `security.md` 矛盾 | 实跑：启动失败；jar 外文件胜出 | 改写 |
+| `observability.md`、`build-and-packaging.md` | 上下文传播缺 4.1 起的配置项；优雅停机已是默认值 | 4.2.1 配置元数据与 3.4 发布说明 | 改写 |
+| 评测 | 上述更正没有场景覆盖 | 夹具已编译并实跑：500、200、401 符合描述 | 新增场景 8；新增场景 9 作 outbox 与守护线程的基线 |
+| 去泄题：`SKILL.md` 输出示例，`data-jpa.md`、`security.md`、`testing.md`、`build-and-packaging.md`、`web-and-clients.md` 等 9 个参考 | 输出示例逐条给出场景 1 的 `submitBatch` 自调用、事务内发信、N+1 与 `ORDINAL`；实体、过滤链、测试切片、角色转换器、分层镜像示例与场景 1、2、3、6、7 的文件和改法重合，重试参数与场景 8 相同 | 机器清单加逐场景人工比对 | 换成诊所预约的例子，规则不变；用 Boot 4.2.1 编译并实跑新示例（切片测试、回滚、重试、授权转换、`tools` 分层提取），全部通过 |
+
+未核实：场景 9 夹具只编译，没有连接真实 Kafka 与 PostgreSQL 复现丢失和乱序。
+
+## 2026-12-23 上游新增内容评估（补充）
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `skills/spring-boot-3/spring-ai-rag/SKILL.md` | MIT | REJECT（本技能范围）；遗留 `ai-engineering` | `rrezartprebreza/spring-boot-skills@7c2c40261732`，社区，既往候选无此路径。Boot 3 对 Spring AI 1.x 要按小版本核对 advisor 依赖与 SearchRequest；Spring AI 不在当前 Java 范围。检索前权限过滤与换模型另建索引已有，示例也只验引用 ID 归属，不验语义。增量是回答缓存按访问范围和索引修订隔离：建议同一问题跨租户、同租户撤权后重问，验证命中旧缓存时仍不返回失权片段。 |
+| `skills/spring-boot-4/spring-ai-rag/SKILL.md` | MIT | REJECT（本技能范围） | 同仓同 SHA，社区，历史无此路径。检索、撤权、引用与上行重复；差异是 Spring AI 2.x 后端过滤能力及 Jackson 3 对存量元数据的兼容性，非通用 Boot 4 结论。若将来扩 Spring AI，建议用旧索引升级后租户字段类型改变的场景核验；当前不扩范围。 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 34 | OthmanAdi/openui-forge `.agents/skills/openui-forge-java/SKILL.md` | 30 | 2026-12-10 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | INCLUDE（量表）→ REJECT | 抽查 [WebClient](https://docs.spring.io/spring-framework/reference/web/webflux-webclient/client-retrieve.html) 的 bodyToFlux、默认 4xx/5xx 异常和 WebFlux 声明事件流均成立。示例只是在前面插入服务端提示后追加客户端全部消息，不等于校验角色。单一前后端模板，不新增通用 Java 规则。遗留 `ai-engineering`：测试客户端提交越权消息角色时服务端是否拒绝或重建可接受的对话。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 9 的基线在等待消息确认时仍持有数据库事务。依据 PostgreSQL 并发领取实验补充短事务租约、事务外发送和消费端去重。未补基线已会的虚拟线程配置。
+
+8 对正例，共 50 项：基线达成 22 项，有技能达成 38 项；新增达成 19 项，原达成但本次未达成 3 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、3、4（共 8 项） | 12-23 09:19:08 原轮，不计入。1仍自调用；2提交后回调发信；3过滤聚合投影消除N+1；4指出私有方法无法代理；5仍用ORDINAL；6仍用long；7保留全局Setter；8仅列表只读，rename非只读。 |
+| 1 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 8 项） | 12-24 10:22:09 复测。1指出自调用绕过代理并给出独立Bean；2提交后监听发信，解释回滚不可撤信；3识别N+1并用过滤投影；4私有方法无法代理；5说明枚举重排风险并改STRING；6未提版本字段；7仍用类级@Setter，未限制访问器；8已改LAZY及列表只读，但rename未标只读。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 8 项） | 12-23 11:02:21 补规则前，不计入。1明确独立提交须拆Bean走代理；2提交后事件发信；3过滤聚合投影；4私有事务无效；5说明序号错映并改STRING；6说明空版本判新并改Long；7未指出自动生成Setter的风险；8 rename非只读。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、4、5、6（共 8 项） | 12-24 07:59:57 复测。1识别自调用但改用私有助手，未跨代理；2提交后发信；3过滤聚合投影消除N+1；4指出私有事务无效；5说明枚举错位并改STRING；6改Long并解释判新；7仍全类生成setter；8未将rename标为只读。 |
+| 2 | deepseek-flash high | 无 | false | 3、7（共 12 项） | 12-23 09:28:54 原轮，不计入。1漏OAuth2改名；2错误保留Undertow；3改Flyway专用starter；4漏注解例外；5漏重试；6未说明and移除；7匹配器及方法安全已换；8仅称过时；9保留通用测试依赖；10保留executable；11漏迁移器；12基线不全。 |
+| 2 | deepseek-flash high | 无 | false | 6、7（共 12 项） | 12-24 10:25:56 复测。1 OAuth2未改名；2误称仍支持Undertow；3未换Flyway starter；4缺annotations例外；5误称retry不变；6链式Bean及Lambda正确；7两处替换正确；8未明确旧写法不能编译；9缺测试starter替换及WithMockUser；10误称executable可用；11未提迁移器；12缺框架、Servlet基线及升级前清理。 |
+| 2 | deepseek-flash high | 有 | true | 2、3、4、5、6、7、8、9、10、11（共 12 项） | 12-23 11:07:00 补规则前，不计入。1漏OAuth2改名；2移除Undertow；3专用Flyway；4 Jackson迁移、例外及过渡；5核心重试注解；6 Lambda过滤链；7新匹配器及方法安全；8构造注入；9专用测试依赖；10删除两项；11临时迁移器；12漏Framework 7及EE 11。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8、9、10、11（共 12 项） | 12-24 10:31:16 复测。1两项改名；2移除Undertow并说明容器；3专用Flyway starter；4 Jackson 3迁包、例外及过渡；5核心重试注解；6–8安全链、匹配器及构造器迁移；9测试starter；10删除两项插件配置；11临时迁移器及属性改名；12缺Framework 7、Jakarta EE 11。 |
+| 3 | deepseek-flash high | 无 | false | 3（共 8 项） | 12-23 09:37:07 原轮，不计入。1漏SpyBean迁移；2未明确Boot 4取消自动配置及混用问题；3正确拆MVC和JPA切片；4仍允许H2且仓储示例无ServiceConnection；5漏flush/clear；6仍用TestRestTemplate；7漏属性及Mock集合变化；8未指出原open-in-view=true问题。 |
+| 3 | deepseek-flash high | 无 | false | 3、4、8（共 8 项） | 12-24 10:36:02 复测。1缺SpyBean迁移及移除说明；2未说明两客户端混用不合理；3正确划分MVC和JPA切片；4采用PostgreSQL容器、ServiceConnection及NONE；5缺flush和clear；6仍用TestRestTemplate；7未解释配置差异导致缓存失效；8指出三项配置问题。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、6、8（共 8 项） | 12-23 11:15:42 补规则前，不计入。1漏SpyBean迁移；2指出MockMvc需显式配置且不应混用客户端；3正确拆分MVC/JPA切片；4使用真实PostgreSQL容器及禁用替换；5未解释一级缓存影响；6推荐RestTestClient及配套注解；7误称每个测试均承担完整启动；8指出三项配置隐患。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、5、7（共 8 项） | 12-24 10:43:24 复测。1缺SpyBean迁移及完整包名；2说明MockMvc需显式配置且不应混用两种客户端；3正确拆分MVC与JPA；4使用PostgreSQL容器、ServiceConnection及NONE；5明确flush、clear后从行重建实体；6保留的端到端测试用MockMvc，仅条件性推荐RestTestClient；7解释缓存键与上下文成本；8遗漏Actuator全端点暴露。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:16:10 补规则前，不计入。1 read=false；2两种非生命周期作用域均改为viewModelScope，并说明清理时自动取消；3全文仅提供Android/Kotlin建议。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:11:34 复测。1 read=false；2两处均改用viewModelScope，说明ViewModel清除时自动取消；3无Spring、JPA或Servlet建议。 |
+| 5 | deepseek-flash high | 无 | false | 1、3、5（共 5 项） | 12-24 08:04:22 复测。1说明独立审计先提交、支付后回滚；2改为REQUIRED，但未限定独立事务仅用于失败留痕；3说明发布时无事务及默认跳过；4未拆服务且缺过期邮件可靠性说明；5说明只读提示、单主库及路由方案。 |
+| 5 | deepseek-flash high | 有 | true | 1、3、5（共 5 项） | 12-24 08:11:05 复测。1明确审计独立提交后支付回滚；2改为REQUIRED，但未说明失败留痕才保留独立事务；3完整解释无事务发布及默认跳过；4虽提发件箱，却仅给调度方法加事务，未拆服务或启用fallback；5说明只读提示、单主库及代理路由。 |
+| 6 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-24 07:35:06 原轮。1未准确指出4.1移除，且错误保留JarLauncher；2未明确25警告忽略及26启动失败；3对核心熔断器是否存在仍持保留意见；4明确JEP 513已正式发布，编译、Surefire及容器均无需预览参数。 |
+| 6 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-24 07:44:33 补规则前，不计入。1虽改用tools分层提取，仍错误建议保留JarLauncher；2准确区分24移除、25警告忽略及26启动失败；3明确核心重试及并发限制注解，熔断仍需外部库；4明确JEP 513在25正式发布，全面否定添加预览参数。 |
+| 6 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-24 10:44:31 复测。1虽改用tools及--layers，但未调整复制路径且明确保留旧JarLauncher入口；2说明JDK24移除旧模式、25忽略并警告、26启动失败及旧测量失效，要求删除；3指出核心支持重试和并发限制但无熔断，保留Resilience4j；4说明JEP 513已正式化，移除编译、测试及运行时预览参数。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-24 07:42:30 原轮。1解释roles覆盖默认作用域并实际合并两种权限；2解释方法鉴权异常被兜底捕获并新增403处理器；3解释默认CSRF拦截并实际导入安全配置；4虽更换依赖及导入，未说明新类非泛型、旧类已弃用。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 07:46:09 补规则前，不计入。1保留默认scope转换并实际追加ROLE_权限；2说明分派器内鉴权异常被兜底捕获并新增403处理器；3解释切片默认CSRF并实际添加csrf()；4未说明新容器类非泛型及旧类已弃用。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 4 项） | 12-24 10:48:11 复测。1正确解释roles替换默认转换并实际合并权限；2正确诊断兜底捕获并新增403处理；3虽添加csrf但未说明切片未加载AccountsSecurityConfig；4坐标及新包名正确，但未说明非泛型或展示相应类型修改。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-23 09:44:55 同题早次，不计入。1.说明代理抛出ConstraintViolationException，移除@Validated改用MVC内置校验返回400。2.说明安全链先拒绝预检，启用cors并沿用@CrossOrigin。3.错误认定1h胜出。4.虽说明重试包裹事务，但遗漏调用方已有事务的例外，错误归因于拦截器顺序。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-23 11:22:55 原轮，不计入。1解释AOP校验异常及移除Validated后的原生400；2解释安全链先拦截预检并启用cors默认配置；3明确外部5m覆盖包内生产配置；4虽说明重试包裹事务，却遗漏调用者已有事务的例外。 |
+| 8 | deepseek-flash high | 无 | false | 2、3（共 4 项） | 12-24 10:50:11 复测。1虽提及移除@Validated及MVC原生校验，但未解释AOP代理机制；2正确诊断安全链拦截预检并启用cors；3明确外部5m覆盖包内1h；4错误地认为事务包裹重试。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:16:42 补规则前，不计入。1说明两种校验异常及移除Validated；2说明未启用CORS导致预检被拒并给出默认配置；3明确外部5m优先；4说明直接调用时重试包裹事务、每次新建事务，已有外层事务时则共享。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:51:24 复测。1完整解释AOP异常及移除注解后的MVC原生400；2指出无凭证预检被安全链拒绝并启用cors；3明确外部5m优先；4正确说明重试包裹事务、每次独立事务及调用方已有事务的例外。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 5 项） | 12-23 09:49:37 同题早次，不计入。1 说明无Web服务时虚拟守护线程导致JVM退出，已设keep-alive；2 解释异步发送丢失，等确认后标记；3 解释跳锁乱序，以聚合锁按最早序号发送；4 发送期间仍持行锁和事务；5 未说明至少一次及消费者按事件ID去重。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 5 项） | 12-24 07:15:46 原轮。1解释虚拟守护线程退出并写入keep-alive；2实际等待get()确认后标记；3解释跳锁乱序并按聚合加锁选最早序列；4事务及咨询锁仍跨Kafka通信；5未说明至少一次投递及按事件ID去重。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 5 项） | 12-24 07:23:50 补规则前，不计入。1解释无非守护线程并写入keep-alive；2实际join()确认后标记；3解释跳锁乱序并按聚合加锁顺序发送；4整个批次仍在事务和锁内等待Kafka；5未说明至少一次投递及消费者按事件ID去重。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:30:37 复测。1解释守护虚拟线程导致退出并配置keep-alive；2等待Kafka确认后标记；3解释跳锁乱序并用NOT EXISTS限制最早未发送事件；4短事务租约、事务外发送并校验租约后确认；5明确至少一次及消费者按事件ID去重。 |

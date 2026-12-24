@@ -1,6 +1,6 @@
 # Actuator, Micrometer and logs
 
-Verified against: Spring Boot 4.1.
+Verified against: Spring Boot 4.2.
 
 Instrument user-visible operations and the boundaries the service depends on. Instrumenting every
 method produces cardinality and cost, not insight.
@@ -19,10 +19,11 @@ management:
         include: health,info,metrics,prometheus
   endpoint:
     health:
-      probes:
-        enabled: true
       show-details: when-authorized
 ```
+
+The liveness and readiness groups are on by default since Boot 4.0; on 3.5 outside Kubernetes set
+`management.endpoint.health.probes.enabled: true`.
 
 Run the management endpoints on a separate port (`management.server.port`) when the platform can
 route to it privately. Never disable sanitisation on `env`/`configprops` to debug something.
@@ -45,24 +46,25 @@ produces both a metric and a span, and Boot already instruments MVC, WebFlux, `R
 `@Observed` double-counts it.
 
 ```java
-Observation.createNotStarted("orders.create", registry)
+Observation.createNotStarted("appointments.book", registry)
     .lowCardinalityKeyValue("channel", channel)     // metric dimension
-    .highCardinalityKeyValue("order.id", id)        // trace attribute only
+    .highCardinalityKeyValue("appointment.id", id)  // trace attribute only
     .observe(() -> service.create(request));
 ```
 
-The cardinality split is the rule that matters. A user id, an order id, a URL containing an id or
+The cardinality split is the rule that matters. A user id, a record id, a URL containing an id or
 an exception message as a *metric* tag creates one time series per value and eventually takes down
 the metrics backend. Those belong on the span or in the log line.
 
-Name observations after a stable operation (`orders.create`), never after a URL with a path
+Name observations after a stable operation (`appointments.book`), never after a URL with a path
 variable in it.
 
 Export over OTLP when the platform boundary is an OpenTelemetry collector:
 `spring-boot-starter-opentelemetry` plus `management.opentelemetry.tracing.export.otlp.*`.
 
-Context propagation does not cross an `@Async` or executor boundary by itself. Register a
-`ContextPropagatingTaskDecorator` on the executor. In Reactor, enable automatic context propagation
+Context propagation does not cross an `@Async` or executor boundary by itself. Set
+`spring.task.execution.propagate-context=true` (Boot 4.1+) for the auto-configured executor, or
+register a `ContextPropagatingTaskDecorator` on your own. In Reactor, enable automatic propagation
 deliberately and prove it with a test rather than assuming it.
 
 ## Logs
@@ -70,7 +72,7 @@ deliberately and prove it with a test rather than assuming it.
 - Emit structured logs (`logging.structured.format.console=ecs|logstash|gelf`) so fields are
   queryable instead of parsed out of a message.
 - Correlate with trace and span ids so a log line leads to the trace and back.
-- Use parameterised SLF4J calls (`log.info("order {} placed", id)`), not string concatenation.
+- Use parameterised SLF4J calls (`log.info("room {} released", id)`), not string concatenation.
 - Redact credentials, tokens, personal data and request bodies by default. Never log a bearer
   token, not even truncated.
 - Log an exception with the throwable as the last argument, so the stack trace is attached rather

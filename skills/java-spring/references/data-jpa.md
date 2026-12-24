@@ -1,6 +1,6 @@
 # Spring Data JPA and transactions
 
-Verified against: Spring Boot 4.1 (Spring Data JPA 4.x, Hibernate 7, Jakarta Persistence 3.2).
+Verified against: Spring Boot 4.2 (Spring Data JPA 4.x, Hibernate 7.4, Jakarta Persistence 3.2).
 
 ## Contents
 
@@ -28,12 +28,12 @@ non-final class and a no-arg constructor to instantiate and proxy.
 
 ```java
 @Entity
-@Table(name = "orders", indexes = {
-    @Index(name = "idx_orders_status_created", columnList = "status, created_at")
+@Table(name = "appointments", indexes = {
+    @Index(name = "idx_appointments_room_starts", columnList = "room, starts_at")
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Order {
+public class Appointment {
 
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     @Column(nullable = false, updatable = false)
@@ -44,13 +44,13 @@ public class Order {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
-    private OrderStatus status;                 // never ORDINAL
+    private VisitKind kind;                     // never ORDINAL
 
-    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<OrderItem> items = new ArrayList<>();   // initialised inline
+    @OneToMany(mappedBy = "appointment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Attachment> attachments = new ArrayList<>();   // initialised inline
 
-    public static Order create(UUID customerId) { … }    // static factory
-    public void addItem(…) { … }                         // behaviour, not setters
+    public static Appointment book(UUID patientId) { … }   // static factory
+    public void attach(…) { … }                            // behaviour, not setters
 }
 ```
 
@@ -64,13 +64,15 @@ public class Order {
 
 ## Identity, versions and new-state detection
 
-Spring Data decides "is this new?" by looking at a nullable `@Version` field first, then at a
-nullable id. Two consequences:
+Spring Data decides "is this new?" by looking at a nullable `@Version` field first, then at the id.
+A primitive `long version` carries no null, so the check falls back to the id alone:
 
-- A primitive `long version` breaks the check: JPA treats `0` as an already-persisted version, so
-  `save()` issues a `merge` and Hibernate emits a pointless `SELECT` before every insert.
-- With a manually assigned id, neither signal exists. Add `@Version Long version`, or implement
+- With a generated id that fallback works: the id is null, so `save()` still persists.
+- With an assigned id it does not: the entity looks detached, so `save()` runs a `merge`, which
+  adds a `SELECT` before every insert and returns a copy. Use `@Version Long version`, or implement
   `Persistable` with an `isNew` flag cleared from `@PostPersist` and `@PostLoad`.
+
+Use the wrapper everywhere so that switching to assigned ids later does not change `save()`.
 
 Prefer `GenerationType.UUID` or a pooled sequence. `GenerationType.IDENTITY` forces Hibernate to
 read the generated key back after each row, which disables JDBC insert batching entirely.
@@ -99,7 +101,7 @@ aggregate does not need its own repository — the aggregate's is the boundary.
 
 | Need | Use |
 |---|---|
-| One or two simple filters | Derived query (`findByStatusAndCustomerId`) |
+| One or two simple filters | Derived query (`findByRoomAndPatientId`) |
 | Existence check | `existsBy…`, never `findBy…().isPresent()` |
 | Joins, ordering, keyset predicates | `@Query` with JPQL |
 | Bounded eager loading of one aggregate | `@EntityGraph(attributePaths = …)` |
@@ -111,7 +113,7 @@ Derived-query names stop paying for themselves around the third condition; switc
 before the method name needs to be read twice.
 
 `save()` is `persist` on a new instance and `merge` on a detached one. `merge` returns a *copy* —
-the argument stays detached, so `repo.save(order)` and then mutating `order` writes nothing. Inside
+the argument stays detached, so `repo.save(visit)` and then mutating `visit` writes nothing. Inside
 a transaction a managed entity is flushed by dirty checking and does not need `save()` at all.
 
 ## N+1 and how to see it
@@ -129,12 +131,17 @@ spring.jpa.properties.hibernate.generate_statistics=true
 Fixes, in order of preference:
 
 1. A projection that selects only the columns the response needs. No graph is loaded at all.
-2. `@EntityGraph(attributePaths = {"items"})` on the finder, for a bounded aggregate.
+2. `@EntityGraph(attributePaths = {"attachments"})` on the finder, for a bounded aggregate.
 3. A JPQL `join fetch`.
 
-Never `join fetch` two collections in one query: the cartesian product multiplies rows, and with
-pagination Hibernate falls back to loading everything into memory to paginate there. Fetch one
-collection per query, or use `@BatchSize`.
+Never `join fetch` two collections in one query: two `List` associations fail with
+`MultipleBagFetchException`, and turning them into `Set`s only trades the exception for a cartesian
+product. Fetch one collection per query, or use `@BatchSize`.
+
+Paginating a query that fetches even one collection depends on the Hibernate version. Boot 4.0
+(Hibernate 7.2) and 3.5 load every row and page in memory, announced only by the warning
+`HHH90003004`. Boot 4.1+ (Hibernate 7.4) limits the parent rows in a subquery instead. Below 4.1,
+page the ids first and fetch the graph for those ids in a second query.
 
 ## Pagination
 
@@ -143,16 +150,16 @@ deep pages and infinite scroll need keyset pagination instead:
 
 ```java
 @Query("""
-    select o from Order o
-    where o.status = :status
-      and (o.createdAt < :lastCreatedAt
-           or (o.createdAt = :lastCreatedAt and o.id < :lastId))
-    order by o.createdAt desc, o.id desc
+    select a from Appointment a
+    where a.room = :room
+      and (a.startsAt < :lastStartsAt
+           or (a.startsAt = :lastStartsAt and a.id < :lastId))
+    order by a.startsAt desc, a.id desc
     """)
-List<Order> findNextPage(OrderStatus status, Instant lastCreatedAt, UUID lastId, Limit limit);
+List<Appointment> findNextPage(String room, Instant lastStartsAt, UUID lastId, Limit limit);
 ```
 
-The `(createdAt, id)` tuple keeps the cursor stable when timestamps collide. Back it with an index
+The `(startsAt, id)` tuple keeps the cursor stable when timestamps collide. Back it with an index
 in the same order. `Page` also issues a second `count` query; return `Slice` when the caller only
 needs "is there more".
 
@@ -200,16 +207,16 @@ transaction cannot be undone by a rollback. Publish an application event instead
 
 ```java
 @Transactional
-public Order place(UUID id) {
-    Order order = orders.findById(id).orElseThrow();
-    order.place();
-    events.publishEvent(new OrderPlaced(order.getId()));   // not sent yet
-    return order;
+public Appointment move(UUID id, Instant startsAt) {
+    Appointment visit = appointments.findById(id).orElseThrow();
+    visit.moveTo(startsAt);
+    events.publishEvent(new AppointmentMoved(visit.getId()));   // not delivered yet
+    return visit;
 }
 
 @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-public void onPlaced(OrderPlaced event) {
-    mailer.sendConfirmation(event.orderId());
+public void onMoved(AppointmentMoved event) {
+    calendarCache.evict(event.appointmentId());
 }
 ```
 
@@ -217,6 +224,19 @@ The listener runs after the commit, therefore outside the original transaction: 
 writes to the database needs its own `@Transactional(propagation = REQUIRES_NEW)`. Delivery is
 in-process only — a crash between commit and listener loses the event. When that matters, use
 Spring Modulith's persistent publication registry, or an outbox table.
+
+An outbox relay that waits for the broker inside its claiming transaction holds a connection and
+row locks for the whole send timeout. Split the work:
+
+1. In a short transaction, claim only the earliest unsent sequence of each aggregate, recording an
+   owner and a lease expiry, and commit. The commit releases the row locks, so the lease and the
+   per-aggregate condition are what keep other replicas from overtaking.
+2. Send with no transaction open and wait for the broker's acknowledgement.
+3. Mark the row sent only if this owner still holds an unexpired lease. Otherwise leave the row to
+   whoever claimed it next.
+
+A crash or an expired lease after step 2 publishes the event again. Delivery is at least once, so
+put an event id in the message and have every consumer deduplicate on it.
 
 ## Optimistic locking and retry
 
@@ -229,19 +249,21 @@ Retry it from a *calling* bean so each attempt gets a fresh transaction:
 class ResilienceConfig {}
 
 @Service
-class OrderStatusFacade {
-    private final OrderService orderService;          // separate bean
+class AppointmentFacade {
+    private final AppointmentService appointments;    // separate bean
 
     @Retryable(includes = ObjectOptimisticLockingFailureException.class,
-               maxRetries = 3, delay = 50, jitter = 25)
-    Order updateStatus(UUID id, OrderStatus next) {
-        return orderService.updateStatus(id, next);   // fresh @Transactional per attempt
+               maxRetries = 5, delay = 120, jitter = 40)
+    Appointment move(UUID id, Instant startsAt) {
+        return appointments.move(id, startsAt);       // fresh @Transactional per attempt
     }
 }
 ```
 
-`@Retryable` and `@Transactional` on the same method retries inside a transaction that is already
-marked rollback-only, so every attempt after the first fails at commit.
+Core `@Retryable` and `@Transactional` may also sit on the same method: the retry advice wraps the
+transaction advice, so each attempt gets a fresh transaction. What breaks is an *outer* transaction.
+If the caller is already transactional, every attempt joins it, the first failure marks it
+rollback-only, and the commit fails even when a later attempt succeeds.
 
 ## Batch writes
 
@@ -264,9 +286,10 @@ the context keeps serving stale entities for the rest of the transaction.
 Use Flyway (or Liquibase) and never `spring.jpa.hibernate.ddl-auto` above `validate` outside a
 throwaway database — `update` cannot drop, rename or backfill, so schemas drift silently.
 
-In Spring Boot 4 the modular starters do not pull Flyway in transitively. `spring-boot-starter-flyway`
-plus the database module (`flyway-database-postgresql`) must be declared, otherwise migrations
-simply never run and the application starts against whatever schema exists.
+In Spring Boot 4 the Flyway auto-configuration lives in its own module, so the bare `flyway-core`
+dependency that was enough in 3.5 no longer triggers anything. Declare `spring-boot-starter-flyway`
+plus the database module (`flyway-database-postgresql`), otherwise migrations simply never run and
+the application starts against whatever schema exists.
 
 Naming: `V<version>__<description>.sql` for versioned, `R__<description>.sql` for repeatable.
 Never edit a migration that has run anywhere. Expand-then-contract for anything destructive: add

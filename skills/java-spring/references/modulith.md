@@ -1,6 +1,6 @@
 # Spring Modulith
 
-Verified against: Spring Modulith 2.x with Spring Boot 4.1.
+Verified against: Spring Modulith 2.2 with Spring Boot 4.2.
 
 Spring Modulith gives a single deployable a verifiable internal structure: named modules, an
 explicit public API per module, and events as the supported way to cross a boundary. It is worth
@@ -16,10 +16,10 @@ fails in ways that look like your own wiring.
 Each direct subpackage of the application's root package is a module.
 
 ```
-com.example.shop            <- @SpringBootApplication
-├── order                   <- module API: what other modules may call
+com.example.clinic          <- @SpringBootApplication
+├── appointment             <- module API: what other modules may call
 │   └── internal            <- implementation; unreachable from other modules
-├── inventory
+├── rooms
 │   └── internal
 └── shared                  <- avoid: see below
 ```
@@ -39,7 +39,7 @@ com.example.shop            <- @SpringBootApplication
 class ModularityTests {
     @Test
     void verifiesModuleStructure() {
-        ApplicationModules.of(ShopApplication.class).verify();
+        ApplicationModules.of(ClinicApplication.class).verify();
     }
 }
 ```
@@ -58,12 +58,12 @@ entity hands another module a lazy-loading proxy attached to a persistence conte
 close.
 
 ```java
-// order module
-events.publishEvent(new OrderPlaced(order.getId(), order.getTotal()));
+// appointment module
+events.publishEvent(new AppointmentBooked(visit.getId(), visit.getRoom()));
 
-// inventory module
+// rooms module
 @ApplicationModuleListener                    // async + transactional + after-commit
-void on(OrderPlaced event) { … }
+void on(AppointmentBooked event) { … }
 ```
 
 `@ApplicationModuleListener` combines `@Async`, `@Transactional(propagation = REQUIRES_NEW)` and

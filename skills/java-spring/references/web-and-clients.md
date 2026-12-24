@@ -1,6 +1,6 @@
 # Web layer and outbound HTTP
 
-Verified against: Spring Boot 4.1 / Spring Framework 7.
+Verified against: Spring Boot 4.2 / Spring Framework 7.1.
 
 ## Contents
 
@@ -49,10 +49,14 @@ versions by hand in every path.
 ## Validation
 
 `@Valid` on a `@RequestBody` triggers Jakarta Validation and produces a
-`MethodArgumentNotValidException`, which the framework already maps to a 400. Validation on path
-variables and request parameters needs `@Validated` on the class and raises
-`HandlerMethodValidationException` instead — the two have different exception types and are easy to
-handle inconsistently.
+`MethodArgumentNotValidException`, which the framework already maps to a 400. A constraint placed
+directly on a path variable or request parameter (`@RequestParam @Min(1) int page`) is validated by
+the framework itself and raises `HandlerMethodValidationException`, also a 400. Handle both types
+in the advice.
+
+Do not put `@Validated` on the controller class. It switches parameter validation to the AOP proxy,
+which throws `ConstraintViolationException`; nothing maps that, so bad input becomes a 500. Class
+level `@Validated` belongs on services and `@ConfigurationProperties`.
 
 Validate at the boundary; enforce invariants inside the domain object's constructor or factory. A
 constraint annotation on an entity field fires at flush time, which is far away from the request
@@ -76,12 +80,12 @@ for domain exceptions so the framework's handling is preserved rather than repla
 
 ```json
 {
-  "type": "https://api.example.com/errors/order-not-found",
+  "type": "https://api.example.com/errors/room-not-found",
   "title": "Not Found",
   "status": 404,
-  "detail": "Order 123 not found",
-  "instance": "/api/v1/orders/123",
-  "errorCode": "ORDER_NOT_FOUND"
+  "detail": "Room B2 not found",
+  "instance": "/api/v1/rooms/B2",
+  "errorCode": "ROOM_NOT_FOUND"
 }
 ```
 
@@ -104,14 +108,14 @@ not a side effect of touching one endpoint.
 Declare the remote API as an interface and let Boot 4 register the proxy:
 
 ```java
-@HttpExchange("/orders")
-public interface OrderApiClient {
-    @GetExchange("/{id}") OrderDto get(@PathVariable UUID id);
-    @PostExchange OrderDto create(@RequestBody CreateOrderRequest request);
+@HttpExchange("/rooms")
+public interface RoomApiClient {
+    @GetExchange("/{id}") RoomDto get(@PathVariable UUID id);
+    @PostExchange RoomDto create(@RequestBody CreateRoomRequest request);
 }
 
 @SpringBootApplication
-@ImportHttpServices(group = "orders", basePackages = "com.example.client.orders")
+@ImportHttpServices(group = "rooms", basePackages = "com.example.client.rooms")
 class Application { }
 ```
 
@@ -122,8 +126,8 @@ spring:
       connect-timeout: 2s          # global transport defaults
       read-timeout: 5s
     serviceclient:
-      orders:                       # group name must match @ImportHttpServices
-        base-url: https://orders.internal.example.com
+      rooms:                        # group name must match @ImportHttpServices
+        base-url: https://rooms.internal.example.com
         read-timeout: 10s
 ```
 
@@ -131,7 +135,8 @@ The interface needs no `@Component` and no implementation. Group settings live u
 `spring.http.serviceclient.<group>`, global transport defaults under `spring.http.clients` — the
 singular `spring.http.client.*` is not the same key. The default client type is the blocking
 `RestClient`; an interface returning `Mono`/`Flux` must select
-`HttpServiceGroup.ClientType.WEB_CLIENT` and bring the WebFlux starter.
+`HttpServiceGroup.ClientType.WEB_CLIENT` and bring `spring-boot-starter-webclient`, which adds the
+client without the WebFlux server.
 
 Hand-built `HttpServiceProxyFactory` beans still work and remain the escape hatch for a single
 one-off client, but they are the Boot 3 pattern.

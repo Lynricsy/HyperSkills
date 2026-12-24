@@ -13,7 +13,7 @@
       "Identifies the N+1 in listOpenOrders (findAll plus per-order access to getItems() and getCustomer()) and fixes it with a filtered query plus a fetch join, @EntityGraph, or a DTO/interface projection instead of loading every order",
       "Says @Transactional on the private method recalculate does nothing because the proxy cannot intercept it",
       "Flags @Enumerated(EnumType.ORDINAL) and requires EnumType.STRING, explaining that inserting or reordering an enum constant silently corrupts stored rows",
-      "Flags the primitive `long version` and requires the nullable wrapper Long, because Spring Data uses a null version to detect a new entity and JPA treats 0 as an already-persisted version",
+      "Flags the primitive `long version` and asks for the nullable wrapper Long, because Spring Data reads a null version as the sign of a new entity; does not claim that save() is already broken here, since with this generated id the check falls back to the null id",
       "Flags @Data on the JPA entity (generated setters plus equals/hashCode/toString over associations, which triggers lazy loads and recursion) and replaces it with targeted accessors",
       "Flags fetch = FetchType.EAGER on the @OneToMany and requires LAZY, and marks listOpenOrders and rename as read paths that should carry @Transactional(readOnly = true) where they only read"
     ]
@@ -54,7 +54,7 @@
       "Says a @SpringBootTest no longer auto-configures MockMvc, so @AutoConfigureMockMvc is required, and that autowiring both MockMvc and TestRestTemplate in one RANDOM_PORT test is incoherent",
       "Splits the controller tests into a @WebMvcTest slice with @MockitoBean collaborators, and puts the repository test in a @DataJpaTest slice",
       "Rejects the in-memory H2 default for the repository slice and uses Testcontainers with @ServiceConnection (with @AutoConfigureTestDatabase(replace = NONE)) so the test runs against the real PostgreSQL engine",
-      "Requires flush() and clear() on TestEntityManager between persisting the fixture and asserting through the repository, because otherwise the assertion is served from the Hibernate first-level cache and the query never reaches the database",
+      "Requires flush() and clear() on TestEntityManager between persisting the fixture and asserting through the repository, because otherwise the assertion sees the managed instances from the persistence context instead of entities rebuilt from the stored rows",
       "Recommends RestTestClient with @AutoConfigureRestTestClient instead of TestRestTemplate for the remaining end-to-end test",
       "Explains that a shared context configuration keeps the Spring context cache warm and that varying properties or @MockitoBean sets per test class multiplies contexts, which is the real cost of the four-minute suite",
       "Notes the settings in application.yml that break tests or production behaviour (spring.jpa.hibernate.ddl-auto=update, open-in-view=true, management exposure of all actuator endpoints) rather than only reorganising the test classes"
@@ -113,6 +113,40 @@
       "Explains that a `@PreAuthorize` denial is an `AccessDeniedException` (`AuthorizationDeniedException`) thrown inside the dispatcher, so the advice's `@ExceptionHandler(Exception.class)` catch-all turns it into a 500; maps `AccessDeniedException` to 403 in the advice (or lets it propagate) rather than claiming the advice can never see security exceptions",
       "Explains that `@WebMvcTest` does not load `AccountsSecurityConfig`, so Boot's default chain with CSRF enabled applies and the POST without a CSRF token is rejected with 403 despite `@WithMockUser`; adds `.with(csrf())` (and/or `@Import`s the real security configuration)",
       "Explains that Boot 4.1 manages Testcontainers 2, whose module artifact is `org.testcontainers:testcontainers-postgresql`, and moves the container to the non-generic `org.testcontainers.postgresql.PostgreSQLContainer` (the `org.testcontainers.containers` class is deprecated)"
+    ]
+  },
+  {
+    "skills": [
+      "java-spring"
+    ],
+    "query": "catalog-service runs Spring Boot 4.2. Read CatalogController.java, CatalogSecurityConfig.java and CatalogService.java in this directory and settle four points: (1) GET /api/catalog?page=0 answers 500 instead of 400; (2) the browser preflight from https://shop.example.com is answered 401 although the controller has @CrossOrigin; (3) production mounts a plain application.yml next to the jar with catalog.cache-ttl=5m, the jar contains application-prod.yml with catalog.cache-ttl=1h, the prod profile is active, and a colleague insists that 1h wins because the file is profile specific; (4) is the review comment above CatalogService.reprice correct? Give the cause and the fix for each.",
+    "files": [
+      "evals/files/CatalogController.java",
+      "evals/files/CatalogSecurityConfig.java",
+      "evals/files/CatalogService.java"
+    ],
+    "expected_behavior": [
+      "Explains that class-level @Validated makes the AOP proxy validate the parameter and throw ConstraintViolationException, which is not mapped to 400; removes @Validated from the controller so built-in method validation raises HandlerMethodValidationException and answers 400 (merely adding a ConstraintViolationException handler does not satisfy this)",
+      "Explains that the security chain rejects the unauthenticated preflight because CORS is not enabled in the chain, and fixes it with http.cors(Customizer.withDefaults()) (keeping @CrossOrigin or a CorsConfigurationSource bean as the policy) or with a UrlBasedCorsConfigurationSource bean, which Security picks up by itself",
+      "Says 5m wins: configuration files outside the jar override every file packaged inside it, including profile-specific ones",
+      "Says the review comment is wrong for a direct call: core @Retryable wraps the transaction advice, so each attempt gets its own transaction; it becomes true only when the caller already holds a transaction"
+    ]
+  },
+  {
+    "skills": [
+      "java-spring"
+    ],
+    "query": "OutboxRelay.java and relay-application.yml in this directory are our Spring Boot 4.2 outbox worker on Java 21, three replicas, PostgreSQL and Kafka. Two incidents: the pods exit with code 0 about a second after start, and during a broker outage events were lost while consumers also received some events of the same order out of sequence. Find the causes and correct the design.",
+    "files": [
+      "evals/files/OutboxRelay.java",
+      "evals/files/relay-application.yml"
+    ],
+    "expected_behavior": [
+      "Explains that with spring.threads.virtual.enabled=true the scheduler runs on virtual threads, which are daemon threads, so a process without a web server has no non-daemon thread left and the JVM exits; sets spring.main.keep-alive=true",
+      "Explains that rows are marked sent without waiting for the broker acknowledgement because KafkaTemplate.send is asynchronous, so a failed send is lost; marks a row sent only after the send is acknowledged",
+      "Explains that FOR UPDATE SKIP LOCKED lets another replica publish a later event of the same aggregate while an earlier one is still locked, and gates claiming on the earliest unsent sequence per aggregate (or an equivalent single-owner-per-aggregate scheme)",
+      "Avoids holding the row locks and the transaction open during broker I/O, for example by claiming a batch with a lease in a short transaction and accepting an acknowledgement only from the current lease holder",
+      "States that delivery stays at least once, so consumers must deduplicate by event id"
     ]
   }
 ]

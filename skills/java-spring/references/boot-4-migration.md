@@ -26,7 +26,7 @@ written against 4.x; this is the delta.
 |---|---|---|
 | Framework / platform | Framework 6, Jakarta EE 10, Servlet 6.0 | Framework 7, Jakarta EE 11, Servlet 6.1 |
 | Web starter | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
-| Technology support | fat starters, Flyway/Liquibase pulled in transitively | one module and one starter per technology; `spring-boot-starter-flyway` must be declared |
+| Technology support | one autoconfigure jar; adding `flyway-core` was enough | one module and one starter per technology; `spring-boot-starter-flyway` must be declared |
 | Test dependencies | `spring-boot-starter-test` for everything | `spring-boot-starter-<tech>-test` per technology |
 | JSON | Jackson 2, `com.fasterxml.jackson` | Jackson 3, `tools.jackson` |
 | Mocking in tests | `@MockBean` / `@SpyBean` | `@MockitoBean` / `@MockitoSpyBean` |
@@ -54,7 +54,8 @@ written against 4.x; this is the delta.
 Boot 4 ships small focused modules following a strict convention: module `spring-boot-<technology>`,
 root package `org.springframework.boot.<technology>`, starter `spring-boot-starter-<technology>`.
 
-Renames that break the build:
+Renames. Only `spring-boot-starter-aop` is gone and breaks the build; the other old names are still
+published as deprecated aliases through 4.2, so a green build does not prove they were replaced:
 
 | 3.5 | 4.x |
 |---|---|
@@ -65,9 +66,9 @@ Renames that break the build:
 | `spring-boot-starter-oauth2-resource-server` | `spring-boot-starter-security-oauth2-resource-server` |
 | `spring-boot-starter-oauth2-authorization-server` | `spring-boot-starter-security-oauth2-authorization-server` |
 
-Additions that are easy to miss: a technology that previously arrived transitively now needs its
-own starter. Flyway and Liquibase are the usual casualties — the build still compiles and the
-application still starts, but migrations never run.
+Additions that are easy to miss: a third-party library that Boot used to auto-configure on its own
+now needs the matching starter. Flyway and Liquibase are the usual casualties: with a bare
+`flyway-core` the build still compiles and the application still starts, but migrations never run.
 
 `spring-boot-starter-classic` and `spring-boot-starter-test-classic` bundle the old surface as a
 temporary bridge. They are deprecated on arrival; use them to get green, then replace them one
@@ -202,9 +203,14 @@ Run in this order, fixing before moving on:
   (`org.springframework.boot.rabbitmq`) while repurposing `spring-boot-starter-amqp` for generic
   AMQP 1.0; deprecates Apache Pulsar support (`spring-boot-starter-pulsar`); replaces
   `server.forward-headers-strategy` with `server.request.header.forwarded.strategy` (ignoring
-  `X-Forwarded-Prefix` by default); adds default WebFlux multipart limits (`1MB` disk per part,
+  `X-Forwarded-Prefix` unless `server.request.header.forwarded.use-prefix=true`; Tomcat and Jetty
+  support that only with the `framework` strategy); adds default WebFlux multipart limits (`1MB` disk per part,
   `50` parts); switches the default Buildpacks builder to `paketobuildpacks/ubuntu-resolute-builder`
   (Ubuntu 26.04); and stops `spring-boot-micrometer-metrics-test` from adding test `MeterRegistry`
   beans to Micrometer's global registry by default.
+- Also in 4.2: everything deprecated in 4.0 is deleted, Tomcat redirects become relative, and
+  `spring.data.redis.database`, previously ignored for master/replica nodes, now takes effect. The
+  `spring-boot-starter-amqp` name still resolves after the upgrade, so a RabbitMQ application
+  compiles its build file cleanly and loses its auto-configuration.
 
 <!-- sources: spring-boot-wiki, awesome-copilot, adityamparikh-boot4, rrezart-spring-boot, pavithraa-springboot -->

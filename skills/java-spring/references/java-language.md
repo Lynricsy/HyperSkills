@@ -38,13 +38,13 @@ no-arg constructor.
 result type into something the compiler checks:
 
 ```java
-public sealed interface PaymentResult permits Captured, Declined, Pending {}
+public sealed interface ScanResult permits Clean, Infected, Deferred {}
 
-String describe(PaymentResult result) {
+String describe(ScanResult result) {
     return switch (result) {
-        case Captured c   -> "captured " + c.amount();
-        case Declined d   -> "declined: " + d.reason();
-        case Pending p    -> "pending until " + p.retryAt();
+        case Clean c      -> "clean, " + c.bytes() + " bytes";
+        case Infected i   -> "infected: " + i.signature();
+        case Deferred d   -> "deferred until " + d.retryAt();
     };                                  // no default: adding a case breaks the build
 }
 ```

@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: order-relay
+  main:
+    web-application-type: none
+  threads:
+    virtual:
+      enabled: true

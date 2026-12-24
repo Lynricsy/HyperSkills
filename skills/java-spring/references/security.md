@@ -1,6 +1,6 @@
 # Spring Security in a Spring Boot application
 
-Verified against: Spring Boot 4.1 / Spring Security 7.
+Verified against: Spring Boot 4.2 / Spring Security 7.2.
 
 ## Contents
 
@@ -50,7 +50,7 @@ them, then upgrade.
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-class SecurityConfig {
+class ApiSecurity {
 
     @Bean
     SecurityFilterChain api(HttpSecurity http) throws Exception {
@@ -59,8 +59,8 @@ class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/opening-hours").permitAll()
+                .requestMatchers("/api/reports/**").hasRole("AUDITOR")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
             .exceptionHandling(e -> e
@@ -97,7 +97,7 @@ by any key the JWKS happens to expose is accepted. Add `audiences` so a token mi
 different API of the same issuer is rejected.
 
 Scopes arrive as authorities prefixed `SCOPE_`, so a scope check is
-`hasAuthority("SCOPE_orders:read")` — `hasRole("orders:read")` looks for `ROLE_orders:read` and
+`hasAuthority("SCOPE_rooms:read")` — `hasRole("rooms:read")` looks for `ROLE_rooms:read` and
 always fails. The default `JwtGrantedAuthoritiesConverter` reads the `scope` claim, falling back to
 `scp` (Okta, Entra ID). `setAuthoritiesClaimName(...)` replaces that lookup instead of adding to it,
 so a converter pointed at a roles claim silently drops every `SCOPE_` authority. Roles that live in
@@ -105,14 +105,14 @@ a provider-specific claim are added on top of the default scopes:
 
 ```java
 @Bean
-JwtAuthenticationConverter jwtAuthConverter() {
+JwtAuthenticationConverter wardAwareConverter() {
     var scopes = new JwtGrantedAuthoritiesConverter();          // scope / scp -> SCOPE_*
     var converter = new JwtAuthenticationConverter();
     converter.setJwtGrantedAuthoritiesConverter(jwt -> {
         Collection<GrantedAuthority> authorities = new ArrayList<>(scopes.convert(jwt));
-        List<String> roles = jwt.getClaimAsStringList("roles");  // provider-specific claim
-        if (roles != null) {
-            roles.forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
+        List<String> wards = jwt.getClaimAsStringList("wards");  // provider-specific claim
+        if (wards != null) {
+            wards.forEach(ward -> authorities.add(new SimpleGrantedAuthority("WARD_" + ward)));
         }
         return authorities;
     });
@@ -148,8 +148,8 @@ self-invocation rule as `@Transactional` applies: an internal `this.method()` ca
 @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal.id")
 UserProfile getProfile(UUID userId) { … }
 
-@PreAuthorize("@orderSecurity.isOwner(#orderId, authentication)")
-Order findById(UUID orderId) { … }
+@PreAuthorize("@visitSecurity.isAttending(#visitId, authentication)")
+VisitNotes readNotes(UUID visitId) { … }
 ```
 
 Put the annotations on the service, not the controller: the controller is one of several entry
@@ -178,9 +178,11 @@ Disable CSRF only for an API authenticated purely by an `Authorization` header. 
 browser sends a cookie automatically, CSRF protection is load-bearing; a cookie-based SPA uses
 `CookieCsrfTokenRepository.withHttpOnlyFalse()`.
 
-Configure CORS through `http.cors(…)` and a `CorsConfigurationSource` bean so it is part of the
-security chain. `@CrossOrigin` on a controller runs after the security filters, so preflight
-requests are rejected before they reach it.
+Enable CORS in the chain with `http.cors(Customizer.withDefaults())`; Security enables it by itself
+only when a `UrlBasedCorsConfigurationSource` bean exists. With neither, a preflight, which never
+carries credentials, is answered 401 before any `@CrossOrigin` is consulted. Once enabled, Security
+uses a `CorsConfigurationSource` bean if there is one and otherwise the MVC configuration, including
+`@CrossOrigin`. Prefer the bean for an API-wide policy so the rules live in one place.
 
 ## Passwords
 
@@ -195,11 +197,10 @@ every password. Use strength 12 for bcrypt in production.
 
 ```java
 // Security 5: adapter + chained matchers
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
+public class PortalSecurity extends WebSecurityConfigurerAdapter {
     protected void configure(HttpSecurity http) throws Exception {
-        http.csrf().disable()
-            .authorizeRequests().antMatchers("/admin/**").hasRole("ADMIN")
-            .and().httpBasic();
+        http.authorizeRequests().antMatchers("/reports/**").hasRole("AUDITOR")
+            .and().formLogin();
     }
 }
 ```
