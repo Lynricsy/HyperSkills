@@ -23,9 +23,9 @@ Azure subscription and service limits article.
 <resource-type-abbreviation>-<workload>-<environment>-<region>-<instance>
 ```
 
-`rg-orders-prod`, `vnet-shared-westeurope-001`, `app-orders-prod-001`. Lowercase, hyphen-separated,
+`rg-fleet-prod`, `vnet-shared-westeurope-001`, `app-fleet-prod-001`. Lowercase, hyphen-separated,
 zero-padded instance numbers, environment segment present even in production. Do not spell out the
-resource type (`storageaccount-orders`), do not use uppercase (names are compared
+resource type (`storageaccount-fleet`), do not use uppercase (names are compared
 case-insensitively, so casing is decoration that will not survive), and never encode a subscription
 or tenant ID in a name.
 
@@ -75,24 +75,24 @@ short deterministic suffix on every globally-unique name.
 
 Use lowercase alphanumerics for storage accounts and Data Explorer clusters. Container
 registries allow uppercase letters too. The general pattern produces
-`st-orders-prod-001` and the compiler accepts it - the failure arrives from ARM at deployment, and
+`dec-fleet-prod-001` and the compiler accepts it - the failure arrives from ARM at deployment, and
 only after the rest of the deployment has partially run.
 
 ```
-st{workload}{env}{instance}   -> stordersprod001
-cr{workload}{env}{instance}   -> crordersprod001
-dec{workload}{env}            -> decordersprod
+st{workload}{env}{instance}   -> stfleetprod001
+cr{workload}{env}{instance}   -> crfleetprod001
+dec{workload}{env}            -> decfleetprod
 ```
 
 ## Generating names in IaC
 
 ```bicep
 @minLength(3)
-@maxLength(11)
+@maxLength(6)
 @description('Short workload token, lowercase alphanumerics only')
 param workloadToken string
 
-var storageName = take('st${workloadToken}${uniqueString(resourceGroup().id)}', 24)
+var clusterName = take('dec${workloadToken}${uniqueString(resourceGroup().id)}', 22)
 ```
 
 - `uniqueString()` returns 13 characters derived from its arguments. It is deterministic for the

@@ -164,8 +164,8 @@ Rules:
 - Ephemeral OS disks (`--node-osdisk-type Ephemeral`) boot faster and cost less, at the price of
   losing the OS disk on deallocation - correct for stateless nodes, which is all of them. The VM
   size must have local storage at least as large as the OS disk: current-generation sizes place it
-  on the temp disk (the `d` sizes, e.g. `Standard_D4ds_v5` with 150 GiB), while sizes without a
-  local disk (`Standard_D4s_v5`, the whole Dsv5 series) do not support it at all and fail with
+  on the temp disk (the `d` sizes, e.g. `Standard_E4ds_v5` with 150 GiB), while sizes without a
+  local disk (no `d` in the name, e.g. the whole Esv5 series) do not support it and fail with
   `VMCannotFitEphemeralOSDisk`. OS disk type and size are fixed per node pool; a wrong choice means
   a new pool.
 - Node Auto Provisioning picks VM sizes from pending pod requirements instead of scaling a fixed
@@ -178,12 +178,18 @@ Rules:
 ## Version support and upgrades
 
 AKS supports the three most recent minor versions (N-2); each stays in community support for about
-a year, after which the cluster is unsupported and eventually cannot be scaled or modified.
-Premium tier plus `AKSLongTermSupport` extends a designated version to 24 months.
+a year. Premium tier plus `AKSLongTermSupport` extends a designated version to 24 months.
+
+An unsupported cluster gets 60 days of platform support. **From June 1, 2027, AKS then upgrades it
+itself.** That platform-initiated upgrade ignores the maintenance window, does not stop for
+deprecated API usage and can override a PodDisruptionBudget that blocks a drain. LTS clusters
+follow the same path after their LTS end date.
 
 A version literal pinned in a provisioning script is a slow-motion outage. Instead:
 
-- `--auto-upgrade-channel patch` for the control plane (or `stable` if you accept minor bumps)
+- `--auto-upgrade-channel stable`, which moves to supported minor versions inside your window.
+  `patch` applies patches within the current minor only, so a cluster on `patch` still ages out of
+  support unless someone performs each minor upgrade
 - `--node-os-upgrade-channel NodeImage` for node OS patching
 - `az aks maintenanceconfiguration add` for `aksManagedAutoUpgradeSchedule` and
   `aksManagedNodeOSUpgradeSchedule`, so the upgrade lands in a window you chose
@@ -217,9 +223,9 @@ az aks create \
   --enable-managed-identity --assign-identity "$UAMI_ID" \
   --enable-aad --enable-azure-rbac --disable-local-accounts \
   --enable-oidc-issuer --enable-workload-identity \
-  --node-count 3 --node-vm-size Standard_D4ds_v5 --node-osdisk-type Ephemeral \
+  --node-count 3 --node-vm-size Standard_E4ds_v5 --node-osdisk-type Ephemeral \
   --nodepool-name npsystem --nodepool-taints CriticalAddonsOnly=true:NoSchedule \
-  --auto-upgrade-channel patch --node-os-upgrade-channel NodeImage \
+  --auto-upgrade-channel stable --node-os-upgrade-channel NodeImage \
   --attach-acr "$ACR_NAME"
 ```
 

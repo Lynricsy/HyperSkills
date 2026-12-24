@@ -4,7 +4,7 @@ description: "Manages Azure architecture, Bicep, identity, Cosmos DB and cloud s
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -54,7 +54,7 @@ Paths below are relative to this skill's directory.
    at deployment time. Close that gap with `what-if`, not with a second reading
    (`references/bicep-and-avm.md`).
 2. The linter's security rules are warnings by default, so `bicep build` exits 0 on a template
-   that returns a storage key from an output. Measured on **Bicep 0.47.16**: four warnings, exit
+   that returns a credential from an output. Measured on **Bicep 0.50.24**: warnings only, exit
    0; after raising `outputs-should-not-contain-secrets` to `error` in `bicepconfig.json`, exit 1
    `[verified]`. `use-recent-api-versions` is off entirely until enabled with a `maxAgeInDays`
    setting `[verified]`. A CI step that runs `bicep build` without that file is not a gate.
@@ -65,18 +65,20 @@ Paths below are relative to this skill's directory.
    is idempotent. For a new assignment use `getRoleAssignmentName({ scope, principalId,
    roleDefinitionId })` (Bicep 0.48+), or `guid(scopeId, principalId, roleDefinitionId)`. The
    name must be computable at deployment start: for an identity created in the same file use its
-   resource ID (`guid(storage.id, site.id, roleId)`), never `site.identity.principalId` (BCP120).
+   resource ID (`guid(vault.id, signer.id, roleId)`), never its `principalId` (BCP120).
    Never rename an existing assignment - a new name for the same scope, principal and role fails
    with `RoleAssignmentExists`. `newGuid()`, legal only as a parameter default, makes a new
    assignment every deployment.
-5. Reach for a symbolic reference (`plan.id`, `storage.listKeys()`, `site.identity.principalId`)
+5. Reach for a symbolic reference (`nsg.id`, `cache.listKeys()`, `publicIp.properties.ipAddress`)
    rather than `resourceId()` / `reference()` / `listKeys(resourceId(...))`. The string forms
    erase the dependency edge, which is why templates that use them need a hand-written
    `dependsOn` - the explicit `dependsOn` is the symptom.
-6. Return resource IDs instead of secrets. ARM stores ordinary output values in deployment
-   history. `@secure()` on a string or object output (Bicep 0.35.1+) keeps the value out of
-   that history. Consumers still need to protect it.
-7. Pin Azure Verified Modules to an exact version (`br/public:avm/res/storage/storage-account:0.30.0`)
+6. Return resource IDs instead of secrets. ARM stores ordinary parameter and output values in
+   deployment history. `@secure()` on a string or object (outputs need Bicep 0.35.1+) keeps the
+   value out of that history, not merely off the screen. It protects nothing downstream: a
+   module or script that receives the value and assigns it to a plain parameter, output, app
+   setting or log line exposes it again. State both halves when asked about `@secure()`.
+7. Pin Azure Verified Modules to an exact version (`br/public:avm/res/network/virtual-network:0.9.0`)
    and check the module's `ModuleStatus` in the AVM index before adopting it - `Orphaned` modules
    still resolve and deploy but have no owner.
 8. Never run `--mode Complete` without reading the what-if first: it deletes every resource in
@@ -85,10 +87,10 @@ Paths below are relative to this skill's directory.
    (`references/deployment-and-azd.md`).
 9. Treat a `-` (Delete) line in what-if as a stop condition and a `*` (Ignore) line as missing
    information - `*` means the resource was not analysed, not that it is unchanged.
-10. A management-plane role does not grant data-plane access. `Storage Account Contributor` does
-    not read blobs and `Key Vault Contributor` does not read secrets; they only let the caller
-    fetch the account keys, which is the failure, not the workaround
-    (`references/entra-and-rbac.md`).
+10. A management-plane role does not grant data-plane access. `Contributor` on a Service Bus or
+    Event Hubs namespace does not send or receive a message; it only lets the caller fetch the
+    namespace's shared access keys, which is the failure, not the workaround. The same split
+    applies to every storage, vault and database role (`references/entra-and-rbac.md`).
 11. A subscription supports **5000 role assignments** and the limit cannot be raised. Assignments
     at management-group scope and PIM-eligible assignments do not count, so group-based and
     management-group-scope assignments are the way out of a full subscription.
@@ -97,7 +99,8 @@ Paths below are relative to this skill's directory.
     is a maximum of 20 per identity and wildcards are not supported.
 13. `Key Vault Secrets User` does nothing on a vault still using access policies. The vault needs
     `enableRbacAuthorization: true` before any role assignment on it has an effect, and no error
-    is raised in the meantime.
+    is raised in the meantime. RBAC is the default only for vaults *created* with API version
+    2026-02-01 or later; a null value on an older vault means access policies. Set it explicitly.
 14. The Consumption (`Y1`) Functions plan cannot do virtual network integration at all. Reaching
     a private endpoint from a Function App is a plan migration to Flex Consumption or Premium,
     not a setting (`references/functions.md`).
@@ -123,7 +126,9 @@ Paths below are relative to this skill's directory.
 19. The AKS Free tier has no financially backed SLA and is recommended below about 10 nodes.
     Standard and Premium give 99.95% API-server availability with availability zones and 99.9%
     without; AKS Automatic is the recommended production default and is preconfigured to
-    Standard.
+    Standard. On any tier, a cluster left on an unsupported version is force-upgraded from
+    June 1, 2027, ignoring its maintenance window and able to override PDBs
+    (`references/aks-control-plane.md`).
 20. `az aks get-credentials --admin` hands out a static cluster-admin certificate that bypasses
     Entra, cannot be attributed to a person and cannot be revoked. Create clusters with
     `--enable-aad --enable-azure-rbac --disable-local-accounts`.
@@ -160,8 +165,12 @@ Paths below are relative to this skill's directory.
       identity plus a data-plane role assignment (`references/entra-and-rbac.md`).
 - [ ] Check role assignments: deterministic GUID name (`getRoleAssignmentName()` or `guid()`), correct
       `scope:`, `principalType` set, and a data-plane role rather than a management-plane one.
+- [ ] Check the values that widen exposure or pin the template to one place:
+      `allowBlobPublicAccess`, `publicNetworkAccess`, `minimumTlsVersion`, and a literal
+      `location` default where `resourceGroup().location` belongs.
 - [ ] Prefer a pinned AVM module where the module encapsulates something real - diagnostics,
-      private endpoints, RBAC - and confirm its `ModuleStatus` is `Available`.
+      private endpoints, RBAC - and confirm its `ModuleStatus` is `Available`. Name the module
+      as the alternative in a review even when you repair the hand-written resource.
 - [ ] Type the parameters: `@description()` everywhere, `@minLength`/`@maxLength` on names,
       `@allowed()` only on genuinely closed sets, user-defined types instead of `object`.
 - [ ] **Gate - the build fails on the things that matter:** with the rules you care about set to
@@ -218,8 +227,9 @@ Paths below are relative to this skill's directory.
       not one (`references/aks-control-plane.md`).
 - [ ] Check the SKU exists in the target region and has availability zones, and check the quota
       there before committing (`references/cost-and-quotas.md`).
-- [ ] Decide zone redundancy now - it is create-time for Container Apps environments, AKS node
-      pools and App Service plan tiers.
+- [ ] Decide zone redundancy now - it is create-time for Container Apps environments and AKS
+      node pools. An App Service Premium v2-v4 plan can switch it on later only if its scale
+      unit supports it.
 - [ ] Plan the identity and its role assignments as part of the move, not after it; that is the
       part of a migration that is routinely missed.
 - [ ] **Gate - the choice survives its own constraints:** each of the four constraints maps to a
@@ -285,10 +295,10 @@ Group findings by file or resource, lead with the location and the consequence, 
 evidence rather than asserting the conclusion:
 
 ```
-infra/main.bicep:21 - deploy-blocking - storageName renders as
-  st-orders-api-dev-<13 char hash>: hyphens and ~30 characters against a 3-24 lowercase
-  alphanumeric limit. bicep build exits 0 because name rules are enforced by ARM, so this
-  fails mid-deployment. Use take('st${token}${uniqueString(resourceGroup().id)}', 24).
+infra/data.bicep:64 - deploy-blocking - snet-pg is 10.40.2.0/29 and delegated to
+  Microsoft.DBforPostgreSQL/flexibleServers, which needs at least a /28. bicep build exits 0
+  because subnet sizing is checked by the resource provider, so this fails mid-deployment.
+  Widen the prefix to 10.40.2.0/28.
 ```
 
 Order by consequence, not by category: anything that blocks a deployment, deletes a resource or

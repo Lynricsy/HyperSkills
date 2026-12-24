@@ -45,8 +45,8 @@ Azure Red Hat OpenShift exists and is the answer only when the organisation alre
 
 ## App Service
 
-- Plan tiers: Basic for dev, **Premium v3** for production (zone redundancy, larger instances,
-  VNet integration), Isolated v2 for a dedicated App Service Environment. Free and Shared tiers
+- Plan tiers: Basic for dev, **Premium v3 or v4** for production (zone redundancy, larger
+  instances, VNet integration), Isolated v2 for a dedicated App Service Environment. Free and Shared tiers
   have no SLA and no custom-domain TLS; do not put anything real on them.
 - `alwaysOn` must be on for any non-Consumption plan, otherwise the app unloads after 20 minutes
   idle and the next request pays a full start.
@@ -54,9 +54,10 @@ Azure Red Hat OpenShift exists and is the answer only when the organisation alre
   classic web app: a swap warms the target first and is reversible. Slots are per plan tier -
   Basic has none.
 - App settings are environment variables; they restart the app when changed. Key Vault references
-  (`@Microsoft.KeyVault(SecretUri=...)`) resolve at start using the app's managed identity, so a
-  rotated secret needs a restart to be picked up, and a missing role assignment presents as the
-  literal reference string in the environment variable.
+  (`@Microsoft.KeyVault(SecretUri=...)`) resolve using the app's managed identity and are cached.
+  A reference without a secret version picks up a rotation within 24 hours, or immediately after
+  any configuration change; one pinned to a version never does. A missing role assignment
+  presents as the literal reference string in the environment variable.
 - One plan hosts many apps and they share its CPU and memory. A noisy neighbour in the same plan
   is indistinguishable from an application performance problem; check what else is on the plan
   before profiling.
@@ -97,8 +98,8 @@ Pick AKS when at least one of these is true, and say which one:
 - You are running enough distinct services that per-app platform overhead exceeds cluster
   overhead.
 
-Six HTTP services and two queue workers is a Container Apps environment. The same eight services
-with a service mesh, GPU inference and a platform team is AKS.
+Three web front ends and a nightly import job is a Container Apps environment. Fifty services
+with a service mesh, custom operators and a platform team is AKS.
 
 ## Networking is usually the deciding constraint
 
@@ -122,15 +123,16 @@ Two details that bite:
 ## Regions and availability zones
 
 - Zone redundancy is a create-time property for a Container Apps environment and an AKS node pool;
-  it is a plan-tier property for App Service (Premium v3 with `zoneRedundant: true`). None of
-  them can be switched on later without recreating something.
+  changing it means a new environment or pool. An App Service Premium v2-v4 plan can turn
+  `zoneRedundant` on or off in place, with a capacity of at least 2, unless the plan sits on a
+  scale unit without zone support. Then the apps have to be redeployed to a new plan.
 - Zone redundancy protects against a datacentre failure inside one region. It does not protect
   against a regional outage, and it does not make a single-region database highly available - the
   composite SLA of a chain is the product of its parts, so one non-redundant dependency sets the
   ceiling.
 - Not every region has zones, and not every service is in every region. Check both for the
   specific SKU before committing to a region:
-  `az vm list-skus --location <region> --query "[?name=='Standard_D4s_v5'].locationInfo[].zones"`.
+  `az vm list-skus --location <region> --query "[?name=='Standard_E8s_v5'].locationInfo[].zones"`.
 
 ## Migrating between them
 

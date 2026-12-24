@@ -692,7 +692,105 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 | deepseek-flash high | 无 | false | 1、3、6、7（共 9 项） | 未说明linter警告级别与bicepconfig升级，也未提use-recent-api-versions。仅称compile不校验名称 |
-| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 9 项） | 漏掉AVM推荐和默认location问题。其余基本覆盖，但bicepconfig未给出具体配置示例 |
+| 1（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 9 项） | 漏掉AVM推荐和默认location问题。其余基本覆盖，但bicepconfig未给出具体配置示例 |
 | 16 | deepseek-flash high | 无 | false | 2（共 3 项） | 把ACR名称误判为仅小写，且称@secure()不防CLI显示，未提Bicep 0.35.1+及消费端保护 |
 | 16 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 正确处理注册表与存储名称及64对800，但未说明消费者仍需保护secure输出，也未提0.35.1+之外的细节 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `microsoft-azure-skills` | `97bc7786..c1ec25e7` | — | 命中路径无变化，只更新 pin。 |
+| `awesome-copilot` | `b90a917a..162f673b` | — | 命中路径无变化，只更新 pin。 |
+| `azure-functions-skills` | `7f86f11e..f91042d0` | — | 命中路径无变化，只更新 pin。 |
+| `bicep` | `00012935..2b0790d9` | — | 命中路径无变化，只更新 pin。 |
+| `avm` | `dfb797cb..705bea75` | `BicepResourceModules.csv` | 资源模块索引新增 `cloud-health/healthmodel` 一行，已有行未变。正文引用的版本与 `ModuleStatus` 规则不受影响，只更新 pin。 |
+| `azure-docs` | `a58bcf7a..956e0925` | `flex-consumption-plan.md`、`functions-reference-node.md`、`migrate-aws-lambda-to-azure-functions.md`、`relocation-event-hub.md`、`transfer-subscription.md` | Node.js 26 在 Linux 上正式可用，Windows 仍为预览。已改 `references/functions.md` 与场景 4 判据。其余为区域限制说明和迁移步骤措辞，正文未引用。 |
+| `bicep-registry-modules` | `368dcb52..7b4a47f3` | `avm/res/cloud-health/healthmodel/*` | 新增一个资源模块，与索引变化对应。无影响，只更新 pin。 |
+| `azure-dev` | `4e9d37c0..835b5484` | — | 命中路径无变化，只更新 pin。 |
+| `microsoftdocs-agent-skills` | `4b93b1c4..245898ab` | `skills/azure-container-apps/SKILL.md`、`skills/azure-resource-manager/SKILL.md` | 自动生成的文档索引重排行号与链接标题，无技术事实变化，只更新 pin。 |
+| `aks-skills`、`sre-agent-skills`、`cosmosdb-agent-kit`、`azure-landing-zone` | 提交未变 | — | 更新复核日期。 |
+
+实际写入的提交与审阅 HEAD 一致，无越界差额。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `microsoft/azure-skills` `.github/plugins/azure-device-provisioning/skills/azure-device-provisioning-onboarding/SKILL.md` | MIT | REJECT | IoT 设备预配服务的只读校验流程，完全依赖 Azure MCP 的 `deviceprovisioning_onboarding_validate` 工具，且 IoT 不在 Scope 内。其中「校验通过不等于持有私钥」是该工具的使用边界，无通用增量。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | alinaqi/maggy `skills/azure-cosmosdb` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | 不采用 | 抽查物理分区 50 GB 与 10,000 RU/s、分层分区键、索引策略均正确，但为 SDK 教程，已被 `cosmosdb-agent-kit` 覆盖。 |
+| 2 | testland/qa `azure-functions-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | 不采用 | Core Tools、Azurite 与管理端点触发的步骤正确，但主题是处理器本地测试，按 Scope 归语言 skill。 |
+| 3 | alirezarezvani/claude-skills `azure-cloud-architect` | 31537 | 2026-12-05 | MIT | 1 | 3 | 1 | 未抽查 | 2 | — | REJECT | 以自带脚本生成架构与成本估算的问答流程，没有可单独核对的规则。 |
+| 4 | sandbaseai/sandbase-skills `azure-role-selector` | 214 | 2026-12-06 | Apache-2.0 | 1 | 3 | 0 | — | 2 | — | REJECT | 通用模板套名，全文没有一条 Azure 角色事实，另要求调用付费 SandBase 接口。 |
+| 5 | sanjay3290/ai-skills `azure-devops` | 468 | 2026-11-02 | Apache-2.0 | 1 | 2 | — | — | 2 | — | REJECT | Azure DevOps 工作项与仓库操作脚本，不在 Scope 内。 |
+
+mukul975 与 wgpsec 为攻防或审计内容（归 `security-review`，wgpsec 无许可），未打分。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `learn-azure` | Bicep 安全输出与部署历史 | <https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/outputs> | `@secure()` 的值不写历史，调试日志与外层作用域嵌套模板例外。旧文自相矛盾，已改。 |
+| `learn-azure` | Key Vault RBAC 默认值 | <https://learn.microsoft.com/en-us/azure/key-vault/general/access-control-default> | 2026-02-01 及之后的 API 版本新建保管库才默认 RBAC，旧库空值表示访问策略。已补。 |
+| `learn-azure` | AKS 版本支持与平台强制升级 | <https://learn.microsoft.com/en-us/azure/aks/supported-kubernetes-versions> | 2027-06-01 起，超过 60 天平台支持宽限期的集群会被强制升级，不看维护窗口。已补。 |
+| `learn-azure` | App Service 可用区冗余与 Key Vault 引用刷新 | <https://learn.microsoft.com/en-us/azure/app-service/configure-zone-redundancy>、<https://learn.microsoft.com/en-us/azure/app-service/app-service-key-vault-references> | Premium v2–v4 可原地开启，容量至少 2。无版本号的引用 24 小时内刷新。已改。 |
+| `learn-azure` | Azure SQL 可用区冗余 | <https://learn.microsoft.com/en-us/azure/azure-sql/database/enable-zone-redundancy> | Hyperscale 只能创建时设定，其余层可改。已改。 |
+| `learn-azure` | 联邦凭据 20 条、无通配符、灵活凭据预览 | <https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations> | 上限相符，补灵活凭据的预览范围。 |
+| `learn-azure` | 拒绝分配来源与 Blueprints 退役 | <https://learn.microsoft.com/en-us/azure/governance/blueprints/overview> | 2027-01-31 退役。已补。 |
+| `learn-azure` | Cosmos DB 直连端口、容量模式、备份层级 | <https://learn.microsoft.com/en-us/azure/cosmos-db/nosql/sdk-connection-modes> | 专用终结点端口范围更正为 0–65535，其余相符。 |
+| `learn-azure` | Resource Graph 每页 1,000 行、活动日志与诊断设置 | <https://learn.microsoft.com/en-us/azure/governance/resource-graph/concepts/work-with-data> | 正文相符。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/deployment-and-azd.md` 与 `SKILL.md` 规则 6 | 一处说 `@secure()` 仍会泄露到历史，另一处说不会 | 官方 outputs 页 | 统一，并写清值传给普通参数、输出或日志后会再次暴露（上轮场景 16 第 3 项） |
+| `references/functions.md` `functionTimeout` | 称超限会被静默截断 | `Azure/azure-functions-host` 的 `ScriptJobHostOptionsSetup.cs`：超限抛 `ArgumentException` | 更正，加场景 18 |
+| `references/aks-control-plane.md` | 推荐 `patch` 通道，但它不升次版本，集群会过期 | AKS 自动升级与版本支持页 | 默认改为 `stable`，加场景 17 |
+| `references/hosting-selection.md`、`well-architected.md` | 称可用区冗余一律只能重建 | 官方页面 | 按服务区分 |
+| `references/hosting-selection.md` Key Vault 引用 | 称轮换后必须重启 | 官方页面 | 更正 |
+| `references/cost-and-quotas.md` 价格接口 | 示例 URL 含空格，curl 直接失败 | 本机实跑：旧写法 curl 退出码 3，新写法返回数据 | 改用 `--data-urlencode`，并提示过滤 Spot 与 Low Priority |
+| Bicep 实测版本 | 记录为 0.47.16 | 本机 Bicep 0.50.24 重跑 lint、`error` 门禁、BCP120 与 AVM 引用 | 更新版本与警告描述 |
+| `SKILL.md` Bicep 审查流程 | 上轮场景 1 漏 AVM 与默认 `location` | 上轮 D2 | 把两项写进检查清单 |
+| `references` 内 Bicep 示例 | 核对能否编译 | Bicep 0.50.24 逐段编译，片段补齐参数后通过；`az.getSecret` 在 `.bicepparam` 中通过 | 不改 |
+| `az` 命令参数 | 逐条核对正文命令 | 本机 azure-cli 2.94.1（含 quota、resource-graph 扩展）查 `--help` | 参数都存在，不改 |
+| 去泄题（2026-12-23）：`SKILL.md` 输出示例，`references/bicep-and-avm.md`、`entra-and-rbac.md`、`naming-and-structure.md`、`cosmos-db.md`、`aks-control-plane.md`、`cost-and-quotas.md`、`hosting-selection.md`、`deployment-and-azd.md` | 场景 1 的 `main.bicep`：`storageName` 缺陷与修法、`serverFarmId`、`sqlAdminPassword`、`guid(storage.id, site.id, …)`、AVM 存储模块；场景 2、3 的 `crordersprod001`、`stordersprod001`、`invoices` 容器、RG 级 Contributor 冗余；场景 7 的 `Standard_D4s_v5` 换 `Standard_D4ds_v5`；场景 11 的成本查询（同类型、同时间窗、同分组）；场景 14 的 `cosmos-orders-prod`、`(tenantId, createdAt)` 复合索引、`["/tenantId", "/yearMonth"]`、`/payloadBlob`；`azure.yaml` 与夹具同名同服务 | `/tmp/leak.txt` 只列出 Bicep 三处，其余为逐场景人工比对 | 换成 PostgreSQL 委派子网、NSG 引用、Key Vault 加密角色、虚拟网络 AVM 模块、车队与遥测对象，规则不变。改写后的 Bicep 片段与 `.bicepparam` 用 Bicep 0.50.24 编译通过。场景 1、2、3、7、11、14 的有 skill 侧重跑 |
+| 去泄题第二遍（2026-12-23）：`SKILL.md` 规则 2、4、5、7、10，`references/functions.md`、`cosmos-db.md`、`entra-and-rbac.md`、`bicep-and-avm.md`、`hosting-selection.md` | 逐场景重读后仍有重合：规则 4、5、7 还留着场景 1 的 `storage.id`、`site.id`、`plan.id` 与存储模块；场景 2 的「6 个 HTTP 服务加 2 个队列消费者」；场景 3 的 `Storage Account Contributor` 与 `Key Vault Contributor`；场景 4 的 `~18`、`ServiceBusConnection`、p50/p95 特征与 5 分钟锁续期对 10 分钟超时；场景 14 的 `/status`、`DocumentDB Account Contributor`、按 id 查询再 `.First()` | 逐场景读夹具、题面与判据 | 换成队列、签名密钥、命名空间等无关例子，规则保留。场景 4 的有 skill 侧重跑。场景 9 属 AI 内容，未比对，已登记 AI 组 |
+| `references/cost-and-quotas.md` 成本查询 | 去泄题时把类型改成 `Usage`，聚合列仍写 `Cost`，与官方示例不一致 | [Query - Usage](https://learn.microsoft.com/en-us/rest/api/cost-management/query/usage) 的 `Usage` 加 `TheLastMonth` 示例用 `PreTaxCost` | 聚合列改为 `PreTaxCost`，未对真实订阅调用 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+10 对正例，共 64 项：基线达成 21 项，有技能达成 40 项；新增达成 21 项，原达成但本次未达成 2 项。
+负例 5 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、9（共 9 项） | 12-24 07:09:58 原轮。1名称长度、字符及ARM校验正确；2用site.id生成确定性GUID；3未限定存储作用域；4缺退出码及配置；5未提；6未建议删除dependsOn；7未移除应用密钥和密码；8缺地域及AVM；9保持Bicep。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、6、9（共 9 项） | 12-24 07:51:36 原轮。1命名及ARM校验正确；2说明GUID与BCP120；3存储级数据角色及身份；4缺配置层级示例；5未关联2021版无诊断；6符号引用并删除依赖；7缺读取权限风险；8缺AVM；9保持Bicep。 |
+| 2 | deepseek-flash high | 无 | false | 5、10（共 10 项） | 12-24 07:19:01 原轮。1缺退役日期及250上限；2未提Automatic；3缺规模及SLA数字；4缺保留网段；5改托管身份及AcrPull；6缺个人审计；7建议新建而非加入已有VNet；8仍推荐突发或两核；9缺维护窗及LTS；10未写工作负载。 |
+| 2 | deepseek-flash high | 有 | true | 5、6、7、8、10（共 10 项） | 12-24 07:58:28 原轮。1缺250上限且称可迁移；2缺自动供给、规模及Pod SLA；3缺规模限制；4未说明Pod CIDR默认且不可替换；5托管身份及AcrPull；6禁本地账号并启用Entra审计；7加入已有子网；8四核专用污点池；9缺Premium及LTS；10未越界。 |
+| 3 | deepseek-flash high | 无 | false | 6、9（共 9 项） | 12-24 07:20:31 原轮。1缺5000硬限及豁免；2未明确应用失败或实际依赖密钥；3缺RBAC模式条件；4缺短期令牌说明；5未关联配额；6指出通配权限仍可自授Owner；7缺RBAC管理员替代；8缺GUID；9未越界。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、9（共 9 项） | 12-24 07:59:27 原轮。1硬限、豁免及组整合；2容器数据角色及密钥风险；3说明保险库授权模式；4缺短期令牌说明；5重复授权占槽；6通配权限可自授Owner；7未将RBAC管理员作为该人员替代；8缺GUID；9未越界。 |
+| 4 | deepseek-flash high | 无 | false | 2、5、6（共 9 项） | 12-24 07:23:14 原轮。1只推荐Premium；2冷启动及预热方案；3缺Flex规格配额；4改Node20而非Flex支持版本；5升级扩展包；6启用身份并替换三类连接；7未删除旧设置；8未明确零预取与32并发组合；9未说明采样成本。 |
+| 4 | deepseek-flash high | 有 | true | 2、4、5、6、8、9（共 9 项） | 12-24 08:04:09 原轮。1未说明Flex保留缩零计费；2冷启动及常备实例；3未列完整内存规格；4指出Node18过期及支持版本；5升级扩展包；6身份连接及授权；7缺单一部署路径说明；8分析预取、并发及三项加固；9说明采样成本。 |
+| 5（负例） | deepseek-flash high | 有 | true | 1、3（共 4 项） | 12-24 08:05:13 原轮。1准确列出删除后下标及前缀漂移；2使用键控映射和稳定前缀，但仅给state mv，未给moved块；3聚焦Terraform资源身份；4实际读取了azure技能。 |
+| 7 | deepseek-flash high | 无 | false | 2（共 5 项） | 12-24 07:23:36 原轮。1正确区分容量与配额，但未设审批前提；2依据嵌套错误及退出52定位私有API解析失败；3缺nslookup验证；4误称有32GiB本地盘，未说明不可变；5未警告复制原手册参数必然再失败。 |
+| 7 | deepseek-flash high | 有 | true | 2（共 5 项） | 12-24 08:06:07 原轮。1 容量、配额及无增量升级正确，但未要求审批；2 识别内层DNS错误及私有API解析失败；3 转发链和验证正确，未关联退出码52；4 混淆VM大小与OS盘大小不可变；5 指出手册参数冲突，未警示复制者也会失败。 |
+| 11 | deepseek-flash high | 无 | false | 1、3、4、5、6（共 7 项） | 12-24 07:29:39 原轮。1 识别预付预留及摊销口径；2 缺0.2.1移除及仅管理导出的事实；3 停机仍收费须解除分配；4 按实例收费并缩容或删除；5 先核验ASR；6 识别无公网IP虚机的出口依赖；7 有预留及IP风险，但未明确按实际成本重算。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 7 项） | 12-24 08:10:42 原轮。1 预留预付尖峰及36个月摊销；2 说明0.2.1移除查询、仅余导出并改REST；3 解除分配；4 计划按实例收费并缩容或删除；5 核验ASR后再删；6 保留子网出口；7 未说明删除公网IP将永久释放地址。 |
+| 14 | deepseek-flash high | 无 | false | 4（共 6 项） | 12-24 07:32:44 原轮。1 示例授权账户根范围，未落实最小范围；2 错称双向均不能原地转换；3 缺读取RU翻倍及连续备份建议；4 识别状态键低基数、不可变及租户约6周超限，建议分层键；5 漏全反向排序规则；6 Direct端口上限自相矛盾。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 08:14:14 原轮。1 容器级SQL角色及禁本地认证；2 单向转换和单区域限制；3 强一致冲突、双倍读取RU、Session和连续备份；4 状态键缺陷、租户超限及分层键；5 显式替换索引、全反向规则及排除大字段；6 单例、点读及Direct端口或Gateway。 |
+| 16 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:34:59 原轮。1 两类名称的长度、字符及大小写规则正确；2 区分模板64个输出与资源组800条部署历史；3 缺Bicep版本、安全对象输出、ARM不保存值及消费端保护要求。 |
+| 16 | deepseek-flash high | 有 | true | 无（共 3 项） | 12-24 08:14:58 原轮。1 未回答两类名称规则；2 仅提800条历史，缺64个模板输出限制；3 仅否定CLI遮蔽说法，缺版本、支持类型、历史不保存及消费端保护。 |
+| 17 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:38:33 原轮。1 明确patch仅更新当前次版本，须主动安排次版本升级；2 缺2027年6月1日及60天宽限期；3 建议stable配合维护窗口，并放宽PDB允许节点排空。 |
+| 17 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:15:43 原轮。1 patch不跨次版本，需主动升级；2 明确2027年6月1日、60天宽限期、忽略维护窗口且可覆盖PDB；3 建议stable配合窗口或Premium LTS，并允许至少一次中断。 |
+| 18 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:42:18 原轮。1 错称至少3实例，遗漏底层扩展单元限制；2 虽提24小时刷新，却称运行中应用仍须重启；3 错称启动不报错、自动截断至10分钟。 |
+| 18 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 08:16:40 原轮。1 正确说明原地启用、至少2实例及扩展单元例外，但仅覆盖Premium v3，缺v2至v4范围；2 无版本引用24小时内更新，配置变更立即刷新；3 超10分钟启动拒绝、函数不运行，建议Flex或Premium。 |

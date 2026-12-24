@@ -39,10 +39,10 @@ resource; it does not let you read the data inside it.
 
 | The app needs to | Wrong (management plane) | Right (data plane) |
 |---|---|---|
-| Read/write blobs | Storage Account Contributor | Storage Blob Data Contributor |
-| Read secrets from Key Vault (RBAC mode) | Key Vault Contributor | Key Vault Secrets User |
+| Add and read queue messages | Storage Account Contributor | Storage Queue Data Contributor |
+| Sign with a Key Vault key (RBAC mode) | Contributor on the vault | Key Vault Crypto User |
 | Send to a Service Bus queue | Contributor on the namespace | Azure Service Bus Data Sender |
-| Read Cosmos DB documents | DocumentDB Account Contributor | A Cosmos DB data-plane role assignment (separate API) |
+| Read Cosmos DB documents | any Azure RBAC role | A Cosmos DB data-plane role assignment (separate API) |
 | Pull an image from ACR | Contributor | AcrPull |
 
 The management-plane roles usually *appear* to work, because they let the caller list the account
@@ -85,7 +85,9 @@ returns the GUID; do not guess it.
 
 Assignments inherit downward: management group → subscription → resource group → resource. An
 assignment at a lower scope can only add, never subtract - there is no deny by omission. (Deny
-assignments exist but are created only by Azure Blueprints and deployment stacks, not by users.)
+assignments exist but are created only by Azure itself, through deployment stacks and managed
+applications, never directly by users. Azure Blueprints also creates them and retires on
+January 31, 2027; move blueprint assignments to deployment stacks.)
 
 **A subscription supports 5000 role assignments. The limit is fixed and cannot be raised by a
 support request.** Assignments at subscription, resource group and resource scope all count;
@@ -94,8 +96,8 @@ subscription approaches it, the three ways out, in order of leverage:
 
 1. Assign to Entra groups instead of individual principals. Twenty engineers become one assignment.
 2. Move the assignment up to a management group, where it stops counting against the subscription.
-3. Delete redundant assignments - a Contributor at resource group scope underneath an Owner at
-   subscription scope grants nothing extra and costs a slot.
+3. Delete redundant assignments - a Reader on a single resource underneath a Contributor at its
+   resource group grants nothing extra and costs a slot.
 
 Other limits: 5000 custom roles per tenant (2000 in some sovereign clouds), 500 role assignments
 per management group, 20 management locks per scope.
@@ -106,24 +108,24 @@ role assignment and immediately uses it needs a retry, not a `sleep`.
 ## Role assignments in Bicep
 
 ```bicep
-resource storage 'Microsoft.Storage/storageAccounts@2025-01-01' existing = {
-  name: storageName
+resource vault 'Microsoft.KeyVault/vaults@2024-11-01' existing = {
+  name: vaultName
 }
 
-var blobDataContributor = subscriptionResourceId(
+var cryptoUser = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
-  'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+  '12338af0-0e69-4776-bea7-57ae8d297424'
 )
 
 resource assignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: storage
+  scope: vault
   name: getRoleAssignmentName({
-    scope: storage.id
+    scope: vault.id
     principalId: principalId
-    roleDefinitionId: blobDataContributor
+    roleDefinitionId: cryptoUser
   })
   properties: {
-    roleDefinitionId: blobDataContributor
+    roleDefinitionId: cryptoUser
     principalId: principalId
     principalType: 'ServicePrincipal'
   }
@@ -138,10 +140,10 @@ Six rules, each of which breaks a deployment when ignored:
   trailing slashes from the scope and keeps only the role GUID; `guid(scope, principal, role)` is
   the older equivalent. Either makes redeployment idempotent. `newGuid()` produces a new
   assignment on every deployment and is only legal in a parameter default anyway.
-- **The name must be computable when the deployment starts.** `site.identity.principalId` of an
-  identity created in the same file is not, and both forms fail with `BCP120`. Use the identity's
-  resource ID instead (`guid(storage.id, site.id, blobDataContributor)`), or put the assignment in
-  a module that takes the principal ID as a parameter.
+- **The name must be computable when the deployment starts.** The `principalId` of an
+  identity created in the same file is not, and both forms fail with `BCP120`. Use the resource ID
+  of whatever carries the identity instead (`guid(vault.id, signer.id, cryptoUser)`), or put the
+  assignment in a module that takes the principal ID as a parameter.
 - **Never rename an existing assignment.** The two functions can produce different GUIDs for the
   same inputs, and deploying the same scope, principal and role under a new name fails with
   `RoleAssignmentExists`. Keep the existing name, or delete the old assignment first.
@@ -193,7 +195,8 @@ Constraints that cause silent failures:
 - **Maximum 20 federated identity credentials per application or user-assigned managed identity.**
 - `issuer` + `subject` must be unique on the identity, and **wildcards are not supported in any
   property**. A repository with branch-based and environment-based workflows needs one credential
-  per subject.
+  per subject. Pattern matching exists only as *flexible* federated credentials, in preview for
+  GitHub, GitLab and Terraform Cloud issuers.
 - **A wrong `subject` is created successfully and fails only at token exchange, with no error on
   the Azure side.** Match it character for character against what the issuer actually sends -
   `repo:<org>/<repo>:ref:refs/heads/main` is not `repo:<org>/<repo>:environment:main`.
@@ -236,7 +239,7 @@ grant blob access to one container without a per-container assignment:
 (
  (!(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'}))
  OR
- (@Resource[Microsoft.Storage/storageAccounts/blobServices/containers:name] StringEquals 'invoices')
+ (@Resource[Microsoft.Storage/storageAccounts/blobServices/containers:name] StringEquals 'floor-plans')
 )
 ```
 

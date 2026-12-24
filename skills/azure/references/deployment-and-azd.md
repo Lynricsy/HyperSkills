@@ -80,8 +80,8 @@ and tracks membership across deployments:
 
 ```bash
 az stack group create \
-  --name orders \
-  --resource-group rg-orders-prod \
+  --name telemetry \
+  --resource-group rg-telemetry-prod \
   --template-file main.bicep \
   --parameters main.bicepparam \
   --action-on-unmanage deleteResources \
@@ -99,11 +99,13 @@ implicit delete. Both are required parameters for a reason: there is no safe def
 
 ## Deployment history
 
-Every deployment is recorded at its scope, and the record contains the resolved parameter values
-and the outputs in plaintext. Two consequences:
+Every deployment is recorded at its scope, and the record contains the resolved values of
+ordinary parameters and outputs in plaintext. Two consequences:
 
-- Anyone with read access on the resource group can read a secret that was passed as a parameter
-  or returned as an output, even if it was marked `@secure()` in the template.
+- Anyone with read access on the resource group can read a secret that was passed through an
+  ordinary parameter or output. ARM omits values typed `@secure()` (outputs need Bicep 0.35.1+),
+  except when debug logging is enabled. Assigning a secure value to a nested deployment's plain
+  parameter, or evaluating it in an outer-scoped nested template, writes it back into history.
 - The history holds **800 deployments per resource group** and per subscription. ARM deletes the
   oldest automatically as you approach the limit, so a CI job that deploys on every commit
   silently erases its own audit trail. If you need retention, export it; do not rely on the history.
@@ -117,16 +119,17 @@ command when someone says "the deployment broke last night".
 path, the IaC provider and the service list are all configurable.
 
 ```yaml
-name: orders-platform
+name: fleet-portal
 infra:
   provider: bicep      # or terraform
   path: infra
   module: main
 services:
-  api:
-    project: ./src/api
-    language: csharp
-    host: appservice   # containerapp | function | staticwebapp | aks | springapp
+  web:
+    project: ./src/web
+    language: ts
+    dist: build
+    host: staticwebapp # appservice | containerapp | function | aks | springapp
 ```
 
 Defaults worth keeping:

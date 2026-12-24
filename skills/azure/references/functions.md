@@ -62,8 +62,9 @@ The decision usually reduces to two questions:
 - Azure Files shares can be mounted (SMB only, authenticated with a storage account key) for large
   binaries or shared models.
 - Supported stacks: .NET 10/11 isolated worker (.NET 8/9 and the in-process model reached end of
-  support on 2026-11-10 and are no longer supported), Node 22/24 (Node 26 Linux preview; Linux
-  Consumption stops at Node 22), Python 3.11-3.14 (3.15 preview; Python 3.10 is retired), Java
+  support on 2026-11-10 and are no longer supported), Node 22/24/26 (26 is generally available on
+  Linux and still preview on Windows plans; Linux Consumption stops at Node 22), Python 3.11-3.14
+  (3.15 preview; Python 3.10 is retired), Java
   8/11/17/21/25, PowerShell 7.6 (7.4 reached end of support on 2026-11-10), custom handlers, and
   Go 1.24+ (generally available on Flex Consumption only; earlier docs required disabling HTTP/2
   during the preview, which no longer applies).
@@ -83,7 +84,8 @@ bundle *within the declared range*, which may be years old. Check it whenever bi
 unexpectedly after a runtime upgrade.
 
 `WEBSITE_NODE_DEFAULT_VERSION` is a Windows-only setting; on Linux the stack version comes from
-`linuxFxVersion` and is ignored, so a `~18` there is misleading rather than authoritative.
+`linuxFxVersion` and the setting is ignored, so a value there is misleading rather than
+authoritative.
 
 ## Identity-based connections
 
@@ -93,8 +95,8 @@ configuration, using a setting *prefix* instead of a value:
 | Connection string setting | Identity-based replacement | Role needed |
 |---|---|---|
 | `AzureWebJobsStorage` | `AzureWebJobsStorage__accountName` | Storage Blob Data Owner, Storage Queue Data Contributor, Storage Table Data Contributor on the host storage account |
-| `ServiceBusConnection` | `ServiceBusConnection__fullyQualifiedNamespace` | Azure Service Bus Data Receiver / Sender |
-| `EventHubConnection` | `EventHubConnection__fullyQualifiedNamespace` | Azure Event Hubs Data Receiver / Sender |
+| `<name>` for Service Bus | `<name>__fullyQualifiedNamespace` | Azure Service Bus Data Receiver / Sender |
+| `<name>` for Event Hubs | `<name>__fullyQualifiedNamespace` | Azure Event Hubs Data Receiver / Sender |
 | `<name>` for blob triggers | `<name>__serviceUri` (plus `__queueServiceUri`, `__tableServiceUri`) | as above |
 
 Order of operations, because getting it wrong produces a host that will not start:
@@ -111,8 +113,10 @@ and then silently fails to fire triggers.
 ## host.json settings that matter
 
 - `extensionBundle.version` - see above.
-- `functionTimeout` - default 5 minutes on Consumption with a **10 minute maximum**; unbounded on
-  Premium and Dedicated. A timeout set above the plan's maximum is silently clamped.
+- `functionTimeout` - default 5 minutes on Consumption with a **10 minute maximum**; default 30
+  minutes with no maximum on Flex Consumption, Premium and Dedicated. A value above the
+  Consumption maximum is not clamped: the host rejects it at startup with an `ArgumentException`
+  and no function runs. Any HTTP response is still cut off at 230 seconds on every plan.
 - `logging.applicationInsights.samplingSettings.isEnabled` - **defaults to true** with a cap of
   20 items per second. Turning it off makes Application Insights ingestion scale linearly with
   traffic, and that bill is usually larger than the Functions bill. Tune
@@ -132,18 +136,17 @@ and then silently fails to fire triggers.
   | Lock renewal | `serviceBus.maxAutoLockRenewalDuration` | `serviceBus.messageHandlerOptions.maxAutoRenewDuration` | `00:05:00` |
   | Prefetch | `serviceBus.prefetchCount` | `serviceBus.prefetchCount` | 0 |
 
-  The consequences compound. `prefetchCount: 0` disables prefetch, so every message costs a round
-  trip. `maxAutoLockRenewalDuration` of five minutes under a `functionTimeout` of ten means a
-  slow handler loses its lock, the message is redelivered, and the redelivery occupies a
-  concurrency slot that the original invocation is still holding - which presents as a queue that
-  stops draining rather than as an error. Check the dead-letter depth and the lock-lost count
-  before tuning concurrency upward.
+  The consequences compound. With prefetch at its default of 0, every message costs a round trip.
+  A handler that runs longer than `maxAutoLockRenewalDuration` loses its lock, the message is
+  redelivered, and the redelivery occupies a concurrency slot that the original invocation is
+  still holding - which presents as falling throughput rather than as an error. Check the
+  dead-letter depth and the lock-lost count before tuning concurrency upward.
 - `extensions.http.routePrefix` - defaults to `api`. Changing it breaks every published URL.
 
 ## Cold starts
 
-A p50 in the tens of milliseconds with a p95 in seconds is the signature of cold starts on a plan
-that scales to zero: the fast requests hit a warm instance, the slow ones pay for a new one.
+A healthy median with a tail many times slower is the signature of cold starts on a plan that
+scales to zero: the fast requests hit a warm instance, the slow ones pay for a new one.
 Confirm it in Application Insights by looking at the duration distribution against instance count
 rather than at the average.
 
@@ -176,9 +179,9 @@ it provides rolling updates as the site update strategy instead.
 Flex Consumption is a different resource configuration, not an in-place SKU change. Create the new
 app and cut over:
 
-- [ ] Confirm a supported stack version: Node 18 or .NET in-process means a code upgrade first.
-      Flex runs on Linux, so a Windows Consumption app can migrate only after its Windows-only
-      dependencies are gone (Windows APIs, native binaries, paths and case assumptions, the
+- [ ] Confirm a supported stack version: a retired runtime or .NET in-process means a code upgrade
+      first. Flex runs on Linux, so a Windows Consumption app can migrate only after its
+      Windows-only dependencies are gone (Windows APIs, native binaries, paths and case assumptions, the
       certificate store, .NET Framework or a Windows RID). PowerShell managed dependencies are not
       supported: ship the modules in the app's root `Modules` folder. If the Windows dependencies
       cannot be removed, Premium on Windows is the target instead.

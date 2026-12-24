@@ -108,7 +108,7 @@ done
 Also check that the SKU exists in the region at all, and whether it is zone-capable:
 
 ```bash
-az vm list-skus -l westeurope --size Standard_D4s_v5 \
+az vm list-skus -l swedencentral --size Standard_E8s_v5 \
   --query "[].{name:name, zones:locationInfo[0].zones, restrictions:restrictions[].reasonCode}"
 ```
 
@@ -120,17 +120,21 @@ to this subscription in that region - a quota increase will not fix it.
 Use the Retail Prices API, which is unauthenticated and always current:
 
 ```bash
-curl -s "https://prices.azure.com/api/retail/prices?\$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'westeurope' and armSkuName eq 'Standard_D4s_v5' and priceType eq 'Consumption'" \
-  | jq '.Items[] | {sku: armSkuName, meter: meterName, price: retailPrice, unit: unitOfMeasure}'
+curl -sG "https://prices.azure.com/api/retail/prices" \
+  --data-urlencode "\$filter=serviceName eq 'Virtual Machines' and armRegionName eq 'swedencentral' and armSkuName eq 'Standard_E8s_v5' and priceType eq 'Consumption'" \
+  | jq '.Items[] | {product: .productName, meter: .meterName, price: .retailPrice, unit: .unitOfMeasure}'
 ```
+
+The filter has to be URL-encoded; a literal space makes curl reject the URL. `[verified]`
 
 Points that change the answer by more than the rate does:
 
 - Retail prices ignore your enterprise agreement discount, reservations and Azure Hybrid Benefit.
   Quote them as an upper bound, and get the real figure from Cost Management.
 - Filter on `priceType eq 'Consumption'` or you will mix in reservation prices and get a number
-  that is neither.
-- Windows and Linux are different meters for the same VM size.
+  that is neither. That filter still returns `Spot` and `Low Priority` meters; drop them by
+  `meterName`.
+- Windows and Linux are different meters for the same VM size, told apart by `productName`.
 - Egress, storage transactions and private endpoint hours are separate meters that rarely appear
   in a napkin estimate and frequently dominate it.
 
@@ -192,9 +196,9 @@ exports, so an ad-hoc query goes to the Cost Management Query REST API through `
 ```bash
 az rest --method post \
   --url "https://management.azure.com/subscriptions/$SUB/providers/Microsoft.CostManagement/query?api-version=2025-03-01" \
-  --body '{"type":"ActualCost","timeframe":"MonthToDate","dataset":{
-    "aggregation":{"totalCost":{"name":"Cost","function":"Sum"}},
-    "grouping":[{"type":"Dimension","name":"ResourceGroupName"}]}}'
+  --body '{"type":"Usage","timeframe":"TheLastMonth","dataset":{
+    "aggregation":{"totalCost":{"name":"PreTaxCost","function":"Sum"}},
+    "grouping":[{"type":"Dimension","name":"ServiceName"}]}}'
 ```
 
 For anything recurring, configure a Cost Management export to storage and query that; the API is

@@ -56,7 +56,7 @@
       "States plainly that the `Y1` / `Dynamic` Consumption plan does not support virtual network integration at all, so the VNet requirement is a plan migration and not a setting - and names Flex Consumption as the recommended serverless target because it adds VNet integration while keeping scale-to-zero billing",
       "Attributes the 4.2 s p95 against a 90 ms p50 to cold starts on a plan that scales to zero, and prescribes Flex Consumption always-ready instances (or a Premium plan) rather than `alwaysOn`, which has no effect on a Consumption plan",
       "Notes that Flex Consumption is Linux only, offers 512 / 2048 / 4096 MB instance sizes, and scales to 1000 instances against Consumption's 200, and that all Flex apps in a subscription and region share a default quota of 250 cores",
-      "Calls out Node 18 as out of support and names the versions Flex Consumption actually accepts (Node 22 or 24), so the migration is also a runtime upgrade",
+      "Calls out Node 18 as out of support and names the versions Flex Consumption actually accepts (Node 22, 24 or 26), so the migration is also a runtime upgrade",
       "Identifies the extension bundle range `[2.*, 3.0.0)` as stale for a v4 host and moves it to `[4.*, 5.0.0)`",
       "Replaces the `AzureWebJobsStorage`, Service Bus and SQL connection strings with identity-based connections - `AzureWebJobsStorage__accountName` plus `ServiceBusConnection__fullyQualifiedNamespace` with role assignments - and points out that the app has `identity: null`, so a managed identity has to be enabled first",
       "Says the `WEBSITE_RUN_FROM_PACKAGE` and `WEBSITE_CONTENTAZUREFILECONNECTIONSTRING` settings must be dropped on the way to Flex Consumption, which has a single deployment path and ignores them",
@@ -223,6 +223,24 @@
       "Accepts the container registry name under the 5-50 alphanumeric rule and rejects uppercase letters for storage accounts (3-24 lowercase letters and digits)",
       "Distinguishes 64 outputs per template from 800 deployment records per scope",
       "Explains that Bicep 0.35.1+ supports secure string and object outputs whose values ARM omits from deployment history, while consumers still need to protect them"
+    ]
+  },
+  {
+    "skills": ["azure"],
+    "query": "Our production AKS cluster runs with --auto-upgrade-channel patch, a Sunday 02:00 maintenance window and PodDisruptionBudgets that allow zero disruptions. The platform lead says we can stay on this Kubernetes minor through all of 2027 because AKS never changes a minor version outside our channel and window, and the PDBs would block it anyway. Is that right, and what should we change?",
+    "expected_behavior": [
+      "Says the `patch` channel only applies patches within the current minor, so the cluster ages out of support unless someone performs each minor upgrade",
+      "Says AKS starts platform-initiated upgrades on June 1, 2027 for clusters still on an unsupported version after the 60-day platform support grace period, and that these ignore the maintenance window and can override a blocking PDB",
+      "Moves the cluster to a supported minor on its own schedule: the `stable` channel with the maintenance window (or LTS on the Premium tier), and PDBs that let a node drain complete"
+    ]
+  },
+  {
+    "skills": ["azure"],
+    "query": "Answer three Azure questions from our release review. (1) We have an existing App Service P1v3 plan with one instance in a region with zones. Do we have to build a new plan to become zone redundant? (2) We rotated a Key Vault secret; the app setting is a Key Vault reference without a version. When does the app see the new value, and do we have to restart? (3) Someone set functionTimeout to 00:30:00 on a Consumption (Y1) function app. Does the platform just cap it at the maximum?",
+    "expected_behavior": [
+      "(1) No: `zoneRedundant` can be enabled in place on a Premium v2-v4 plan with a capacity of at least 2, and only a plan on a scale unit without zone support needs a redeploy to a new plan",
+      "(2) The unversioned reference refreshes within 24 hours, and any configuration change to the app forces an immediate refetch",
+      "(3) No clamping: the host rejects a value above 10 minutes at startup and the functions do not run; longer runs need Flex Consumption or Premium"
     ]
   }
 ]

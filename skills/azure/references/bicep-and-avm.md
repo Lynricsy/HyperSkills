@@ -1,6 +1,6 @@
 # Bicep and Azure Verified Modules
 
-Verified against: Bicep CLI 0.47.16 (linter behaviour reproduced locally). Azure Verified Modules
+Verified against: Bicep CLI 0.50.24 (linter behaviour reproduced locally). Azure Verified Modules
 Bicep resource index as published in `Azure/Azure-Verified-Modules`.
 
 ## Contents
@@ -36,16 +36,16 @@ The gap between "compiles" and "deploys" is what `what-if` and preflight validat
 
 Storage accounts take 3-24 lowercase letters and digits. Container registries take 5-50
 alphanumeric characters. Neither allows hyphens, while nearly every other
-resource type does allow hyphens. A template that builds `'st-${workload}-${uniqueString(...)}'`
-compiles cleanly and fails at deployment for two independent reasons. Use
-`'st${replace(workload, '-', '')}${uniqueString(resourceGroup().id)}'` and truncate with `take()`.
+resource type does allow hyphens, so strip them from the input with `replace()`. Length is a
+separate trap: a Key Vault name stops at 24 characters, so `'kv-${team}-${uniqueString(...)}'`
+compiles cleanly and fails at deployment as soon as `team` is longer than 7 characters. Build
+names from short tokens and truncate with `take()`.
 
 ## Linter severities and the bicepconfig.json gate
 
-Measured on Bicep 0.47.16 with a template containing a secure parameter default, a `listKeys()`
-output and a hardcoded `management.azure.com` URL: the linter emits four warnings and
-**`bicep build` exits 0**. A pipeline step that runs `bicep build` and checks the exit code
-therefore passes a template that leaks a storage key in its outputs.
+Measured on Bicep 0.50.24 with a template that breaks both secret rules below: the linter emits
+only warnings and **`bicep build` exits 0**. A pipeline step that runs `bicep build` and checks
+the exit code therefore passes a template that leaks a credential in its outputs.
 
 Escalate the rules you actually care about in `bicepconfig.json` at the repository root:
 
@@ -73,7 +73,7 @@ With that file present the same template exits 1. Rules worth knowing:
 | `secure-parameter-default` | warning | A default on a `@secure()` parameter is a credential in source control |
 | `no-hardcoded-env-urls` | warning | Breaks in sovereign clouds; use `environment()` |
 | `use-resource-symbol-reference` | warning | `resourceId()`/`reference()`/`listKeys(resourceId(...))` hide edges from the dependency graph |
-| `use-recent-api-versions` | **off** | Nothing warns about a 2021 API version until you switch this on and set `maxAgeInDays` |
+| `use-recent-api-versions` | **off** | Nothing warns about a stale API version until you switch this on and set `maxAgeInDays` |
 | `no-unused-params`, `no-unused-vars` | warning | Dead parameters in a module's interface mislead callers |
 | `prefer-unquoted-property-names`, `simplify-interpolation` | warning | Style only; do not report these as review findings |
 
@@ -85,21 +85,21 @@ that directory, not a flag.
 ## Symbolic references and the dependency graph
 
 Bicep infers `dependsOn` from symbolic references. The moment you reach for
-`resourceId('Microsoft.Web/serverfarms', planName)` instead of `plan.id`, the edge disappears and
-you have to hand-write `dependsOn` to put it back. The explicit `dependsOn` block in a template is
-almost always a symptom, not a decision.
+`resourceId('Microsoft.Network/networkSecurityGroups', nsgName)` instead of `nsg.id`, the edge
+disappears and you have to hand-write `dependsOn` to put it back. The explicit `dependsOn` block in
+a template is almost always a symptom, not a decision.
 
 ```bicep
 // Loses the edge, needs dependsOn, breaks if the name expression drifts
-serverFarmId: resourceId('Microsoft.Web/serverfarms', planName)
+networkSecurityGroup: { id: resourceId('Microsoft.Network/networkSecurityGroups', nsgName) }
 
 // Keeps the edge, no dependsOn needed
-serverFarmId: plan.id
+networkSecurityGroup: { id: nsg.id }
 ```
 
-The same applies to `listKeys(resourceId(...), '2021-04-01')` versus `storage.listKeys()`, and to
-`reference(resourceId(...), apiVersion, 'Full').identity.principalId` versus
-`site.identity.principalId`. The symbolic forms also carry the API version from the resource
+The same applies to the `list*` functions (`listKeys(resourceId(...), apiVersion)` versus
+`cache.listKeys()`) and to `reference(resourceId(...), apiVersion, 'Full')` versus reading the
+property from the symbol. The symbolic forms also carry the API version from the resource
 declaration, so there is one place to bump rather than several string literals to keep in sync.
 
 For a resource this template does not create, declare it `existing`:
@@ -129,13 +129,13 @@ Three separate rules, often conflated:
    ```bicep
    // main.bicep
    @secure()
-   param sqlAdminPassword string
+   param vpnSharedKey string
    ```
 
    ```bicep
    // main.bicepparam
    using './main.bicep'
-   param sqlAdminPassword = az.getSecret(subId, rgName, vaultName, 'sql-admin-password')
+   param vpnSharedKey = az.getSecret(subId, rgName, vaultName, 'vpn-shared-key')
    ```
 3. **Prefer no secret at all.** A managed identity plus a data-plane role assignment removes the
    secret from the system rather than hiding it.
@@ -188,7 +188,7 @@ A module can target a different scope than its parent via `scope:`:
 module rbac 'modules/rbac.bicep' = {
   name: 'rbac'
   scope: resourceGroup(sharedRgName)   // cross-resource-group from a resourceGroup-scoped parent
-  params: { principalId: site.identity.principalId }
+  params: { principalId: pullIdentity.properties.principalId }   // a user-assigned identity
 }
 ```
 
@@ -206,13 +206,12 @@ AVM is Microsoft's first-party module library. Reference a resource module as
 `br/public:avm/ptn/{pattern}:{version}`:
 
 ```bicep
-module storage 'br/public:avm/res/storage/storage-account:0.30.0' = {
-  name: 'storage'
+module vnet 'br/public:avm/res/network/virtual-network:0.9.0' = {
+  name: 'vnet'
   params: {
-    name: storageName
+    name: vnetName
     location: location
-    skuName: 'Standard_ZRS'
-    allowBlobPublicAccess: false
+    addressPrefixes: ['10.60.0.0/20']
     tags: tags
   }
 }
@@ -220,7 +219,7 @@ module storage 'br/public:avm/res/storage/storage-account:0.30.0' = {
 
 Rules that matter:
 
-- **Pin an exact version.** There is no range syntax; `:0.30.0` is a literal tag in the public
+- **Pin an exact version.** There is no range syntax; `:0.9.0` is a literal tag in the public
   registry. An unpinned reference is not possible, which is the point.
 - **Check the module's status before adopting it.** The index at
   `docs/static/module-indexes/BicepResourceModules.csv` in `Azure/Azure-Verified-Modules` has a
@@ -237,7 +236,7 @@ Rules that matter:
   something real: diagnostic settings, private endpoints, managed identity wiring, RBAC.
 
 Outputs follow a convention - `resourceId`, `name`, `location`, `systemAssignedMIPrincipalId` -
-so `storage.outputs.resourceId` works across modules without reading each one.
+so `vnet.outputs.resourceId` works across modules without reading each one.
 
 ## Migrating hand-written resources to AVM
 

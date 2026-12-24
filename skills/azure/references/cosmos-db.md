@@ -24,18 +24,19 @@ agent frameworks (LangChain/LangGraph checkpoints) are out of scope here.
   `PartitionKeyRangeIsFull` and Cosmos DB cannot split a single logical partition value. Any
   per-tenant, per-device, or append-only key that accumulates unbounded history will hit this
   ceiling.
-- **Hierarchical partition keys (HPK) solve bounded growth without losing tenant scoping.**
+- **Hierarchical partition keys (HPK) bound growth without losing prefix scoping.**
   Declare up to 3 levels at container creation (`kind: MultiHash`, `version: 2`, for example
-  `["/tenantId", "/yearMonth"]`). Queries filtering on `/tenantId` alone still target only that
-  tenant's physical partitions, while adding `/yearMonth` caps every logical partition well
+  `["/deviceId", "/readingDay"]`). Queries filtering on `/deviceId` alone still target only that
+  device's physical partitions, while adding `/readingDay` caps every logical partition well
   below 20 GB.
 - **Partition keys are immutable at both the container and item level.**
   - Changing a container's partition key path requires creating a new container and migrating
     data.
   - Changing an item's partition key value cannot be done in place: calling `ReplaceItemAsync`
     with a changed partition key never moves the document (it returns `404` or a key mismatch;
-    an upsert leaves a stale duplicate in the old partition). Never pick a mutable lifecycle field
-    such as `/status` as a partition key — moving an item requires a non-atomic delete + create.
+    an upsert leaves a stale duplicate in the old partition). Never partition on a field the
+    application updates, such as `/assignedTechnician` — moving an item requires a non-atomic
+    delete + create.
 - **Hard item limits:** 2 MB maximum item size (keep well below; store large blobs in Azure
   Storage and keep a reference in Cosmos DB), 128-level nesting depth, and `id` must not contain
   `/`, `\`, `?`, or `#`.
@@ -55,12 +56,12 @@ agent frameworks (LangChain/LangGraph checkpoints) are out of scope here.
 
 | Suffix | Matches | Example |
 |---|---|---|
-| `/?` | Scalar leaf only (string, number, bool, null) | `/status/?`, `/"_etag"/?` |
-| `/*` | Terminal wildcard — node and **all descendants** (object/array subtree); must be the last segment | `/payloadBlob/*`, `/auditLog/*` |
+| `/?` | Scalar leaf only (string, number, bool, null) | `/firmware/?`, `/"_etag"/?` |
+| `/*` | Terminal wildcard — node and **all descendants** (object/array subtree); must be the last segment | `/rawTrace/*`, `/calibration/*` |
 | `/[]` | Array element traversal (never use `*` mid-path) | `/items/[]/sku/?`, `/events/[]/payload/*` |
 
-  Writing `{"path": "/payloadBlob/?"}` for a JSON object excludes only a scalar value at
-  `/payloadBlob` and silently continues indexing every nested property inside the object. Writing
+  Writing `{"path": "/rawTrace/?"}` for a JSON object excludes only a scalar value at
+  `/rawTrace` and silently continues indexing every nested property inside the object. Writing
   `*` in the middle of a path (such as `/items/*/name/?`) is rejected at container creation/update.
 - **`CreateContainerIfNotExists` silently ignores indexing policy changes on existing
   containers.** If the container already exists, the call succeeds (200) and discards the
@@ -72,10 +73,10 @@ agent frameworks (LangChain/LangGraph checkpoints) are out of scope here.
     composite index is required.
   - A multi-property `ORDER BY` requires a composite index with the exact same path sequence and
     either the exact declared directions or **every** direction reversed. A composite index on
-    `(tenantId ASC, createdAt DESC)` serves `(tenantId ASC, createdAt DESC)` and
-    `(tenantId DESC, createdAt ASC)`, and **fails** `(tenantId ASC, createdAt ASC)` with no scan
-    fallback. (If `tenantId` is equality-filtered in `WHERE`, drop it from `ORDER BY` so a range
-    index on `/createdAt/?` suffices.)
+    `(site ASC, voltage DESC)` serves `(site ASC, voltage DESC)` and
+    `(site DESC, voltage ASC)`, and **fails** `(site ASC, voltage ASC)` with no scan
+    fallback. (If `site` is equality-filtered in `WHERE`, drop it from `ORDER BY` so a range
+    index on `/voltage/?` suffices.)
   - Composite path strings omit trailing `/?` and `/*` (implicit scalar leaf), using `/[]` only
     for array traversal.
 
@@ -125,8 +126,8 @@ agent frameworks (LangChain/LangGraph checkpoints) are out of scope here.
 
 ```bash
 az cosmosdb create \
-  --name cosmos-orders-prod \
-  --resource-group rg-orders-prod \
+  --name cosmos-telemetry-prod \
+  --resource-group rg-telemetry-prod \
   --backup-policy-type Continuous \
   --continuous-tier Continuous7Days \
   --disable-local-auth true
@@ -134,10 +135,11 @@ az cosmosdb create \
 
 ## Data-plane SQL RBAC and local auth
 
-- **Cosmos DB NoSQL data-plane RBAC is a separate plane from Azure ARM RBAC.** Assigning
-  `Contributor` or `DocumentDB Account Contributor` via `az role assignment create` grants only
-  management-plane permissions (account configuration and key listing) and zero data-plane
-  `dataActions`. Once local auth is disabled, runtime item reads/writes fail with `403`.
+- **Cosmos DB NoSQL data-plane RBAC is a separate plane from Azure ARM RBAC.** Assigning any
+  built-in ARM role on the account via `az role assignment create`, up to and including `Owner`,
+  grants only management-plane permissions (account configuration and key listing) and zero
+  data-plane `dataActions`. Once local auth is disabled, runtime item reads/writes fail with
+  `403`.
 - **Use Cosmos DB SQL role assignments** (`az cosmosdb sql role assignment create` or Bicep
   `Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments`) with the built-in data-plane role
   definition IDs, scoped to the narrowest database or container (`/dbs/<db>/colls/<coll>`):
@@ -146,11 +148,11 @@ az cosmosdb create \
 
 ```bash
 az cosmosdb sql role assignment create \
-  --account-name cosmos-orders-prod \
-  --resource-group rg-orders-prod \
-  --role-definition-id 00000000-0000-0000-0000-000000000002 \
+  --account-name cosmos-telemetry-prod \
+  --resource-group rg-telemetry-prod \
+  --role-definition-id 00000000-0000-0000-0000-000000000001 \
   --principal-id <managed-identity-object-id> \
-  --scope "/dbs/ordersdb/colls/orders"
+  --scope "/dbs/telemetry/colls/readings"
 ```
 
 - **Disable local authentication (`disableLocalAuth: true`).** Account master keys are
@@ -165,17 +167,18 @@ az cosmosdb sql role assignment create \
   request causes socket/SNAT exhaustion, high latency, and silent loss of read-your-writes
   session tokens.
 - **Point reads (`ReadItemAsync(id, partitionKey)`) beat SQL queries.** A point read of a 1 KB
-  item costs ~1 RU and bypasses the query engine; `SELECT * FROM c WHERE c.id = @id AND c.pk = @pk`
-  costs ~2.8+ RU and adds query-pipeline latency. Always set `PartitionKey` on `QueryRequestOptions`
-  when querying a single partition, project only needed fields instead of `SELECT *`, and handle
-  `404` explicitly rather than calling `.First()` on a query page.
+  item costs ~1 RU and bypasses the query engine; a SQL query that filters on the same `id` and
+  partition key costs ~2.8+ RU and adds query-pipeline latency. Always set `PartitionKey` on
+  `QueryRequestOptions` when querying a single partition, project only needed fields instead of
+  `SELECT *`, and handle a missing item explicitly: a point read throws `404`, a query returns an
+  empty page.
 - **Direct vs Gateway connection mode and firewall ports:**
   - **Direct** (default in .NET/Java SDKs) talks directly to backend replicas for lower latency
     and higher throughput, but requires outbound **TCP 10000–20000** (in addition to **TCP 443**;
-    on private endpoints, backend ports can span the full ephemeral range).
-  - Behind a strict **TCP 443-only** egress firewall (such as locked-down AKS egress), Direct
-    mode fails with timeouts / `503`. Either open TCP 10000–20000 to the Cosmos DB service tag or
-    configure `ConnectionMode.Gateway` (HTTPS 443 only).
+    on private endpoints, backend ports can span the full 0–65535 range).
+  - Where outbound traffic is limited to **TCP 443**, Direct mode fails with timeouts / `503`.
+    Either open TCP 10000–20000 to the Cosmos DB service tag or configure
+    `ConnectionMode.Gateway` (HTTPS 443 only).
 - **Multi-region locality:** Set `ApplicationRegion` / `ApplicationPreferredRegions` per
   deployment so the SDK routes reads and writes to the local region instead of defaulting to the
   account's primary write region.

@@ -32,9 +32,10 @@ smallest change that removes it.
 
 ## Reliability
 
-- **Availability zones.** Zone redundancy is create-time for most services (Container Apps
-  environment, AKS node pool, Premium v3 App Service plan, zone-redundant storage, zone-redundant
-  databases). Retrofitting means recreating the resource. Check each tier of the stack
+- **Availability zones.** Whether a retrofit is a setting or a rebuild depends on the service.
+  Container Apps environments, AKS node pools and Azure SQL Hyperscale databases fix it at
+  creation. App Service Premium plans, storage accounts (an LRS to ZRS conversion) and the other
+  Azure SQL tiers can change in place, with conditions. Check each tier of the stack
   separately: a zone-redundant front end over a single-zone database is a single-zone system.
 - **Redundancy is not failover.** Geo-replicated storage (GRS) does not fail over automatically
   and the secondary is not readable unless you chose RA-GRS. An Azure SQL failover group does
