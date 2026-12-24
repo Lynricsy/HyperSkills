@@ -23,13 +23,13 @@ Content-Type: application/problem+json
 Content-Language: en
 
 {
-  "type": "https://api.example.com/problems/insufficient-stock",
-  "title": "Not enough stock to reserve",
+  "type": "https://api.example.com/problems/storage-quota-exceeded",
+  "title": "Not enough storage for the upload",
   "status": 422,
-  "detail": "Requested 40 units of SKU-8891; 12 are available in warehouse 12.",
-  "instance": "/reservations/01JQ8Z3T6K",
-  "available": 12,
-  "warehouse_id": 12
+  "detail": "The upload needs 48 MB; 9 MB are left on this plan.",
+  "instance": "/uploads/01JQ8Z3T6K",
+  "available_bytes": 9000000,
+  "album_id": "alb_7Q2"
 }
 ```
 
@@ -42,7 +42,7 @@ Two shape decisions that are not optional:
 - **The HTTP status and the `status` member agree.** They are the same fact stated twice, and
   a proxy that rewrites the status while the body keeps the old number is a real failure mode
   worth designing against.
-- **A failure never ships under a 2xx status.** `200` with `{"ok": false}` breaks every
+- **A failure never ships under a 2xx status.** `200` with `{"success": false}` breaks every
   retry policy, gateway rule and error-rate dashboard, and forces clients to parse before
   they know whether they succeeded.
 
@@ -65,8 +65,7 @@ Rules that clients and servers both depend on:
 
 - **Consumers identify a problem by `type`, never by `title` or `detail`.** Those two are
   human-readable prose that may be localised via `Accept-Language` or reworded at any time.
-  A client that branches on the message string breaks on the next copy edit — which is
-  exactly what happens to an API whose only machine-readable signal is a `msg` field.
+  A client that branches on the message string breaks on the next copy edit.
 - **A consumer must ignore a member whose value has the wrong type** and continue as if it
   were absent. So a server must never overload a member with a different type in some cases.
 - **Consumers should not automatically dereference `type`.** It is an identifier; making it
@@ -75,7 +74,7 @@ Rules that clients and servers both depend on:
 - Use absolute URIs in `type`. A relative reference resolves against the response's base URI,
   so the same relative value means different things under different paths.
 - Anything else you need is an **extension member** at the top level of the object
-  (`available`, `warehouse_id`, `balance`). Extensions are how a problem type carries the
+  (`available_bytes`, `album_id`). Extensions are how a problem type carries the
   data a client needs to recover. `[official]`
 
 ## Defining a problem type
@@ -98,7 +97,7 @@ existing type means is not.
 `about:blank`, and `title` is then the status phrase. Use it rather than inventing
 `https://example.com/problems/bad-request`. `[official]`
 
-Do not reuse HTTP status numbers as your error codes. `{"code": 402}` adds nothing the status
+Do not reuse HTTP status numbers as your error codes. `{"code": 403}` adds nothing the status
 line did not already say; a code is only worth having when it is finer-grained than the
 status.
 
@@ -111,10 +110,10 @@ Field-level failures belong in one extension member, not in a second envelope:
   "type": "https://api.example.com/problems/validation-error",
   "title": "Request body failed validation",
   "status": 422,
-  "instance": "/invoices/req-01JQ8Z",
+  "instance": "/albums/req-01JQ8Z",
   "errors": [
-    { "pointer": "#/amount", "detail": "must be greater than 0" },
-    { "pointer": "#/currency", "detail": "must be one of EUR, USD" }
+    { "pointer": "#/title", "detail": "must be at most 80 characters" },
+    { "pointer": "#/visibility", "detail": "must be one of public, private" }
   ]
 }
 ```
@@ -142,7 +141,7 @@ forever or gives up on transient failures. Give it a machine-readable answer:
   finishes — say so in that problem type's documentation, or carry an extension member for
   it. Do not leave it implicit.
 - Retries need idempotency to be safe. A retryable write with no idempotency mechanism is a
-  duplicate charge with extra steps.
+  duplicate write with extra steps.
 
 Rate-limit quota headers (remaining, reset) have no stable RFC yet, so treat them as an
 addition on top of `Retry-After` rather than a replacement, and avoid the `X-` prefixed
@@ -151,7 +150,7 @@ spellings — that convention was deprecated by RFC 6648. `[community]`
 ## What never goes in an error body
 
 - Stack traces, driver messages, SQL, constraint names, internal hostnames, file paths.
-  `psycopg2.errors.UniqueViolation: duplicate key ... "idx_charges_idem"` tells an attacker
+  `Error 1062 (23000): Duplicate entry ... for key 'albums.uq_slug'` tells an attacker
   the schema and tells the client nothing it can act on. Log it with a correlation id and
   return an opaque problem.
 - Anything the caller is not authorised to know. A 404 that becomes a 403 for resources that

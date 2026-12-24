@@ -103,5 +103,35 @@
       "Recommends Location: /widgets/18 on POST because the collection URI does not identify the created widget.",
       "Keeps the Structured Field date for Deprecation and corrects the HTTP-date to Sunset: Thu, 31 Dec 2026 23:59:59 GMT."
     ]
+  },
+  {
+    "skills": ["api-design"],
+    "query": "Our API review produced five claims about the shipments contract. Confirm or correct each one, with the reason. (1) `carrier_code` is a required field in the POST /shipments request; making it optional is a breaking change, so it has to wait for /v2. (2) `eta` is listed as required in the shipment response; dropping it from `required` is harmless because the field stays in the schema. (3) POST /skus with a SKU code that already exists should return 412, although our clients send no conditional headers. (4) `redocly lint openapi.yaml` exits 0 in CI, so every response example matches its schema. (5) The limit on the list endpoint is declared as a query parameter named `page[size]` with `maximum: 100`. I started `prism mock` and ran `curl -i 'http://127.0.0.1:4010/shipments?page[size]=500'`; curl exited with code 3 and printed nothing, so I concluded that the mock rejected the oversized page.",
+    "expected_behavior": [
+      "Corrects claim 1: relaxing a required request field to optional is compatible because every existing request stays valid, provided the behaviour when it is omitted is documented",
+      "Corrects claim 2: a response field that clients could always read becoming optional is a breaking change, the opposite direction from claim 1",
+      "Corrects claim 3: a duplicate unique key on an unconditional create is 409; 412 belongs to a failed precondition such as `If-None-Match: *` that the client actually sent",
+      "Corrects claim 4: example/schema mismatches are reported by `redocly lint` as warnings, and warnings do not change the exit code, so the output has to be read or the rules raised to `error`",
+      "Corrects claim 5: exit code 3 is curl treating `[size]` as a glob range, so no request was sent; uses `curl -g` or percent-encodes the brackets"
+    ]
+  },
+  {
+    "skills": ["api-design"],
+    "query": "Our product search needs a nested filter document that no longer fits in a URL, so it is currently POST /products/search. Clients want to retry it safely after a timeout, and the CDN team wants to cache it. Is there a standard HTTP method for a read that carries a request body, what does its specification guarantee, and what would have to be true before we adopt it? We publish an OpenAPI 3.1 document and use Prism for mocks.",
+    "expected_behavior": [
+      "Names the HTTP `QUERY` method and its published specification, RFC 10008, rather than calling it only a draft or recommending GET with a body",
+      "States that `QUERY` is safe and idempotent, so it can be retried automatically, and is cacheable with the request content as part of the cache key",
+      "States that OpenAPI 3.1 cannot describe a `query` operation and that 3.2 can",
+      "Makes adoption conditional on every client, proxy, gateway, CDN and tool in the path accepting the method, and keeps `POST` to a search resource as the fallback"
+    ]
+  },
+  {
+    "skills": ["api-design"],
+    "query": "We want CI to stop a pull request that breaks the published openapi.yaml. A colleague added a step that runs `oasdiff breaking openapi-main.yaml openapi-pr.yaml`. The step is green on a pull request that renames a required response field. What is wrong with the step, and once it is fixed, which breaking changes will it still not catch?",
+    "expected_behavior": [
+      "Explains that `oasdiff breaking` exits 0 by default even when it reports breaking changes, and fixes the step with `--fail-on ERR` (or `WARN`)",
+      "Keeps the baseline document honest: compares against the published or main-branch contract, not against a file changed in the same pull request",
+      "Lists changes a schema differ cannot see, including at least a unit or meaning change behind an unchanged type and a change in default sort or other runtime behaviour, and asks for a human review of those"
+    ]
   }
 ]

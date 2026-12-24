@@ -4,7 +4,7 @@ description: "Designs HTTP REST API contracts: resources, status codes, paginati
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: task
 ---
 
@@ -44,7 +44,7 @@ Paths below are relative to this skill's directory.
 1. Model resources from the nouns clients need to address, not from the tables behind them.
    An API shaped like the schema freezes the schema: every later normalisation becomes a
    breaking change.
-2. No verbs in paths. `POST /createWarehouse` restates the method, and as soon as a second
+2. No verbs in paths. `POST /addPhoto` restates the method, and as soon as a second
    verb appears the surface stops being addressable — nothing names the resource any more.
 3. Choose the method from its semantics, not from habit: `PUT` replaces and is idempotent
    and may create, `PATCH` is partial and is not idempotent by default, `POST` is for
@@ -53,17 +53,19 @@ Paths below are relative to this skill's directory.
 4. A `PATCH` contract names its media type — `application/merge-patch+json` (sparse object,
    `null` deletes, cannot address an array element) or `application/json-patch+json`
    (operation list, can). Declaring `application/json` says nothing and every client guesses.
-5. Failure never ships under a 2xx. `200` with `{"ok": false}` defeats every retry policy,
+5. Failure never ships under a 2xx. `200` with `{"success": false}` defeats every retry policy,
    gateway rule and error-rate dashboard, and forces clients to parse before they know
    whether they succeeded.
 6. Distinguish 400 (could not parse) from 422 (parsed, values unacceptable), 401 (no valid
    credentials) from 403 (authenticated, not allowed), and 409 (conflicts with current
    state) from both. That is what tells a client whether to retry, re-auth or fix its input.
+   Creating something whose unique key already exists is 409, never a silent overwrite; it is
+   412 only when the client itself sent `If-None-Match: *`.
 7. Send `Location` on `201` when the new resource differs from the request target, as on
    a collection `POST`. Without it RFC 9110 identifies the target URI as the new resource.
 8. Model an operation that does not fit CRUD as a state sub-resource
-   (`PUT /orders/{id}/cancellation`) when there is state worth addressing afterwards, and as
-   an action endpoint (`POST /orders/{id}/cancel`) when there is not. The sub-resource is
+   (`PUT /albums/{id}/publication`) when there is state worth addressing afterwards, and as
+   an action endpoint (`POST /albums/{id}/publish`) when there is not. The sub-resource is
    idempotent by construction; prefer it.
 9. The top-level JSON value of a response is an object, never an array. An array has nowhere
    to add a pagination link, a warning or a total later, so returning one makes every future
@@ -75,7 +77,7 @@ Paths below are relative to this skill's directory.
     needs numbered pages, and say in the contract that it can repeat or skip rows under
     concurrent writes. Offset names a position, and positions move when rows are inserted or
     deleted before the window.
-12. A keyset needs a total order. `created_at` alone is not one if two rows can share a
+12. A keyset needs a total order. `taken_at` alone is not one if two rows can share a
     timestamp, so put a unique tiebreaker in both the sort and the cursor — otherwise the
     switch away from offset reintroduces the duplicates it was meant to fix.
 13. Opaque means unparseable, not encoded. Base64 of the sort values is not obfuscation:
@@ -112,18 +114,17 @@ Paths below are relative to this skill's directory.
     the connection open lets the load balancer choose your timeout, and the client cannot
     tell a timeout from a failure. Never model `PATCH` as a long-running operation.
 22. Version the whole API with one major segment in the path (`/v1`), bumped only for
-    breaking changes, and support the current version plus one. A surface where some routes
-    are unversioned and others sit under `/api/v2` is two APIs, not one API with two
-    versions.
+    breaking changes, and support the current version plus one. A surface where only some
+    routes carry a version is two APIs, not one API with two versions.
 23. Judge every proposed change on three axes — wire, source and semantic compatibility —
     before calling it safe. Renaming or retyping a field breaks generated clients even when
     the JSON would round-trip, and an unchanged schema whose field now means something else
-    (kilograms becoming grams, a changed default, a changed default sort) breaks clients
+    (metres becoming feet, a changed default, a changed default sort) breaks clients
     with no tool firing at all. That last kind needs a new field name, not a new description.
 24. Deprecate in three places or not at all: `deprecated: true` in the document, the
     `Deprecation` and `Sunset` headers on every affected response, and a migration guide the
     affected clients are actually told about. A removal announced only in a changelog is not
-    a deprecation policy. `Deprecation` is a Structured Field Date (`@1758095283`) and
+    a deprecation policy. `Deprecation` is a Structured Field Date (`@1803859200`) and
     `Sunset` is an HTTP-date; the formats differ, and `Sunset` must not precede
     `Deprecation`.
 25. A contract is not finished until a tool has read it: `redocly lint` must exit 0, and a
@@ -286,6 +287,6 @@ without having linted it is worth nothing.
 - `curl` is enough to exercise a prism mock. Prism enforces the document's declared
   `security` and synthesises its own 401 when the document declares none — treat any
   synthesised response as a hole in the contract.
-- Both gates verified against `@redocly/cli` 2.52.0 and `@stoplight/prism-cli` 5.16.0.
+- Both gates verified against `@redocly/cli` 2.98.0 and `@stoplight/prism-cli` 5.16.0.
   Where neither tool can be installed, say that the contract is unvalidated rather than
   implying it passed.

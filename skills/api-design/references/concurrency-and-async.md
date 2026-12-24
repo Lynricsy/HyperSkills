@@ -38,6 +38,8 @@ back one item of a list it fetched, without re-reading the parent. `[official]`
 | Situation | Code |
 |---|---|
 | `If-Match` did not match on a write | 412 |
+| `If-None-Match: *` on a create, and the resource already exists | 412 |
+| A create without a precondition collides with an existing unique key | 409, naming the existing resource |
 | `If-None-Match` matched on a `GET`/`HEAD` (client's copy is current) | **304**, not 412 |
 | Server requires the request to be conditional and it was not | 428 |
 | Concurrent request conflicts with state but no precondition was involved | 409 |
@@ -62,7 +64,7 @@ too many. `[official]`
 ## Idempotency: three patterns
 
 Idempotency is what makes a retry safe, and a retry after a timeout — where the client does
-not know whether the first attempt landed — is the case that duplicates orders and charges.
+not know whether the first attempt landed — is the case that performs the work twice.
 `GET`, `PUT` and `DELETE` are idempotent by definition; `POST` and `PATCH` are not, and have
 to be made so deliberately. Three patterns, in the order to reach for them: `[official]`
 
@@ -71,7 +73,7 @@ no server-side storage, and it also surfaces conflicts. Applies to updates. This
 default choice for `PATCH` and `PUT`.
 
 **2. Secondary key in the request body.** A business-unique key the client owns
-(`external_order_ref`, an invoice number) is stored permanently on the resource. A repeat
+(`external_ref`, a ticket number) is stored permanently on the resource. A repeat
 create with the same key answers 409, or 200 with `Location` if you can prove the returned
 representation is the original one. This is the strongest fix for duplicate creates —
 "zombie resources" — because the guarantee lives in a unique constraint rather than in a
@@ -82,9 +84,11 @@ temporarily (24 hours is a common documented window) together with the first res
 replayed verbatim on a repeat. This is stronger than HTTP idempotency: it promises the *same
 response*, not just the same effect. Note two things in the contract:
 
-- The header is **not standardised in any RFC**; the de-facto shape follows Stripe's. Document
-  the name, the expected value format, the retention window, and what happens when the same
-  key arrives with a different body (409 is the usual answer). `[community]`
+- The header is **not standardised in any RFC** (an IETF draft is still active); the de-facto
+  shape follows Stripe's. Document the name, the expected value format, the retention window,
+  and what happens when the same key arrives with a different body. The draft answers 422 for
+  that, 409 while the original request is still running, and 400 when a required key is
+  missing; whatever you pick, state it. `[community]`
 - Correct implementation needs the resource write and the key-cache write to be atomic.
   Ship it only if that is true; a best-effort key cache is worse than none, because clients
   will trust it.
@@ -107,10 +111,10 @@ balancer decides your timeout, and the client cannot tell a timeout from a failu
 The shape:
 
 ```http
-POST /inventory-exports HTTP/1.1
+POST /album-archives HTTP/1.1
 Content-Type: application/json
 
-{ "warehouse_id": 12, "format": "csv" }
+{ "album_id": "alb_7Q2", "format": "zip" }
 ```
 
 ```http
@@ -121,7 +125,7 @@ Retry-After: 5
 {
   "id": "01JQ8Z3T6K",
   "status": "running",
-  "created_at": "2026-02-11T09:03:12Z"
+  "created_at": "2026-04-18T14:20:00Z"
 }
 ```
 

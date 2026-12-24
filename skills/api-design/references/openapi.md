@@ -16,10 +16,10 @@
 Write `openapi: 3.1.0` unless the project already standardised elsewhere. 3.1 is what the
 current tool ecosystem and the widely used public guidelines target.
 
-3.2 exists (its first patch release followed a year after 3.2.0) and the tooling is starting
-to follow — Redocly CLI 2.52 validates a 3.2 document as readily as a 3.1 one `[verified]`.
-Move when the generators, mock servers and documentation renderers a project actually depends
-on all accept it; until then a 3.2 document buys nothing and costs compatibility.
+3.2 exists (3.2.1 is current) and tooling follows unevenly: Redocly CLI 2.98 validates a 3.2
+document, including the new `query` operation, while Prism 5.16 serves its `GET`s but answers
+405 to a declared `QUERY` `[verified]`. Move when the generators, mock servers and documentation
+renderers a project actually depends on all accept it; until then it costs compatibility.
 
 Do not write 3.0 for a new API: its Schema Object is a JSON Schema dialect of its own, so
 every schema written there has to be revisited later.
@@ -63,29 +63,29 @@ implementation, including its accidents.
 ```yaml
 openapi: 3.1.0
 info:
-  title: Shipments API
-  version: 1.4.0            # document version, not the API's major version
+  title: Photo Library API
+  version: 3.6.0            # document version, not the API's major version
   license: { name: Apache-2.0, identifier: Apache-2.0 }
 servers:
   - url: https://api.example.com/v1
 security:
   - bearerAuth: []          # default for every operation; override per operation
 paths:
-  /shipments:
+  /photos:
     get:
-      operationId: listShipments      # unique; SDK method names come from this
-      summary: List shipments
+      operationId: listPhotos         # unique; SDK method names come from this
+      summary: List photos
       parameters:
         - { $ref: "#/components/parameters/PageAfter" }
         - { $ref: "#/components/parameters/PageSize" }
       responses:
         "200":
-          description: A page of shipments.
+          description: A page of photos.
           headers:
             ETag: { schema: { type: string } }
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/ShipmentPage" }
+              schema: { $ref: "#/components/schemas/PhotoPage" }
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "429": { $ref: "#/components/responses/Problem" }
@@ -101,7 +101,7 @@ components:
     PageSize:
       name: page[size]
       in: query
-      schema: { type: integer, default: 25, maximum: 100 }
+      schema: { type: integer, default: 20, maximum: 60 }
   responses:
     Problem:
       description: RFC 9457 problem details.
@@ -109,6 +109,26 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   schemas:
+    PhotoPage:
+      type: object                    # never a bare array
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Photo" }
+        links:
+          type: object
+          properties:
+            next: { type: string, format: uri }   # absent on the last page
+      examples:
+        - items: [{ id: pho_01JQ8Z3T6K, width_px: 4032 }]
+          links: { next: "https://api.example.com/v1/photos?page%5Bafter%5D=q8Zt" }
+    Photo:
+      type: object
+      required: [id, width_px]
+      properties:
+        id: { type: string, readOnly: true }
+        width_px: { type: integer, minimum: 1 }
     Problem:
       type: object
       required: [type, title, status]
@@ -124,6 +144,10 @@ components:
           status: 422
 ```
 
+This lints with one warning, for the `example.com` server `[verified]`. The single `Problem`
+example is a shortcut: a mock serves it for every status, so a 401 arrives with a body saying
+422. In a real document give each status its own response with a matching example.
+
 ## Authoring discipline
 
 - **One self-contained document per API.** Split source files if the team prefers, but publish
@@ -131,7 +155,7 @@ components:
   remote `$ref` chains poorly.
 - **`$ref` everything reusable** — problem responses, pagination parameters, the error schema,
   every entity. A copied schema drifts, and the drift shows up as an inconsistent API.
-- **Distinct read and write schemas** (`Shipment` and `ShipmentCreate`) where server-owned
+- **Distinct read and write schemas** (`Photo` and `PhotoCreate`) where server-owned
   fields exist. Mark server-owned properties `readOnly: true` so a generator does not put
   them in the create model.
 - **Every operation declares every response it can return**, including 401, 403 and 429.
@@ -142,7 +166,7 @@ components:
   `"string"`.
 - **`operationId` on every operation**, stable forever: SDK method names derive from it, so
   changing one is a breaking change for generated clients.
-- **Descriptions state the contract, not the obvious.** `description: The shipment id` earns
+- **Descriptions state the contract, not the obvious.** `description: The photo id` earns
   nothing; `Opaque cursor from a previous response's links.next; do not construct` earns its
   bytes.
 - **Constraints belong in the schema** (`maximum`, `minLength`, `pattern`, `enum`, `format`).
@@ -176,10 +200,14 @@ Then exercise the paths that matter — the happy path, the paginated listing, o
 failure, one auth failure:
 
 ```
-curl -i -H 'Authorization: Bearer t' 'http://127.0.0.1:4010/shipments?page[size]=2'
-curl -i -X POST http://127.0.0.1:4010/shipments -H 'Authorization: Bearer t' \
-     -H 'Content-Type: application/json' -d '{"weight_grams":0}'
+curl -g -i -H 'Authorization: Bearer t' 'http://127.0.0.1:4010/photos?page[size]=2'
+curl -i -X POST http://127.0.0.1:4010/photos -H 'Authorization: Bearer t' \
+     -H 'Content-Type: application/json' -d '{"width_px":0}'
 ```
+
+`-g` matters: without it curl reads `[size]` as a glob range and exits 3 before sending
+anything. Prism also skips validation of a parameter whose name contains brackets, so
+`page[size]=61` passes a `maximum` of 60 that it enforces for `page_size` `[verified]`.
 
 What the mock tells you that the linter cannot `[verified]`:
 
@@ -203,7 +231,8 @@ client can drive is a contract that survives review.
   documented maximum.
 - A bare array as a top-level response schema.
 - Error responses typed as `application/json` rather than `application/problem+json`.
-- `example`/`examples` values that contradict the schema's own constraints.
+- `example`/`examples` values that contradict the schema: reported, but only as warnings, so
+  the exit code stays 0.
 - A `PATCH` body declared as `application/json` with no merge-patch or JSON-Patch semantics
   stated.
 - Server-owned fields present in the create schema without `readOnly`.

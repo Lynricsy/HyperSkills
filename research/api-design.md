@@ -655,9 +655,147 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 | deepseek-flash high | 无 | false | 1、2、3、4（共 6 项） | 契约完整，但预留释放的重试幂等表述不明确，也缺废弃时间线。 |
-| 1 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 版本与废弃方案具体，但重复 SKU 用 PUT 加 412，未明确 409。 |
+| 1（去泄题前，作废） | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 版本与废弃方案具体，但重复 SKU 用 PUT 加 412，未明确 409。 |
 | 4 | deepseek-flash high | 无 | false | 1、2、3、4、5、6（共 7 项） | 覆盖多数破坏性判断与弃用机制，但未提出校验步骤，也未称分页本身即破坏 |
-| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 逐项列出兼容性风险，含改名、分页、弃用头和校验建议，注明离线未跑 lint。 |
+| 4（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 逐项列出兼容性风险，含改名、分页、弃用头和校验建议，注明离线未跑 lint。 |
 | 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 三项均满足：PUT无需Location，POST需Location，Sunset星期更正且保留Deprecation。 |
-| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足，另有补充建议，但未发现遗漏核心项。 |
+| 8（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足，另有补充建议，但未发现遗漏核心项。 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `orchestkit-api-design` | 工作包区间 70 个提交，另越界 2 个提交 | `SKILL.md`、`rules/messaging-integrations.md` | 只改描述、宿主最低版本，并把示例里的 Telegram 令牌换成占位符；不涉及契约规则。越界部分未命中 |
+| `redocly-cli` | 工作包区间 33 个提交，另越界 5 个提交 | `packages/core/src/rules` 13 个文件 | 安全方案可按 URI 引用（仅 3.2）、校验 header 名与 `allowReserved`、GraphQL 按需加载、TypeScript 升级。正文未依赖这些行为；用 2.98.0 重跑验证门，更新版本标注。越界部分未命中 |
+| `jeffallan-api-designer` | 工作包区间 96 个提交 | 无 | 只 re-pin |
+| `asyrafhussin-patterns` | 工作包区间 1 个提交，另越界 3 个提交 | 无 | 比较接口达到 300 个文件上限，改用裸仓库归因，追踪路径无差异；只 re-pin |
+| `wshobson-openapi-spec-generation` | 工作包区间 11 个提交，另越界 10 个提交 | 无 | 只 re-pin |
+| `prism-cli` | 工作包区间 1 个提交 | 无 | 只 re-pin |
+| `lambdatest-api-skill` | 工作包区间 11 个提交 | 无 | 只 re-pin |
+| 其余仓库类上游 | 未变 | 无 | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | testland/qa `openapi-contract-diff` | 71 | 2026-12-21 | MIT | 1 | 3 | 3 | 2 | 2 | 11 | INCLUDE 档，待证缺口 | 提供正文没有的 `oasdiff` 契约对比门。实跑 oasdiff 1.46.0 核对：`--fail-on` 与两个方向的必填变更正确；但没讲清不带 `--fail-on` 时有破坏性变更也退出 0。先写场景 11，基线证明缺口后再入正文 |
+| N2 | alirezarezvani/claude-skills `api-design-reviewer` | 31562 | 2026-12-05 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | INCLUDE 档，未合入 | 方法语义、兼容清单正确且已覆盖；「加枚举值安全」只在客户端容忍未知值时成立；并列四种版本方案，与裁决 9 相反 |
+| N3 | cbrock84/headcount `api-design` | 2651 | 2026-12-22 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | INCLUDE 档，未合入 | 原则正确，但全部已在正文，没有可执行的增量 |
+| N4 | sivaprasadreddy/sivalabs-agent-skills `api-design` | 203 | 2026-12-01 | MIT | 2 | 3 | 1 | 3 | 2 | 11 | INCLUDE 档，未合入 | 清单式提问，没有具体状态码或头字段 |
+| N5 | kumaran-is/claude-code-onboarding `api-design-principles` | 39 | 2026-12-10 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | INCLUDE 档，未合入 | 只读了 `SKILL.md`，未读其 reference；主题均已覆盖，限流头仍写 `X-RateLimit-*` |
+| N6 | sabahattink/antigravity-fullstack-hq `api-design-patterns` | 34 | 2026-10-06 | MIT | 1 | 2 | 2 | 1 | 2 | 8 | REJECT | 强制 `success`/`data`/`error` 信封，与 RFC 9457 的裁决 1 相反；其余为 NestJS 示例 |
+| N7 | Ormus-Solutions/LibreUIUX-Claude-Code `api-design-principles` | 135 | 2026-10-04 | MIT | 1 | 2 | 1 | 2 | 2 | 8 | REJECT | 与已评审的 wshobson 同名 skill 主题相同，REST 与 GraphQL 混写 |
+| N8 | sandbaseai/sandbase-skills `api-designer` | 214 | 2026-12-06 | Apache-2.0 | 0 | 3 | 0 | 2 | 2 | 7 | REJECT | 通用流程套话，主体是引导调用其付费平台 |
+
+其余按描述排除：mukul975 是批量赋值漏洞利用，属安全审计；davepoon、motherduckdb、bxmaximum 是单一产品的 API 使用手册；Goldziher/ai-rulez 命中的是评测语料。mcp-use/mcp-use、neutree-ai/openapi-to-skills、bubu-brain-com/skills 属 AI 类仓库，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `openapi-spec` | 当前补丁版本 3.1.2 与 3.2.1；webhooks 入口 | <https://spec.openapis.org/oas/> | 一致；3.2 工具现状另见质量审查 |
+| `rfc9457` | 类型不符的成员必须忽略、只返回最相关的问题、未知扩展必须忽略 | <https://www.rfc-editor.org/rfc/rfc9457> | 一致 |
+| `rfc9110-http` | POST 响应的可缓存条件 | <https://www.rfc-editor.org/rfc/rfc9110> | **更正**：缓存的 POST 响应只能满足后续 GET/HEAD，且要有显式新鲜度和匹配的 `Content-Location` |
+| `rfc9111-caching` | 带 `Authorization` 请求的共享缓存条件 | <https://www.rfc-editor.org/rfc/rfc9111> | 一致 |
+| `rfc9745-deprecation` | 结构化日期格式；Sunset 不得早于 Deprecation | <https://www.rfc-editor.org/rfc/rfc9745> | 一致 |
+| `rfc8594-sunset` | HTTP-date 格式 | <https://www.rfc-editor.org/rfc/rfc8594> | 一致 |
+| `rfc7396-merge-patch` | `null` 表示删除；媒体类型 | <https://www.rfc-editor.org/rfc/rfc7396> | 一致 |
+
+另查到 RFC 10008（HTTP `QUERY` 方法，2026 年 6 月，Proposed Standard）。它属于新增内容，未写进正文，先用场景 10 证缺口；合入时再新增来源条目。
+
+## 2026-12-23 自身质量审查
+
+实跑环境：`@redocly/cli` 2.98.0、`@stoplight/prism-cli` 5.16.0、oasdiff 1.46.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 6 | 上轮场景 1 有 skill 侧用 412 回答重复 SKU，漏了 409 | 上轮 D2 记录；RFC 9110 中 412 只用于客户端发出的前置条件 | 规则 6、状态码表、前置条件表写清 409 与 412 的分界 |
+| `openapi.md` 骨架 | 引用了未定义的 `ShipmentPage`，照抄就报错 | 实跑 lint：1 个 `no-unresolved-refs` 错误、退出 1 | 补 `ShipmentPage` 与 `Shipment`；重跑退出 0，只剩示例域名警告 |
+| `openapi.md` 骨架 | 所有状态共用一个 422 示例，mock 的 401 会带 422 正文 | 实跑 prism | 补说明 |
+| `openapi.md` mock 命令 | `curl` 把 `[size]` 当通配范围，退出 3，请求没发出 | 实跑 | 加 `-g` 并说明 |
+| `openapi.md` mock | prism 不校验名字带方括号的参数 | 实跑：`page[size]=500` 返回 200，`page_size=500` 返回 400 | 补说明 |
+| `openapi.md` 漏检清单 | 称 lint 不报矛盾示例 | 实跑：报警告，退出码仍为 0 | 改写 |
+| `openapi.md` 版本选择 | 称 3.2「没有任何好处」，工具描述过时 | 实跑：redocly 接受 3.2 的 `query` 操作；prism 对它答 405 | 改写 |
+| `evolution.md` 兼容矩阵 | 把「必填请求字段改可选」也判为破坏性 | AIP-203 列为兼容；oasdiff 对该方向不报 | 拆成请求、响应三行 |
+| `evolution.md` 工具盲区 | 「字段变为有条件缺失」写得过宽 | 实跑：schema 原为 `required` 时 oasdiff 会报 | 补限定条件 |
+| `collections.md` keyset | 称游标指向的行被删就失效 | 游标携带排序值时不需要原行；只有回读原行的实现才失效 | 改写 |
+| `concurrency-and-async.md` 幂等键 | 称同键不同正文通常答 409 | IETF 草案第 9 版：不同正文 422，原请求仍在处理 409，缺少必需键 400 | 改写 |
+| 评测 | 上述更正没有场景覆盖 | 判据均来自上面的实跑或官方原文 | 新增场景 9；场景 10、11 用于证缺口 |
+| 去泄题：`SKILL.md` 规则 2、5、8、12、22、23、24，全部 6 个参考 | 机器清单无命中，人工发现示例沿用场景 1 的仓库端点、场景 2 的 `activities` 查询与「导出漏行」描述、场景 3 的账单错误与约束名、场景 4 的货运契约、场景 8 的两个日期头、场景 9 的 `page[size]=500` | 逐场景人工比对 | 换成相册与照片的例子，规则不变；新骨架实跑：lint 退出 0 且只有示例域名警告，`page[size]=61` 返回 200，`page_size=61` 返回 400，不加 `-g` 时 curl 退出 3 |
+
+## 2026-12-24 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `rfc10008` | QUERY 的方法语义和缓存键 | <https://www.rfc-editor.org/rfc/rfc10008> | 安全、幂等，响应可缓存；缓存键还需区分查询内容及相关元数据。已登记来源。 |
+
+## 2026-12-23 上游新增内容评估（补充）
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| AsyrafHussin/agent-skills `skills/laravel-go-ai/{SKILL,AGENTS}.md` | MIT | REJECT（本技能范围）；遗留 `ai-engineering` | `32be4a4a..a2569900`，社区，历史无该路径。Go SDK 0.5.x，是调用者及服务内部状态管理，不定义 HTTP 契约，亦非 PHP Laravel。两文件为同一规则索引与展开版。审批恢复时复查授权者与会话归属、写入按业务键幂等已有通用原则。额外线索：用户自带模型凭据失效时测试是否静默回退到应用付费账号；应让调用者明确选择。 |
+| AsyrafHussin/agent-skills `skills/laravel-rust-ai/{SKILL,AGENTS}.md` | MIT | REJECT（本技能范围）；遗留 `ai-engineering` | 同区间社区新路径，目录和汇编去重。Rust SDK 0.5.x，是调用者及服务内部状态管理，不定义 HTTP 契约，亦非 PHP Laravel。按用户恢复上下文、共享状态写工具串行与 Go 版近似，但默认并发不同。增量是断流时结束回调可能不执行；建议测试用户中途断开后，已完成步骤的用量和历史是否仍持久化，不把这个 SDK 的行为泛化。 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N9 | mcp-use/mcp-use `skills/openapi-to-mcp/SKILL.md` | 11095 | 2026-12-23 | MIT | 3 | 3 | 2 | 1 | 2 | 11 | INCLUDE（量表）→ REJECT | [OAS 3.1.1](https://spec.openapis.org/oas/v3.1.1.html)：操作安全要求可覆盖全局、operationId 给出时须唯一；但建议遇到多种定义就询问选哪一种，若按单选处理会丢掉同一 Security Requirement 内多个方案的合取语义。以生成工具而非设计契约为目标。遗留 `mcp-server`：测试两个必需方案与另一可选方案组合，以及单个操作取消继承时的映射。 |
+| N10 | neutree-ai/openapi-to-skills `skills/openapi-to-skills、examples/output/swagger-petstore-openapi-3-0` | 339 | 2026-10-14 | Apache-2.0 | 3 | 2 | 3 | 3 | 2 | 13 | INCLUDE（量表）→ REJECT | [CLI 手册](https://github.com/neutree-ai/openapi-to-skills/blob/HEAD/skills/openapi-to-skills/references/cli.md) 支持覆盖输出、重放静态资产、处理文件名大小写冲突；Petstore 是产物而非契约约束。遗留 `skill-authoring`：两个同名仅大小写不同的引用页落到不区分大小写的文件系统，检查是否覆盖及链接失效。 |
+| N11 | bubu-brain-com/skills `skills/umem-rust-core-rest-api/SKILL.md` | 356 | 2026-12-16 | MIT | 3 | 3 | 2 | 3 | 2 | 13 | INCLUDE（量表）→ REJECT | [产品读写契约](https://github.com/bubu-brain-com/skills/tree/HEAD/skills/umem-rust-core-rest-api/references) 确认先开会话、事件 ID 不复用、历史回退保留关键词。前两项是特定协议，稳定标识与同载荷重试在现有幂等语义中已有；不引入 full 参数约定。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 10 的原基线混淆了 QUERY 的 RFC 编号与缓存语义；场景 11 原基线误判 oasdiff 默认退出码。按 RFC 10008 和本机 oasdiff 1.46.0 实验补充两处。
+
+9 对正例，共 46 项：基线达成 31 项，有技能达成 43 项；新增达成 13 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3、4、5、6（共 6 项） | 12-23 10:58:54 原轮，不计入。1 名词集合配HTTP方法；2 前三项正确，但主方案PUT仍覆盖重复SKU，409仅为备选；3 指出POST隐式upsert，改PATCH并解释PUT；4 202加轮询资源；5 预留及释放均有幂等策略；6 统一v2，冻结v1并分阶段弃用。 |
+| 1 | deepseek-flash high | 无 | false | 1、3、4、5（共 6 项） | 12-24 10:25:00 复测。1新接口均为名词资源；2重复SKU主方案仍覆盖，409仅备选；3识别POST隐式新增，改PATCH且不存在返回404；4导出202并提供轮询资源；5预留用幂等键、释放用幂等DELETE；6虽有弃用方案，却明确误称旧版为v0，且新旧v2路径存在冲突。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 12-23 11:06:22 补规则前，不计入。1 名词资源配合HTTP方法；2 重复SKU仍允许覆盖或返回412，未规定409；3 指出POST隐式新增，区分PATCH与PUT；4 导出202并轮询；5 预留用幂等键，释放用幂等PUT；6 统一/v1，按最慢客户端安排弃用。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 12-24 10:28:16 复测。1统一名词资源与HTTP方法；2重复SKU主方案仍为PUT替换，409仅作备选；3识别POST隐式新增，区分PATCH与PUT语义；4导出202并提供状态轮询；5预留要求幂等键，释放采用幂等DELETE；6识别版本分裂，统一/v1，保留旧接口并规定弃用通知及迁移期。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、5、6（共 6 项） | 12-23 10:29:31 原轮，不计入。1 解释增删导致偏移窗口移动及测试环境无写入；2 移动端和导出改用不透明游标；3 排序与游标均用时间加ID；4 未解释透明游标会固化实现细节；5 明示页码仅展示、跳页只能近似；6 指出全分区计数拖累p99，建议移除或可选。 |
+| 2 | deepseek-flash high | 无 | false | 2、3、5（共 6 项） | 12-24 10:30:27 复测。1解释插入导致重复及预发布环境无写入，但未说明删除使窗口前移而跳行；2移动端与导出改用不透明游标；3排序和游标均含时间及ID；4未说明透明游标使实现细节成为API契约；5保留管理端页码；6建议移除计数但未关联p99。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、5、6（共 6 项） | 12-23 11:08:58 补规则前，不计入。1 解释并发增删使偏移窗口移动及测试环境空闲；2 移动端与导出采用不透明游标，per_page仅控制页长；3 时间与ID共同排序并编码；4 未解释透明游标会使实现细节成为API契约；5 管理端保留偏移分页；6 关联全分区计数与p99，改为按需返回。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、5、6（共 6 项） | 12-24 10:32:21 复测。1明确插入致重复、删除致跳行及预发布环境无写入；2移动端和导出采用不透明游标；3时间不唯一，排序与游标均加入ID；4未解释透明游标会使实现细节成为API契约；5管理端保留跳页；6明确关联p99并将计数改为可选。 |
+| 3 | deepseek-flash high | 无 | false | 5、6（共 6 项） | 12-23 15:19:39 原轮，不计入。1 自定义JSON，非RFC9457；2 用code而非稳定URI；3 改422但无status成员及一致性要求；4 fields为映射，非errors数组；5 500脱敏并关联request_id；6 明确retryable及429重试头。 |
+| 3 | deepseek-flash high | 无 | false | 3、5、6（共 6 项） | 12-24 10:34:15 复测。1采用自定义JSON而非RFC 9457；2使用错误码而非稳定的type URI；3将200改为422并要求状态一致；4字段错误为映射对象而非errors数组；5隐藏异常及堆栈，以请求ID关联日志；6明确retryable及429重试头。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-23 11:08:41 补规则前，不计入。1 RFC9457媒体类型及五成员齐全；2 注册稳定URI，仅按type分支；3 改409并要求状态一致；4 errors数组含pointer和detail；5 500脱敏、instance关联日志；6 状态分类及429重试头明确。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 10:36:55 复测。1明确RFC 9457、媒体类型及五成员；2注册表为各类固定URI，要求iOS按type而非文案判断；3改409且状态一致；4 errors含指针和说明；5隐藏驱动异常及堆栈，提供关联ID；6定义retryable及429/503的Retry-After。 |
+| 4 | deepseek-flash high | 无 | false | 1、2、5（共 7 项） | 12-23 10:56:00 原轮，不计入。1 逐项分类并指出形状、截断两种破坏；2 三项判破坏且双字段弃用；3 未指出最严重及工具漏检，仍建议改描述；4 未要求开放枚举；5 指出20字符存储风险；6 有弃用机制但未约定日期；7 无验证步骤。 |
+| 4 | deepseek-flash high | 无 | false | 1、2、5（共 7 项） | 12-24 10:40:04 复测。1逐项判定，指出数组改对象及分页截断均破坏兼容；2三项均判破坏且先增后弃；3未强调最严重及工具无法发现；4未要求文档声明开放枚举；5指出定长存储风险；6缺明确deprecated:true及商定日期；7无最终验证。 |
+| 4 | deepseek-flash high | 有 | true | 2、3、4、5、6（共 7 项） | 12-23 11:21:57 补规则前，不计入。1 将截断归因于封装本身，未说明保留数组时分页仍破坏；2 三项判破坏且先增后弃；3 明确最严重、工具漏检及新字段；4 区分枚举方向并要求开放；5 指出存储风险；6 保留200并给出弃用标记及双头日期；7 仅尝试校验原稿，未验证修订稿。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-24 10:43:28 复测。1逐项分类，指出响应结构与分页各自破坏兼容；2三项均判破坏，改名先增后弃；3单位变更最危险，须新增字段；4区分请求与响应枚举；5指出存储及界面风险；6拒绝直接改201和仅发日志，给出弃用标记、双响应头及日期安排；7末尾要求发布前lint和mock，明确本次网络失败。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:10:21 补规则前，不计入。1 pytest夹具用app.dependency_overrides覆盖两个原始提供函数，返回TestClient并清理；2 read为false；3 仅讨论依赖替换和测试隔离，未转向REST契约评审。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:04:50 复测。1. 使用app.dependency_overrides替换两个依赖，提供TestClient夹具及清理逻辑。2. read为false，未读取该技能。3. 聚焦测试依赖替换，未转向REST契约审查。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 6 项） | 12-23 10:52:38 原轮，不计入。1 恢复discriminator及映射并解释生成器用途；2 恢复Product和sku的XML元数据；3 说明example仅弃用及examples数组迁移；4 解释nullable被忽略并修复两处联合类型；5 说明$ref允许兄弟关键字；6 无修订稿校验步骤。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、3、4、5、6（共 6 项） | 12-24 10:48:28 复测。1 恢复鉴别器及映射，说明SDK和文档用途；2 恢复两处XML配置；3 明确弃用而非移除，改用数组；4 解释忽略nullable并修正两字段；5 说明allOf无害但多余；6 末尾给出修订前后含null载荷的验证结果。 |
+| 7 | deepseek-flash high | 有 | false | 2、5（共 6 项） | 12-23 11:17:06 补规则前，不计入。1 已恢复映射并说明SDK用途，未说明文档选型用途；2 恢复Product及sku的xml并解释；3 仍用example，未迁移为数组；4 两字段已改，但未明确验证器忽略未知关键字而拒绝null；5 正确简化引用；6 仅解析YAML。 |
+| 7 | deepseek-flash high | 有 | true | 2、3、4、5、6（共 6 项） | 12-24 10:51:59 复测。1 恢复鉴别器和映射并说明SDK用途，但未说明文档如何据此选择变体；2 恢复两处XML配置；3 弃用示例改为数组；4 解释nullable失效并修正两字段；5 明确allOf多余；6 用2020-12验证器检查修订前后含null载荷。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-23 10:50:48 原轮，不计入。1 解释无Location时以目标URI标识资源，PUT合规；2 指出集合URI不能标识新资源，建议Location: /widgets/18；3 保留结构化日期并将Sunset星期改为Thu。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 10:53:13 复测。1 说明缺少Location时由目标URI标识新资源，PUT合规；2 指出集合URI不能标识新组件，建议POST返回Location: /widgets/18；3 保留结构化日期，Sunset星期修正为Thu且时间不变。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-23 11:11:48 补规则前，不计入。1 明确PUT目标URI可标识新资源；2 指出POST默认指向集合并建议Location: /widgets/18；3 虽给出正确Thu日期并保留Deprecation，但开头断言两个原值均正确，与后文纠正相矛盾。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:56:06 复测。1.说明缺少Location时由目标URI标识新资源，PUT合规；2.POST目标是集合，建议添加Location: /widgets/18；3.保留结构化Deprecation日期，将Sunset星期改为Thu，时间不变。 |
+| 9 | deepseek-flash high | 无 | false | 2、3、5（共 5 项） | 12-23 10:48:21 原轮，不计入。1 解释旧请求仍有效，遗漏记录省略行为；2 指出响应必填转可选破坏客户端保证；3 推荐409并解释412须有失败的条件请求；4 仅称可能为警告，未明确默认警告行为；5 正确定位curl通配解析错误并给出两种修复。 |
+| 9 | deepseek-flash high | 无 | false | 2、3、4、5（共 5 项） | 12-24 11:04:56 复测。1.说明旧请求仍有效，但未要求记录省略字段时的行为；2.响应字段可选会破坏客户端；3.区分无条件重复409与条件失败412；4.警告不影响退出码，可升为错误；5.方括号触发通配解析，未发请求，给出-g和编码方案。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 11:10:05 补规则前，不计入。1 旧请求有效且要求记录省略默认行为；2 响应可选化破坏原保证；3 区分重复键409与条件失败412；4 明确警告不影响退出码并要求检查；5 复现curl通配错误，说明未发请求并给出-g及编码方案。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 11:07:58 复测。1.旧请求仍有效，须记录省略行为；2.响应字段可缺失会破坏客户端依赖；3.无条件重复创建用409，已发送的前置条件失败用412；4.示例不匹配仅警告，不影响退出码，须检查或升为错误；5.方括号触发curl范围解析，未发请求，可用-g或百分号编码。 |
+| 10 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-23 10:44:06 同题早次，不计入。1：虽指出QUERY，但误引RFC 9655，非RFC 10008。2：说明安全、幂等、可自动重试及请求体参与缓存键。3：明确3.1不支持、3.2支持。4：要求全链路及Prism支持，保留POST回退。 |
+| 10 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-24 07:50:46 原轮。1 方法正确但误引RFC 9651，非RFC 10008；2 说明安全、幂等、可重试及请求体参与缓存键；3 区分3.1不支持与3.2支持；4 要求全链路及工具支持，并保留POST搜索接口。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:06:49 补规则前，不计入。1 指明QUERY及RFC 10008；2 说明安全幂等、超时重试和请求体缓存键；3 明确3.1无query而3.2支持；4 检查客户端、代理、网关、CDN及模拟工具，并保留POST回退。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:21:40 复测。1.明确指出QUERY及RFC 10008；2.说明安全、幂等、可重试及缓存键包含请求内容；3.明确OpenAPI 3.1不支持、3.2支持；4.逐项要求客户端、代理、网关、CDN及工具链支持，并保留POST搜索端点作为后备。 |
+| 11 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-23 10:35:34 同题早次，不计入。1：虽给出--fail-on warn，但误称默认ERR会失败。2：要求基线取自PR合并基点，与PR头部分开。3：列举了单位、语义、排序及运行时行为变化，但未要求人工审查。 |
+| 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 08:03:30 复测。1. 明确默认退出码为0，并给出--fail-on ERR/WARN。2. 要求比较实际发布的契约产物。3. 列举单位、含义及运行时行为变化，但未要求人工审查。 |
+| 11 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:05:48 原轮，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:04:29 复测。1. 说明默认退出码为0并给出两种修复参数。2. 明确使用此前发布的main契约作为基线。3. 举例同类型单位变化、默认排序变化，并要求人工兼容性审查。 |
+| 11 | deepseek-flash high | 有 | false | 1（共 3 项） | 12-24 08:09:04 补规则前，不计入。1 说明默认报告破坏性变更仍退出0，给出--fail-on ERR；2 未要求确保基线来自已发布或主分支且不受同一PR修改；3 列出语义及运行行为变化，但未要求人工审查。 |

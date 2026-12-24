@@ -20,14 +20,14 @@ Work in this order:
 1. List the nouns a client needs to name, fetch, create or change on its own.
 2. For each, decide whether it is addressable — does a client ever need a URI for just this
    thing? If not, it is a field or a nested object, not a resource.
-3. Decide ownership. A resource that only exists inside a parent (`/orders/{id}/lines`) is a
+3. Decide ownership. A resource that only exists inside a parent (`/albums/{id}/comments`) is a
    sub-collection; one that has independent lifetime gets a top-level collection even when
    it is usually reached through a parent.
 4. Only then write endpoints. Endpoints fall out of resources plus methods; the reverse
    ordering produces one endpoint per screen and a surface nobody can version.
 
 Identifiers are part of the contract, and their **format** is as frozen as their name. If
-`id` is an integer today, clients parse it as one; switching to a ULID is a breaking change
+`id` is an integer today, clients parse it as one; switching to a UUID is a breaking change
 even with an alias. Prefer an opaque string from the start when you might ever renumber,
 shard or merge. Sequential integers additionally leak volume and let clients enumerate the
 collection. `[official]`
@@ -35,19 +35,19 @@ collection. `[official]`
 ## URI structure
 
 - Plural nouns for collections, an identifier segment for members:
-  `/warehouses`, `/warehouses/{warehouseId}`.
-- No verbs in paths. `POST /createWarehouse` duplicates what the method already says, and
-  the moment a second verb appears (`/updateWarehouseName`) the surface stops being
+  `/albums`, `/albums/{albumId}`.
+- No verbs in paths. `POST /addPhoto` duplicates what the method already says, and
+  the moment a second verb appears (`/rotatePhoto`) the surface stops being
   addressable — clients can no longer tell which URI names the thing.
-- Nest at most one level (`/warehouses/{id}/items`). Deeper nesting encodes a traversal path
-  into the URI, so any change in the relationship breaks it. If an item is addressable on its
-  own, give it `/items/{itemId}` and keep the nested route as a filtered listing.
+- Nest at most one level (`/albums/{id}/photos`). Deeper nesting encodes a traversal path
+  into the URI, so any change in the relationship breaks it. If a photo is addressable on its
+  own, give it `/photos/{photoId}` and keep the nested route as a filtered listing.
 - One casing convention for path segments and one for query parameters and JSON fields,
   applied everywhere. Mixed casing in one API is a permanent tax on every client.
-- Keep the version segment in front of everything or nowhere — a surface where `/warehouses`
-  is v1 and `/api/v2/warehouses` is v2 has no version, it has two APIs.
+- Keep the version segment in front of everything or nowhere — a surface where only some
+  routes carry it has no version, it has two APIs.
 - Query parameters carry filtering, sorting, pagination and field selection. They never
-  carry the resource identity: `/warehouses?id=12` and `/warehouses/12` cannot both be the
+  carry the resource identity: `/albums?id=7` and `/albums/7` cannot both be the
   canonical URI, and only the second one caches, permalinks or appears in a `Location`
   header.
 
@@ -57,7 +57,7 @@ collection. `[official]`
 |---|---|---|---|---|
 | `GET` | yes | yes | yes | no |
 | `HEAD` | yes | yes | yes | no |
-| `POST` | no | **no** | only if that operation is itself safe | yes |
+| `POST` | no | **no** | only for a later `GET`/`HEAD`, with explicit freshness and a matching `Content-Location` | yes |
 | `PUT` | no | yes | no | yes |
 | `PATCH` | no | **no** | no | yes |
 | `DELETE` | no | yes | no | no |
@@ -69,7 +69,7 @@ answer 204 then 404. `[official]`
 
 Consequences that get missed:
 
-- **`PUT` may create.** `PUT /warehouses/{id}` with a client-chosen identifier is a
+- **`PUT` may create.** `PUT /albums/{id}` with a client-chosen identifier is a
   create-or-replace and answers 201 the first time, 200 or 204 after. That is the right
   method for an upsert; a `POST /updateX` that silently creates is an upsert wearing the
   wrong method, so no client and no proxy can reason about retrying it.
@@ -90,22 +90,27 @@ Consequences that get missed:
 
 ## Operations that are not CRUD
 
-Some operations are genuinely not "create/read/update/delete a thing": reserve stock,
-cancel an order, rotate a key, replay a webhook. Two workable shapes:
+Some operations are genuinely not "create/read/update/delete a thing": publish an album,
+rotate a key, replay a webhook. Two workable shapes:
 
 1. **State sub-resource** — model the outcome as a resource and let the method carry the
-   verb: `PUT /orders/{id}/cancellation`. Idempotent for free, addressable afterwards, and
+   verb: `PUT /albums/{id}/publication`. Idempotent for free, addressable afterwards, and
    the state is readable with a `GET`.
-2. **Action endpoint** — `POST /orders/{id}/cancel`. Use when there is no meaningful state
+2. **Action endpoint** — `POST /albums/{id}/publish`. Use when there is no meaningful state
    object to address afterwards. Keep it a leaf: nothing nests under an action.
 
 Either way, an action that a client will retry needs an idempotency mechanism, because the
-retry after a timeout is the case that double-charges. Prefer the state sub-resource when
+retry after a timeout is the case that runs it twice. Prefer the state sub-resource when
 you can, because it is idempotent by construction.
 
-Search is not an action. `GET /items?q=bolt` stays a filtered collection so it caches and
-paginates like one. A query too large for a URI is the one exception; then `POST /searches`
-returning a result resource keeps the semantics honest.
+Search is not an action. `GET /photos?q=harbour` stays a filtered collection so it caches and
+paginates like one. When a query is too large for a URI, `POST /searches` returning a result
+resource keeps the semantics honest.
+
+`QUERY` (RFC 10008) is the standard method for a read that carries its query as request content.
+It is safe and idempotent, and its responses are cacheable; the cache key must include the request
+content and its related metadata. Use it only when every client, intermediary and tool in the path
+accepts it (`references/openapi.md` covers tool support); until then keep the `POST`. `[official]`
 
 ## Choosing a status code
 
@@ -127,8 +132,8 @@ Client errors:
 | 403 | Authenticated and not allowed |
 | 404 | No such resource — including hiding a resource the caller may not know exists |
 | 405 | The URI exists, this method does not (needs `Allow`) |
-| 409 | The request conflicts with current state: duplicate secondary key, already finalised, operation id reused for a different request |
-| 412 | A conditional request's precondition failed (`If-Match` did not match) |
+| 409 | The request conflicts with current state: duplicate unique key on a create, already published, operation id reused for a different request |
+| 412 | A conditional request's precondition failed (`If-Match` did not match, or `If-None-Match: *` on a create that already exists) |
 | 415 | Unsupported request media type |
 | 422 | Syntactically valid, semantically wrong — the field parsed but its value is not acceptable |
 | 428 | The server requires this request to be conditional |
@@ -139,35 +144,34 @@ timeout. `[official]`
 
 The three mistakes worth naming, because they all survive code review:
 
-- **200 with an error body.** `{"ok": false}` at 200 forces every client to parse before it
+- **200 with an error body.** `{"success": false}` at 200 forces every client to parse before it
   knows whether it succeeded, defeats every retry policy and gateway rule, and makes
   monitoring lie about the error rate. Every failure gets a 4xx or 5xx.
 - **400 for everything.** The distinction between "I could not parse this" (400) and "I
   parsed it and it is not acceptable" (422), and between "you are not authenticated" (401)
   and "you are not allowed" (403), is what lets a client decide whether to retry, re-auth
   or fix its input.
-- **Success on a no-op.** Deleting or releasing something that does not exist answers 404,
-  not 200 with `{"ok": false}`. The exception is a genuinely idempotent delete that treats
+- **Success on a no-op.** Deleting something that does not exist answers 404, not 200 with a
+  failure flag in the body. The exception is a genuinely idempotent delete that treats
   "already gone" as the desired state — that is a documented choice, not an accident.
 
 ## Representation shape
 
 - **The top-level JSON value is an object, never an array.** An array has nowhere to add
   pagination links, a warning or a total later, so returning one paints the contract into a
-  corner: every future addition is a breaking change. This is why `GET /shipments` returning
-  a bare array is the expensive mistake in an otherwise fine spec. `[official]`
+  corner: every future addition is a breaking change. `[official]`
 - Distinguish the write shape from the read shape. Server-owned fields (`id`, timestamps,
   computed totals) are read-only in the document and rejected — or ignored, stated
   explicitly — on write. One schema for both directions forces clients to guess.
 - Represent money as a string plus an explicit currency, or as an integer minor unit with the
   unit in the field name. A JSON number for money is a float in most clients.
-- Timestamps as RFC 3339 UTC (`2026-02-11T09:03:12Z`). Durations as ISO 8601 or as an
+- Timestamps as RFC 3339 UTC (`2026-04-18T14:20:00Z`). Durations as ISO 8601 or as an
   integer with the unit in the name (`timeout_seconds`), never as a bare number.
-- Put the unit in the field name whenever a unit exists (`weight_grams`, not `weight`).
+- Put the unit in the field name whenever a unit exists (`elevation_metres`, not `elevation`).
   A field whose unit lives only in the description is one reinterpretation away from silently
   corrupting every client's arithmetic, and no schema check will catch it.
 - Enumerations that can grow need documenting as open: clients must tolerate an unknown
   value. Say what a client should do with one (ignore, treat as "other", fail loudly) rather
   than leaving it to be discovered in production.
 
-<!-- sources: zalando-guidelines, rfc9110-http, rfc9111-caching, rfc7396-merge-patch, google-aip, asyrafhussin-patterns, jeffallan-api-designer, wshobson-openapi-spec-generation -->
+<!-- sources: zalando-guidelines, rfc9110-http, rfc10008, rfc9111-caching, rfc7396-merge-patch, google-aip, asyrafhussin-patterns, jeffallan-api-designer, wshobson-openapi-spec-generation -->

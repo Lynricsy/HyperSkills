@@ -28,12 +28,14 @@ calling a change safe: `[official]`
 |---|---|---|
 | Add an optional request field | No | Old clients omit it; the default must reproduce the previous behaviour exactly |
 | Add a **required** request field | **Yes** | Every existing request becomes invalid. Required fields can only be introduced in an API's first version |
-| Make an optional field required, or a required one optional | **Yes** | Both directions change what a valid request is |
+| Make an optional request field required | **Yes** | Requests that omit it used to succeed |
+| Make a required request field optional | No | Every old request stays valid; the default for omission must be documented |
+| Make an always-present response field optional | **Yes** | Clients read it unconditionally |
 | Add a response field | No | Provided clients tolerate unknown fields — state that expectation in the contract |
 | Remove or rename a response field | **Yes** | A rename is remove-plus-add; there is no such thing as an in-place rename |
 | Remove or rename an endpoint, parameter or enum value | **Yes** | Same reasoning |
 | Change a field's type (`integer` → `string`) | **Yes** | Breaks deserialisation and generated code even when values would round-trip; an alias period does not make it compatible |
-| Change a field's value format or construction (numeric id → ULID, IPv4 → IPv6) | **Yes** | Clients parse, hash and store these values |
+| Change a field's value format or construction (numeric id → UUID, IPv4 → IPv6) | **Yes** | Clients parse, hash and store these values |
 | Change a field's **unit or meaning** with the same type | **Yes**, and the worst kind | No schema check fires, no client fails loudly; all downstream arithmetic silently becomes wrong. Ship a new field name instead |
 | Change a static default value | **Yes** | The default is the behaviour old clients rely on |
 | Change whether a default-valued field is serialised at all | **Yes** | Clients treat presence and absence as meaningful |
@@ -43,8 +45,8 @@ calling a change safe: `[official]`
 | Change a collection response from a bare array to an object | **Yes** | The top-level JSON type changes |
 | Change the default sort order or the default page size | **Yes** | Page 1 now contains different items for every existing client |
 | Tighten validation (narrower `maxLength`, stricter pattern, lower `maximum`) | **Yes** | Requests that used to succeed now fail |
-| Relax validation (`maxLength` 20 → 64) | **Risky** | Servers accept more, but clients sized storage, columns and UI fields on the documented bound. Treat a documented bound as contract |
-| Change a success status code (200 → 201) | **Yes** | Clients and gateways match on exact codes |
+| Relax validation (`maxLength` 80 → 200) | **Risky** | Servers accept more, but clients sized storage, columns and UI fields on the documented bound. Treat a documented bound as contract |
+| Change a success status code (200 → 204) | **Yes** | Clients and gateways match on exact codes |
 | Add a new error status or problem type | No | Provided clients were told to treat unknown 4xx/5xx by class |
 | Change which status an existing condition returns | **Yes** | Retry logic is written against it |
 | Add a new endpoint, a new optional query parameter, a new problem type | No | Nothing existing changes |
@@ -56,9 +58,10 @@ calling a change safe: `[official]`
 
 A schema differ sees types and names. It does not see:
 
-- a unit or currency reinterpretation (`weight_kg` now holds grams);
+- a unit or currency reinterpretation (`distance_m` now holds feet);
 - a default value or default sort change;
-- a field that was always populated becoming conditionally absent;
+- a field that was always populated becoming conditionally absent, when the schema never
+  listed it as `required`;
 - an id format change behind an unchanged `type: string`;
 - an operation that becomes slower than the client's timeout;
 - a filter that starts matching a different set of rows.
@@ -66,6 +69,10 @@ A schema differ sees types and names. It does not see:
 These are exactly the changes that produce a silent data corruption rather than a loud
 failure, so they need a human pass over the diff. Any field previously populated by the
 server must keep being populated, even when it has become redundant. `[official]`
+
+When a differ gates CI, check that it can fail the build. `oasdiff breaking` lists breaking changes
+and still exits 0 unless it is given `--fail-on ERR` (or `WARN`), so a step without the flag stays
+green whatever it finds. `[verified]`
 
 ## Versioning schemes
 
@@ -89,7 +96,7 @@ missing value and an unknown value — a 400 with a distinguishable problem type
 Choose it when you can require all clients to comply, not for a public API. `[official]`
 
 Whatever the scheme, one thing is not negotiable: an unversioned surface plus a versioned one
-(some routes bare, some under `/api/v2`) is two APIs, not one API with two versions. Pick the
+(only some routes carry the segment) is two APIs, not one API with two versions. Pick the
 scheme, route the legacy paths into it, and give the old paths a deprecation date.
 
 ## Deprecation and sunset
@@ -103,9 +110,9 @@ documentation and SDKs.
 **2. At runtime, on every affected response:** `[official]`
 
 ```http
-Deprecation: @1758095283
-Sunset: Thu, 31 Dec 2026 23:59:59 GMT
-Link: <https://developer.example.com/deprecations/shipments-v1>; rel="deprecation"
+Deprecation: @1803859200
+Sunset: Wed, 01 Sep 2027 00:00:00 GMT
+Link: <https://developer.example.com/deprecations/albums-v1>; rel="deprecation"
 ```
 
 - `Deprecation` (RFC 9745) is a Structured Field **Date** — `@` followed by a Unix
