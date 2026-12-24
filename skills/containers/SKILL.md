@@ -4,7 +4,7 @@ description: "Builds Docker images and writes Compose files, Kubernetes manifest
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: platform
 ---
 
@@ -65,8 +65,12 @@ ago, and a removed version is a hard rejection, not a warning.
    provenance attestation whenever it is generated with `mode=max` (the default `mode=min`
    omits them). Use `RUN --mount=type=secret,id=<name>` and read `/run/secrets/<name>`;
    the mount exists only for that instruction and lands in no layer, record or
-   attestation. [verified]
-3. `docker history` is the wrong check for a leak. On an image built with a bare `ARG`,
+   attestation. That covers the mount, not a file you derive from it: a config file the
+   same `RUN` generates stays in that stage's layer, and a registry cache exported
+   with `mode=max` publishes it. Mount the secret with `env=` or on the tool's own config
+   path instead. [verified]
+3. A clean `docker history` proves nothing about a leak. It prints the value only when
+   the `RUN` that saw the `ARG` is in the shipped stage; for a builder-stage `ARG`,
    `docker history` and `docker inspect .Config.Env` both return nothing while the token
    sits in cleartext in the build record (`docker buildx history inspect <build-ref>`,
    refs from `docker buildx history ls`) and in any `mode=max` attestation. For the
@@ -80,37 +84,44 @@ ago, and a removed version is a hard rejection, not a warning.
 5. Every image needs a `.dockerignore` (or a `<dockerfile>.dockerignore`) that excludes
    at least `.git`, the host dependency directory and local env files. Without one the
    whole working tree is uploaded as build context and `COPY . .` bakes it in — measured
-   here as 73.5 MB of `.git` and host `node_modules` inside the image. [verified]
+   here as 73.5 MB of `.git` and host dependencies inside the image. [verified]
 6. The runtime stage starts from a different, smaller image than the build stage.
    Default to distroless, `scratch` for a statically linked binary, or the `-slim`
    variant when a libc and a package manager are genuinely needed. Fall back to Alpine
    only when you must `exec` into the container to debug, and accept its cost: musl
    changes DNS resolution behaviour and breaks glibc-compiled wheels and native modules.
-7. `COPY --from=build /app /app` ships the entire builder working tree — sources, dev
-   dependencies, caches. Copy named artefacts, not directories you did not curate.
+7. Copying a builder's whole work directory into the runtime stage ships its sources, dev
+   dependencies and caches. Copy named artefacts, not directories you did not curate.
 8. Reference base images and deployed images by digest, or at minimum a full patch
-   version. A tag is mutable: `node:20` moves weekly, and with
+   version. A tag is mutable: `python:3.13` moves with every patch release, and with
    `imagePullPolicy: IfNotPresent` two nodes can run different code under one tag, which
    also makes `kubectl rollout undo` meaningless.
-9. Use exec-form `CMD`/`ENTRYPOINT` (`CMD ["node", "dist/index.js"]`). Shell form runs
+9. Use exec-form `CMD`/`ENTRYPOINT` (`CMD ["python", "-m", "geocoder"]`). Shell form runs
    the process under `/bin/sh -c`, which does not forward `SIGTERM`, so the container is
    `SIGKILL`ed at the end of the grace period instead of shutting down. BuildKit warns
-   about this as `JSONArgsRecommended`. [verified]
+   about this as `JSONArgsRecommended`. Name the process itself: a script runner such as
+   `npm run` in exec form has the same fault one level down on a Debian-based image,
+   because it starts the script through a shell. [verified]
 10. Set a non-root `USER` in the runtime stage and make the Kubernetes side enforce it
     with `runAsNonRoot: true`. A `USER` line alone is advisory — a manifest can override
-    it with `runAsUser: 0`.
+    it with `runAsUser: 0`. Make the uid numeric (`USER 10001`, not a name) or set
+    `runAsUser`: the kubelet refuses to start a non-numeric image user under
+    `runAsNonRoot` on every base image, not only distroless. [official]
 11. Compose files carry no top-level `version:`. It is obsolete: Compose always validates
     against the current schema and warns when the key is present. [official]
-12. `depends_on: [db]` waits for the container to be *created*, not for the process to
+12. `depends_on: [broker]` waits for the container to be *created*, not for the process to
     accept connections. Use the long form with `condition: service_healthy` plus a real
     `healthcheck` on the dependency, and `condition: service_completed_successfully` for
-    a migration or seed container that must finish first.
-13. A one-shot service (migrate, seed, fixtures) belongs behind `profiles:` so a plain
+    a one-shot container that must finish first.
+13. A one-shot service (data import, index build) belongs behind `profiles:` so a plain
     `docker compose up` does not run it, *and* behind a
     `service_completed_successfully` dependency so that when it does run, everything
-    else waits for it. Profiles alone change "always runs" into "never runs".
+    else waits for it. That dependency needs `required: false`: a strict `depends_on` on
+    a service whose profile is inactive makes Compose reject the whole project
+    (`depends on undefined service`). Say what a plain `up` then means: the job did not
+    run. [verified]
 14. Shadow a bind-mounted dependency directory with a container-owned volume
-    (`- /app/node_modules` on top of `- .:/app`), otherwise the host's platform-specific
+    (`- /srv/.venv` on top of `- .:/srv`), otherwise the host's platform-specific
     build replaces the image's. Better still, replace the whole-tree bind mount with
     `develop.watch` (`action: sync` for sources, `action: rebuild` for the dependency
     manifest) and run `docker compose watch`; sync pushes changed files instead of
@@ -134,11 +145,12 @@ ago, and a removed version is a hard rejection, not a warning.
 18. A PodDisruptionBudget whose budget is zero (`minAvailable` equal to `replicas`)
     makes the eviction API refuse forever, so a node drain hangs rather than fails.
     Express the budget as `maxUnavailable: 1` so it tracks replica-count changes, and
-    set `unhealthyPodEvictionPolicy: AlwaysAllow` (1.27+) so unready pods cannot wedge
-    the drain either.
+    set `unhealthyPodEvictionPolicy: AlwaysAllow` (beta 1.27, stable 1.31): it lets a
+    drain evict running pods that are not Ready even when the budget is exhausted, where
+    the default `IfHealthyBudget` keeps them and the drain waits. [official]
 19. Default a web workload's rollout to `maxSurge: 1, maxUnavailable: 0` — capacity is
-    added before it is removed. `maxUnavailable: 50%` with `maxSurge: 0` removes half
-    the fleet for the entire rollout, which is exactly when load arrives at the rest.
+    added before it is removed. A percentage `maxUnavailable` with `maxSurge: 0` keeps
+    that share of the fleet out for the entire rollout, while its load arrives at the rest.
 20. The restricted Pod Security Standard needs all of `runAsNonRoot: true`,
     `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]` and
     `seccompProfile.type: RuntimeDefault`; the first three alone are rejected by an
@@ -215,9 +227,10 @@ ago, and a removed version is a hard rejection, not a warning.
 - [ ] Drop `version:`, pin every image to a version tag, and name the project.
 - [ ] Give each dependency a real `healthcheck`, then convert `depends_on` to the long
       form with `service_healthy` / `service_completed_successfully`
-      (`references/compose.md`).
+      (`references/compose.md`). For Postgres probe TCP (`pg_isready -h 127.0.0.1`), or
+      the check passes during first-run initialisation.
 - [ ] Put one-shot jobs behind `profiles:` and wire the services that need them to wait
-      for completion.
+      for completion with `required: false`.
 - [ ] Replace the whole-tree bind mount with `develop.watch`, or keep the bind mount and
       shadow the dependency directory with a volume.
 - [ ] Persist state in named volumes; publish a port to the host only when a host tool
@@ -268,25 +281,18 @@ scaling signals - is the `model-serving` skill.
 - [ ] Prove the device is offered before reading anything else: the discriminator is
       whether the resource key exists in `allocatable` at all, not whether its value is
       low. `Capacity` above `Allocatable` means unhealthy devices, not quota.
-- [ ] Establish whether the pool is shared, and how. A count that is a multiple of the
-      physical card count is the time-slicing replica multiplier; check whether
-      `renameByDefault` moved the resource to `nvidia.com/gpu.shared`, or a MIG strategy
-      to `nvidia.com/mig-<n>g.<m>gb`. A wrong resource name is a permanently Pending pod
-      with no error.
-- [ ] State the isolation the sharing method actually provides. Time-slicing gives
-      neither memory nor fault isolation, so a memory floor per replica cannot be met
-      that way - that needs MIG or an exclusive card.
-- [ ] Declare the GPU in `limits` (integer, no overcommit), then select the *right* card:
-      the extended resource keeps the pod off CPU nodes but nothing keeps it off the
-      smaller GPU without a `nodeSelector`/`nodeAffinity` on a GPU label.
-- [ ] Check the driver against the image's CUDA family, and keep driver packages out of
-      the image - driver user-space is injected from the host at container creation.
-- [ ] Confirm the runtime path: `runtimeClassName` when the nvidia runtime is not the
-      cluster default, and the NVIDIA environment variables that a non-CUDA runtime base
-      image drops.
-- [ ] Size the startup probe from a measured GPU cold start, not from the CPU service's
-      budget; driver init, device memory allocation and PTX JIT all land before the first
-      successful probe.
+- [ ] Read the plugin configuration and advertised resource names together. Distinguish
+      physical inventory, hardware partitions and logical shares. Establish which
+      isolation and capacity guarantees the workload needs before choosing a strategy.
+- [ ] Request integer extended resources in `limits`; check placement constraints
+      against actual node labels and the capabilities of the devices on those nodes.
+- [ ] Compare the node driver with the libraries the final image actually loads.
+      Keep driver installation on the host or in the operator's driver container.
+- [ ] Trace device allocation through the configured handoff, runtime handler and
+      effective container environment. Image defaults alone do not describe that path.
+- [ ] Measure accelerator cold start and budget startup checks accordingly.
+- [ ] Review the same inputs for ordinary image and workload defects, independently
+      of the device-specific investigation.
 - [ ] **Gate:** `kubectl apply --dry-run=server` or `kubeconform -strict`, and name which
       claims are unverifiable without the cluster (device plugin state, labels, driver
       version) rather than asserting them.
@@ -313,10 +319,10 @@ When reviewing a Dockerfile, compose file or manifest set, group findings by fil
 lead each with the location and the consequence:
 
 ```
-k8s/checkout/deployment.yaml:34 - blocking - livenessProbe hits /health, which queries
-  Postgres. A database blip fails the probe on all 3 replicas at once and the kubelet
-  restarts them together. Move the dependency check to readinessProbe; point liveness at
-  a handler that only reports process health.
+k8s/maps/tile-rebuild.yaml:19 - blocking - concurrencyPolicy is unset, so it defaults to
+  Allow. A rebuild takes about 14 minutes on a 10-minute schedule, so runs overlap and
+  overwrite each other's output. Set concurrencyPolicy: Forbid and give the CronJob a
+  startingDeadlineSeconds.
 ```
 
 Order findings by blast radius: first anything that makes the object impossible to
@@ -340,7 +346,6 @@ give the before/after snippet.
 - `kubectl` needs a reachable cluster for anything that touches discovery, including
   `apply --dry-run=client`. `kubectl create --dry-run=client -o yaml` and
   `kubectl kustomize` are the two subcommands that work with no cluster at all.
-- Helm 4 is current; Helm 3 left bug-fix support in 2026 and receives security fixes
-  only. `helm template` and `helm lint` are offline; `--dry-run=server` is not.
+- Helm 4 is current; Helm 3 gets security fixes only, until 2027-02-10. `helm template` and `helm lint` are offline; `--dry-run=server` is not.
 - Say which tools are actually present rather than assuming. A review performed by
   reading files is still a review — state that nothing was executed.

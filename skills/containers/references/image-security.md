@@ -27,14 +27,16 @@ docker history --no-trunc <ref> | grep -c glpat        # 0
 docker inspect <ref> --format '{{json .Config.Env}}' | grep -c glpat   # 0
 ```
 
-Both clean. And yet BuildKit keeps the build-argument values in the record of every
+Both clean, and only because the `ARG` never reached the shipped stage: when the `RUN`
+that consumes it is in the final stage, `docker history` prints
+`RUN |1 GITLAB_TOKEN=glpat-… /bin/sh -c …`. [verified] And yet BuildKit keeps the build-argument values in the record of every
 build, and writes them **verbatim** into the provenance attestation when provenance is
 generated with `mode=max`: [verified]
 
 ```
-docker buildx history inspect <build-ref>  # BUILD ARG  NPM_TOKEN  glpat-…   (refs: docker buildx history ls)
-{"frontend":"dockerfile.v0","args":{"build-arg:NPM_TOKEN":"glpat-…"}, …   # mode=max attestation
- "request":{"args":{"build-arg:NPM_TOKEN":"glpat-…"}}}
+docker buildx history inspect <build-ref>  # BUILD ARG  GITLAB_TOKEN  glpat-…   (refs: docker buildx history ls)
+{"frontend":"dockerfile.v0","args":{"build-arg:GITLAB_TOKEN":"glpat-…"}, …   # mode=max attestation
+ "request":{"args":{"build-arg:GITLAB_TOKEN":"glpat-…"}}}
 ```
 
 The default `mode=min` attestation leaves build-argument values out (Docker's provenance
@@ -53,27 +55,27 @@ docker buildx imagetools inspect <ref> --format '{{json .Provenance}}' \
 ```
 
 Grep for the **credential pattern**, never for the argument name. The attestation also
-embeds commit messages and `RUN` command lines, so searching for `NPM_TOKEN` matches
+embeds commit messages and `RUN` command lines, so searching for `GITLAB_TOKEN` matches
 your own commit text and reports a leak that is not there. A pre-fix build returning a
 non-zero count and a post-fix build returning zero is the proof; a single post-fix zero
 proves nothing on its own.
 
 Layer deletion does not help either, for a separate reason: layers are additive, so
-`RUN rm -f .npmrc` in a later layer only records a whiteout entry. The earlier layer
+an `rm` in a later `RUN` only records a whiteout entry. The earlier layer
 still contains the file and is still distributed.
 
 ## Doing it correctly
 
 ```dockerfile
-RUN --mount=type=secret,id=npm_token \
-    NPM_CONFIG_USERCONFIG=/tmp/npmrc \
-    sh -c 'printf "//registry.npmjs.org/:_authToken=%s\n" "$(cat /run/secrets/npm_token)" > /tmp/npmrc \
-      && npm ci --omit=dev'
+# as an environment variable the tool already reads
+RUN --mount=type=secret,id=pip_index,env=PIP_INDEX_URL pip install -r requirements.txt
+# or as the tool's own config file
+RUN --mount=type=secret,id=netrc,target=/root/.netrc go mod download
 ```
 
 ```bash
-docker build --secret id=npm_token,env=NPM_TOKEN .
-docker build --secret id=npm_token,src=./token.txt .
+docker build --secret id=pip_index,env=PIP_INDEX_URL .
+docker build --secret id=netrc,src=$HOME/.netrc .
 ```
 
 The mount exists for the duration of that one instruction, is not part of the layer,
@@ -82,9 +84,13 @@ return zero on an otherwise identical build, `mode=max` included. [verified]
 
 Two details that get missed:
 
-- Write any derived file (an `.npmrc`, a `.netrc`, a `pip.conf`) to a path outside the
-  build context that the tool is told about by environment variable, not into the
-  working directory. A file written into `/app` and deleted later is still in a layer.
+- Do not write a derived file (a `settings.xml`, a `pip.conf`) from the secret.
+  The mount disappears after the instruction; the file does not, wherever it is written.
+  Measured: a config file generated in a builder stage left the token readable in that
+  stage's layer, and a `mode=max` cache export pushed that layer to the registry, while
+  the final image, the build record and the attestation all checked clean. If a tool
+  insists on a generated file, add
+  `--mount=type=tmpfs,target=/tmp` to the same `RUN` and write it there. [verified]
 - `RUN --mount=type=ssh` is the equivalent for private Git dependencies; it forwards an
   agent socket rather than a key file.
 
@@ -92,7 +98,7 @@ BuildKit's own linter flags the mistake before any of this matters:
 
 ```
 docker build --check .
-# SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "NPM_TOKEN")
+# SecretsUsedInArgOrEnv: Do not use ARG or ENV instructions for sensitive data (ARG "GITLAB_TOKEN")
 ```
 
 Make that a CI gate. It costs nothing and produces no image. [verified]

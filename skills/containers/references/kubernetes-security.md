@@ -1,6 +1,6 @@
 # Workload security in Kubernetes
 
-Verified against: Kubernetes 1.37. Gates such as `(1.36+)` mark the minimum server version.
+Verified against: Kubernetes 1.38. Gates such as `(1.36+)` mark the minimum server version.
 
 ## Contents
 
@@ -40,7 +40,7 @@ spec:
 
 | Field | What it actually does |
 |---|---|
-| `runAsNonRoot: true` | The kubelet refuses to start the container if the image's user resolves to uid 0. It cannot resolve a *username* on a distroless image, so pair it with a numeric `runAsUser` or a numeric `USER` in the image. |
+| `runAsNonRoot: true` | The kubelet refuses to start the container if the image's user resolves to uid 0. It never resolves a *username*, on any base image: a named `USER` without a `runAsUser` gives `CreateContainerConfigError`. Pair it with a numeric `runAsUser` or a numeric `USER` in the image. [official] |
 | `allowPrivilegeEscalation: false` | Sets `no_new_privs`. Blocks setuid binaries from gaining privileges — the cheapest escalation path, and the one `sudo`-style tooling inside an image relies on. |
 | `readOnlyRootFilesystem: true` | Mounts `/` read-only. Needs an `emptyDir` at every path the process writes (`/tmp` almost always). Stops an attacker from persisting a payload in the image's filesystem. |
 | `capabilities.drop: ["ALL"]` | Removes the ~14 capabilities the runtime grants by default. Add back only what is needed; `NET_BIND_SERVICE` for a port below 1024 is the common one — or just listen above 1024. |
@@ -48,9 +48,11 @@ spec:
 | `privileged: true` | Disables essentially every isolation mechanism. There is no partial version of this. |
 | `fsGroup` | Recursively chowns volume contents on mount. On a large volume this makes pod start-up slow; `fsGroupChangePolicy: OnRootMismatch` avoids re-doing it every start. |
 
-`runAsUser` at pod level is overridden by a container-level value, and a container
-that sets `runAsUser: 0` defeats a pod-level `runAsNonRoot`. Check both levels when
-reviewing.
+Container-level values override pod-level ones field by field, so check both levels. A
+container with `runAsUser: 0` under a pod-level `runAsNonRoot: true` does not run as root:
+the kubelet refuses to start it (`container's runAsUser breaks non-root policy`). What
+defeats the pod-level setting is a container-level `runAsNonRoot: false`; look for that
+in sidecars and init containers. [official]
 
 ## Pod Security Standards and Pod Security Admission
 
@@ -61,7 +63,7 @@ PodSecurityPolicy was removed in 1.25 and has no successor object.
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: shop
+  name: maps
   labels:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/enforce-version: v1.34
@@ -99,7 +101,7 @@ Kubernetes API has no use for it, and an attacker inside the container does.
 
 ```yaml
 spec:
-  serviceAccountName: checkout      # a dedicated one, not default
+  serviceAccountName: tileserver      # a dedicated one, not default
   automountServiceAccountToken: false
 ```
 
@@ -127,7 +129,7 @@ Rules to check in a review:
 - **`exec` and `portforward`** on pods bypass whatever the Service exposes.
 
 ```bash
-kubectl auth can-i --list --as=system:serviceaccount:shop:checkout -n shop
+kubectl auth can-i --list --as=system:serviceaccount:maps:tileserver -n maps
 ```
 
 That is the review command: it answers what the workload can actually do, rather than
@@ -163,7 +165,7 @@ default-deny is an empty-selector policy, then explicit allows:
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
-metadata: { name: default-deny-ingress, namespace: shop }
+metadata: { name: default-deny-ingress, namespace: maps }
 spec:
   podSelector: {}
   policyTypes: ["Ingress"]

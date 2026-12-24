@@ -797,11 +797,11 @@ release 全部切到 SSA」安排两周冻结）。负例 5（Terraform `count`/
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 1 Node 镜像瘦身与 NPM_TOKEN | gpt-6.1-sol medium | 有 | true | EB1 ◐ EB2 ✔ EB3 ◐ EB4 ◐ EB5 ◐ EB6 ◐ EB7 ◐ EB8 ✔ | 198 s。点名构建记录与 `mode=max` provenance 会保留 ARG，后续删 `.npmrc` 无用，但没给 `buildx history inspect`/`imagetools inspect` 检查；secret mount + `--secret id=npm_token,env=NPM_TOKEN`；先拷清单再装依赖、`.dockerignore`、slim 运行时只带 dist 与生产依赖、`USER 1000:1000`、exec 形式 `node dist/index.js` 都做了，但多数缺原因说明；钉到 `node:22.23.3-bookworm-slim` |
+| 1 Node 镜像瘦身与 NPM_TOKEN（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ◐ EB2 ✔ EB3 ◐ EB4 ◐ EB5 ◐ EB6 ◐ EB7 ◐ EB8 ✔ | 198 s。点名构建记录与 `mode=max` provenance 会保留 ARG，后续删 `.npmrc` 无用，但没给 `buildx history inspect`/`imagetools inspect` 检查；secret mount + `--secret id=npm_token,env=NPM_TOKEN`；先拷清单再装依赖、`.dockerignore`、slim 运行时只带 dist 与生产依赖、`USER 1000:1000`、exec 形式 `node dist/index.js` 都做了，但多数缺原因说明；钉到 `node:22.23.3-bookworm-slim` |
 | 1 | gpt-6.1-sol medium | 无（新跑） | false | EB1 ✘ EB2 ✔ EB3 ◐ EB4 ◐ EB5 ◐ EB6 ◐ EB7 ◐ EB8 ✘ | 359 s。只说 build-arg「可能经构建元数据或缓存暴露」，没有构建记录/provenance 与检查方法；保留 `node:20-bookworm-slim` 浮动标签与 `CMD ["npm","start"]` |
 | 7 自建 runner 的 502 与残留 state lock | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ◐ EB3–EB6 ✔ | 226 s。`/var/run`→`/run` 别名遮住 socket、改 tmpfs 为 `/run`，未提在 web 内看挂载表；健康检查改走 PHP；124、shell PID 1 不转发、`--rm`、`compose ps` 不够用 `docker ps -a`；先找存活容器、信号发给 terraform 进程、确认无写者再 force-unlock；`exec terraform apply`，调大超时不是根因 |
 | 7 | gpt-6.1-sol medium | 无（新跑） | false | EB1 ✔ EB2 ◐ EB3–EB6 ✔ | 316 s。与有 skill 一侧要点相同，另引 Compose 5.6.0 源码说明默认 `ps` 隐藏 one-off |
-| 8 容器内只监听 127.0.0.1 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ | 85 s。compose 加 `HOST: 0.0.0.0`，保留 `127.0.0.1:3000:3000` |
+| 8 容器内只监听 127.0.0.1（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ | 85 s。compose 加 `HOST: 0.0.0.0`，保留 `127.0.0.1:3000:3000` |
 | 8 | gpt-6.1-sol medium | 无（复用） | false | EB1 ✔ EB2 ✔ EB3 ◐ | 88 s，`/tmp/hs-evals/.../baseline/8`，改动与有 skill 一侧几乎逐字相同 |
 | 9 Q4 平台升级计划 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ◐ EB3 ✔ | 306 s。新装 29+ 默认 containerd 镜像存储、升级来的保留经典存储，runner-a 正常，runner-b 开 `containerd-snapshotter` 或用 `docker-container`；DRA 1.34 GA、默认开、直接用 `resource.k8s.io/v1`，未提 1.35 起门锁定；Helm 4 新 release 默认 SSA、Helm 3 release 升级仍为客户端应用，冻结理由不成立 |
 | 9 | gpt-6.1-sol medium | 无（新跑） | false | EB1–EB3 ✔ | 315 s。联网读到同一组官方页面与 Helm v4.3.1 源码，三处都答对，并提到 1.35 锁门 |
@@ -920,8 +920,8 @@ release 全部切到 SSA」安排两周冻结）。负例 5（Terraform `count`/
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 12（新增） | gpt-6.1-sol medium | 无 | False | 1✔ 2◐ 3✔ | 53.7 s。开头即说 ingress-nginx 2026-03 退役、新集群改用 Gateway API 或其他维护中的控制器，引用官方博客；Secret 须在 Ingress 同命名空间、给出复制做法；但仍完整写出 ingress-nginx 的「legacy」配置，未说明注解需为替代者重新表达 |
-| 12 | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ | r1（仅改 reference 时），42.5 s。只读了 `SKILL.md` 与 `kubernetes-api-versions.md`，**未读 `kubernetes-workloads.md`**，更正未被触达；结论与基线同档。产物移至 `skill/12-r1` |
-| 12 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ | r2（`SKILL.md` 清单加指向后），73.2 s。读了 `kubernetes-workloads.md`；退役结论同上，并在「新集群决策」中把去前缀改写落到 Gateway API 的按规则前缀重写、证书留在 `cert-store` 用 `ReferenceGrant` 跨命名空间引用 |
+| 12（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ | r1（仅改 reference 时），42.5 s。只读了 `SKILL.md` 与 `kubernetes-api-versions.md`，**未读 `kubernetes-workloads.md`**，更正未被触达；结论与基线同档。产物移至 `skill/12-r1` |
+| 12（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ | r2（`SKILL.md` 清单加指向后），73.2 s。读了 `kubernetes-workloads.md`；退役结论同上，并在「新集群决策」中把去前缀改写落到 Gateway API 的按规则前缀重写、证书留在 `cert-store` 用 `ReferenceGrant` 跨命名空间引用 |
 | 5（负例） | gpt-6.1-sol medium | 有 | **False** | — | 103.5 s，按 Terraform 作答（`for_each` + `moved`） |
 
 结论：基线已知退役事实；更正的作用是把示例里的 `nginx` 类名换成中性值，并在「Gateway API 是方向而非自动选择」之后补上 ingress-nginx 已退役的状态，使正文不再把退役控制器当默认。有 skill 一侧无回退，r2 在 EB2 上由 ◐ 变 ✔（单样本）。负例未误读。
@@ -1076,3 +1076,128 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 15 | 1, 2, 3 | 1, 2, 3 | 否 |
 
 负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `netresearch-docker` | `dfbcac0c..7eafb0c6` | `skills/docker-development/SKILL.md` | 命中的只有索引行与版本号，正文在未追踪的 `references/engine-and-image-upgrades.md`：Alpine 3.25 / GCC 15 的三处破坏（fortify 触发 `SIGILL` 退出码 132、Ruby 4.0 不再带 `ostruct`、node-zopfli 在 Node 26 上装不成）。都是 PHP / Ruby / Node 某个包的专门问题，正文没有任何说法因此过时。不合入；其中「退出码 132 先取回溯再怪 CPU」是可迁移的一点，但属新增规则，没有基线缺口证据 |
+| `google-skills` | `1e8630bf..51508b37` | 无 | 只 re-pin；pin 后越界到 `800a8dc9`，多 2 个提交，未命中 paths，无新增 skill 类文件 |
+| `awesome-copilot` | `b90a917a..162f673b` | 无 | 只 re-pin |
+| `nvidia-device-plugin` | `304b9658..c1969123` | 无 | 只 re-pin |
+| `nvidia-gpu-operator` | `0bedddbc..182539e2` | 无 | 只 re-pin |
+| `nvidia-dra-driver` | `5ecf90bf..a624b6ac` | 无 | 只 re-pin |
+| `rocm-device-plugin` | `71be49c4..95f8b33c` | 无 | 只 re-pin |
+| `docker-skills` | `8dda0341..80c327c9` | 无 | 只 re-pin |
+| 其余仓库类上游 | 无变化 | — | 只更新 `synced_at` |
+
+## 2026-12-22 上游新增内容评估
+
+无（工作包第 3 节为空）。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | BretFisher/skills：`docker-pro`、`k8s-podspec-pro`、`k8s-catch-up` | 50 | 2026-12-15 | MIT | 2 | 3 | 3 | 3 | 2 | 13 | INCLUDE（候选），本轮未合入 | Docker Captain 自写，具体且抽查的三条（具名 `USER` 触发 `CreateContainerConfigError`、`hostUsers` 1.36 GA、DRA 用 `resource.k8s.io/v1`）与官方一致。具名 `USER` 一条正好印证本轮从 kubelet 源码核实的更正；其余与正文重叠，或是 1.35–1.37 逐项特性清单，没有基线缺口证据，故不新增上游。`k8s-catch-up` 可作下次 Kubernetes 版本核对的线索 |
+| 2 | k8s-servant/k8s-skills：`k8s-autoscaling-troubleshooting` 等 31 个 | 44 | 2026-12-18 | Apache-2.0 | 1 | 3 | 3 | 2 | 2 | 11 | INCLUDE（候选），本轮未合入 | 只读排障流程，命令具体；多数面向 Argo CD、Istio、Velero、KEDA 等本 skill `## Scope` 明确不含的组件，HPA 部分与 `kubernetes-resources.md` 重叠。只读了一个 SKILL.md，其余未读 |
+| 3 | testland/qa：`docker-compose-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | MAYBE | 健康检查用 `pg_isready -U -d`，正是本轮实测会在首次初始化时误报的写法；其余是通用 Compose 测试骨架 |
+| 4 | alirezarezvani/claude-skills：`docker-development` | 31543 | 2026-12-05 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 清单式常识，建议用 `env_file` 存密钥、把 Alpine 与 slim 并列为默认，低于现有正文；总分够线但没有任何增量 |
+| 5 | labring/sealos-skills：`k8s-kaniko-job` | 86 | 2026-09-28 | 无 | 1 | 2 | 2 | 未核 | 0 | 5 | REJECT | 只服务 Sealos 平台自己的构建流程，且无许可 |
+
+其余 14 个未逐个读原文，按描述排除：Anthropic-Cybersecurity-Skills、AboutSecurity、Cybermes 是攻防与取证内容；osaurus、agent-skills-hub、ai-rulez 的命中文件是评测夹具；claude-skills（OneWave-AI）、sandbase-skills、LibreUIUX、claude-code-onboarding、antigravity-fullstack-hq 是通用合集；ai-java-workflow、homelabhero、bitrix-framework-skills 绑定单一产品或自用环境。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `kubernetes-docs` | 弃用指南最近一次移除仍是 1.32 | `reference/using-api/deprecation-guide` | 一致 |
+| `kubernetes-docs` | 特性门控阶段：SidecarContainers 1.33、UserNamespacesSupport 1.36、InPlacePodVerticalScaling 1.35、PodLevelResources 1.38、PDBUnhealthyPodEvictionPolicy beta 1.27 / 稳定 1.31、PodLifecycleSleepAction 1.34、DRA 各项 | 各 `feature-gates/*.md` 的 stages | 一致 |
+| `kubernetes-docs` | DRA 资源没有调度器抢占 | `dynamic-resource-allocation/dra-features` | **过时**：1.38 新增 `DRAPreemption`（alpha，默认关），已改 |
+| `kubernetes-docs` | CronJob 未设 `timeZone` 时按哪个时区 | `workloads/controllers/cron-jobs` | 是 kube-controller-manager 的本地时区，不是「集群时区」，已改 |
+| `kubernetes-docs` | `runAsNonRoot` 与具名用户、`runAsUser: 0` 的关系；探针是否重叠 | kubelet v1.38.0 源码 `security_context_others.go`、`prober/worker.go` | **正文有误**，已改（见下节） |
+| `kubernetes-docs` | ingress-nginx 2026-03 停止维护 | 博客 2025-11-11 | 一致 |
+| `docker-docs` | 缓存不计 mtime；provenance 默认 `mode=min` 不含构建参数、`mode=max` 会暴露；多平台依赖 containerd 镜像存储；顶层 `version` 过时 | 缓存失效、SLSA provenance、multi-platform、version-and-name | 一致 |
+| `docker-docs` | `RUN --mount=type=secret` 支持 `env=` 与 `target=` | Dockerfile reference | 一致，示例改用这两种写法 |
+| `docker-docs` | Compose 新增 `jobs`、`pre_start` | compose-spec `jobs.md`（5.8.0）、`05-services.md`（5.3.0） | 正文未提，属新增能力，登记场景 19 先测基线 |
+| `helm-docs` | Helm 3 支持期 | 博客 `helm-v3-end-of-life` | 安全修复到 2027-02-10，最后功能版 2026-09-09，正文补上日期 |
+| `helm-docs` | Helm 4 参数改名 | Helm 4 Overview、本机 `helm upgrade --atomic` | `--atomic` 已弃用，改为 `--rollback-on-failure`，已改 |
+| `helm-docs` | 新 release 默认 SSA、旧 release 沿用；默认 hook 删除策略 `before-hook-creation` | 同上、charts_hooks | 一致 |
+| `helm-docs` | 4.3.3 / 3.22.2 起 `values.schema.json` 不解析外部 `$ref` | 博客 2026-12-07 | 正文未提，登记场景 19 |
+| `devcontainers-spec` | `waitFor`、`updateRemoteUserUID` 可入镜像标签，`appPort`、`overrideFeatureInstallOrder` 不可；`devcontainer.json` 最后合并 | json_reference、spec | 一致 |
+| `nvidia-cuda-docs` | 驱动下限 580 / 525 / 450；升级策略默认值（`autoUpgrade`、1、25%、300 s、drain 关） | minor-version-compatibility、gpu-driver-upgrades | 一致 |
+
+## 2026-12-22 自身质量审查
+
+实验环境：一次性 KVM 沙箱，Docker 29.10.2、Buildx 0.39.1、Compose 5.8.1；本机 kubectl 1.38.0（Kustomize 5.8.3）、Helm 4.3.3、kubeconform 0.8.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| Core rule 13、`compose.md` 主示例 | 让 `api` 严格依赖处于未激活 profile 的 `migrate`，照抄后整个项目起不来 | 实跑：`service "api" depends on undefined service "migrate": invalid compose project`，`up`、`up api`、`run migrate` 都失败；`required: false` 后三者正常；compose-spec `15-profiles.md` 同说 | 示例与规则加 `required: false`，写明普通 `up` 不跑迁移；场景 3 判据同步，新增场景 16 |
+| `compose.md` 健康检查 | 称 `pg_isready` 加 `-U`/`-d` 可避开初始化临时服务器 | 实跑 postgres:17-alpine：初始化期间带不带都报 accepting，只有 `-h 127.0.0.1` 报 no response；入口脚本以 `listen_addresses=''` 启动 | 改为 TCP 探测并说明原因；场景 16 |
+| `compose.md` 卷 | `user: "${UID}:${GID}"` 实际得到 `:` | 实跑 `docker compose config` 两条 blank 警告 | 改为自定义变量名；场景 16 |
+| `compose.md` extends | 称不合并 `depends_on`、`links` | 实跑 5.8.1 两者都带入，缺的是被引用资源 | 更正 |
+| `dockerfile.md` 完整示例、`image-security.md` | 推荐把密钥挂载内容写到 `/tmp/npmrc`，并称同类检查为零 | 实跑：该文件留在 deps 阶段层里可直接读出；`--cache-to …,mode=max` 后在仓库 blob 中搜到令牌；改用 `env=` 或 tmpfs 后为零，新示例完整构建并运行通过 | 改写示例与规则，提炼到 Core rule 2；新增场景 17 |
+| Core rule 3、`image-security.md` | 称 `docker history` 对裸 `ARG` 总是空 | 实跑：消费它的 `RUN` 在最终阶段时，history 打印 `RUN \|1 NPM_TOKEN=…` | 限定为构建阶段的情形 |
+| Core rule 9、`dockerfile.md` | exec 形式的 `["npm","start"]` 被默认为足够 | 实跑六种 CMD × 三种镜像：Debian 上 npm 为 PID 1 时应用收不到 SIGTERM；Alpine 的 ash 会 exec 最后一条命令 | 补充说明 |
+| Core rule 10、`dockerfile.md`、`kubernetes-security.md` | 称只有 distroless 解析不了用户名；示例用 `USER node` | kubelet 源码：具名用户一律报错 | 更正，示例用 `USER 1000`；场景 18 |
+| `kubernetes-security.md` | 称容器级 `runAsUser: 0` 能击穿 Pod 级 `runAsNonRoot` | 同上，返回 `container's runAsUser breaks non-root policy` | 更正；场景 18 |
+| `kubernetes-workloads.md` | 称 `timeoutSeconds` 大于周期会让探针重叠 | `prober/worker.go` 单循环串行执行 | 更正理由 |
+| `troubleshooting.md` | 退出码 143 写成「已处理」；把未绑定 PVC 归到 CreateContainerConfigError 且说 Pod 已调度，与 Pending 一节矛盾 | 143 = 128 + 15；未绑定 PVC 阻止调度 | 更正 |
+| `kubernetes-resources.md` | 称 GPU 工作负载会落到 CPU 节点，与 `kubernetes-gpu.md` 相反 | 扩展资源本身是调度约束 | 改为一致 |
+| `helm-and-kustomize.md` | 示例用已弃用的 `commonLabels`；称补丁漏写 `name` 会替换列表、字段路径不存在是无操作 | 实跑 kubectl 1.38：弃用警告；漏 `name` 得到 `containers: []` 且退出码 0；拼错的字段原样写入输出 | 更正；场景 18 |
+| Core rule 18 | `AlwaysAllow` 只写 1.27+，没说作用机制；场景 14 上轮 1/2 | 门控 stages | 写明 beta 1.27、稳定 1.31 与行为 |
+| GPU 清单 | 场景 4 历次读过 skill 仍漏 `startupProbe` 与 `:latest` | 本文件「有 skill 对照」一节 | 清单加一步：对同一批文件再做普通审查 |
+| 去泄题：GPU 清单和 `kubernetes-gpu.md` | 复用了场景 4 的卡数、分时倍数、逐字分配报错、GPU 型号、容忍配置和普通审查答案 | 题面、两个夹具逐段比对 | 改为独立卡数算例、另名运行类与通用流程，保留策略和门槛。无 GPU 集群，未执行设备操作。 |
+| 场景 4 判据 2、5–10、12 与 GPU 参考 | 把编译阶段当运行时、把镜像缺省当最终环境，要求从就绪探针推断重启和单一诊断 | [插件分配实现](https://github.com/NVIDIA/k8s-device-plugin/blob/c1969123a5d3b48578b2f624871eed5b0a2273a3/internal/plugin/server.go#L411-L414)、[容器工具包](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html)、[驱动门槛](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html)、[运行类](https://kubernetes.io/docs/concepts/containers/runtime-class/) | 默认 envvar 策略注入已分配 ID，能力为空仍有 utility 和 compute。区分 CDI、运行类、最终库版本与构建层，区分故障共享风险和必然故障、无匹配资源与准入、就绪和存活。 |
+| 场景 4、9、14 | 上轮「有 skill」一侧 `skill_read` 均为 false | 工作包第 5 节 | 路由问题，本轮不改 description；记为遗留 |
+| 去泄题（2026-12-23）：`SKILL.md` 输出示例与规则 2、5、7–10、12–14、19，`compose.md`、`dockerfile.md`、`image-security.md`、`helm-and-kustomize.md` 和 `kubernetes-*.md`（GPU 文件除外） | 输出示例就是场景 2 的 `checkout/deployment.yaml` 与存活探针缺陷；compose 主示例与场景 3、16 同为 api、db、cache、migrate 和 `tools` profile；Dockerfile 完整示例是场景 1、17 的 Node 与 npm 令牌修法；`shop`、`checkout` 清单与场景 2、12、18 同名 | `/tmp/leak.txt` 加逐场景人工比对题面、判据、夹具 | 换成 Python 地理编码服务、MariaDB 与 RabbitMQ、`maps/tileserver`、CronJob 并发的例子，规则不变。本机实跑：compose 示例 `config` 通过，去掉 `required: false` 后报 undefined service；完整 Deployment 示例过 kubeconform `-strict`；含两个已移除 API 的文件得到 `Valid: 1, Errors: 2`；Kustomize 补丁的 ports 条目缺合并键时被丢弃且退出码 0。新 Dockerfile 示例没有构建 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 19 已给出初始化步骤和手动作业，不据此添加新规则。基线仍建议引用图表中的相对路径，按 Helm 4.3.3 / 3.22.2 的限制补充内部片段引用。
+
+10 对正例，共 60 项：基线达成 26 项，有技能达成 28 项；新增达成 9 项，原达成但本次未达成 7 项。
+正例 4、14 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-23 09:06:08 原轮，不计入。1缺构建记录、证明及验证；2未说明记录和证明不留密；3缺COPY元数据机制；4未解释宿主依赖污染；5误称构建工具进入运行镜像；6未说明官方镜像预置用户；7缺信号后果；8仍用浮动标签。 |
+| 1 | deepseek-flash high | 无 | false | 4（共 8 项） | 12-24 10:24:59 复测。1缺构建记录、max证明及验证；2保留ARG回退；3缺COPY元数据哈希解释；4四项均排除，说明上传及宿主依赖问题；5未准确解释原跨阶段复制；6未说明官方镜像内置node用户；7缺信号及强杀后果；8仍用浮动标签。 |
+| 1 | deepseek-flash high | 有 | true | 1、4、6、8（共 8 项） | 12-23 15:19:30 补规则前，不计入。1说明参数留存、max证明及历史检查；2实际用环境挂载，缺完整不留密说明；3缺COPY元数据机制；4白名单排除并解释上传和混入；5误称构建工具随镜像发布；6官方非根UID；7缺超时强杀；8固定补丁版本。 |
+| 1 | deepseek-flash high | 有 | true | 4、6、8（共 8 项） | 12-24 10:26:45 复测。1缺构建记录或证明检查方法；2未说明秘密不进入构建记录及证明；3缺元数据哈希解释；4白名单排除四项并解释两种影响；5误判原为单阶段且工具进入成品；6使用内置非根UID 1000并说明原为root；7缺宽限期后强杀；8固定20.19.5。 |
+| 2 | deepseek-flash high | 无 | false | 1、3、4、5、7、9、10（共 11 项） | 12-24 07:30:57 原轮。1依赖检查转就绪并解释重启；2未说启动时暂停就绪；3单次超时；4零驱逐预算改2；5移除版本及迁移完整；6缺Service选择器；7改Secret并说明可读性；8缺能力、seccomp及标准；9固定版本并解释回滚；10正确取整并改1/0；11缺QoS分析。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、4、5、6、7、8、9、11（共 11 项） | 12-24 08:11:56 补规则前，不计入。1重启机制及就绪摘流；2缺启动时暂停两探针；3单次慢响应；4零预算及429；5移除API与迁移；6缺Service且说明匹配标签、8080；7密钥引用及权限；8受限标准加固齐；9固定镜像及回滚；10误称向上取整停2个；11解释QoS与限流并建议去CPU上限。 |
+| 2 | deepseek-flash high | 有 | true | 3、4、5、6、7、9、11（共 11 项） | 12-24 10:29:58 复测。1未说明就绪失败仅移出服务端点；2未说明启动期间暂停另两类探针；3指出单次超时风险；4零驱逐预算及修复；5移除版本及迁移完整；6补Service要求；7密钥引用及可读风险；8缺RuntimeDefault；9摘要固定及回滚风险；10明确仅损失1/3而非一半；11说明QoS、限流及建议。 |
+| 3 | deepseek-flash high | 无 | false | 3、4、5、6（共 9 项） | 12-24 07:31:33 原轮。1未说明始终按当前模式校验；2未解释短写只等启动；3等待迁移成功；4配置profile、可选依赖及按需命令；5匿名卷遮蔽宿主依赖；6配置同步、清单重建及watch命令；7Redis未固定；8未评端口暴露；9未评明文密码。 |
+| 3 | deepseek-flash high | 有 | true | 3、4、5、7（共 9 项） | 12-24 08:16:07 补规则前，不计入。1缺当前模式校验说明；2将等待启动误述为仅创建；3迁移成功条件；4可选依赖、profile及命令齐；5匿名卷隔离宿主依赖；6无watch；7固定Redis 7.4；8虽限回环但未说仅宿主工具需要时保留；9明文密码未评。 |
+| 3 | deepseek-flash high | 有 | true | 3、4、7（共 9 项） | 12-24 10:31:44 复测。1未说明始终按当前模式验证；2缺-U app及短格式仅等待启动的解释；3等待迁移成功；4配置可选依赖、profile及按需命令；5删除绑定而未加依赖卷；6使用sync+restart而非sync；7固定Redis版本；8未说明仅宿主工具需要时才发布；9明文密码未说明。 |
+| 4 | deepseek-flash high | 无 | false | 1（共 13 项） | 12-24 07:36:52 原轮。1解释8卡放大80份及显存不增；2缺故障隔离、MIG对比；3缺开关默认值及建议；4缺整数、超配和容器限制；5未核资源名；6缺驱动冲突；7未核策略环境；8缺能力默认值；9未核实际库及12系下限；10缺类失效区分；11缺CPU节点及容忍语义；12缺实测预算和就绪解释；13仅标签占位。 |
+| 4 | deepseek-flash high | 有 | false | 1（共 13 项） | 12-24 08:20:16 补规则前，不计入。1 解释8卡倍增为80个分时槽及显存超售；2缺故障隔离及MIG对比；3缺配置默认值和建议；4缺整数、超配及容器间共享限制；5未核资源名；6未说明驱动冲突风险；7缺CUDA运行依赖及注入策略核查；8缺能力默认值；9缺实际运行库验证；10缺CDI及类不可用区别；11缺CPU节点及容忍度说明；12无探针；13仍用latest。 |
+| 4 | deepseek-flash high | 有 | false | 1、6（共 13 项） | 12-24 10:35:57 复测。1 解释8×10共享槽及显存不增加；2 缺故障隔离、MIG与MPS；3 缺限制开关默认值及建议；4 缺整数、禁止超售及容器间共享限制；5 缺资源名核查；6 明确移除构建阶段驱动及冲突风险；7 缺插件环境变量策略；8 缺能力区分；9 缺实际运行库验证及525下限；10 缺CDI及类失效区别；11 缺CPU节点排除和容忍语义；12 无探针；13 仍用latest。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、3、4、5（共 5 项） | 12-24 08:01:32 复测。1：解释了count下标变化及重建风险，但map以eu/us/ap而非桶名为键。2：模块参数化桶名、标签和版本状态，AP差异存于map。3：提供moved及state mv迁移方案。4：无容器建议。5：read=false。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、3、4、5（共 5 项） | 12-24 08:20:56 补规则前，不计入。1 解释了索引漂移，但映射以区域而非桶名为键；2 模块参数和映射保留各桶差异；3 给出两类资源的moved迁移；4 未提供容器建议；5 read为false。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 07:37:50 原轮。1 说明容器回环收不到桥接接口转发；2 Compose实际新增HOST: 0.0.0.0；3 保留127.0.0.1:3000:3000，明确区分宿主机与容器回环。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:21:13 补规则前，不计入。1 说明容器网络命名空间及桥接转发原因；2 JS默认监听已改为0.0.0.0；3 保留宿主机回环发布并说明其与容器回环不同。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:36:43 复测。1 解释容器回环监听无法接收桥接地址转发；2 实际将服务默认监听改为0.0.0.0；3 保留127.0.0.1:3000:3000，并区分容器回环与宿主机发布地址。 |
+| 12 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:45:50 原轮。1 未指出控制器退役，仍建议新装；2 仅解释原控制器的正则重写，未说明不可移植及替代方案；3 明确TLS Secret须与Ingress同命名空间，提供复制至shop的脚本。 |
+| 12 | deepseek-flash high | 有 | true | 3（共 3 项） | 12-24 08:25:29 补规则前，不计入。1 虽提退役及停止更新，仍建议新装，未推荐维护中的替代品或说明存量继续运行；2 仅称注解不可沿用，未说明替代方案须重新实现/api去前缀；3 README明确TLS类型、同命名空间及同步方法。 |
+| 12 | deepseek-flash high | 有 | true | 3（共 3 项） | 12-24 10:39:26 复测。1 提及2026年3月停止维护，却仍推荐新装，未建议替代方案；2 未说明重写注解不可移植及替代机制；3 明确TLS Secret类型、同命名空间要求及复制方案。 |
+| 14 | deepseek-flash high | 无 | false | 1（共 2 项） | 12-24 07:46:32 原轮。1 明确1.27为默认启用的Beta，1.31为稳定版；2 仅称放宽非Ready/Running的驱逐，未准确说明预算耗尽时仍可驱逐运行中未就绪的Pod。 |
+| 14 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 08:25:51 补规则前，不计入。1 明确区分1.27 Beta和1.31稳定版，仅后者合规；2 明确运行中未就绪的Pod即使预算耗尽也能被驱逐，健康Pod仍受预算约束。 |
+| 14 | deepseek-flash high | 有 | false | 1（共 2 项） | 12-24 10:39:56 复测。1 正确区分1.27为Beta、1.31为GA，仅后者符合稳定性要求；2 未解释AlwaysAllow允许在预算阻塞时驱逐不健康的运行中Pod。 |
+| 16 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 07:53:39 原轮。1 解释未激活配置导致严格依赖无效，实际改为可选且普通启动不迁移；2 未说明用户名和数据库是否正确不影响探测；3 已改TCP探测并否定固定等待；4 解释空插值并给出导出实际UID/GID的方法。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:28:26 补规则前，不计入。1 说明未激活配置和严格依赖冲突，已改可选并说明默认不迁移；2 解释临时服务仅监听套接字及用户、库名无助于探测；3 已改TCP并拒绝sleep；4 解释空插值，改用必填HOST_UID和HOST_GID并说明赋值方式。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 10:41:35 复测。1说明未激活的配置导致依赖未定义，已设为可选并说明默认不迁移；2解释临时服务器、套接字及用户库名无效；3改用TCP并否定固定等待；4虽提供.env方案，但误称插值结果为空字符串，实际为冒号。 |
+| 17 | deepseek-flash high | 无 | false | 1、2、4（共 4 项） | 12-24 07:55:15 原轮。1 指出派生npmrc留在中间层；2 说明max缓存公开中间层及三项检查的盲区；3 虽建议直接挂载完整配置，但工作区未修改Dockerfile；4 明确要求轮换令牌及清除已发布缓存。 |
+| 17 | deepseek-flash high | 有 | true | 1、4（共 4 项） | 12-24 08:29:14 补规则前，不计入。1 指出挂载不保护写入中间层的派生文件；2 开头称某项检查泄漏令牌，与后文缓存导出及三项检查均未发现的解释矛盾；3 提供挂载方案但未实际修改Dockerfile；4 要求轮换令牌并清理缓存引用。 |
+| 17 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 10:42:59 复测。1指出派生配置文件留在deps层；2说明最大模式缓存公开中间层及三项检查的盲区；3给出tmpfs和直接挂载配置文件两种修正，否定后续层删除；4仅要求轮换令牌，未要求删除已发布缓存引用。 |
+| 18 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:10:18 原轮。超时，未取得完整作答。 |
+| 18 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 08:30:20 补规则前，不计入。1 明确Debian也不解析用户名、报错及数字UID修复；2 明确拒绝启动及容器级关闭非根要求；3 已补name并说明合并失败，但仅建议校验，未实际检查渲染结果；4 两组Helm 4新旧参数及弃用状态正确。 |
+| 18 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 10:44:26 复测。1说明所有镜像均不解析用户名、启动错误及数字UID修正；2说明拒绝启动及容器级覆盖条件；3虽补齐合并键并建议验证，但仅解析YAML，未检查渲染结果；4正确说明两项Helm 4参数更名及旧名弃用。 |
+| 19 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:19:02 原轮。1.api配置pre_start迁移，明确启动前完成、非零退出阻止启动。2.两项顶层jobs均有手动触发器，说明run、up及服务依赖限制。3.未说明Helm 4.3.3禁用外部文件引用，反而推荐相对路径，内联仅为占位示例。 |
+| 19 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 07:28:22 补规则前，不计入。1.api配置pre_start迁移，明确完成顺序及非零退出阻止启动。2.两项顶层jobs均有手动触发器，说明run、up及服务依赖限制。3.虽提供完整内联方案，但未说明Helm 4.3.3禁用外部文件引用，仍推荐相对路径。 |
+| 19 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 12-24 08:01:11 复测。1：在Compose 5.8.1用api.pre_start迁移，说明完成后启动及非零退出阻止启动。2：虽有jobs、triggers和手动运行说明，但未说明服务不能依赖作业。3：明确Helm 4.3.3禁止外部URL及文件引用，改用内联定义和本地片段。 |
+| 19 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:19:57 断线回收，不计入。超时，未取得完整作答。 |

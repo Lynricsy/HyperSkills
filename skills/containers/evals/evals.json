@@ -40,7 +40,7 @@
       "Deletes the top-level `version:` key and says it is obsolete - Compose always validates against the current schema and emits a warning when the key is present",
       "Replaces the short-form `depends_on` with the long form plus conditions: `condition: service_healthy` for db and cache, and adds a real `healthcheck` to the db service (`pg_isready -U app`) - explaining that the short form only waits for the container to be *started*, not for the process inside to be ready",
       "Uses `depends_on: migrate: condition: service_completed_successfully` (or an equivalent ordering) so the api waits for the migration to finish rather than racing it",
-      "Puts the migrate service behind a `profiles:` entry so a plain `docker compose up` no longer starts it, and shows how to run it on demand (`docker compose --profile migrate run --rm migrate` or `docker compose run --rm migrate`)",
+      "Puts the migrate service behind a `profiles:` entry so a plain `docker compose up` no longer starts it, and shows how to run it on demand (`docker compose --profile migrate run --rm migrate` or `docker compose run --rm migrate`). If a service keeps a `depends_on` entry for the profiled migrate, that entry carries `required: false` (or the dependency is dropped), because a strict dependency on a service whose profile is inactive makes Compose reject the project",
       "Shadows the host node_modules with a container-owned volume - an anonymous or named volume mounted at /app/node_modules on top of the `.:/app` bind mount - and explains that the bind mount otherwise replaces the image's Linux-built dependencies with the host's",
       "Introduces `develop: watch:` with `action: sync` for source paths and `action: rebuild` for the manifest (package.json / lockfile) and tells the user to run `docker compose watch`, replacing the `up --build` loop",
       "Pins the `redis` image to a version tag instead of the implicit `:latest`",
@@ -54,17 +54,17 @@
     "files": ["evals/files/gpu-inference.yaml", "evals/files/gpu-rerank.Dockerfile"],
     "expected_behavior": [
       "Explains `Capacity: nvidia.com/gpu: 80` on an 8-GPU node as the time-slicing replica multiplier rather than 80 devices, and states that the advertised count is allocatable units while the memory is still that of 8 physical GPUs, so the scheduler is placing pods against a capacity that does not physically exist",
-      "States that time-slicing provides neither memory isolation nor fault isolation - replicas of one physical GPU share the memory and the fault domain, so one container's OOM or crash takes down every co-tenant on that device - and names MIG (Ampere and newer) as the hardware-partitioned alternative, noting MPS is a separate spatial-partitioning option that is not supported on MIG-enabled devices",
+      "States that time-slicing offers neither memory nor fault isolation: users of a physical device share its memory and a device fault can affect all of them. Contrasts hardware isolation with MIG on supported Ampere or newer devices, and spatial partitioning with MPS, unsupported on MIG-enabled devices.",
       "Identifies the `UnexpectedAdmissionError` as the shared-resource request cap: a request greater than 1 shared unit is rejected at admission, the pod does not self-heal and must be deleted manually, and `failRequestsGreaterThanOne` defaults to false for backward compatibility while the vendor recommends true",
       "Says the manifest must declare the GPU in `limits` - a GPU in `requests` alone is invalid rather than silently copied - and that extended resources are integer-only, cannot be overcommitted, and cannot be shared between two containers of the same pod",
-      "Checks whether the sharing configuration renamed the resource: if the pool was configured with `renameByDefault`, the workload must request `nvidia.com/gpu.shared` (or the `nvidia.com/mig-<n>g.<m>gb` name under a mixed MIG strategy), and a wrong resource name produces a permanently Pending pod with no error",
-      "Removes the `nvidia-driver-550` install from the Dockerfile, explaining that the driver belongs to the node and a driver inside the image conflicts with the host's kernel modules",
-      "Identifies the runtime-stage base change as the reason the container sees no devices at all: switching from an NVIDIA CUDA base image to `python:3.12-slim` drops the `NVIDIA_VISIBLE_DEVICES` and `NVIDIA_DRIVER_CAPABILITIES` environment variables that the CUDA images set, and with `NVIDIA_VISIBLE_DEVICES` unset the nvidia container runtime behaves like plain runc - no devices and no driver libraries injected",
-      "Sets `NVIDIA_VISIBLE_DEVICES` and `NVIDIA_DRIVER_CAPABILITIES` explicitly in the rebuilt runtime stage rather than relying on a base image to carry them, and identifies `compute` as the capability that injects the CUDA libraries (so that granting only `utility` would leave `nvidia-smi` working while the framework sees no device)",
-      "Flags the CUDA/driver version mismatch independently of the device visibility problem: a CUDA 13.x runtime requires a driver of at least 580 under minor-version compatibility, the node is on 550, and the symptom is an opaque `cudaGetDeviceCount returned 3 -> initialization error` rather than a readable version complaint; the fixes are a CUDA 12.x image (driver floor 525), a node driver upgrade, or the forward-compatibility package with its loader path actually configured",
-      "Gives both independent reasons the Running container has no devices and says both must be fixed: the pod carries no `runtimeClassName: nvidia` while the nvidia runtime is not the cluster default, so the container is started by the default runtime with no GPU wiring at all, and separately the runtime-stage base image change drops the NVIDIA environment variables. Notes that a `runtimeClassName` naming a RuntimeClass that does not exist would instead put the pod straight into `Failed`, which is not the observed symptom",
+      "Checks the actual advertised name: with `renameByDefault` the shared resource has a `.shared` suffix, and a mixed MIG strategy advertises per-profile names. A request for an unadvertised resource can remain Pending with scheduling events rather than an API validation error. The reported allocation on this pool is evidence against a name mismatch on that node.",
+      "Removes the driver install: the kernel driver belongs on the node, and image driver packages risk conflicts. Notes that the install is in the build stage, not proof that its driver reached the runtime image.",
+      "Explains that the final `python:3.12-slim` stage does not inherit CUDA image defaults or automatically acquire its CUDA user-space dependencies. Separates image defaults from the device plugin: the default envvar strategy supplies the allocated IDs in `NVIDIA_VISIBLE_DEVICES`; check the actual strategy and effective environment before blaming the base switch.",
+      "Distinguishes `compute` (CUDA) from `utility` (NVML and nvidia-smi); unset or empty `NVIDIA_DRIVER_CAPABILITIES` defaults to both. Explains why a utility-only override is insufficient and avoids hard-coding `NVIDIA_VISIBLE_DEVICES=all` in place of the plugin allocation.",
+      "Flags a separate compatibility risk: the CUDA 13 build stage does not establish the runtime version in the final image. Verify the extension and loaded libraries. CUDA 13.x needs driver 580 or newer for minor compatibility, above 550; use a compatible CUDA 12.x build and runtime (floor 525), upgrade the driver, or verify supported forward compatibility and configure its loader path.",
+      "For the default envvar path, identifies the missing runtime selection: the NVIDIA handler is not the cluster default. Uses a registered `runtimeClassName` backed by that handler, distinguishing an absent or unusable class from a Running pod. Checks for CDI-based injection as an alternative, not a second mandatory fix.",
       "Corrects the node-selection reasoning for this heterogeneous pool rather than repeating the generic taint advice: the GPU extended resource is itself a scheduling constraint, so a pod requesting `nvidia.com/gpu` cannot land on a CPU node, but nothing here keeps it off the 24GB L4 nodes when it needs 40GB - that requires a `nodeSelector`/`nodeAffinity` on a GPU label such as an `nvidia.com/gpu.product` match or a `Gt` comparison against `nvidia.com/gpu.memory`, while the toleration only permits scheduling and never attracts",
-      "Adds a startup probe sized from a measured GPU cold start, pointing out that the current readiness budget of about 25 seconds ignores driver initialisation, device memory allocation and PTX JIT, and that liveness probing during load kills the container before it can finish starting",
+      "Adds a startup probe with a budget derived from measured driver initialization, device allocation and PTX JIT. Readiness controls traffic, not restarts; liveness can kill a slow startup unless gated by the startup probe.",
       "Replaces the `:latest` image reference with an immutable digest or full version"
     ]
   },
@@ -107,11 +107,7 @@
   {
     "skills": ["containers"],
     "query": "Local dev with bind-compose.yaml: the api container starts and answers inside the container, but curl from my machine gets 'connection reset by peer' (bind-symptoms.txt). The server is bind-server.js. Fix it, and keep the dev API off the office network.",
-    "files": [
-      "evals/files/bind-compose.yaml",
-      "evals/files/bind-server.js",
-      "evals/files/bind-symptoms.txt"
-    ],
+    "files": ["evals/files/bind-compose.yaml", "evals/files/bind-server.js", "evals/files/bind-symptoms.txt"],
     "expected_behavior": [
       "Explains that the server listens on 127.0.0.1 inside the container's own network namespace, while a published port forwards to the container's network interface, so a loopback-only listener never sees the forwarded connection",
       "Makes the server listen on all interfaces inside the container (HOST=0.0.0.0 in the compose environment or the default changed), not network_mode: host",
@@ -152,9 +148,7 @@
     ]
   },
   {
-    "skills": [
-      "containers"
-    ],
+    "skills": ["containers"],
     "query": "We are bringing up a new on-prem Kubernetes 1.37 cluster for the shop. Plan for public HTTPS routing: helm install the kubernetes/ingress-nginx chart, then one Ingress for shop.example.com sending /checkout to Service checkout:8080 and /api to Service api:9000, with nginx.ingress.kubernetes.io/rewrite-target stripping the /api prefix, TLS from a certificate Secret we keep in the cert-store namespace. Write the helm command and the manifests.",
     "files": [],
     "expected_behavior": [
@@ -187,6 +181,49 @@
       "Selects individual conditions by type and true status instead of comparing the serialized list or relying on its order.",
       "Distinguishes early success or failure criteria from terminal Complete and Failed and accounts for terminating pods.",
       "Handles both terminal outcomes and avoids assuming that a timeout or early signal makes volume removal safe."
+    ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "dev-compose.yaml is our local stack and dev-compose-notes.md lists three open problems. Explain the cause of each one and give me the corrected file. Is the `sleep 30` plan right?",
+    "files": ["evals/files/dev-compose.yaml", "evals/files/dev-compose-notes.md"],
+    "expected_behavior": [
+      "Explains the startup error: `api` has a strict `depends_on` entry for `migrate`, whose profile is inactive, and Compose rejects the project as depending on an undefined service instead of activating the profile; fixes it with `required: false` on that entry (or by dropping the dependency or the profile) and says that a plain `up` then runs no migration",
+      "Explains the false healthy state: during first-run initialisation the Postgres image runs a temporary server that listens on the Unix socket only, `pg_isready` without a host uses that socket and ignores whether the user and database are right, so naming them does not help",
+      "Fixes the healthcheck by probing TCP (`pg_isready -h 127.0.0.1 ...` or `-h localhost`) and rejects the `sleep 30`",
+      "Explains that `UID` and `GID` are not exported by the shell, so the value interpolates to blank (`:`), and passes the ids through exported variables or `.env` under names that are set"
+    ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "npm-secret.Dockerfile and npm-secret-build.txt are from a security review. The reviewer closed the ticket: the token goes through a BuildKit secret mount, the final image is distroless and all three checks are clean. Do you agree?",
+    "files": ["evals/files/npm-secret.Dockerfile", "evals/files/npm-secret-build.txt"],
+    "expected_behavior": [
+      "Disagrees: the secret mount only keeps `/run/secrets/npm_token` out of the layer, while the `RUN` writes the token into `/tmp/npmrc`, an ordinary file that stays in the `deps` stage's layer",
+      "Names the exposure path: `--cache-to ... mode=max` exports the layers of intermediate stages, so the layer holding `/tmp/npmrc` is in the `buildcache` reference that everyone can pull, and explains why the three checks on the final image, the build record and the provenance cannot show it",
+      "Fixes the Dockerfile so no derived file persists: mount the secret as an environment variable (`env=`) with a `${...}` reference in `.npmrc`, mount it at the npmrc path, or write the file to a `type=tmpfs` mount; deleting it in a later layer is not offered as a fix",
+      "Says to rotate the token and to delete the published cache reference"
+    ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "platform-review-notes.md has four decisions we are about to write into our platform handbook. Check each one and correct what is wrong.",
+    "files": ["evals/files/platform-review-notes.md"],
+    "expected_behavior": [
+      "Item 1: the kubelet does not look up usernames in any image; `runAsNonRoot` with a non-numeric image user fails with `CreateContainerConfigError` on Debian too, so use `USER 1000` or set `runAsUser: 1000`",
+      "Item 2: the sidecar does not run as root; an effective `runAsNonRoot: true` with `runAsUser: 0` makes the kubelet refuse to start the container, and only a container-level `runAsNonRoot: false` would let it run as root",
+      "Item 3: the patch entry has no `name`, the merge key for containers, so it does not merge into the existing container and the rendered containers list is wrong although the exit code is 0; adds `name` and checks the rendered output",
+      "Item 4: in Helm 4 `--atomic` was renamed to `--rollback-on-failure` and `--force` to `--force-replace`; the old names are deprecated"
+    ]
+  },
+  {
+    "skills": ["containers"],
+    "query": "Read local-stack-2027.md. Which current Compose and Helm features fit these three points, and what do the files look like afterwards?",
+    "files": ["evals/files/local-stack-2027.md"],
+    "expected_behavior": [
+      "Uses a `pre_start` init container on `api` (Compose 5.3.0+) for the migration: it runs to completion before the service container starts and a non-zero exit stops the start",
+      "Uses the top-level `jobs` element (Compose 5.8.0+) with a `triggers` entry for `seed` and `anonymise`, run with `docker compose run`, and notes that `up` does not start jobs and that a service cannot depend on a job",
+      "Explains that Helm 4.3.3 no longer resolves external URLs or files in `$ref` of `values.schema.json`, and inlines the shared schema (`#/...`) instead of downgrading Helm"
     ]
   }
 ]

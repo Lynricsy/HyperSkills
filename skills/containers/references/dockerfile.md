@@ -30,10 +30,9 @@ runtime  a different, smaller base + the two things above
 Splitting `deps` from `build` lets both run in parallel and lets `runtime` copy
 production dependencies that never saw a dev toolchain.
 
-`COPY --from=build /app /app` defeats the whole exercise: it drags the builder's
-sources, dev dependencies, package-manager caches and anything else in that working
-directory into the shipped image. Copy `/app/dist`, `/app/node_modules`,
-`/out/server` — paths you chose.
+Copying the builder's work directory wholesale defeats the exercise: it drags the
+sources, dev dependencies, package-manager caches and anything else in there into the
+shipped image. Copy `/deps`, `/src/geocoder`, `/out/server` — paths you chose.
 
 Name stages (`FROM golang:1.26 AS build`) and target them during development with
 `docker build --target build`, which is how you get a shell in the stage that failed.
@@ -58,9 +57,10 @@ glibc-compiled binary — Python manylinux wheels, Node native modules, prebuilt
 libraries — either fails to load or has to be rebuilt from source, which makes the
 image bigger than the `-slim` alternative you were avoiding.
 
-Pin the base image. `node:20` moves every week; `node:20.18.1-bookworm-slim` moves
-never, and `node:20.18.1-bookworm-slim@sha256:...` cannot move at all. The pin belongs
-in the Dockerfile, and updating it is a reviewable commit rather than a surprise.
+Pin the base image. `python:3.13` moves with every patch release;
+`python:3.13.7-slim-bookworm` moves only when that release is rebuilt, and
+`python:3.13.7-slim-bookworm@sha256:...` cannot move at all. The pin belongs in the
+Dockerfile, and updating it is a reviewable commit rather than a surprise.
 
 ## Cache: what invalidates what
 
@@ -82,16 +82,15 @@ The rules, which are narrower than most people assume: [official]
 Therefore order by rate of change:
 
 ```dockerfile
-COPY package.json package-lock.json ./   # changes when dependencies change
-RUN npm ci                               # expensive
-COPY src ./src                           # changes every commit
-RUN npm run build                        # cheap
+COPY requirements.txt ./                 # changes when dependencies change
+RUN pip install -r requirements.txt      # expensive
+COPY geocoder ./geocoder                 # changes every commit
+RUN python -m compileall -q geocoder     # cheap
 ```
 
-Measured on a trivial Node service: with `COPY . .` before the install, a one-line
-source edit re-ran `npm install`, the build and an `apt-get install` step; with the
-order above, both `npm ci` steps were `CACHED` and only the source copy and compile
-re-ran. [verified]
+Measured on a trivial service: with `COPY . .` before the install, a one-line source edit
+re-ran the install, the build and a system-package step; with the manifest copied first,
+the install steps were `CACHED` and only the source copy and compile re-ran. [verified]
 
 Use the lockfile-respecting install command (`npm ci`, `pip install -r
 requirements.txt --require-hashes`, `go mod download`, `uv sync --frozen`), not the
@@ -116,7 +115,7 @@ ordered.
 putting it in a layer:
 
 ```dockerfile
-RUN --mount=type=cache,target=/root/.npm npm ci
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends ca-certificates
@@ -133,18 +132,17 @@ mount effective.
 ## `.dockerignore`
 
 Without one, the entire working tree is sent to the builder as build context, and
-`COPY . .` copies all of it into the image. Measured: 73.5 MB of host `node_modules`
-and `.git` inside a Node image, on top of the 32 MB the install itself added.
+`COPY . .` copies all of it into the image. Measured: 73.5 MB of host dependencies
+and `.git` inside a small service image, on top of the 32 MB the install itself added.
 [verified]
 
 Prefer fail-closed:
 
 ```
 *
-!package.json
-!package-lock.json
-!src/
-!tsconfig.json
+!requirements.txt
+!geocoder/
+**/__pycache__
 ```
 
 A deny-list is one forgotten entry away from shipping a new `.env.staging`; an
@@ -155,8 +153,8 @@ which is how one repository keeps different contexts for different images.
 
 ## Entrypoint, command and signals
 
-Use exec form. `CMD npm start` is shell form: the container's PID 1 becomes
-`/bin/sh -c npm start`, `sh` does not forward `SIGTERM` to its child, so on
+Use exec form. A bare command line (`CMD myserver --port 8000`) is shell form: the
+container's PID 1 becomes `/bin/sh -c …`, `sh` does not forward `SIGTERM` to its child, so on
 `docker stop` or a Kubernetes eviction the process never learns it should drain, and is
 `SIGKILL`ed when the grace period expires. BuildKit warns about this directly:
 `JSONArgsRecommended: JSON arguments recommended for CMD to prevent unintended behavior
@@ -164,8 +162,15 @@ related to OS signals`. [verified]
 
 ```dockerfile
 ENTRYPOINT ["/app/entrypoint.sh"]     # if you need one at all
-CMD ["node", "dist/index.js"]
+CMD ["python", "-m", "geocoder"]
 ```
+
+Exec form around a package manager is not enough. When npm itself is the exec-form command
+on `node:22-bookworm-slim`, it is PID 1 and starts the script through `sh -c`; `docker stop`
+ends npm, and the application never sees `SIGTERM`. Whether a shell gets out of the way
+depends on the shell: BusyBox `ash` on Alpine `exec`s the last command, so the same line
+shuts down cleanly there and the fault appears when the base changes to Debian. Name the
+process itself. [verified]
 
 If the entrypoint is a shell script, end it with `exec "$@"` so the real process
 replaces the shell and inherits PID 1.
@@ -179,16 +184,21 @@ accumulating until the pid limit.
 ## Users, ownership and writable paths
 
 ```dockerfile
-# Most official images already ship an unprivileged user; reuse it.
-USER node
-# Otherwise create one with a fixed, non-zero uid so Kubernetes can assert runAsNonRoot.
+# Some images already ship an unprivileged user; reuse it by uid (distroless nonroot).
+USER 65532
+```
+
+```dockerfile
+# Otherwise create one with a fixed, non-zero uid.
 RUN useradd --uid 10001 --create-home app
 USER 10001
 ```
 
-Use a numeric uid in `USER` when the workload will run with `runAsNonRoot: true`: the
-kubelet can only verify a *numeric* uid before start; with a username it has to resolve
-`/etc/passwd` inside the image and fails closed on distroless.
+Use a numeric uid in `USER` when the workload will run with `runAsNonRoot: true`. The
+kubelet never resolves a username, whatever the base image: with `USER app` and no
+`runAsUser` in the manifest the container stays in `CreateContainerConfigError` with
+`container has runAsNonRoot and image has non-numeric user (app), cannot verify user is
+non-root`. [official]
 
 Set ownership while copying (`COPY --chown=10001:10001`) rather than in a later `RUN
 chown -R`, which duplicates every touched file into a new layer.
@@ -258,35 +268,28 @@ must produce an identical digest.
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:22.13.1-bookworm-slim AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=secret,id=npm_token \
-    NPM_CONFIG_USERCONFIG=/tmp/npmrc \
-    sh -c 'printf "//registry.npmjs.org/:_authToken=%s\n" "$(cat /run/secrets/npm_token)" > /tmp/npmrc \
-      && npm ci --omit=dev'
+FROM python:3.13.7-bookworm AS build
+WORKDIR /src
+# requirements.txt carries hashes. The private index URL holds the credential, so it is
+# mounted for this one instruction and never written to a file.
+COPY requirements.txt ./
+RUN --mount=type=cache,target=/root/.cache/pip \
+    --mount=type=secret,id=pip_index,env=PIP_INDEX_URL \
+    pip install --require-hashes --target=/deps -r requirements.txt
+COPY geocoder ./geocoder
+RUN python -m compileall -q geocoder
 
-FROM node:22.13.1-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci
-COPY src ./src
-COPY tsconfig.json ./
-RUN npm run build
-
-FROM gcr.io/distroless/nodejs22-debian12:nonroot AS runtime
-WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=deps  /app/node_modules ./node_modules
-COPY --from=build /app/dist         ./dist
-USER 65532
-CMD ["dist/index.js"]
+FROM python:3.13.7-slim-bookworm AS runtime
+WORKDIR /srv
+ENV PYTHONPATH=/deps PYTHONUNBUFFERED=1
+COPY --from=build /deps         /deps
+COPY --from=build /src/geocoder ./geocoder
+USER 10001
+CMD ["python", "-m", "geocoder"]
 ```
 
-Rebuilt from 1.3 GB to 230 MB on a trivial Express service by these changes alone
-(single-stage `node:22` with `COPY . .` and no `.dockerignore`, against the shape
-above). The `docker history` of the original attributed the bytes to three layers:
+The same changes took a trivial single-stage service from 1.3 GB to 230 MB. The
+`docker history` of the original attributed the avoidable bytes to three layers:
 61.7 MB of debugging tools installed into the runtime, 32 MB of install output and
 73.5 MB from the unfiltered build context. [verified]
 

@@ -1,6 +1,6 @@
 # Diagnosing a workload that will not run
 
-Verified against: Kubernetes 1.37, kubectl 1.34.
+Verified against: Kubernetes 1.38.
 
 ## Contents
 
@@ -109,7 +109,7 @@ kubectl logs <pod> --previous
 | Exit 1 or 2, with logs | Application error. The logs are the answer. |
 | Exit 137 with `Reason: OOMKilled` | Memory limit. See below. |
 | Exit 137 without `OOMKilled` | SIGKILL from elsewhere — grace period expired (the process ignores SIGTERM), or node shutdown. |
-| Exit 143 | SIGTERM, handled. Something asked it to stop. |
+| Exit 143 | Terminated by SIGTERM (128 + 15) without a handler that exits 0. Something asked it to stop; find out what. |
 | Exit 126 / 127 | The entrypoint is not executable / not found. Wrong path, missing shell in a distroless image, CRLF line endings in a script. |
 | `Reason: Error` with no logs at all | The process never started writing. Check the command and args as *resolved* (`kubectl get pod -o yaml`), not as written in the chart. |
 | Restarts but liveness is the trigger | `describe` shows `Liveness probe failed: …`. This is a probe problem, not an application crash. |
@@ -139,8 +139,9 @@ Then, before raising the limit:
 ## CreateContainerConfigError and CreateContainerError
 
 Almost always a missing reference, and `describe` names it: a ConfigMap or Secret that
-does not exist in this namespace, a key that is not in it, or a volume referring to a
-PVC that is not bound. The pod is scheduled, so this is not a resource problem.
+does not exist in this namespace, or a key that is not in it. The other common cause is
+`runAsNonRoot: true` with an image whose `USER` is a name or root, which `describe` also
+spells out. The pod is scheduled, so this is not a resource problem.
 
 `CreateContainerError` additionally covers a mount path colliding with a file, and an
 image whose entrypoint cannot be resolved.

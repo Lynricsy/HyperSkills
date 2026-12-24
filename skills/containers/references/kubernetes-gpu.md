@@ -34,9 +34,9 @@ A GPU is an extended resource, and extended resources are not CPU:
   value to `requests`), or both with **equal** values. Writing only `requests` is
   invalid. [official]
 - **Integers only, and no overcommit.** [official] There is no `0.5` GPU.
-- **Devices are not shared between containers** on the device-plugin path. Two
-  containers in one Pod each asking for `nvidia.com/gpu: 1` get two *different*
-  cards, not two handles on one. [official]
+- **Containers get separate allocations** on the device-plugin path. With
+  exclusive devices these are distinct cards; with sharing, distinct units
+  can map to the same hardware. [official]
 - The resource name follows `vendor-domain/resourcetype` and is whatever the
   plugin registered — `nvidia.com/gpu`, `amd.com/gpu`. A typo in the domain does
   not error; the Pod simply stays `Pending` forever. [official]
@@ -55,11 +55,13 @@ The discriminator is whether the resource key **exists at all** in
 kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.allocatable.nvidia\.com/gpu}{"\n"}{end}'
 ```
 
-Empty output means no plugin or operator is running. A value that is merely too
-small is an ordinary capacity problem. [community]
+A missing value calls for checking registration and the exact resource name,
+including any configured suffix or profile. A low value alone does not tell
+whether the device is shared. [community]
 
-`Capacity: 8` with `Allocatable: 5` means **three devices were marked unhealthy**,
-not a quota: the kubelet lowers `allocatable` and leaves `capacity` alone.
+When a plugin reports an unhealthy device, the kubelet lowers `allocatable`
+without changing `capacity`. For example, a node offering six exclusive
+accelerators can report only five allocatable after one health check fails.
 [official] Pods already placed on a failed device are **not rescheduled** — they
 stay bound to it, entering `Failed` when `restartPolicy` is not `Always` and a
 crash loop otherwise. [official] Per-device health, including messages such as
@@ -75,17 +77,13 @@ instead of reporting. [official]
 
 ## Sharing a GPU: time-slicing, MPS, MIG
 
-**Time-slicing provides no isolation of any kind.** The upstream wording is
-explicit: nothing isolates workloads granted replicas of the same GPU, each has
-access to the whole GPU memory, and they run **in one fault domain — if one
-workload crashes, they all do**. [official] That is the fact most often missed
-when a platform team "turns on GPU sharing".
+**Time-slicing shares device memory and a fault domain.** A device failure
+can affect all clients using that GPU. [official]
 
-Mechanically, `replicas: 10` **multiplies the advertised count**: an 8-GPU node
-reports `Capacity: nvidia.com/gpu: 80`. [official] The 80 is allocatable units;
-the memory is still that of 8 cards. Requesting several shared units does **not**
-give proportional compute either — CUDA simply time-slices across all clients'
-processes. [official]
+The plugin advertises physical count times configured replicas. For example,
+three cards with six time slots advertised per card yield eighteen allocatable
+units, not additional memory. Multiple units do not reserve proportional
+compute: CUDA schedules the client processes. [official]
 
 Two configuration details decide whether a workload can even tell: [official]
 
@@ -96,12 +94,9 @@ Two configuration details decide whether a workload can even tell: [official]
   `*bool`, and time-slicing leaves it unset, so the effective value is `false` for
   backward compatibility, while MPS forces it to `true` when unset ("preserve the
   historical MPS behavior"). The vendor recommends `true`. [verified] With `true`,
-  a request above 1 is rejected at
-  admission with `Warning UnexpectedAdmissionError ... request for 'nvidia.com/gpu: 2'
-  too large: maximum request size for shared resources is 1`, and **the Pod does
-  not self-heal — it must be deleted by hand**. Leaving it `false` is worse than
-  it looks: the Pod starts happily with two references to one card, converting a
-  clear admission error into an obscure out-of-memory failure later.
+  a request above one shared unit fails allocation (`UnexpectedAdmissionError`).
+  Correct the workload and delete the failed Pod; it does not retry itself.
+  With the limit disabled, multiple units can refer to the same physical device.
 
 | Mechanism | Partitioning | Isolation | Notes |
 |---|---|---|---|
@@ -127,7 +122,7 @@ MIG strategy; MPS only to whole `nvidia.com/gpu`. [official]
 
 GFD: `mixed` publishes per-profile counts (`nvidia.com/mig-1g.10gb.count: 2`); `single`
 publishes instance count in `nvidia.com/gpu.count` and **rewrites `nvidia.com/gpu.product`**,
-e.g. `NVIDIA-H100-80GB-HBM3-MIG-1g.10gb`, breaking plain-product affinity. [official]
+so a selector for the unpartitioned product can stop matching. [official]
 **MIG changes are not hot:** MIG Manager labels the node and **terminates every GPU Pod** before changing mode/geometry; the vendor requires no user workloads, and some environments need reboot.
 Cordon first, as for driver upgrades. Node-label configuration does not self-heal. [official]
 
@@ -143,23 +138,22 @@ and whole GPUs; the vendor advises moving to 570.86.15. [official]
 
 ## Runtime wiring
 
-If the Container Toolkit was installed without making nvidia the default runtime,
-Pods need a RuntimeClass: [official]
+For the environment-variable handoff, select a RuntimeClass if the NVIDIA
+handler is not the default. The class name is operator-defined; its handler
+must match the CRI configuration. [official]
 
 ```yaml
 apiVersion: node.k8s.io/v1
 kind: RuntimeClass
 metadata:
-  name: nvidia
+  name: accelerated
 handler: nvidia
 ```
 
-Set `runtimeClassName: nvidia` in the Pod spec. Distinct failure modes:
-
-| Configuration | Result |
-|---|---|
-| **Missing `runtimeClassName`**, nvidia not default | Container starts under the default runtime: Running Pod, no GPU wiring, no `/dev/nvidia*` or `nvidia-smi` |
-| **Nonexistent RuntimeClass** or CRI unable to run its handler | Pod goes **straight to `Failed`**, not Pending or CrashLoopBackOff; read the event [official] |
+A Pod would reference this class as `runtimeClassName: accelerated`. Omitting
+it selects the default handler. A nonexistent class or unusable handler can
+prevent startup; check the event and `Failed` phase rather than diagnosing
+application code. [official]
 
 RuntimeClass assumes homogeneous nodes: otherwise set `scheduling.nodeSelector`.
 Admission **intersects** it with the Pod's selector, rejecting conflicts, and
@@ -192,8 +186,8 @@ the container has no card. The device syntax needs doubled quoting:
 `compute` (CUDA/OpenCL), `utility` (nvidia-smi and NVML), `graphics`, `video`,
 `compat32`, `display`, `ngx`, plus `all` and `none`. **Unset or empty means only
 `utility,compute`.** [verified]
-The diagnostic that follows: **`nvidia-smi` works while the framework sees no
-device means `compute` is missing and only `utility` was granted.**
+A successful management query tests `utility`, not the compute stack.
+Check the effective capability set and the loaded libraries separately.
 
 `NVIDIA_REQUIRE_CUDA` (baked into official CUDA images as e.g.
 `cuda>=11.0 driver>=450`) **refuses to start the container** when the driver is
@@ -206,9 +200,8 @@ The device plugin decides how it hands devices over via `DEVICE_LIST_STRATEGY`,
 default `envvar` — it injects `NVIDIA_VISIBLE_DEVICES` and lets the NVIDIA
 runtime pick. Alternatives are `volume-mounts`, `cdi-annotations` and `cdi-cri`;
 the CDI ones do not need the NVIDIA runtime but do need a CDI-enabled engine.
-[official] With `envvar`, one upstream behaviour matters for isolation: **a Pod
-that does not request `nvidia.com/gpu` at all sees every GPU on the machine.**
-[official] That is a failure of isolation, not an absence of GPUs.
+[official] Without a device request, the plugin provides no selection.
+Do not grant unrestricted visibility as a substitute for allocation.
 
 ## Driver and CUDA version coupling
 
@@ -229,7 +222,7 @@ Minor compatibility boundaries: [official]
 | **Device code compiled to PTX**, including framework JIT | Does not work on an older driver; upgrade required |
 | Target architecture | Pass `-arch=sm_xx` to `nvcc` |
 
-Below the floor: `cudaGetDeviceCount returned 3 -> initialization error`, not an obvious version complaint. [official]
+Below the floor, initialization can fail without naming a driver mismatch. [official]
 `cuda-compat-<major>-<minor>` provides newer CUDA on older drivers (forward compatibility), with these limits: [official]
 
 | Limit | Consequence |
@@ -245,14 +238,14 @@ Minor compatibility links CUDA runtime to CUDA driver; forward compatibility lin
 ## What belongs in the image
 
 Driver user-space libraries are **injected at container creation** from host or driver-container root;
-a driver in the image guarantees version conflict: ship only CUDA runtime/toolkit. [official]
+bundling a second driver risks version conflicts. Ship CUDA runtime/toolkit components instead. [official]
 GPU Operator does not manage pre-installed host drivers: set `driver.enabled=false` or its container fights the host for kernel modules. [official]
 
 CUDA bases set `NVIDIA_VISIBLE_DEVICES=all` and `NVIDIA_DRIVER_CAPABILITIES=compute,utility`: [official]
 
 | Image choice | Consequence |
 |---|---|
-| Distroless, `scratch`, or any non-NVIDIA runtime stage | **Drops both variables**, hence no CUDA libraries: works locally with `docker run --gpus`, breaks after changing base. Hand-built runtime images must set them explicitly |
+| Independent final stage | Inspect runtime dependencies and effective settings after allocation. Build-stage environment and libraries are not inherited automatically; plugin-injected IDs are separate from image defaults. |
 | Keep `NVIDIA_VISIBLE_DEVICES=all`, no device-plugin constraint | Container sees every GPU on the machine |
 | Layer in `cuda-compat-*` | Set the loader path in the image; the layer becomes wrong on a newer-driver node [official] |
 
@@ -274,10 +267,8 @@ Labels to select on: [official]
 - Select memory numerically with the **`Gt`** operator against
   `nvidia.com/gpu.memory` rather than enumerating product names.
 
-NVIDIA's own Pod examples carry
-`tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]`;
-tainting GPU nodes is conventional, so omitting it yields
-`node(s) had untolerated taint`. [official] Tolerating is not selecting — see
+A toleration permits placement on a matching tainted node. It does not
+select the node or guarantee a device allocation. [official] See
 `references/kubernetes-resources.md`.
 
 Multi-node NVLink has a real abstraction rather than an affinity rule: the DRA
@@ -304,7 +295,7 @@ semantics themselves are in `references/kubernetes-workloads.md`.
 |---|---|
 | DRA **stable since 1.34**; gate locked from 1.35 | From 1.35 the locked `DynamicResourceAllocation` gate ignores explicit settings without error [official] |
 | API **`resource.k8s.io/v1`** | `DeviceClass`, `ResourceClaim`, `ResourceClaimTemplate`, `ResourceSlice`, `DeviceTaintRule`; CEL selection via `selectors[].cel.expression` [official] |
-| **No scheduler preemption for DRA resources** | High-priority Pods cannot take lower-priority Pods' devices: they stay Pending until the other Pod terminates or is deleted; PriorityClass offers no protection here [official] |
+| **No scheduler preemption for DRA resources by default** | High-priority Pods cannot take lower-priority Pods' devices: they stay Pending until the other Pod terminates or is deleted. 1.38 adds it behind the `DRAPreemption` scheduler gate (alpha, off) for Pod-owned claims only [official] |
 | `ResourceClaim` | **Shares one device across Pods**, self-managed lifecycle; `ResourceClaim.status.reservedFor` caps sharing at **256** entries/Pods [official] |
 | `ResourceClaimTemplate` | Generates per-Pod claims that die with the Pod; referencing auto-generated claims is an anti-pattern [official] |
 | Claim absent from namespace | Pod remains unscheduled, like a missing PVC [official] |
@@ -364,13 +355,9 @@ explain, because they are not "insufficient resource" at all:
 
 | Evidence | Cause |
 |---|---|
-| `allocatable` has no `nvidia.com/gpu` key at all | device plugin never registered [community] |
-| `Capacity: 8`, `Allocatable: 5` | 3 devices unhealthy; bound Pods are not rescheduled [official] |
-| `0/3 nodes available: 3 Insufficient nvidia.com/gpu` | ordinary capacity, compared against allocatable [community] |
-| `Warning UnexpectedAdmissionError ... maximum request size for shared resources is 1` | requested more than one shared unit; **Pod will not self-heal** [official] |
-| Running Pod, no `/dev/nvidia*`, no `nvidia-smi` | no nvidia runtime in effect (missing `runtimeClassName`) or the image dropped `NVIDIA_VISIBLE_DEVICES` [official] |
-| `nvidia-smi` works, framework reports no CUDA device | `NVIDIA_DRIVER_CAPABILITIES` lacks `compute` [official] |
-| `cudaGetDeviceCount returned 3 -> initialization error` | driver below the CUDA family's floor [official] |
+| Device key absent from `allocatable` | check the advertised name and plugin registration [community] |
+| `capacity` exceeds `allocatable` | inspect device health and affected allocations [official] |
+| Reported units exceed expected physical inventory | check partitioning and sharing settings [official] |
 | `CUDA_ERROR_SYSTEM_DRIVER_MISMATCH (803)` | leftover forward-compat package shadowing a new driver [official] |
 | `CUDA_ERROR_COMPAT_NOT_SUPPORTED_ON_DEVICE (804)` | forward compat configured on unsupported hardware [official] |
 | Pod `Failed` immediately, GPU-related event | `runtimeClassName` handler missing or unusable [official] |

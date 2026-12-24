@@ -141,7 +141,7 @@ and limits for the whole pod when sidecars can share a resource budget.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 spec:
-  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: checkout }
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: tileserver }
   minReplicas: 3
   maxReplicas: 20
   metrics:
@@ -178,12 +178,12 @@ spec:
   unhealthyPodEvictionPolicy: AlwaysAllow     # beta 1.27–1.30, stable 1.31+
   selector:
     matchLabels:
-      app.kubernetes.io/name: checkout
+      app.kubernetes.io/name: tileserver
 ```
 
-Two failure modes, both of which present as "the drain hung for an hour":
+Two failure modes, both of which present as a drain that never finishes:
 
-1. **Zero budget.** `minAvailable: 3` against `replicas: 3` allows no eviction at all,
+1. **Zero budget.** `minAvailable` equal to `replicas` allows no eviction at all,
    so the eviction API returns 429 forever and `kubectl drain` retries until its
    timeout. Express the budget as `maxUnavailable` so it tracks a replica-count change
    instead of silently becoming zero when someone scales down.
@@ -205,7 +205,7 @@ topologySpreadConstraints:
     topologyKey: topology.kubernetes.io/zone
     whenUnsatisfiable: ScheduleAnyway
     labelSelector:
-      matchLabels: { app.kubernetes.io/name: checkout }
+      matchLabels: { app.kubernetes.io/name: tileserver }
 ```
 
 `whenUnsatisfiable: DoNotSchedule` makes the constraint hard — correct for spreading
@@ -220,8 +220,9 @@ forever in one that does not. `ScheduleAnyway` is the safe default for
   count; prefer topology spread constraints.
 - **Taints and tolerations** are the node's side of the conversation: a taint repels
   pods that do not tolerate it. A toleration does not attract a pod to a node — that
-  still needs affinity. "Tolerated but not selected" is why a GPU workload ends up on a
-  CPU node.
+  still needs affinity. "Tolerated but not selected" is why a workload meant for a
+  dedicated pool lands elsewhere. (A pod that requests `nvidia.com/gpu` cannot land on a
+  CPU node, but it can land on the wrong GPU.)
 
 ## Priority and preemption
 

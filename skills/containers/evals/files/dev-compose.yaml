@@ -1,0 +1,37 @@
+name: orders-dev
+
+services:
+  api:
+    build: { context: ., target: dev }
+    user: "${UID}:${GID}"
+    volumes: ["./:/app"]
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  migrate:
+    build: { context: ., target: dev }
+    profiles: ["tools"]
+    restart: "no"
+    command: npm run migrate
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./seed:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pgdata:

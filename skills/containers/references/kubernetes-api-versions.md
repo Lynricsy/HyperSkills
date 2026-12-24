@@ -144,9 +144,9 @@ kubectl create deployment demo --image=nginx:1.29 --dry-run=client -o yaml
 
 `kubeconform` reports a removed API version as `could not find schema for <Kind>`,
 because no schema exists for that group/version at the requested release — which is
-exactly the signal wanted. Validating the fixture in this skill's evals against 1.34.0
-produces `Valid: 1, Errors: 2`, naming the `policy/v1beta1` PDB and the
-`extensions/v1beta1` Ingress. [verified]
+exactly the signal wanted. A file with a current Deployment, a `batch/v1beta1` CronJob
+and an `autoscaling/v2beta2` HorizontalPodAutoscaler, validated against 1.34.0, produces
+`Valid: 1, Errors: 2` and names the last two. [verified]
 
 `-strict` rejects unknown fields. Without it a typo such as `resource:` instead of
 `resources:` validates cleanly and is silently ignored by the server.

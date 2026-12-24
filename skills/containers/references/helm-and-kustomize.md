@@ -1,6 +1,6 @@
 # Helm and Kustomize
 
-Verified against: Helm v4.2 (`helm version --short` → `v4.2.2`), Kustomize v5.7 as embedded in kubectl 1.34.
+Verified against: Helm v4.3.3, Kustomize v5.8 as embedded in kubectl 1.38.
 
 ## Contents
 
@@ -39,7 +39,8 @@ twelve nearly identical overlays is a chart that was never written.
 ## Helm 4 versus Helm 3
 
 Helm 4 shipped in November 2025 and is current (v4.3.x at the time of writing). Helm 3
-is in security-fix-only maintenance. The differences that change how you write things:
+had its last feature release in September 2026 and gets security fixes until
+2027-02-10. [official] The differences that change how you write things:
 
 - **Server-side apply** is the default for new releases (a release created by Helm 3
   stays on client-side apply when Helm 4 upgrades it), which changes conflict behaviour
@@ -47,6 +48,8 @@ is in security-fix-only maintenance. The differences that change how you write t
 - **Resource waiting uses kstatus**, so `--wait` understands readiness of custom
   resources instead of only built-in kinds.
 - **Post-renderers are plugins** rather than an executable path.
+- **Flags were renamed**: `--atomic` is `--rollback-on-failure` and `--force` is
+  `--force-replace`. The old names still work and print a deprecation warning. [verified]
 - Chart archives build **reproducibly**.
 
 Charts written for Helm 3 continue to work. When a chart must support both, avoid
@@ -72,9 +75,11 @@ chart/
 bumping the chart means two different artefacts share a version — the most common
 packaging mistake.
 
-`values.schema.json` is worth writing for anything shared: without it a typo in a key
-is silently ignored (Helm does not error on unknown values) and the deployment comes
-out subtly wrong.
+Use `values.schema.json` for shared charts. Close objects with
+`additionalProperties: false` where typos must fail validation. From Helm 4.3.3
+and 3.22.2, external `$ref` targets are not resolved, including relative files
+shipped in the chart. Bundle the definitions in the schema itself and reference
+them by fragment (`#/...`).
 
 ## Designing values
 
@@ -86,10 +91,10 @@ out subtly wrong.
 - Never template an `apiVersion` without a capability guard:
 
   ```
-  {{- if .Capabilities.APIVersions.Has "policy/v1" }}
-  apiVersion: policy/v1
+  {{- if .Capabilities.APIVersions.Has "autoscaling/v2" }}
+  apiVersion: autoscaling/v2
   {{- else }}
-  apiVersion: policy/v1beta1
+  apiVersion: autoscaling/v2beta2
   {{- end }}
   ```
 
@@ -127,7 +132,8 @@ out subtly wrong.
   with the *old* code as well.
 - `helm test` runs pods annotated `helm.sh/hook: test`. Cheap and worth having for a
   chart other people install.
-- `--atomic` rolls back on failure; `--wait` alone leaves a half-applied release.
+- `--rollback-on-failure` (`--atomic` in Helm 3) rolls back on failure; `--wait` alone
+  leaves a half-applied release.
 - `helm rollback` reverts the manifests, never the data.
 
 ## Kustomize layout
@@ -148,15 +154,16 @@ required configuration and there is no way to review one in isolation.
 ```yaml
 # overlays/production/kustomization.yaml
 resources: ["../../base"]
-namespace: shop
+namespace: maps
 namePrefix: prod-
-commonLabels:
-  app.kubernetes.io/instance: checkout-prod
+labels:
+  - pairs: { app.kubernetes.io/instance: tileserver-prod }
+    includeSelectors: true      # stable per environment; false for anything volatile
 images:
-  - name: registry.example.com/checkout
+  - name: registry.example.com/tileserver
     digest: sha256:0123abcd...
 replicas:
-  - { name: checkout, count: 5 }
+  - { name: tileserver, count: 5 }
 patches:
   - path: resources-patch.yaml
 ```
@@ -164,24 +171,26 @@ patches:
 `images:`, `replicas:` and `namespace:` are typed transformers — prefer them over a
 free-form patch, because they are checked and they are obvious in review.
 
-Note `commonLabels` adds the label to **selectors** as well, which is exactly what you
-do not want for a label that changes per deploy. Use `labels:` with
-`includeSelectors: false` for anything volatile.
+`commonLabels` is deprecated (Kustomize prints a warning) in favour of `labels:`. It
+always adds the label to **selectors** as well, which is exactly what you do not want for
+a label that changes per deploy; `labels:` leaves selectors alone unless
+`includeSelectors: true`. Turning selectors on for a Deployment that already exists
+changes an immutable field. [verified]
 
 ## Patching
 
 - **Strategic merge patch** (a partial object): natural for adding or changing fields.
   For lists it uses the field's merge key — containers merge by `name`, ports by
-  `containerPort` — so a patch that omits `name` replaces the whole list instead of
-  merging into it.
+  `containerPort` — so every list entry in a patch needs its merge key. Without it the
+  entry is not merged and the rendered list is wrong, still with exit code 0. [verified]
 - **JSON 6902 patch**: explicit `op`/`path`, which is the only reliable way to remove a
   field (`op: remove`) or to address a list element by index.
 - `patchesStrategicMerge` and `patchesJson6902` are superseded by the single `patches:`
   field with an optional `target:` selector; use the current form.
 
 A patch that targets a resource that does not exist in the base is an error, but a
-patch whose *field path* does not exist is silently a no-op in the strategic-merge
-case. Diff the rendered output.
+misspelled *field* in a strategic-merge patch is added to the output as written and
+nothing complains until `kubeconform -strict` sees it. Diff the rendered output.
 
 ## Generators and the hash suffix
 

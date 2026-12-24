@@ -1,6 +1,6 @@
 # Kubernetes workload manifests
 
-Verified against: Kubernetes 1.37. Gates such as `(1.33+)` mark the minimum server version.
+Verified against: Kubernetes 1.38. Gates such as `(1.33+)` mark the minimum server version.
 
 ## Contents
 
@@ -23,11 +23,11 @@ off it:
 
 ```yaml
 labels:
-  app.kubernetes.io/name: checkout
-  app.kubernetes.io/instance: checkout-prod
+  app.kubernetes.io/name: tileserver
+  app.kubernetes.io/instance: tileserver-prod
   app.kubernetes.io/version: "1.4.2"
   app.kubernetes.io/component: api
-  app.kubernetes.io/part-of: shop
+  app.kubernetes.io/part-of: maps
   app.kubernetes.io/managed-by: helm
 ```
 
@@ -69,11 +69,11 @@ most common outage in this file.
 | `readinessProbe` | Can it serve traffic right now? | pod is removed from Service endpoints; it keeps running |
 | `startupProbe` | Has it finished initialising? | kubelet restarts the container; while it runs, liveness and readiness are suspended |
 
-**Never check a dependency in a liveness probe.** When the database blips, every
+**Never check a dependency in a liveness probe.** When the dependency is down, every
 replica's liveness fails at the same moment, the kubelet restarts them all at once, and
-they come back to the same unavailable database — the outage lasts as long as the
+they come back to the same unavailable dependency — the outage lasts as long as the
 dependency's, plus the restart storm, and the pods cannot serve the requests that do
-not need the database. Dependency checks belong in readiness, where the effect is
+not need it. Dependency checks belong in readiness, where the effect is
 "take me out of rotation" rather than "kill me".
 
 Practically: expose two endpoints. `/livez` reports only that the process loop is
@@ -85,7 +85,7 @@ Timing:
 startupProbe:                 # budget = failureThreshold x periodSeconds
   httpGet: { path: /readyz, port: 8080 }
   periodSeconds: 5
-  failureThreshold: 30        # 150s for a worst case of ~40s; generous is correct here
+  failureThreshold: 30        # 150s for a worst case of ~60s; generous is correct here
 readinessProbe:
   httpGet: { path: /readyz, port: 8080 }
   periodSeconds: 5
@@ -98,7 +98,9 @@ livenessProbe:
   failureThreshold: 3
 ```
 
-- `timeoutSeconds` must be less than `periodSeconds`, otherwise probes overlap.
+- Keep `timeoutSeconds` below `periodSeconds`. Probes of one container never overlap — the
+  kubelet runs them one after another — so a longer timeout silently stretches the period
+  and with it the time to detect a failure. [official]
 - `failureThreshold: 1` on liveness kills the container on a single slow response. Use
   3.
 - `initialDelaySeconds` is a worse tool than a startup probe: it is a fixed guess, and
@@ -128,9 +130,9 @@ endpoint removal propagates. Then the application should stop accepting new
 connections, finish in-flight work, and exit. `terminationGracePeriodSeconds` must
 exceed the preStop delay plus the longest legitimate request.
 
-If the process is PID 1 under a shell (`CMD npm start`), it never receives `SIGTERM` at
-all and is `SIGKILL`ed at the end of the grace period. That is a Dockerfile fix, not a
-manifest one.
+If PID 1 is a shell (a shell-form `CMD`), the process never receives `SIGTERM` at all and
+is `SIGKILL`ed at the end of the grace period. That is a Dockerfile fix, not a manifest
+one.
 
 ## Rollout strategy and rollback
 
@@ -147,8 +149,8 @@ progressDeadlineSeconds: 600
 
 `maxUnavailable: 0` with `maxSurge: 1` adds capacity before removing it — the right
 default for anything serving traffic, at the cost of needing room for one extra pod.
-`maxUnavailable: 50%` with `maxSurge: 0` takes half the fleet out for the duration of
-the rollout.
+A percentage `maxUnavailable` with `maxSurge: 0` keeps that share of the fleet out for the
+duration of the rollout.
 
 `minReadySeconds` guards against a pod that passes readiness and then crashes: without
 it the rollout counts it as good and proceeds.
@@ -158,9 +160,9 @@ restores the previous *pod template*; if both templates say `:latest`, both reso
 whatever the tag points at now.
 
 ```bash
-kubectl rollout status deploy/checkout --timeout=5m
-kubectl rollout undo   deploy/checkout
-kubectl rollout history deploy/checkout --revision=3
+kubectl rollout status deploy/tileserver --timeout=5m
+kubectl rollout undo   deploy/tileserver
+kubectl rollout history deploy/tileserver --revision=3
 ```
 
 `kubectl rollout restart` re-creates pods by stamping an annotation on the template —
@@ -230,19 +232,19 @@ kind: Ingress
 spec:
   ingressClassName: public   # whatever IngressClass your controller registers
   rules:
-    - host: shop.example.com
+    - host: maps.example.com
       http:
         paths:
-          - path: /checkout
+          - path: /tileserver
             pathType: Prefix
             backend:
               service:
-                name: checkout
+                name: tileserver
                 port: { number: 8080 }
 ```
 
-`pathType` is required: `Prefix` matches on path *segments* (`/checkout` matches
-`/checkout/x` but not `/checkoutx`), `Exact` is literal, `ImplementationSpecific`
+`pathType` is required: `Prefix` matches on path *segments* (`/tileserver` matches
+`/tileserver/x` but not `/tileserverx`), `Exact` is literal, `ImplementationSpecific`
 delegates to the controller and reproduces the old undefined v1beta1 behaviour.
 
 Everything beyond routing — rewrites, timeouts, body size, auth, canary weights — is
@@ -284,8 +286,8 @@ spec:
 - CronJob: set `concurrencyPolicy: Forbid` unless overlapping runs are genuinely fine,
   and `startingDeadlineSeconds` so a controller outage does not trigger a burst of
   missed runs at once.
-- A CronJob schedule is evaluated in the cluster's timezone unless `spec.timeZone` is
-  set (1.27+). Set it explicitly; "it ran at the wrong time" is otherwise a long
+- A CronJob schedule is evaluated in the kube-controller-manager's local time zone unless
+  `spec.timeZone` is set (1.27+). Set it explicitly; "it ran at the wrong time" is otherwise a long
   investigation.
 
 ## A reviewed Deployment
@@ -294,11 +296,11 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: checkout
-  namespace: shop
+  name: tileserver
+  namespace: maps
   labels:
-    app.kubernetes.io/name: checkout
-    app.kubernetes.io/part-of: shop
+    app.kubernetes.io/name: tileserver
+    app.kubernetes.io/part-of: maps
 spec:
   replicas: 3
   revisionHistoryLimit: 5
@@ -306,13 +308,13 @@ spec:
     rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
   selector:
     matchLabels:
-      app.kubernetes.io/name: checkout
+      app.kubernetes.io/name: tileserver
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: checkout
+        app.kubernetes.io/name: tileserver
     spec:
-      serviceAccountName: checkout
+      serviceAccountName: tileserver
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 45
       securityContext:
@@ -324,16 +326,16 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: ScheduleAnyway
           labelSelector:
-            matchLabels: { app.kubernetes.io/name: checkout }
+            matchLabels: { app.kubernetes.io/name: tileserver }
       containers:
-        - name: checkout
-          image: registry.example.com/checkout@sha256:0123abcd...
+        - name: tileserver
+          image: registry.example.com/tileserver@sha256:0123abcd...
           ports:
             - { name: http, containerPort: 8080 }
           env:
-            - name: DB_PASSWORD
+            - name: SIGNING_KEY
               valueFrom:
-                secretKeyRef: { name: checkout, key: db-password }
+                secretKeyRef: { name: tileserver, key: signing-key }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
