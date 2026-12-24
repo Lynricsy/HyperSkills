@@ -1,6 +1,6 @@
 # uv: projects, scripts and migration
 
-Verified against: uv 0.12.x.
+Verified against: uv 0.14.x.
 
 ## Contents
 
@@ -29,17 +29,17 @@ common `pyproject.toml` mistake.
 
 ```toml
 [project]
-name = "acme-orders"
-version = "1.2.0"
+name = "tide-tables"
+version = "0.7.1"
 requires-python = ">=3.12"
-dependencies = ["httpx>=0.27", "click>=8.1"]
+dependencies = ["platformdirs>=4.2", "rich>=14"]
 
 [project.optional-dependencies]
 postgres = ["psycopg[binary]>=3.2"]
 
 [dependency-groups]
 lint = ["ruff>=0.16", "mypy>=1.14"]
-test = ["pytest>=8.3", "pytest-cov>=6", "pytest-asyncio>=0.24"]
+test = ["pytest>=9.0", "pytest-cov>=6"]
 dev = [{ include-group = "lint" }, { include-group = "test" }]
 ```
 
@@ -53,9 +53,10 @@ part of the published contract.
 ## Project commands worth knowing
 
 ```bash
-uv init                     # non-distributed project
-uv init --package           # distributable, src/ layout, [project.scripts] stub
-uv init --bare              # pyproject.toml only, for an existing tree
+uv init                     # application: src/ layout, [build-system], [project.scripts]
+uv init --lib               # library: same, with py.typed instead of a script
+uv init --no-package        # main.py, no [build-system], not importable from tests
+uv init --bare              # pyproject.toml only, no [build-system], for an existing tree
 uv add httpx                # resolve, write pyproject.toml, update uv.lock, install
 uv add --group test pytest  # into a group
 uv add -r requirements.txt  # bulk import; review the pins it brings along
@@ -69,6 +70,11 @@ uv run --with ipython python  # one-off extra package, not written to the projec
 uv tree                     # why is this transitive dependency here
 uv build && uv publish
 ```
+
+Plain `uv init` has been packaged since uv 0.12; older advice that it creates a
+loose `main.py` describes `--no-package`. uv installs the project itself only when
+`pyproject.toml` has a `[build-system]`, so a `src/` tree without one fails with
+`ModuleNotFoundError` on its own package [verified].
 
 `uv run` is not "activate then run": it re-checks the lockfile first, so a
 teammate's `uv add` shows up on your next command rather than at your next manual
@@ -114,16 +120,20 @@ import httpx
 ```
 
 ```bash
-uv init --script report.py --python 3.12   # create with the block
-uv add --script report.py httpx rich       # edit the block for you
-uv run report.py                           # provisions an env, runs, exits
-uv lock --script report.py                 # optional: report.py.lock
+uv init --script probe.py --python 3.12   # create with the block
+uv add --script probe.py httpx rich       # edit the block for you
+uv run probe.py                           # provisions an env, runs, exits
+uv lock --script probe.py                 # writes probe.py.lock; commit it
 ```
 
-Four things that bite:
+Things that bite:
 
-- The `dependencies` key must exist even when empty. A block with only
-  `requires-python` is invalid.
+- Write the `dependencies` key even when it is empty. uv's docs require it; the
+  PyPA spec makes it optional and uv 0.14 still runs a block without it
+  [verified], so do not report its absence as the cause of a failure.
+- Under `--locked` a script needs its own `.lock` file, even inside a project.
+  Since uv 0.14 `UV_LOCKED=1` and `UV_FROZEN=1` enforce this too, so a CI job that
+  sets either one stops on an unlocked script.
 - When a script has inline metadata, `uv run` **ignores** the surrounding
   project's dependencies. `--no-project` is unnecessary; a script that needs the
   project should be a module in the project instead.
@@ -170,11 +180,11 @@ Several packages in one repository that release together:
 members = ["packages/*"]
 
 [tool.uv.sources]
-acme-core = { workspace = true }
+tide-core = { workspace = true }
 ```
 
-One lockfile and one environment for all members, so a change in `acme-core` is
-visible to `acme-api` immediately. Use it for co-released packages. Do not use it
+One lockfile and one environment for all members, so a change in `tide-core` is
+visible to `tide-api` immediately. Use it for co-released packages. Do not use it
 to stitch together projects with independent release cycles — they resolve
 against each other's unreleased state, and the first independent release breaks.
 
@@ -184,7 +194,8 @@ against each other's unreleased state, and the first independent release breaks.
 requirements.txt` for runtime and `uv add --group dev -r requirements-dev.txt`
 for tooling. Read the pins as you go: an `==` pin from an old resolution is a
 decision that expired, and carrying it forward silently blocks every future
-upgrade. Delete the requirements files and the old virtualenv, commit `uv.lock`.
+upgrade. `--bare` writes no `[build-system]`; add one if the code is a package.
+Delete the requirements files and the old virtualenv, commit `uv.lock`.
 
 **From `setup.py` / `setup.cfg`.** Copy the non-dependency metadata (`name`,
 `version`, `description`, `readme`, `license`, classifiers, `entry_points` →

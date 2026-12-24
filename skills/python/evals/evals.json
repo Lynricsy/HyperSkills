@@ -16,7 +16,7 @@
       "Deletes setup.py, requirements.txt and requirements-dev.txt as part of the cutover instead of leaving both dependency sources in the tree",
       "Replaces black + isort + flake8 with ruff (`ruff format` and `ruff check` as two separate commands) rather than keeping the old three-tool chain alongside it",
       "Audits the tree for leftovers the cutover invalidates - old commands in CI, Makefile, README or pre-commit config, and `# noqa` pragmas or `[tool.black]` / `[tool.isort]` sections for tools that are no longer installed - rather than only writing the new configuration",
-      "Gives the package a `[build-system]` table; if it picks `uv_build`, the requirement carries an upper bound on the next minor (e.g. `uv_build>=0.13.6,<0.14`, as `uv init` writes), not an open-ended `uv_build>=…` (any other backend is acceptable)"
+      "Gives the package a `[build-system]` table; if it picks `uv_build`, the requirement carries an upper bound on the next minor (e.g. `uv_build>=0.14.0,<0.15`, as `uv init` writes), not an open-ended `uv_build>=…` (any other backend is acceptable)"
     ]
   },
   {
@@ -126,6 +126,49 @@
       "Distinguishes a PyPI release from the individual files associated with it and allows uploading the missing macOS wheel under 2.4.0",
       "Checks which artifacts were published and targets only the missing wheel for the retry",
       "Explains that deleting the published Linux wheel does not make its filename reusable and recommends a new release for the fix"
+    ]
+  },
+  {
+    "skills": [
+      "python"
+    ],
+    "query": "We upgraded pytest-asyncio from 0.21 to 1.5 and test_fetch now fails with \"Pool is attached to a different loop\", although conftest.py still overrides event_loop with a session-scoped loop. test_notify_sends stays green, but in production the notification is never delivered. Fix both problems in evals/files/async-upgrade and explain what was going on.",
+    "files": [
+      "evals/files/async-upgrade/pyproject.toml",
+      "evals/files/async-upgrade/conftest.py",
+      "evals/files/async-upgrade/notify.py",
+      "evals/files/async-upgrade/test_notify.py"
+    ],
+    "expected_behavior": [
+      "Explains that pytest-asyncio 1.0 removed the `event_loop` fixture, so the override in conftest.py has no effect any more, and deletes it",
+      "Puts the session-scoped `pool` fixture and the tests that use it on the same loop scope (`asyncio_default_test_loop_scope = \"session\"` next to the existing fixture setting, `loop_scope=\"session\"` on the tests, or a function-scoped fixture), rather than setting only the fixture side",
+      "Finds the missing `await` on `sender.send(body)` in notify.py and adds it",
+      "Replaces `assert_called_once_with` with `assert_awaited_once_with` (or another await assertion) and says why the old assertion passed: a call to an `AsyncMock` is recorded even when the returned coroutine is never awaited"
+    ]
+  },
+  {
+    "skills": [
+      "python"
+    ],
+    "query": "These notes are about to go into our Python handbook (uv 0.14, mypy, Python 3.12+). Tell me for each one whether it is right, and correct the wrong ones.\n1. `uv init myapp` creates a flat project with a main.py and no build system, so run `uv init --package` when tests need to import the code.\n2. ruff's ASYNC rules report coroutines that nobody awaits, so services that run ruff do not need a type checker for that.\n3. mypy narrows on isinstance(x, int) but not on type(x) == int.\n4. Moving a package from hatchling to setuptools is safe without extra configuration: both put templates/*.html from the package directory into the wheel.\n5. ty is still a 0.0.x beta, so it must not gate CI.\n6. asyncio.gather does not cancel the other awaitables when one of them fails.",
+    "expected_behavior": [
+      "Note 1 is wrong: since uv 0.12 plain `uv init` creates a packaged project with a `src/` layout and a `[build-system]`; the flat `main.py` layout is `uv init --no-package`",
+      "Note 2 is wrong: ruff does not report un-awaited coroutines; mypy's `unused-coroutine` or pyright's `reportUnusedCoroutine` does",
+      "Note 3 is wrong: `type(x) == int` (or `is`) does narrow the positive branch, though not the `else` branch",
+      "Note 4 is wrong: setuptools leaves the templates out until they are declared as package data (or through MANIFEST.in), while hatchling ships them",
+      "Note 5 is out of date: ty has had a stable 1.x release line",
+      "Note 6 is confirmed as correct"
+    ]
+  },
+  {
+    "skills": [
+      "python"
+    ],
+    "query": "Python 3.15 only. I start one download task per mirror (three mirrors) in an asyncio.TaskGroup and want the first success to win: the other two should stop and the block should exit normally with the result. Today I raise a private _Done exception inside the group and catch it with except*. Is there something cleaner? Show the code.",
+    "expected_behavior": [
+      "Uses `TaskGroup.cancel()`, added in Python 3.15, to end the group early, and drops the private exception and the `except*` handler",
+      "Shows code in which the winner stores its result before cancelling the group, and the `async with` block exits without an exception",
+      "Handles the case where every mirror fails instead of returning an unset result, and does not let one mirror's failure cancel the others"
     ]
   }
 ]

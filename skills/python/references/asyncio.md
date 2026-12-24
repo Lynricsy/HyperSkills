@@ -1,6 +1,6 @@
 # asyncio: task lifetime, cancellation and blocking
 
-Verified against: Python 3.11–3.14.
+Verified against: Python 3.11–3.15.
 
 ## Contents
 
@@ -31,11 +31,11 @@ and it will not show up as an error, only as latency.
 ## Task lifetime
 
 The event loop keeps only **weak** references to tasks. A task nobody holds a
-reference to can be garbage collected before it completes, which is the
-"sometimes it just doesn't happen" bug:
+reference to can be garbage collected before it completes, so the work goes
+missing now and then:
 
 ```python
-asyncio.create_task(refresh_pricing(sku))   # may never run to completion
+asyncio.create_task(send_heartbeat(node))   # may never run to completion
 ```
 
 Two correct forms:
@@ -43,11 +43,11 @@ Two correct forms:
 ```python
 # structured: the group awaits every child before exiting
 async with asyncio.TaskGroup() as tg:
-    tg.create_task(refresh_pricing(sku))
+    tg.create_task(send_heartbeat(node))
 
 # genuinely fire-and-forget: own the reference explicitly
 self._pending: set[asyncio.Task[None]] = set()
-task = asyncio.create_task(refresh_pricing(sku))
+task = asyncio.create_task(send_heartbeat(node))
 self._pending.add(task)
 task.add_done_callback(self._pending.discard)
 ```
@@ -68,9 +68,9 @@ ruff's `RUF006` flags the dangling `create_task` case; enable it.
 
 ```python
 async with asyncio.TaskGroup() as tg:
-    a = tg.create_task(fetch_user(uid))
-    b = tg.create_task(fetch_orders(uid))
-user, orders = a.result(), b.result()   # after the block: both are done
+    a = tg.create_task(fetch_forecast(station))
+    b = tg.create_task(fetch_alerts(station))
+forecast, alerts = a.result(), b.result()   # after the block: both are done
 ```
 
 `TaskGroup` (3.11+) is the default because of what it does on failure: when one
@@ -87,6 +87,12 @@ except* ValueError as eg:          # except* unpacks an ExceptionGroup
     handle(eg.exceptions)
 ```
 
+To end a group early on 3.15+, call `tg.cancel()` instead of raising a private
+exception or cancelling the children one by one. It cancels every unfinished
+child, the calling one included, plus the block's own body, and the block exits
+without raising. An exception a child raises for real, even during its cleanup,
+still comes out as an `ExceptionGroup`. [verified on 3.15]
+
 Reach for `gather` only when you need results positionally in one expression, or
 when `return_exceptions=True` (collect every outcome, failures included) is
 genuinely what you want. Note that `gather(..., return_exceptions=True)` returns
@@ -99,27 +105,27 @@ stops early either — the same leak, one level down.
 ## Producer/consumer queues
 
 ```python
-async def produce(queue: asyncio.Queue[Record]) -> None:
-    async for record in source():
-        await queue.put(record)   # waits while the queue is full
-    queue.shutdown()              # 3.13+: consumers drain what is queued, then stop
+async def tail(lines: asyncio.Queue[str]) -> None:
+    async for line in follow("/var/log/app.log"):
+        await lines.put(line)     # waits while the queue is full
+    lines.shutdown()              # 3.13+: consumers drain what is queued, then stop
 
 
-async def consume(queue: asyncio.Queue[Record]) -> None:
+async def index(lines: asyncio.Queue[str]) -> None:
     while True:
         try:
-            record = await queue.get()
+            line = await lines.get()
         except asyncio.QueueShutDown:
             return
-        await handle(record)
-        queue.task_done()
+        await store(line)
+        lines.task_done()
 
 
-queue: asyncio.Queue[Record] = asyncio.Queue(maxsize=100)
+lines: asyncio.Queue[str] = asyncio.Queue(maxsize=256)
 async with asyncio.TaskGroup() as tg:
-    tg.create_task(produce(queue))
-    for _ in range(8):
-        tg.create_task(consume(queue))
+    tg.create_task(tail(lines))
+    for _ in range(3):
+        tg.create_task(index(lines))
 ```
 
 - Give the queue a `maxsize`. Unbounded, a producer faster than its consumers
@@ -206,7 +212,7 @@ result = await asyncio.to_thread(legacy_blocking_call, arg)
 context survives the hop. It does not help with CPU-bound work under the GIL —
 that needs a process pool via `loop.run_in_executor`.
 
-ruff's `ASYNC` rules catch several of these statically. They cannot catch a
+ruff's `ASYNC` rules catch several blocking calls statically. They cannot catch a
 blocking call hidden two frames deep in your own helper, so the call-path audit
 still has to happen by reading.
 
@@ -243,12 +249,16 @@ Other tools, in order of usefulness:
 
 - `asyncio.all_tasks()` plus `task.get_coro()` in a signal handler or a debug
   endpoint: a snapshot of what is actually pending right now.
-- `asyncio.current_task().get_stack()` for where a suspended task is parked.
+- `task.get_stack()` on one of those tasks for where it is suspended. It returns
+  only the outermost coroutine's frame; on 3.14+ `asyncio.print_call_graph(task)`
+  shows the whole await chain, and `python -m asyncio pstree <pid>` does so for a
+  running process without touching its code.
 - `filterwarnings = ["error"]` in the pytest config turns "coroutine was never
   awaited" from a warning into a test failure, which is where it should be caught.
 - A missing `await` on a coroutine that returns nothing is invisible at runtime
-  without those warnings; the type checker catches it if the caller's return type
-  is annotated.
+  without those warnings, and ruff has no rule for it. mypy (`unused-coroutine`)
+  and pyright (`reportUnusedCoroutine`) report it; mypy only inside an annotated
+  function.
 
 ## Sync/async boundaries
 

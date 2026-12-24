@@ -1,6 +1,6 @@
 # pytest: configuration, fixtures and isolation
 
-Verified against: pytest 9.1.x.
+Verified against: pytest 9.2, pytest-asyncio 1.5.
 
 ## Contents
 
@@ -60,7 +60,7 @@ by reading the `configfile:` line in its startup header.
 testpaths = ["tests"]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
-  "slow: takes more than a second",
+  "gpu: needs a CUDA device",
   "integration: needs an external service",
 ]
 filterwarnings = [
@@ -116,15 +116,15 @@ choose parameters:
 
 ```python
 @pytest.fixture
-def make_order():
+def make_station():
     created = []
-    def _make(sku="SKU-1", qty=1):
-        order = Order(sku=sku, qty=qty)
-        created.append(order)
-        return order
+    def _make(name="Pier 4", depth_m=6.5):
+        station = Station(name=name, depth_m=depth_m)
+        created.append(station)
+        return station
     yield _make
-    for order in created:
-        order.delete()
+    for station in created:
+        station.delete()
 ```
 
 `autouse=True` applies a fixture to every test in scope. Use it for environment
@@ -138,10 +138,12 @@ Fixtures resolve from the test file upward: `tests/unit/conftest.py` overrides
 subtree a different database or a different client, and also the reason a fixture
 "stopped working" after a file moved.
 
-`conftest.py` is imported, not collected — do not put tests in it. Plugin hooks
-(`pytest_collection_modifyitems`, `pytest_addoption`) must live in the root
-`conftest.py`; in a nested one they are ignored for some hooks and inconsistently
-applied for others.
+`conftest.py` is imported, not collected — do not put tests in it. Unlike
+fixtures, hooks in a nested `conftest.py` are not scoped to its directory
+[verified]: `pytest_addoption` there is normally loaded too late, so its option is
+unknown, and `pytest_collection_modifyitems` receives every item of the session,
+not just the subtree's. Keep both in the root `conftest.py`, or filter items by
+path.
 
 ## Parametrization
 
@@ -180,7 +182,7 @@ Passes alone, fails in the suite. Work through this in order:
    test that poisons the later one.
 3. Look for the four usual carriers of state:
    - a fixture with scope above `function` that tests mutate;
-   - a mutable default argument (`def __init__(self, log=[])`) — one list shared by
+   - a mutable default argument (`def __init__(self, tags=[])`) — one list shared by
      every instance ever created, including across tests;
    - a module-level singleton, cache or registry (`functools.lru_cache`, a
      module-level dict, a class attribute used as an instance attribute);
@@ -198,21 +200,21 @@ Passes alone, fails in the suite. Work through this in order:
 module under test imported it:
 
 ```python
-# orders.py
-from httpx import get          # a new name in orders' namespace
-def fetch(): return get(...)
+# backup.py
+from shutil import which       # a new name in backup's namespace
+def tool(): return which("zstd")
 
-patch("orders.get")            # correct
-patch("httpx.get")             # no effect: orders.get still points at the original
+patch("backup.which")          # correct
+patch("shutil.which")          # no effect: backup.which still points at the original
 ```
 
 ```python
-# orders.py
-import httpx                   # attribute lookup happens at call time
-def fetch(): return httpx.get(...)
+# backup.py
+import shutil                  # attribute lookup happens at call time
+def tool(): return shutil.which("zstd")
 
-patch("orders.httpx.get")      # correct
-patch("httpx.get")             # also correct: same module object, same attribute
+patch("backup.shutil.which")   # correct
+patch("shutil.which")          # also correct: same module object, same attribute
 ```
 
 So `from x import y` is the case that bites: patching the definition site leaves
@@ -303,8 +305,8 @@ last few percent produces tests that assert nothing.
 ```bash
 uv run pytest -x --tb=short -q                    # fast signal while iterating
 uv run pytest --lf                                # only what failed last time
-uv run pytest tests/test_orders.py::test_place -v # one test
-uv run pytest -k "order and not slow"             # by name
+uv run pytest tests/test_tide.py::test_nearest -v # one test
+uv run pytest -k "nearest and not gpu"            # by name
 uv run pytest -m "not integration"                # by marker
 uv run pytest -n auto                             # parallel; isolation must hold
 uv run pytest --collect-only -q                   # what would run

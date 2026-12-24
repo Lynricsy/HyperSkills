@@ -22,13 +22,13 @@ rather than an error. Nothing here is a style preference.
 definition, and then shared by every call for the lifetime of the process:
 
 ```python
-def __init__(self, audit_log: list[str] = []) -> None:   # one list, all instances
-    self.audit_log = audit_log
+def __init__(self, tags: list[str] = []) -> None:   # one list, all instances
+    self.tags = tags
 ```
 
 ```python
-def __init__(self, audit_log: list[str] | None = None) -> None:
-    self.audit_log = [] if audit_log is None else audit_log
+def __init__(self, tags: list[str] | None = None) -> None:
+    self.tags = [] if tags is None else tags
 ```
 
 The symptom is data from a previous request or a previous test appearing in a
@@ -87,8 +87,10 @@ except ValueError as exc:
   `asyncio.CancelledError`; they derive from `BaseException`. That is usually what
   you want. `except BaseException` without a re-raise makes a process unkillable.
 - `except:` bare catches everything including those. Never.
-- A `finally` that returns or raises **discards** the in-flight exception, so a
-  failure disappears and the caller sees a normal return.
+- A `finally` that returns **discards** the in-flight exception, so a failure
+  disappears and the caller sees a normal return. `break` and `continue` do the
+  same. Python 3.14+ emits a `SyntaxWarning` for all three; older versions say
+  nothing.
 - An exception raised inside an `except` block replaces the original in the
   traceback's "During handling of the above exception" section — readable, but the
   original's message is no longer the one that surfaces in an alert.
@@ -191,14 +193,17 @@ the sum of all of them, and turns any circular import into a hard failure.
   interior underscores (`int(" 4_2") == 42` [verified]) but not a trailing one, so
   input validation cannot lean on it. `float("nan")` and `float("inf")` succeed
   silently, which is how a NaN reaches a comparison much later.
-- `open()` without `encoding=` uses the platform default, so a file that reads
-  fine locally fails in a container with a different locale. Always pass
-  `encoding="utf-8"` (ruff `PLW1514` / `W1514`).
+- Below Python 3.15, `open()` without `encoding=` uses the locale's encoding, so a
+  file that reads fine locally fails in a container with a different locale. 3.15
+  defaults to UTF-8. While the floor is lower, always pass `encoding="utf-8"`
+  (ruff `PLW1514`, a preview rule: selecting it without `preview = true` does
+  nothing).
 - `str.strip("abc")` strips *characters*, not the substring — `"abcdef".strip("abc")`
   is `"def"` but `"abcabc".strip("abc")` is `""`. Use `removeprefix`/`removesuffix`.
-- `datetime.now()` is naive local time. Use `datetime.now(tz=UTC)` and store UTC;
-  naive datetimes compare against aware ones with a `TypeError`, usually in
-  production and not in the test that used a fixed naive value.
+- `datetime.now()` is naive local time. Use `datetime.now(tz=UTC)` and store UTC.
+  Ordering a naive datetime against an aware one raises `TypeError`, usually in
+  production and not in the test that used a fixed naive value; `==` between them
+  is silently `False`.
 
 ## Logging
 

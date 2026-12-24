@@ -1,6 +1,6 @@
 # Typing: modelling, narrowing and the strictness ratchet
 
-Verified against: Python 3.12–3.14, mypy 1.14+, pyright 1.1.39x.
+Verified against: Python 3.12–3.15, mypy 2.5, pyright 1.1.414, ty 1.5.
 
 ## Contents
 
@@ -22,10 +22,12 @@ Verified against: Python 3.12–3.14, mypy 1.14+, pyright 1.1.39x.
 
 An existing project's configured checker stays. For a new project pick mypy (the
 reference implementation, widest plugin ecosystem) or pyright (fast, strong
-inference, the engine behind Pylance). `ty` is Astral's Rust checker — very fast,
-and self-described as beta with a `0.0.x` version, so it belongs behind a
-deliberate decision rather than as a default: `uvx ty check src` is a cheap way to
-evaluate it without committing.
+inference, the engine behind Pylance). `ty` is Astral's Rust checker, stable since
+1.0 and very fast, with built-in support for Pydantic and Django. Choose it when
+speed on a large tree decides and no mypy plugin is needed: it has no plugin
+system, its minor releases may report new errors (pin it), and it ignores mypy's
+codes, so `# type: ignore[assignment]` suppresses nothing. Its own form is
+`# ty: ignore[<rule>]` [verified].
 
 Do not run two checkers in CI. They disagree on real cases (inference depth,
 narrowing of `self`, unreachable-code handling), and reconciling both means
@@ -38,9 +40,9 @@ edge. Locals stay unannotated where inference is obvious — an annotation the
 checker could have derived is maintenance with no verification value.
 
 ```python
-def enrich(events: list[Event], lookup: ProfileSource) -> list[EnrichedEvent]:
-    out: list[EnrichedEvent] = []   # annotated: the empty literal has no element type
-    for event in events:            # inferred: Event
+def sample(stations: list[Station], gauge: Gauge) -> list[Reading]:
+    out: list[Reading] = []      # annotated: the empty literal has no element type
+    for station in stations:     # inferred: Station
         ...
     return out
 ```
@@ -54,17 +56,17 @@ the "has annotations" check while verifying nothing.
 
 ## Protocol instead of a base class
 
-When several unrelated implementations satisfy a dependency — production client,
-test stub, in-memory cache — describe the shape, not the ancestry:
+When several unrelated implementations satisfy a dependency — a serial device, a
+replay file, a test stub — describe the shape, not the ancestry:
 
 ```python
 from typing import Protocol
 
-class ProfileSource(Protocol):
-    def get_profile(self, user_id: str) -> Profile | None: ...
+class Gauge(Protocol):
+    def read_level(self, station_id: str) -> Level | None: ...
 ```
 
-Any object with a matching `get_profile` now type-checks, with no import of your
+Any object with a matching `read_level` now type-checks, with no import of your
 module and no inheritance. An ABC would force every implementation, including a
 three-line test stub, to import and subclass.
 
@@ -77,7 +79,7 @@ names survive:
 
 ```python
 class Handler(Protocol):
-    def __call__(self, event: Event, *, retries: int = 0) -> None: ...
+    def __call__(self, message: Message, *, retries: int = 0) -> None: ...
 ```
 
 ## Structured payloads
@@ -96,17 +98,16 @@ into. Pick by ownership of the data:
 ```python
 from typing import NotRequired, TypedDict
 
-class EnrichedEvent(TypedDict):
-    user_id: str
-    kind: str
-    occurred_at: str
-    plan: str
-    region: NotRequired[str]   # may be absent, not "may be None"
+class Reading(TypedDict):
+    station_id: str
+    taken_at: str
+    level_cm: float
+    note: NotRequired[str]     # may be absent, not "may be None"
 ```
 
 `NotRequired`/`Required` control key presence; `X | None` controls the value.
-Conflating them produces a checker that accepts `{"region": None}` where the code
-does `row["region"].upper()`. `total=False` flips the default for the whole class
+Conflating them produces a checker that accepts `{"note": None}` where the code
+does `row["note"].strip()`. `total=False` flips the default for the whole class
 — readable for a mostly-optional payload, misleading otherwise. `ReadOnly`
 (3.13+) marks keys a consumer must not mutate.
 
@@ -119,7 +120,7 @@ Python 3.12+ has dedicated syntax, and the variance of each parameter is
 **inferred** from usage — no more `covariant=True`:
 
 ```python
-def first_or_default[T](items: Iterable[T], default: T) -> T: ...
+def dedupe[T: Hashable](items: Iterable[T]) -> list[T]: ...
 
 class Cache[K, V]:
     def get(self, key: K) -> V | None: ...
@@ -131,35 +132,40 @@ Below 3.12, the same thing with the older machinery:
 
 ```python
 from typing import Generic, TypeVar
-T = TypeVar("T")
+T = TypeVar("T", bound=Hashable)
+K = TypeVar("K")
+V = TypeVar("V")
 
-def first_or_default(items: Iterable[T], default: T) -> T: ...
+def dedupe(items: Iterable[T]) -> list[T]: ...
 class Cache(Generic[K, V]): ...
 ```
 
 State which floor you targeted. Using PEP 695 syntax in a project whose
-`requires-python` is `>=3.11` is a `SyntaxError` at import time, not a type error
-— it will not be caught by the checker.
+`requires-python` is `>=3.11` is a `SyntaxError` at import time on 3.11. ruff, mypy,
+pyright and ty all report it, but only when their target version is the floor and
+not the interpreter they happen to run on: set `python_version` /
+`pythonVersion` to the oldest supported version.
 
 Constrain rather than over-generalise: `bound=` for "this type or a subtype",
-constraints (`TypeVar("S", str, bytes)`) for "exactly one of these". An
-unconstrained `T` in a function that calls `.strip()` on it is a lie the checker
-will report at the call site, confusingly far from the cause.
+constraints (`TypeVar("S", str, bytes)`) for "exactly one of these". A body that
+calls `.strip()` on an unconstrained `T` is an error in that body; add the bound
+rather than a `cast`.
 
 ## Narrowing
 
 The checker follows control flow. Give it something to follow.
 
 ```python
-profile = lookup.get_profile(user_id)
-if profile is None:
-    raise ProfileMissing(user_id)
-# profile is Profile from here on
+level = gauge.read_level(station_id)
+if level is None:
+    raise GaugeOffline(station_id)
+# level is Level from here on
 ```
 
 - Early `return`/`raise` narrows the rest of the function; nested `if` bodies
   narrow only their own block.
-- `isinstance` narrows; `type(x) == Y` does not.
+- `isinstance` narrows both branches. `type(x) is Y` (or `==`) narrows only the
+  positive one, because the `else` branch may still hold a subclass.
 - Comprehensions narrow: `[x for x in items if x is not None]` is `list[Item]`.
 - `assert x is not None` narrows but disappears under `python -O`. Fine in tests,
   wrong as a production guard.
@@ -210,12 +216,13 @@ accepting the loss.
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from acme.orders import OrderService   # import cycle, or an expensive module
+    from tide.forecast import TideModel   # import cycle, or an expensive module
 ```
 
 Breaks import cycles and keeps heavy imports out of the runtime path.
-Consequences: the annotations must be strings, so add `from __future__ import
-annotations` (or quote them), and anything that reads annotations at runtime —
+Consequences: below 3.14 the annotations must be strings, so add `from __future__
+import annotations` (or quote them); 3.14+ evaluates them lazily and needs neither.
+On every version, anything that reads annotations at runtime —
 Pydantic, dataclass field resolution, `typing.get_type_hints` — will fail to
 resolve the name. Do not hide an import behind `TYPE_CHECKING` if a runtime
 consumer introspects that class.
@@ -234,7 +241,7 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
 [[tool.mypy.overrides]]
-module = ["acme.legacy.*"]
+module = ["tide.legacy.*"]
 disallow_untyped_defs = false      # this subtree is not ready yet
 
 [[tool.mypy.overrides]]
@@ -259,7 +266,7 @@ typeCheckingMode = "standard"      # off | basic | standard | strict
 reportMissingTypeStubs = "warning"
 
 executionEnvironments = [
-  { root = "src/acme/legacy", reportUnknownMemberType = "none" },
+  { root = "src/tide/legacy", reportUnknownMemberType = "none" },
 ]
 ```
 
@@ -276,7 +283,7 @@ commit nobody can review. Do it in batches instead:
    one small package. Ownership boundaries make better batches than directory
    boundaries.
 2. Remove exactly that entry. Change nothing else in the config.
-3. Run the checker on those paths only — `uv run mypy src/acme/orders` — for fast
+3. Run the checker on those paths only — `uv run mypy src/tide/forecast` — for fast
    feedback. Fix from the top: an inaccurate return type usually explains a dozen
    downstream errors.
 4. Fix by typing, not by suppressing: narrow the union, annotate the class

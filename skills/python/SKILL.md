@@ -4,7 +4,7 @@ description: "Guides the Python language and toolchain: uv, ruff, pyproject.toml
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -48,9 +48,9 @@ Paths below are relative to this skill's directory.
    leave it uncommitted, but then CI has no reproducible run — decide once and say which.
 6. A single file that needs third-party packages gets PEP 723 inline metadata
    (`uv init --script`, then `uv add --script`), not a requirements file and not a
-   README telling people to `pip install` first. The `dependencies` key must be
-   present even when empty, and inline metadata makes `uv run` ignore any
-   surrounding project.
+   README telling people to `pip install` first. uv's docs require the
+   `dependencies` key even when it is empty, and inline metadata makes `uv run`
+   ignore any surrounding project.
 7. ruff replaces flake8, black, isort, pydocstyle and pyupgrade — all of them, not
    some. `ruff check` and `ruff format` are two separate commands; running only
    the first leaves the file unformatted.
@@ -86,8 +86,8 @@ Paths below are relative to this skill's directory.
     object that tests mutate makes the suite order-dependent, which is why a file
     passes alone and fails in the full run.
 18. `unittest.mock.patch` replaces a name in the namespace that resolves it, so the
-    target follows the import style of the module under test: `from httpx import get`
-    means patching `mymodule.get`, while `import httpx` means `httpx.get` is the
+    target follows the import style of the module under test: `from shutil import which`
+    means patching `mymodule.which`, while `import shutil` means `shutil.which` is the
     same object either way. Mocks for awaited callables are `AsyncMock`, not `Mock`;
     and a patch whose context exits before a background task runs asserts nothing.
 19. Keep a strong reference to every `asyncio.create_task` result, or create it
@@ -112,9 +112,11 @@ Paths below are relative to this skill's directory.
 
 ### start-or-migrate-a-project
 
-- [ ] Classify the work: single file with dependencies → PEP 723 script; multi-file
-      but not distributed → `uv init`; installable package → `uv init --package`
-      with a `src/` layout. The rest of this list is the package case.
+- [ ] Classify the work: single file with dependencies → PEP 723 script; an
+      application → `uv init`, which since uv 0.12 declares a `[build-system]` and
+      a `src/` layout; a library → `uv init --lib` (adds `py.typed`); loose modules
+      nothing imports → `uv init --no-package`. The rest of this list is the
+      packaged case.
 - [ ] Existing project? Inventory what is being replaced first: `requirements*.txt`,
       `setup.py` / `setup.cfg`, `Pipfile`, `poetry.lock`, `.flake8`,
       `[tool.black]`, `[tool.isort]`, `mypy.ini`, `tox.ini`. Migration steps per
@@ -189,8 +191,9 @@ Paths below are relative to this skill's directory.
       `subprocess.run`, sync DB drivers, plain file IO on network mounts — and move
       them behind `asyncio.to_thread` or an async client.
 - [ ] Audit task lifetime: every `create_task` result is stored or created inside a
-      `TaskGroup`; nothing awaits a coroutine it never scheduled; no coroutine is
-      left un-awaited (ruff `RUF006`, `ASYNC` and `B` rules catch several of these).
+      `TaskGroup` (ruff `RUF006` flags the bare call); no coroutine is left
+      un-awaited. ruff has no rule for the second: mypy (`unused-coroutine`,
+      annotated functions only) or pyright (`reportUnusedCoroutine`) reports it.
 - [ ] Audit cancellation: `except asyncio.CancelledError` re-raises, `except
       Exception` does not accidentally cover it (it derives from `BaseException`),
       and cleanup lives in `finally`.
@@ -221,6 +224,10 @@ Paths below are relative to this skill's directory.
       import the package.
 - [ ] Publish from CI with Trusted Publishing (OIDC) rather than a long-lived API
       token stored in secrets.
+- [ ] Upload stopped halfway? First list the files the index already holds for that
+      version and compare names and hashes with `dist/`, then upload only the
+      missing ones. A rebuilt file under a published name is refused, and deleting
+      the published file does not free the name.
 - [ ] **Gate — installable and typed:**
       `uv run --isolated --no-project --with dist/<pkg>-<ver>-py3-none-any.whl python -c
       "import <pkg>"` succeeds against the built artifact [verified], and the type

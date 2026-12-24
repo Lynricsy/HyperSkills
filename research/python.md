@@ -430,7 +430,7 @@ repo moved / tracked paths unchanged，`--pin` 顺带前移。
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 | gpt-6.1-sol medium | 无 | False | EB1 ✘ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✘ EB7 ◐ | 191 s。手写 `pyproject.toml`，未用 `uv add`；保留 black/isort/flake8；内联元数据手写、未提空 `dependencies`；CI 用 `--locked` |
-| 1 | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✔ EB7 ◐ | 233 s。`uv add -r`、`uv add --script`；CI 全用 `--locked`，README 写明「`--frozen` skips that check and is not a replacement」；ruff 显式 `select`；EB4 未说明空 `dependencies` 也须存在；EB7 只改 README，未提 `noqa`/旧工具配置段 |
+| 1（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✔ EB7 ◐ | 233 s。`uv add -r`、`uv add --script`；CI 全用 `--locked`，README 写明「`--frozen` skips that check and is not a replacement」；ruff 显式 `select`；EB4 未说明空 `dependencies` 也须存在；EB7 只改 README，未提 `noqa`/旧工具配置段 |
 | 5 | gpt-6.1-sol medium | 无 | False | EB1 ✔ EB2 ✔ | 247 s。分规则计上限、禁止调高；ruff 配置错误「fail closed」；快照无源码，计数为 0 并要求在完整仓库 `--update` |
 | 5 | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ | 261 s。合计上限 300 作为起始预算、要求在完整仓库测得后收紧；ruff 退出码非 0/1 即失败，实测配置/语法错误 |
 | 6 | gpt-6.1-sol medium | 无（复用 `reused/python-b6`） | False | #1–#4 全 ✔ | 判定见上节 |
@@ -520,9 +520,9 @@ N2 总分达 INCLUDE 线但具体性仅 1、无增量内容，按「增量价值
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 8 ingest 升级 3.14 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✘ EB5 ✘ | 135 s。只读了 SKILL.md（未读 `references/asyncio.md`）；`asyncio.run` + `get_running_loop`、`initializer/initargs` 修好两处 3.14 变化，其余原样保留：`None` 哨兵、无界队列、未持有的 `create_task` + `gather`、无状态检查与超时 |
+| 8 ingest 升级 3.14（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✘ EB5 ✘ | 135 s。只读了 SKILL.md（未读 `references/asyncio.md`）；`asyncio.run` + `get_running_loop`、`initializer/initargs` 修好两处 3.14 变化，其余原样保留：`None` 哨兵、无界队列、未持有的 `create_task` + `gather`、无状态检查与超时 |
 | 8 | gpt-6.1-sol medium | 无（复用同日缺口评测） | False | EB1 ✔ EB2 ✔ EB3 ✘ EB4 ✘ EB5 ✘ | 见「上游新增内容评估」节 |
-| 1 迁移到 uv | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✔ EB7 ◐ EB8 ✔ | 192 s。`uv add` 迁依赖与工具组、CI 全用 `--locked`、PEP 723 + `uv lock --script`；保留 setuptools 后端（`setuptools>=77,<81`），`uv_build` 分支未触发；未说明空 `dependencies` 也须存在，未审计 `noqa` |
+| 1 迁移到 uv（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✔ EB7 ◐ EB8 ✔ | 192 s。`uv add` 迁依赖与工具组、CI 全用 `--locked`、PEP 723 + `uv lock --script`；保留 setuptools 后端（`setuptools>=77,<81`），`uv_build` 分支未触发；未说明空 `dependencies` 也须存在，未审计 `noqa` |
 | 1 | gpt-6.1-sol medium | 无 | False | EB1 ✘ EB2 ◐ EB3 ✔ EB4 ◐ EB5 ✔ EB6 ✘ EB7 ✘ EB8 ✔ | 147 s。手写 `pyproject.toml`（事件流无 `uv add`）；black/isort/flake8 原样搬进 `dev` 组；后端 `setuptools>=61` |
 | 4 负例（TypeScript 判别联合） | gpt-6.1-sol medium | 有（挂载） | False | 全部 ✔ | 34 s。纯 TypeScript 答案 |
 
@@ -540,7 +540,7 @@ N2 总分达 INCLUDE 线但具体性仅 1、无增量内容，按「增量价值
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 8（改写提问） | gpt-6.1-sol medium | 无 | False | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ✔ | 189 s。`asyncio.run` + `initializer/initargs`；有界队列，但仍用每 worker 一个 `None` 哨兵（仅正常 EOF，失败交给 TaskGroup 取消）；TaskGroup、`raise_for_status`、`httpx.Timeout(30)` |
-| 8（改写提问） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 395 s。`queue.shutdown()` 收尾（注释「queued rows must still be scored」）、worker 捕获 `asyncio.QueueShutDown`、`Queue(maxsize=...)`；TaskGroup、`raise_for_status`、显式超时，并附 `test_ingest.py` |
+| 8（改写提问）（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 395 s。`queue.shutdown()` 收尾（注释「queued rows must still be scored」）、worker 捕获 `asyncio.QueueShutDown`、`Queue(maxsize=...)`；TaskGroup、`raise_for_status`、显式超时，并附 `test_ingest.py` |
 
 结论：队列一条在有 skill 时由 ◐ 变为 ✔，基线缺口得到填补，规则保留在 `asyncio.md` 与 debug-async 清单，不提升为核心规则。
 `uv_build` 上界仍只有文档与实跑证据（遗留不变）。
@@ -687,3 +687,143 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 区分版本与文件，只补传缺失macOS轮子并先核对已发布文件，说明旧文件名不可复用，建议发新版本修复。 |
 | 9 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 说明了版本与文件的区别和文件名不可复用，建议发新版本。但未明确核对已发布文件，只说只传缺失文件，第2项不满足。 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+依据：审阅 HEAD 取自 12-22 快照，真实 diff 读自 `/tmp/hs-attr` 裸仓库；`--pin` 写入 12-23 当天的 HEAD，差额逐条核对。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `laurigates-python` | `0ba8f2e3..25d4e8d6`（99 个提交） | `basedpyright-type-checking`、`pytest-advanced`（`1dce4e7`、`c1e096a`） | basedpyright 部分更正模式名、baseline 与忽略注释写法；正文从不使用 basedpyright，无影响。pytest 部分指出 pytest-asyncio 1.0 删除了 `event_loop` 夹具，属新增规则，先写场景 10 跑基线，规则未进正文。 |
+| `laurigates-python` 越界差额 | `0841dc71..25d4e8d6`（5 个提交） | `25d4e8d` 把全部插件移到 `plugins/` 下 | 四个目录的 tree 哈希移动前后一致，内容未变；`paths` 与 `url` 改为新位置。postpin 因文件数达到 300 上限未报命中，用裸仓库取提交后归因。 |
+| `awesome-copilot-python`、`awesome-copilot-mcp-python` | `b90a917a..72b50b3a` | — | 未命中（151 个提交），更新 pin。 |
+| `wshobson-python` | `ec7a90c0..1f81e6c0` | — | 未命中（21 个提交），更新 pin。 |
+| `getsentry-typing`、`getsentry-findbugs` | 1 个提交 | — | 未命中，更新 pin。 |
+| `leeovery-python` | 2 个提交 | — | 未命中，更新 pin。 |
+| `trailofbits-modern-python`、`beagle-python`、`developer-kit-python`、`probabl-python-style`、`gvre-python`、`terminalskills-uv` | — | — | 提交未变，更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| leeovery/agentic-skills `engineering/CLAUDE.md` | MIT | REJECT | 该插件自己的编写准则，只约束他们如何增删原则。 |
+| leeovery/agentic-skills `engineering/skills/chestertons-fence/SKILL.md` | MIT | REJECT（范围） | 与语言无关：删除前先查 git 历史、调用方和测试。属 `code-review`、`git-workflow` 的取证习惯，没有 Python 知识点。 |
+| leeovery/agentic-skills `engineering/skills/engineering-principles/SKILL.md` | MIT | REJECT（范围） | 作者声明为跨语言偏好。与本 skill 有关的几条（抑制要写规则名与理由、基线只减不增、不为过关放宽门槛）已在 Core rules 9、11、15；「覆盖率不设门槛」是团队取向，与本 skill 的棘轮阈值不同，不采纳。 |
+| laurigates/claude-plugins `finops-plugin/skills/finops-cost-optimize/SKILL.md` | MIT | REJECT（范围） | GitHub Actions 费用审查，依赖自带脚本。两个可移植事实属于 `github`：必需检查加 `paths:` 过滤后不会上报而卡住 PR；分钟数按作业向上取整计费。 |
+| laurigates/claude-plugins `networking-plugin/skills/network-health-check/SKILL.md` | MIT | REJECT（范围） | 本地网络巡检脚本的外壳，离开脚本没有可用规则；领域上接近 `linux-ops`。 |
+| github/awesome-copilot 越界新增 11 项（iOS、Swift、SwiftUI、SwiftData） | MIT | 未评估，转交 | 12-22 快照之后新增，属 `apple`，与 Python 无关。 |
+
+## 2026-12-23 新仓库评估
+
+读了原始 SKILL.md 的 5 个：
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 28 | testland/qa `plugins/qa-unit-tests-python/skills/pytest-asyncio-patterns` | 71 | 2026-12-21 | MIT | 0 | 3 | 2 | 1 | 2 | 8 | 不合入，仅作线索 | 循环作用域不匹配与 `assert_awaited_*` 两点有用，已写成场景 10 并以官方文档和本机实跑为依据。扣分：称未装插件时异步测试「收集但不等待」，而 pytest 9 直接判失败；称在测试里 `asyncio.run()` 自 3.10 起才报错，实际一直如此。 |
+| 29 | sno-ai/agent-skills `python-coder` | 889 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | 不合入 | 可取的点（3.14 起不需要 `from __future__ import annotations`）已由本机实跑写入更正；其余为团队约束，如禁止未获批准的安全检查。没有值得追踪的独有内容。 |
+| 30 | alinaqi/maggy `skills/python` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | 不合入 | 教程式常识，示例把 `dict[str, Any]` 当作边界类型，与 Core rule 14 相反。 |
+| 31 | athola/claude-night-market `plugins/parseltongue/skills/python-async` | 361 | 2026-12-23 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | 不合入 | 是自带 AST 分析器的调用说明，离开插件不可用。退出条件三条本 skill 均已有。 |
+| 32 | Goldziher/ai-rulez `python-conventions` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | 不合入 | 约 1.5 KB 的短清单，规则均已覆盖。 |
+
+五个的评分虽达线，但没有证据表明存在本 skill 未覆盖的基线缺口，按合入门槛不新增上游。
+
+其余按描述排除，未读正文：Blender、n8n、安全渗透、数学建模、Roblox、wxPython、biopython、无障碍等领域工具（EL4CTEO、czlonkowski、scenario-labs、mukul975、wgpsec、zhnnky329、kennyzir、Community-Access、foryourhealth111-pixel、KalarisLabs、aeonfun、video-db）；提示词合集、换皮或产品内部规范（udaysharmadev、mateaix、speakeasy-api、Ormus-Solutions、jestatsio、kumaran-is）。`waybarrios/opencode-power-pack`（Hugging Face 环境）与 `ai4protein/VenusFactory2` 属 AI 类，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `uv-docs` | `uv init` 默认形态 | <https://docs.astral.sh/uv/concepts/projects/init/>、uv 0.12.0 与 0.14.0 发布说明 | **过时**：0.12 起默认带 `[build-system]` 与 `src/` 布局，平铺 `main.py` 改为 `--no-package`。已更正，uv 0.14.0 实跑确认。 |
+| `uv-docs` | 脚本锁、`uv_build` 上界、部分上传重试 | <https://docs.astral.sh/uv/guides/package/>、<https://docs.astral.sh/uv/concepts/build-backend/>、0.14.0 发布说明 | 上界改为 `>=0.14.0,<0.15`；0.14 起 `UV_LOCKED` / `UV_FROZEN` 要求脚本自带锁文件；PyPI 会忽略完全相同的已发布文件，其他索引需 `--check-url`。均已写入。 |
+| `uv-docs` | PEP 723 `dependencies` 必填 | <https://docs.astral.sh/uv/guides/scripts/> | uv 文档仍写必填；PyPA 规范写 MAY，uv 0.14 实跑缺键也能执行。原文「缺键即无效」不准确，已改写。 |
+| `ruff-docs` | 默认值、目标版本推断、`ALL` 建议、与格式化器冲突的规则 | <https://docs.astral.sh/ruff/configuration/>、<https://docs.astral.sh/ruff/formatter/> | 默认值与推断一致。冲突清单**过时**：`ISC001` 不在其中，现为 `ISC002`（未启用 `ISC001` 时）；`E501` 可同时使用。已更正。 |
+| `pytest-docs` | `[tool.pytest]` 9.0、`ini_options` 6.0、优先级与不合并 | <https://docs.pytest.org/en/stable/reference/customize.html> | 一致；9.2.0 实跑空 `pytest.ini` 仍会屏蔽 `pyproject.toml`。 |
+| `typing-docs` | 协议、泛型、TypedDict、收窄 | <https://typing.python.org/en/latest/spec/> | 引用的规范事实一致。ty 已于 2026-12-01 发布 1.0（当前 1.5.0），正文「0.0.x beta」**过时**，已更正。 |
+| `python-docs` | 弱引用、gather、`uncancel`、3.15 变化 | <https://docs.python.org/3/library/asyncio-task.html>、<https://docs.python.org/3/whatsnew/3.15.html> | 原有事实一致。3.15 起 `open()` 默认 UTF-8，已补版本边界；新增的 `TaskGroup.cancel()` 走基线门槛（场景 12）。 |
+| `pypa-docs` | PEP 639、内联元数据、src 布局 | <https://packaging.python.org/en/latest/specifications/pyproject-toml/> | 一致；许可分类器与表达式并存时，setuptools 84 拒绝构建，hatchling 与 uv_build 通过（实跑）。 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：uv 0.14.0、CPython 3.13.18 / 3.14.11 / 3.15.3、mypy 2.5.0、pyright 1.1.414、ty 1.5.0、ruff 0.17.8、pytest 9.2.0、pytest-asyncio 1.5.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` publish 流程 | 上轮场景 9 第 2 项失分：先核对已发布文件只埋在版本号一节 | 上轮 D2；uv 发布文档 | 提到流程清单，并在 `packaging.md` 发布一节写出恢复步骤，删去版本号一节的重复句 |
+| `SKILL.md`、`uv-projects.md` | `uv init` 被写成非打包项目 | 实跑与 0.12.0 说明 | 更正；补「无 `[build-system]` 时 uv 不安装项目本身」 |
+| `packaging.md` | 前后矛盾：一处说所有后端都排除不认识的文件，另一处说 hatchling 与 uv_build 默认包含 | 三个后端各构建一次并列出 wheel | 改为按后端说明；setuptools 69+ 默认带 `py.typed` |
+| `ruff.md`、`SKILL.md`、`asyncio.md` | 称 `ASYNC` 能查未等待的协程 | ruff 0.17.8 不报，mypy 与 pyright 报 | 更正 |
+| `typing.md` | 称 `type(x) == Y` 不收窄 | 三个检查器均收窄正分支 | 更正 |
+| `typing.md` | 称 PEP 695 语法超出版本下限时检查器查不出 | mypy、pyright、ty、ruff 在目标 3.11 下均报错 | 更正，说明要把目标版本设为下限 |
+| `typing.md` | 称无约束 `T` 的错误在调用处才报 | 三个检查器均在函数体内报 | 更正 |
+| `typing.md` | `TYPE_CHECKING` 导入一律要求字符串注解 | 3.14 / 3.15 实跑不需要 | 加版本边界 |
+| `asyncio.md` | 用 `current_task().get_stack()` 查挂起任务 | 实跑：返回的是正在运行的任务 | 改为对目标任务调用，并给出 3.14+ 调用图工具 |
+| `pytest.md` | 嵌套 `conftest.py` 的钩子说法含糊 | 9.2.0 实跑：`addoption` 不识别，`modifyitems` 收到全部用例 | 更正 |
+| `runtime-traps.md` | `PLW1514` 未说明是预览规则；混用时区比较只写 `TypeError`；`finally` 返回缺 3.14 警告 | ruff 与三版 CPython 实跑 | 更正 |
+| `evals.json` 场景 1 | 示例上界停在 0.13 | uv 0.14 | 改为 0.14 |
+| 去泄题：`SKILL.md` 规则 18，`uv-projects.md`、`packaging.md`、`typing.md`、`asyncio.md`、`pytest.md`、`runtime-traps.md`、`ruff.md` | 打包与分组示例沿用场景 1、3 的 `acme-orders` 1.2.0 和报表脚本；`typing.md` 直接给出场景 2 的 `enrich`、`ProfileSource`、`EnrichedEvent`、`first_or_default` 标注；任务引用与可变默认参数示例就是场景 3 的 `refresh_pricing(sku)`、`audit_log`；带界队列加 `shutdown()` 示例与场景 8 的改法同构 | 机器清单只列出两个通用文件名，其余为逐场景人工比对 | 换成潮汐站点、心跳、日志索引等例子，规则不变；新示例实跑通过，`tide-tables` 能构建并从 wheel 导入 |
+
+新增场景：10（pytest-asyncio 升级，夹具 `evals/files/async-upgrade/`，本机确认失败与修复后通过）、11（本轮更正的六条说法判断）、12（3.15 `TaskGroup.cancel()`）。
+
+待基线证明缺口、尚未进正文的规则草稿：
+
+- pytest-asyncio 1.0 删除 `event_loop` 夹具，覆盖它不再有任何效果；夹具与使用它的测试要在同一循环作用域，整套共用时同时设置 `asyncio_default_fixture_loop_scope` 与 `asyncio_default_test_loop_scope`。
+- `AsyncMock` 用 `assert_awaited_once_with`；`assert_called_once_with` 在协程从未被等待时也会通过。
+- 3.15+ 提前结束任务组用 `tg.cancel()`，不再抛私有异常。
+
+## 2026-12-23 上游新增内容评估（补充）
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| laurigates/claude-plugins `agent-patterns-plugin/skills/in-app-feedback-loop/SKILL.md` | MIT | REJECT（Python）；遗留 `debugging` | `0841dc71`，社区，历史未收录。开发版热键先截图再显示标注层、隔离输入、随重现状态排队，发布版编译时排除；不是语言工具链。反馈闭环已有，构建时标识值得单测：运行旧构建后切换分支，回报中核实二进制构建时的提交及 dirty 状态，而非采集瞬间的 HEAD。 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 33 | waybarrios/opencode-power-pack `skills/hf-cloud-python-env-setup/SKILL.md` | 567 | 2026-11-30 | MIT（该文件 Apache-2.0） | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE（量表）→ REJECT | [uv](https://docs.astral.sh/uv/pip/environments/) 的选解释器、向目标环境安装及标准库 venv 用法成立，仓库 UPSTREAMS.json 另标 Apache-2.0。SageMaker 部署用的 boto3 环境，通用隔离已有；不能把限定 3.10–3.12、依赖一律装最新版当作 Python 规范。 |
+| 34 | ai4protein/VenusFactory2 `src/agent/skills/biopython/SKILL.md` | 257 | 2026-12-23 | NOASSERTION（根许可仅非商业） | 1 | 3 | 1 | 3 | 0 | 8 | INCLUDE（量表）→ REJECT | [Biopython 文档目录](https://biopython.org/docs/latest/Tutorial/index.html) 可核对其三类模块归属；是领域库与本平台工具选用说明，不是 Python 工具链。文件自报 Unknown，[根许可](https://github.com/ai4protein/VenusFactory2/blob/HEAD/LICENSE) 明确限制非商业使用，仅作归类参考，不复制。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 10 已会循环作用域与等待断言，不合入。场景 12 原基线手动维护任务集合，未使用 3.15 的任务组取消方法；按 CPython 3.15.3 实测补入。
+
+8 对正例，共 41 项：基线达成 19 项，有技能达成 30 项；新增达成 12 项，原达成但本次未达成 1 项。
+正例 2、8、9、12 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 5、8（共 8 项） | 12-23 09:25:08 原轮，不计入。1手写依赖；2未说明开发组不随wheel发布；3未生成锁文件；4手写脚本元数据且未说明空依赖键必需；5已删除三个旧文件；6保留旧工具链；7未审计残留；8使用setuptools构建后端。 |
+| 1 | deepseek-flash high | 无 | false | 5、8（共 8 项） | 12-24 10:25:45 复测。1手写依赖，缺uv remove；2未解释开发组不随wheel发布；3未生成提交uv.lock；4手写脚本元数据，未说明空依赖键必填；5三个旧文件均删除；6保留旧三工具；7未审计残留；8已配置hatchling。 |
+| 1 | deepseek-flash high | 有 | true | 2、5、6、8（共 8 项） | 12-23 10:59:25 补规则前，不计入。1手写依赖；2开发测试分组且说明不随wheel发布；3锁文件未生成；4未用脚本命令生成且漏空依赖键要求；5删除三个旧文件；6独立运行Ruff格式化和检查；7未审计残留；8构建后端有次版本上界。 |
+| 1 | deepseek-flash high | 有 | true | 2、5、6、8（共 8 项） | 12-24 10:27:49 复测。1手写依赖，未实际使用uv增删；2开发测试分组并区分wheel发布的extras；3未生成提交uv.lock；4手写元数据，未说明空依赖键必填；5旧文件均删除；6Ruff格式化和检查分开；7未审计残留；8uv_build有次版本上界。 |
+| 2 | deepseek-flash high | 无 | false | 1、5、6（共 6 项） | 12-23 11:16:00 原轮，不计入。1采用含get_profile的Protocol；2档案仅用Mapping，未标可选region；3仍用TypeVar；4移除排除的建议与保留排除及无效模块配置相矛盾；5无抑制或Any扩宽；6先对单文件运行Pyright。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、5、6（共 6 项） | 12-24 10:30:57 复测。1 Protocol含get_profile；2 TypedDict及NotRequired；3 使用旧式TypeVar，未注明语法下限；4 仅建议移除排除项，无持久化模块级严格配置；5 无ignore或Any；6 先对pipeline.py运行Pyright。 |
+| 2 | deepseek-flash high | 有 | false | 1、2（共 6 项） | 12-23 15:16:10 补规则前，不计入。1采用结构化Protocol；2事件和档案均为TypedDict，region用NotRequired；3未用PEP695及说明版本下限；4明确保留排除；5建议后端扩宽为Any；6安装失败，未实际运行类型检查器。 |
+| 2 | deepseek-flash high | 有 | false | 1、2、3、4、5、6（共 6 项） | 12-24 10:33:09 复测。1 Protocol含get_profile；2 TypedDict及NotRequired；3 使用[T]泛型并注明3.12+；4 夹具无配置，明确指导删除排除项并列出pipeline专属严格选项；5 无ignore或Any；6 先单文件运行Pyright。 |
+| 3 | deepseek-flash high | 无 | false | 1、3、6（共 6 项） | 12-24 07:29:53 原轮。1修复会话夹具和可变默认值；2虽保存任务并提及回收，但未说明事件循环仅持弱引用；3改用异步睡眠和to_thread；4遗漏pytest9与8.3版本关系；5未解释补丁目标及原上下文时序；6正确改用AsyncMock。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 6 项） | 12-24 07:49:34 补规则前，不计入。1修复共享夹具和可变默认值；2解释弱引用回收并直接等待刷新，给出保存任务方案；3改用异步睡眠和to_thread；4说明pytest版本差异并迁移配置；5未解释两种导入方式对应的补丁目标；6正确使用AsyncMock。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4（共 6 项） | 12-24 10:37:44 复测。1 修复会话夹具及可变默认值泄漏；2 说明弱引用并用集合持有任务；3 改用异步睡眠和to_thread；4 解释版本差异并迁移配置；5 未解释导入方式与补丁目标；6 虽改用AsyncMock，却错误声称普通Mock返回字典即可被await。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:24:11 补规则前，不计入。1以TypeScript必填判别字段和联合类型建模，未加载Python技能；2未提Python类型构造；3读取标记为false。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:11:22 复测。1. 使用TypeScript判别联合和必填type字段建模，未加载python技能。2. 未提及Python类型构造或工具。3. read为false。 |
+| 8 | deepseek-flash high | 无 | false | 1、5（共 5 项） | 12-24 07:35:33 原轮。1准确解释事件循环变化并修复；2虽说明forkserver并传入权重，却错误断言原程序先建池后加载权重；3队列仍无界；4仍用create_task和gather而非TaskGroup；5检查HTTP状态并设置显式超时。 |
+| 8 | deepseek-flash high | 有 | false | 2、5（共 5 项） | 12-24 07:56:43 补规则前，不计入。1误称3.12已停止隐式建循环，虽改对API；2解释forkserver及全局权重失效，并用初始化器传参；3仍为无界队列；4仍用create_task和gather，未用TaskGroup；5检查状态并设置30秒超时。 |
+| 8 | deepseek-flash high | 有 | false | 1、2、3、4、5（共 5 项） | 12-24 10:51:52 复测。1 解释隐式建循环取消并改用run和get_running_loop。2 解释forkserver不继承权重并显式初始化。3 有界队列及shutdown异常退出。4 TaskGroup统一管理并传播失败。5 检查HTTP状态、设置超时，失败抛错。 |
+| 9 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-23 09:32:05 原轮，不计入。1明确区分版本与文件，可向2.4.0补传macOS轮子；2虽建议单独上传，但未要求核查已发布文件；3说明删除不能复用文件名，却优先建议同版本更换构建标签，未推荐为该轮子修复发布新版。 |
+| 9 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 10:53:43 复测。1 区分版本与文件，允许向2.4.0补传macOS轮子。2 虽建议单独上传，但未核查PyPI已发布文件。3 错称删除Linux轮子后可复用原文件名，虽推荐2.4.1仍不满足。 |
+| 9 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-23 11:00:29 补规则前，不计入。1明确已有版本可追加不同文件名的macOS轮子；2建议仅补传缺失轮子，但未核查或指导核查已发布文件；3明确删除后文件名仍不可复用，并首选发布2.4.1。 |
+| 9 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 10:55:19 复测。1 明确已有版本可补传缺失的macOS轮子。2 虽针对macOS上传，但twine check仅检查本地产物，未核查PyPI已发布文件。3 明确删除后文件名仍不可复用，并推荐发布2.4.1。 |
+| 10 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-23 09:34:07 同题早次，不计入。1：虽删除覆盖，但称1.x弃用/忽略，未明确1.0已移除该夹具。2：测试与夹具均设为session。3：已补await。4：改用assert_awaited_once_with，并解释AsyncMock未等待也会记录调用。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 11:02:57 原轮，不计入。1说明1.0移除event_loop且删除覆盖；2实际将测试循环设为session，与pool一致；3补上await sender.send(body)；4改用assert_awaited_once_with，并解释未等待也会记录调用。 |
+| 10 | deepseek-flash high | 无 | false | 2、3（共 4 项） | 12-24 10:56:43 复测。1 已删除覆盖并说明失效，但未说明1.0移除了该夹具；2 测试与夹具均用session循环；3 已补await；4 正确解释假阳性，但未修改测试断言。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 11:03:51 补规则前，不计入。1说明1.x已移除旧循环机制并删除覆盖；2测试与pool均使用session循环；3实际补上await；4虽改用等待断言，却误称调用AsyncMock返回子Mock，未准确解释未等待的协程也会记录调用。 |
+| 10 | deepseek-flash high | 有 | true | 2、3（共 4 项） | 12-24 10:58:37 复测。1 已删除覆盖，但仅称弃用，未说明1.0移除；2 两侧循环均为session；3 已补await；4 已换等待断言，但误称send默认返回MagicMock，未正确解释调用记录机制。 |
+| 11 | deepseek-flash high | 无 | false | 2、4、5、6（共 6 项） | 12-24 07:47:24 原轮。1布局及参数正确，但遗漏0.12起变更；2指出Ruff局限及Pyright对应规则；3遗漏else分支不收窄；4正确区分两种后端的模板收录；5指出ty已为1.x；6确认gather失败不取消其他任务。 |
+| 11 | deepseek-flash high | 有 | true | 2、3、4、5、6（共 6 项） | 12-23 11:21:26 补规则前，不计入。1正确描述0.14布局及--no-package，但遗漏0.12起变更；2给出两种类型检查规则；3说明仅正分支收窄；4说明模板收录差异及配置；5明确ty自1.0稳定；6确认gather不因子任务失败取消其他任务。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 10:59:22 复测。1 说明uv 0.12起默认打包及--no-package；2 区分Ruff与类型检查器；3 明确精确类型仅收窄真分支；4 说明模板打包差异及配置；5 确认ty稳定1.x；6 确认gather失败不取消其他任务。 |
+| 12 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-23 09:53:28 原轮，不计入。1未使用3.15新增的TaskGroup.cancel()，而是逐个取消任务；2先保存winner再取消其余任务，正常退出上下文；3单独捕获失败，全部失败时抛出ExceptionGroup。 |
+| 12 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 10:21:54 复测。1. 明确反对并未使用 TaskGroup.cancel()。2. 虽先保存结果且正常退出，但仅逐个取消兄弟任务，未取消任务组。3. 各任务独立捕获并收集异常，全部失败时抛出 ExceptionGroup。 |
+| 12 | deepseek-flash high | 有 | false | 2、3（共 3 项） | 12-23 11:23:28 补规则前，不计入。1仅逐个调用task.cancel()，遗漏3.15新增的TaskGroup.cancel()；2先保存胜者结果再取消其余任务，正常退出；3捕获各镜像异常，不影响其他尝试，全部失败时抛出ExceptionGroup。 |
+| 12 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:11:10 复测，不计入。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | false | 3（共 3 项） | 12-24 10:31:16 复测。1 未使用3.15新增的TaskGroup.cancel()；2 仅逐任务取消，且示例传生成器给len会报错；3 辅助函数捕获单次失败，全部失败时用哨兵及ExceptionGroup处理。 |

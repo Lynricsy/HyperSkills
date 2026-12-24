@@ -27,9 +27,11 @@ uv run ruff format --check .   # verify formatting without writing (CI)
 `ruff check` does not format and `ruff format` does not lint. A change that ran
 only `check` leaves formatting violations that CI's `format --check` will reject.
 
-Formatting-adjacent lint rules exist (`E501` line length, `COM812` trailing
-comma, `ISC001` implicit concatenation) and fight the formatter when both are
-active. Turn those specific rules off rather than the formatter.
+Some lint rules fight the formatter when both are active: `COM812`/`COM819`
+trailing commas, the `Q` quote rules, `W191`, `E111`, `D203`/`D206`/`D300`, and
+`ISC002` when used without `ISC001`. Turn those specific rules off rather than the
+formatter; `ruff format` prints a warning while one is enabled. `E501` can stay on,
+but the formatter wraps only on a best-effort basis and may leave long lines.
 
 ## Defaults you inherit
 
@@ -87,7 +89,7 @@ These earn their keep beyond the starter set, in rough order of value:
 | Prefix | What it catches |
 |---|---|
 | `RUF` | ruff's own rules, including `RUF006` (dangling `asyncio.create_task`) and `RUF100` (unused `noqa`) |
-| `ASYNC` | blocking calls inside `async def`, un-awaited coroutines |
+| `ASYNC` | blocking calls inside `async def`, misused timeouts and cancel scopes; not un-awaited coroutines, which only a type checker reports |
 | `PT` | pytest anti-patterns: bare `assert` on exception, misused fixtures, `parametrize` shape |
 | `ANN` | missing annotations — enable when the typing ratchet reaches this module, not before |
 | `S` | bandit security rules; noisy in tests, so pair with a per-file ignore |
@@ -135,7 +137,7 @@ linter rejects.
 
 Working through a backlog of diagnostics without producing an unreviewable diff:
 
-1. Scope it. `ruff check src/acme/orders` beats a whole-repo run: the diff stays
+1. Scope it. `ruff check src/tide/forecast` beats a whole-repo run: the diff stays
    reviewable and the failures stay attributable.
 2. `ruff format` first. Formatting changes shift line numbers, so doing it after
    the lint fixes invalidates every location you just reported.
