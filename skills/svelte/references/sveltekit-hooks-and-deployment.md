@@ -1,6 +1,6 @@
 # Hooks, errors, and deployment
 
-Verified against: SvelteKit 2.70 and 3.1.
+Verified against: SvelteKit 2.70 and 3.6.
 
 ## Contents
 

@@ -1,6 +1,6 @@
 # Sharing state without leaking it across users
 
-Verified against: Svelte 5.57, SvelteKit 2.70 and 3.1.
+Verified against: Svelte 5.63, SvelteKit 2.70 and 3.6.
 
 ## Contents
 
@@ -20,19 +20,19 @@ module, in `+page.server.js`, in a `#lib` helper — is one value for all of the
 
 ```js
 // +page.server.js — never do this
-let lastEmail = '';
+let activeRegion = 'eu';
 
 export const actions = {
-  login: async ({ request }) => {
-    lastEmail = String((await request.formData()).get('email'));
+  region: async ({ request }) => {
+    activeRegion = String((await request.formData()).get('region'));
   }
 };
 ```
 
-Alice logs in, Bob loads the page, Bob sees Alice's email. The same shape
-appears as a "cache" (`let cachedRates`), a "current user" holder, or a request
-counter. It also loses the data whenever the process restarts, so it is not even
-a working cache.
+Alice switches to `us`, Bob loads the page, Bob sees Alice's region. The same
+shape appears as a lazily filled "cache" variable, a "current user" holder, or a
+request counter. It also loses the data whenever the process restarts, so it is
+not even a working cache.
 
 This is the single most common mistake when a Svelte 4 store is ported
 mechanically to `export const store = $state({...})`: the syntax modernises and

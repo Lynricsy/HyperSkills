@@ -1,6 +1,6 @@
 # SvelteKit routing and data loading
 
-Verified against: SvelteKit 2.70 and 3.1.
+Verified against: SvelteKit 2.70 and 3.6.
 
 ## Contents
 
@@ -33,7 +33,8 @@ decide behaviour:
 
 Directory names drive the URL: `[slug]` is a parameter, `[...rest]` a rest
 parameter, `[[optional]]` an optional one, `(group)` a layout group that does
-not appear in the path, `[slug=integer]` a matcher from `src/params/integer.js`.
+not appear in the path, `[slug=integer]` a matcher: the `integer` entry of
+`defineParams({...})` in `src/params.js` (`src/params/integer.js` on SvelteKit 2).
 A leading `+layout@` or `+page@` resets inheritance to a named ancestor layout.
 
 `./$types` supplies `PageProps`, `LayoutProps`, `PageLoad`, `PageServerLoad`,
@@ -73,7 +74,7 @@ Server `load` return values are serialized with
 means anything JSON can express **plus** `BigInt`, `Date`, `Map`, `Set`,
 `RegExp`, and repeated or cyclical references.
 
-So `return { generatedAt: new Date() }` is correct and arrives as a `Date` — do
+So `return { departsAt: new Date() }` is correct and arrives as a `Date` — do
 not convert dates to ISO strings on the way out and parse them back on the way
 in. What genuinely cannot cross are values devalue has no representation for:
 class instances, functions, `Symbol`s, DOM nodes.
@@ -89,13 +90,13 @@ which is what makes symmetric encode/decode possible):
 
 ```js
 // src/hooks.js
-import { Invoice } from '#lib/models/invoice.js';
+import { Duration } from '#lib/models/duration.js';
 
-/** @type {import('@sveltejs/kit').Transport} */
+/** @type {import('@sveltejs/kit/hooks').Transport} */  // '@sveltejs/kit' on 2
 export const transport = {
-  Invoice: {
-    encode: (value) => value instanceof Invoice && [value.toJSON()],
-    decode: ([raw]) => new Invoice(raw)
+  Duration: {
+    encode: (value) => value instanceof Duration && [value.seconds],
+    decode: ([seconds]) => new Duration(seconds)
   }
 };
 ```
@@ -173,16 +174,16 @@ resolution to the browser and the page renders the rest immediately.
 
 ```js
 export async function load({ locals }) {
-  const comments = loadComments();
-  comments.catch(() => {}); // Mark it handled early, but stream the original rejection.
-  return { user: await locals.getUser(), comments };
+  const activity = loadActivity();
+  activity.catch(() => {}); // Mark it handled early, but stream the original rejection.
+  return { user: await locals.getUser(), activity };
 }
 ```
 
 With `experimental.async` enabled, Svelte 5.61 deprecates await blocks. Use
-`<Comments items={await data.comments} />` inside a local `<svelte:boundary>`
-with a `pending` snippet so only the comments wait. Otherwise use
-`{#await data.comments}`. Handle rejection in the boundary or `{:catch}`.
+`<ActivityFeed items={await data.activity} />` inside a local `<svelte:boundary>`
+with a `pending` snippet so only the feed waits. Otherwise use
+`{#await data.activity}`. Handle rejection in the boundary or `{:catch}`.
 SvelteKit already handles early rejection for a promise returned directly by
 the `fetch` supplied to `load`. Other promises can reject before rendering
 starts, hence the early handler above.
@@ -203,25 +204,25 @@ should be re-runnable must declare a custom identifier:
 
 ```js
 export async function load({ depends }) {
-  depends('app:rates');
-  return { rates: await db.rates.all() };
+  depends('app:rooms');
+  return { rooms: await db.rooms.all() };
 }
 ```
 
 ```js
 import { invalidate, refreshAll } from '$app/navigation';
 
-invalidate('app:rates');                       // just the loads that declared it
+invalidate('app:rooms');                       // just the loads that declared it
 invalidate((url) => url.pathname === '/api/x'); // predicate form
 refreshAll();                                  // every load for the current page
 ```
 
-Custom identifiers must be `[a-z]:`-prefixed. Reach for `refreshAll()` only
-after a change whose blast radius you genuinely cannot scope — a sign-in, for
-example, where `event.locals` changed for every loader. On SvelteKit 2 the call
-is `invalidateAll()`; SvelteKit 3 keeps that name as a deprecated alias, and
-`refreshAll()` also re-runs active remote queries and leaves `page.state`
-alone.
+Custom identifiers must start with lowercase letters and a colon (`app:`). Reach
+for `refreshAll()` only after a change whose blast radius you genuinely cannot
+scope — a sign-in, for example, where `event.locals` changed for every loader.
+On SvelteKit 2 the call is `invalidateAll()`; SvelteKit 3 keeps that name as a
+deprecated alias, and `refreshAll()` also re-runs active remote queries and
+leaves `page.state` alone.
 
 ## Server-only modules and environment variables
 

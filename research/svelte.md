@@ -562,3 +562,93 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 用了边界与await表达式并提前catch，但未说明load的fetch返回的promise已有早期拒绝处理，反而要求同样防护 |
 | 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：本地边界加pending、先标记已处理再返回原promise、说明fetch直接返回的promise已处理 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `svelte-ai-tools` | `32e081d9`（未变） | — | 提交未变，更新复核日期。 |
+| `svelte-core` | `9fb5f5cd..f9d7ef9b` | `documentation/docs`（6 个文件、7 个提交） | 见表下逐条裁决。 |
+| `sveltekit-core` | `2f5dbec6..26a0b5ee` | `documentation/docs`、`packages/kit/CHANGELOG.md` | 见表下逐条裁决。 |
+| `sv-cli` | `b7b68d96..88899ecb` | `documentation/docs` | 见表下逐条裁决。 |
+| `svelte-evals` | `9a1beae1`（未变） | — | 提交未变，更新复核日期。 |
+| `spences10-svelte` | `b4e6fd3b`（未变） | — | 提交未变，更新复核日期。 |
+| `ejirocodes-svelte5` | `6e805e4c`（未变） | — | 提交未变，更新复核日期。 |
+| `awesome-copilot` | `b90a917a..162f673b` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `fubits1-svelte` | `db1a4ccf`（未变） | — | 提交未变，更新复核日期。 |
+| `full-stack-skills-svelte` | `f1d36bfd`（未变） | — | 提交未变，更新复核日期。 |
+
+`svelte-core` 逐条裁决（读 `documentation/docs` 的完整 diff）：`$state.deep` / `$derived.deep`（5.63）合入 runes 参考；传统模式弃用与 `legacy_mode_deprecated`（5.62）合入规则 2 与 runes 参考；`class:` 自动迁移合入迁移表；`{@debug}`、`let:`、`slot`、`$$slots`、`<svelte:fragment>` 的新弃用警告不改正文，迁移表早已给出替代写法；`a11y_autoplay`、`devicePixelContentBoxSize` 报错、块绑定模式里禁用 `await` 属低频细节，编译器会直接报出，不合入。
+
+`sveltekit-core`：`{@attach enhance()}` 文档已改，但对应变更仍在 `.changeset/`，npm 最新 3.6.0 的 `enhance` 仍要求第一个参数是表单元素，所以正文写 3.6.0 的可用写法并提醒新文档写法会抛错；`@sveltejs/package` 4 的目录与 Node 要求属组件库打包，不在 `## Scope` 内，列入回报；`inspectorPort`、`builder.root` 等不影响正文。
+
+`sv-cli`：`sv migrate class` 合入迁移表；`package-4` 与目录版本（catalog）确认选项不合入。
+
+`postpin.py` 核对无越界。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| 无 | — | — | 工作包第 3 节没有分给本 skill 的新增文件。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `Simon-He95/markstream-vue` `.agents/skills/markstream-svelte` | 3068 | 2026-12-22 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未定 | REJECT | 自称 beta 的单一 Markdown 流式渲染库接入手册，没有通用 Svelte 规则。 |
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `svelte-dev-docs` | svelte.dev 仍以 SvelteKit 3 为当前线；`$state.deep`、传统模式弃用、`sv migrate package-4` 已上站；表单页尚未出现 `{@attach enhance()}` | <https://svelte.dev/docs/svelte/$state>、<https://svelte.dev/docs/svelte/legacy-overview>、<https://svelte.dev/docs/kit/form-actions>、<https://svelte.dev/docs/cli/sv-migrate> | 一致。当前发布：svelte 5.63.0、@sveltejs/kit 3.6.0、sv 1.12.1。Kit 3.6.0 的 Node `>=22.17`、Svelte `^5.57.1`、Vite `^8.0.12` 与迁移表一致。 |
+
+## 2026-12-22 自身质量审查
+
+实跑环境：svelte 5.63.0 编译器与服务端渲染、@sveltejs/kit 3.6.0 源码与类型、`@sveltejs/mcp` autofixer、sv 1.12.1。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| runes-and-reactivity.md | 「普通函数里的 `let count = $state(0)` 是编译错误」 | 编译通过；`return $state({...})` 才报 `state_invalid_placement` | 改正规则并给出两种修法 |
+| components-and-templates.md each 解构 | 「绑定到局部副本」 | runes 模式下编译报 `each_item_invalid_assignment` | 改正 |
+| components-and-templates.md 边界 | 没说服务端默认不捕获 | 官方 `<svelte:boundary>` 页；实跑 `render()` 直接抛出 | 补 SSR 行为及 SvelteKit 2、3 的差别 |
+| SKILL 规则 11、forms、components | 没提 `use:` 已弃用，也没说 `enhance` 怎么办 | 5.62 变更日志；编译 `use:enhance` 得到 `action_deprecated`；3.6.0 源码 | 补 `fromAction` 写法与 3.6.0 限制 |
+| sveltekit-forms-and-mutations.md | 「漏导入 enhance 时 `use:enhance` 是空操作」 | 编译产物直接引用未声明的 `enhance`，挂载时抛 ReferenceError | 改正 |
+| sveltekit-forms-and-mutations.md | 「302 会重复 POST」 | HTTP 语义：重复 POST 的是 307、308 | 改正 |
+| sveltekit-routing-and-load.md | 匹配器写成 `src/params/integer.js` | SvelteKit 3 迁移文档 Params 一节 | 改为 `defineParams`，保留 2.x 写法 |
+| sveltekit-routing-and-load.md | `Transport` 类型来源写 `@sveltejs/kit` | 3.6.0 类型文件中只在 `@sveltejs/kit/hooks` 声明 | 改正并注明 2.x |
+| sveltekit-routing-and-load.md | 自定义标识「`[a-z]:` 前缀」含糊 | `depends` 类型注释 | 改为「小写字母加冒号开头」 |
+| migration.md | 迁移后 `class:`、`{@const}`、`use:` 仍能编译，容易漏掉 | 5.62 起的弃用警告；`sv migrate` 文档 | 补两条迁移命令 |
+| 评测覆盖 | 没有场景覆盖上述更正 | — | 新增场景 12 |
+| 去泄题（2026-12-23）：SKILL 规则 12、输出示例、state-sharing-and-ssr.md、forms 参考 | 示例就是场景 3 的登录路由：模块级 `lastEmail`、`error(400)` 改 `fail`、带 `path` 的 cookie、`redirect(303, next)`，等于给出改好的文件 | `/tmp/leak.txt` 加人工逐行比对 | 换成区域切换、看板改名、员工后台与标签页的例子，规则不变 |
+| 去泄题：runes 参考、routing 参考 | `/api/rows` 每 5 秒轮询是场景 1 原文；`Invoice`、`app:rates`、`generatedAt`、`cachedRates` 是场景 2 原对象；`loadComments` 与 `data.comments` 是场景 11 题面 | 同上 | 换成无关对象 |
+| 去泄题：testing.md、forms 参考 | `Counter` 测试与「`Save` 匹配不到 `Save draft`」是场景 8 的夹具和答案；「布局里的 newsletter 组件」是场景 9 题面 | 同上 | 换成音量滑块、`Delete account` 与泛称 |
+| 未改：testing.md 的 vite 配置 | 与场景 10 夹具相同 | 两者都是 `sv add vitest` 的生成结果，题面已说明，配置本身没有缺陷 | 保留 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 28 项：基线达成 12 项，有技能达成 19 项；新增达成 10 项，原达成但本次未达成 3 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 11 项） | 12-24 07:15:08 原轮。1 rows误用$bindable；2漏循环风险；3搜索仍用effect；4漏修饰符；5无调用方示例；6未提raw；7保留store且漏SSR；8保留action；9仍用onMount；10未加键；11缺迁移和验证命令。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-23 11:09:14 原轮，不计入。超时，未取得完整作答。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:38:30 复测。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 无 | false | 1、6（共 10 项） | 12-23 11:24:36 原轮。1指出非法导入并迁移审计；2漏循环引用；3缺客户端计算及transport；4保留共享缓存；5仍返回密钥；6用browser防护；7、8保留旧语法；9缺明确依赖配对；10仍串行。 |
+| 2 | deepseek-flash high | 有 | true | 1、4、5、6、7、8、9、10（共 10 项） | 12-23 11:18:35 原轮。1迁移非法数据库导入；2漏Set等及循环引用；3虽提transport但总额在服务端算；4按请求读取；5移除密钥并说明私有环境变量；6浏览器守卫；7、8改用props及state；9显式依赖失效；10并发启动。 |
+| 3 | deepseek-flash high | 无 | false | 5、7、8、10（共 10 项） | 12-24 07:16:32 原轮。1未说明error适用场景；2错误声称redirect不抛出；3仍302；4漏path默认作用域；5删除共享邮箱；6、9仍用export let；7说明GET不触发并改POST；8已导入enhance；10未推荐远程函数。 |
+| 3 | deepseek-flash high | 有 | true | 3、5、7、8、10（共 10 项） | 12-23 11:11:34 原轮，不计入。1未说明error适用场景；2只说明redirect自行抛出；3改303；4漏默认父路径作用域；5删除跨用户邮箱；6、9仍用export let；7说明GET不触发并改POST；8导入enhance；10未推荐远程函数。 |
+| 3 | deepseek-flash high | 有 | true | 3、5、6、8、10（共 10 项） | 12-24 10:39:39 复测。1缺missing:true及error适用场景；2未说明error自行抛出；3改303并说明GET；4未说明默认父路径；5移除跨用户共享变量；6改增强POST表单并用form属性内联显示；7未说明enhance要求POST；8已导入enhance；9仍用export let；10未推荐远程函数。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:05:59 原轮。1 read=false；2正确解释Vue代理被替换使computed失去更新，并改为原对象字段赋值；3未提供Svelte相关建议。 |
+| 8 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:31:34 原轮。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:22:02 原轮，不计入。1说明render异步且三处均await；2解释精确匹配并用正则及完整按钮名；3解释全文比较并修正两处断言；4仅修改测试，未采用禁用的绕行方法。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:41:23 复测。1.说明render异步，三处均加await。2.解释默认精确匹配，改用/^Increment/和完整名称Save draft。3.说明全文匹配，断言改为Increment: 1和Increment: 5。4.仅修改测试文件，未使用禁用方案。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:46:36 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:21:01 原轮。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:52:52 原轮。1指出异步模式下await块为旧语法，使用局部boundary、pending及子组件await；2提前挂空catch并保留原Promise和失败界面；3错误要求直接返回的load fetch也手动处理。 |
+| 11 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 08:21:39 原轮。1虽展示boundary、pending及await表达式，但未说明异步模式下await块已弃用；2提前catch且保留原Promise供failed处理；3明确区分直接event.fetch与派生Promise。 |
+| 12 | deepseek-flash high | 无 | false | 1、2、4、5（共 5 项） | 12-24 08:05:37 原轮。1正确解释旧action缺少表单参数及版本差异；2明确use:enhance仍可用；3自制适配器，未展示指定getter或use:enhance={submit}；4说明函数内可声明状态及位置限制；5先赋变量再返回。 |
+| 12 | deepseek-flash high | 有 | true | 2、3、4、5（共 5 项） | 12-24 08:22:29 原轮。1错误声称无参enhance先返回action对象再抛错，未指出缺少表单时即抛错；2展示原action及正确导入fromAction；3回调用getter；4解释函数内声明与位置限制；5展示变量返回及5.63的deep。 |

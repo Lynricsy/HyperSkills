@@ -1,6 +1,6 @@
 # Runes and reactivity
 
-Verified against: Svelte 5.57.
+Verified against: Svelte 5.63.
 
 ## Contents
 
@@ -23,8 +23,9 @@ in legacy mode, where a bare `let` is reactive and `$:` works. The two cannot be
 combined in one component — `$state` plus `$: doubled = count * 2` is a compile
 error, not a style choice. Setting `compilerOptions.runes: true` forces runes
 mode project-wide and turns every remaining legacy construct into an error,
-which is the useful end state of a migration. `runes: false` pins a whole
-project to legacy mode.
+which is the useful end state of a migration. Legacy mode is deprecated since
+5.62: the compiler reports `legacy_mode_deprecated` once per component, for its
+first legacy construct only, so fixing that one line does not finish the file.
 
 Mixed-mode projects are legal file by file. That is what makes an incremental
 Svelte 4 → 5 migration possible: convert one component at a time and leave the
@@ -42,12 +43,12 @@ reassigned, so `push` on a raw array silently does nothing useful — replace th
 array instead. Raw state may *contain* reactive state.
 
 ```js
-let rows = $state.raw([]);          // replaced wholesale each poll
-let draft = $state({ title: '' });  // fields mutated as the user types
+let departures = $state.raw([]);     // replaced wholesale on every message
+let search = $state({ from: '', to: '' });  // fields mutated as the user types
 
-setInterval(async () => {
-  rows = await fetch('/api/rows').then((r) => r.json()); // reassign, not push
-}, 5000);
+socket.addEventListener('message', (event) => {
+  departures = JSON.parse(event.data); // reassign, not push
+});
 ```
 
 Only declare `$state` for values something reactive reads — a template
@@ -75,7 +76,9 @@ when the computation needs statements. `$derived(expr)` is exactly
 
 Deriveds are lazy and memoised: the expression re-runs when a dependency changed
 *and* someone reads the value. An object or array returned from a derived is
-returned as-is — it is not made deeply reactive.
+returned as-is — it is not made deeply reactive. For an editable draft that
+resets when its source changes, `$derived.deep({ ...source })` (5.63+) returns a
+proxy, so `bind:value={draft.name}` works.
 
 Reassigning a derived temporarily overrides it until a dependency changes, which
 is how optimistic UI is written (Svelte 5.25+). Declare it `const` when that
@@ -163,11 +166,13 @@ callback props (`onselect={handler}`), which are plain function props — no
 
 ## Reactive classes and `.svelte.js` modules
 
-Runes are compiler constructs and must appear at the top level of a component
-script, in a class field, or at the top level of a `.svelte.js` / `.svelte.ts`
-module. `let count = $state(0)` inside a plain function is a compile error; the
-`.svelte` suffix in the filename is what tells the compiler to process runes in
-a non-component file.
+Runes are compiler constructs, processed in components and in files with a
+`.svelte.js` / `.svelte.ts` suffix. `$state` and `$derived` may initialise a
+variable at any depth, including inside a function, or a class field (also as
+its first assignment in the constructor). Anywhere else is a compile error:
+`return $state({ done: false })` fails with `state_invalid_placement`. Assign it
+to a variable first, or return `$state.deep({ done: false })` (5.63+), which is
+legal in any expression.
 
 ```js
 // counter.svelte.js

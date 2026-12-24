@@ -4,7 +4,7 @@ description: "Develops Svelte 5 and SvelteKit applications with runes, routing a
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: framework
 ---
 
@@ -57,6 +57,7 @@ regression. Rule ids in parentheses are the ids cited by `## Output format`.
 2. Never mix runes with legacy reactivity in one component
    (`no-mixed-modes`). `$state` beside `$:` or `export let` is a compile error.
    Mode is per file, so migrate a component completely or leave it alone.
+   Legacy mode still compiles but is deprecated (5.62+).
 3. Compute derived values with `$derived` / `$derived.by`, never with an
    `$effect` that assigns (`derived-not-effect`). A `$:` block that assigns to a
    variable is a derivation even though it was written as a statement — porting
@@ -86,9 +87,12 @@ regression. Rule ids in parentheses are the ids cited by `## Output format`.
     and destroys their component state, focus and scroll.
 11. Prefer `{@attach fn}` over `use:action` for DOM and third-party library
     integration (`attach-over-action`). Attachments re-run when the state they
-    read changes; actions do not.
+    read changes; actions do not, and `use:` is deprecated (5.62+). Wrap an
+    existing action as `{@attach fromAction(action, () => arg)}`. That includes
+    `enhance`: through SvelteKit 3.6.0 it is only an action, so
+    `{@attach enhance()}` throws — keep `use:enhance` or wrap it.
 12. Never hold per-user mutable state at module scope in an SSR app
-    (`no-module-scope-state`). A server process is shared: `let lastEmail` in
+    (`no-module-scope-state`). A server process is shared: `let activeRegion` in
     `+page.server.js` or `export const user = $state({})` in a `.svelte.js`
     module shows one visitor's data to the next. Use a cookie plus a database
     through `event.locals`, or context.
@@ -133,7 +137,7 @@ regression. Rule ids in parentheses are the ids cited by `## Output format`.
     SvelteKit 3 defaults `path` to `'/'`, so pass one there only to narrow it.
 22. A form posts to an action: `method="POST"`, an action in
     `+page.server.js`, and `use:enhance` imported from `$app/forms`
-    (`form-actions-not-fetch`). A hand-rolled `fetch('?/login')` cannot read
+    (`form-actions-not-fetch`). A hand-rolled `fetch('?/name')` cannot read
     the typed result envelope, discards the server's messages, and stops
     working without JavaScript.
 23. Authorise in `handle` or at the point of access, never behind
@@ -324,23 +328,24 @@ position. Files that pass get one line: `<path> - ✓ pass`.
 Worked example:
 
 ```
-## src/routes/login/+page.server.ts
+## src/routes/(staff)/+layout.server.ts
 
-src/routes/login/+page.server.ts:6 - no-module-scope-state: `let lastEmail` at
-  module scope
-  Impact: one value for the whole server process — the next visitor's login page
-  is prefilled with the previous visitor's email address.
-  Fix: store it in a cookie, or drop the prefill.
+src/routes/(staff)/+layout.server.ts:5 - auth-not-in-layout-load: the role check
+  lives only in the layout `load`
+  Impact: a child `load` that never awaits its parent still runs and returns
+  staff data to a signed-in customer.
+  Fix: check `event.locals.user.role` in `handle` for the whole subtree.
 
-src/routes/login/+page.server.ts:21 - fail-not-error: `error(400, ...)` for a
-  missing field
-  Impact: renders +error.svelte and discards everything the user typed.
-  Fix: `return fail(400, { email, missing: true })` and render the message from
-  the `form` prop.
+## src/lib/Tabs.svelte
+
+src/lib/Tabs.svelte:9 - state-by-reference: `setContext('tab', current)` passes
+  the value, not a getter
+  Impact: every panel keeps the tab that was active when it mounted.
+  Fix: `setContext('tab', () => current)` and call it in the panels.
 
 ## Verdict
-1 cross-request leak, 1 mutation, 0 reactivity. Fix the module-scope state
-first — it is a data leak, not a UX problem.
+1 auth placement, 1 reactivity, 0 mutation. Fix the role check first — it
+exposes data, while the stale tab is a display bug.
 ```
 
 ## Environment

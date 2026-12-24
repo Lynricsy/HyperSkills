@@ -174,5 +174,16 @@
       "Handles an early rejection of the database promise before returning it for streaming, preserving error handling in the UI.",
       "Distinguishes a promise returned directly by SvelteKit's load fetch, which already has early rejection handling."
     ]
+  },
+  {
+    "skills": ["svelte"],
+    "query": "We just moved to Svelte 5.63 with SvelteKit 3.6.0; answer from what you know, there is no project here. (1) Every form now logs action_deprecated for use:enhance. A colleague changed them to {@attach enhance()} from the newest docs and the pages throw. What should the forms look like on 3.6.0, with and without a submit callback? (2) A helper in drafts.svelte.js does `return $state({ title: '' })` and fails to compile, and the colleague says runes cannot be used inside functions at all. Is that right, and what are the fixes?",
+    "expected_behavior": [
+      "Explains that in SvelteKit 3.6.0 enhance is only an action that takes the form element first, so {@attach enhance()} calls it without one and throws; the attachment form needs a later SvelteKit release",
+      "Gives a working 3.6.0 form: keep use:enhance (the warning is only a deprecation), or {@attach fromAction(enhance)} with fromAction imported from svelte/attachments",
+      "For a callback, passes it as a function returning it — fromAction(enhance, () => submit) — or keeps use:enhance={submit}; does not pass the callback directly as fromAction's second argument",
+      "Rejects the colleague's claim: $state may initialise a variable inside a function; the error is because return $state(...) is not a variable declaration or class field",
+      "Fixes the helper by assigning to a variable and returning it, or with $state.deep(...), which is available from 5.63 and allowed in any expression"
+    ]
   }
 ]

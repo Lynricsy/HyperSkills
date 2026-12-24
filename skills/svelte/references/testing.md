@@ -144,19 +144,18 @@ Forgetting `cleanup()` leaks the scope into the next test in the file.
 `vitest-browser-svelte` renders into the real browser and returns locators:
 
 ```ts
-// Counter.svelte.test.ts
+// VolumeSlider.svelte.test.ts
 import { page } from 'vitest/browser';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import Counter from './Counter.svelte';
+import VolumeSlider from './VolumeSlider.svelte';
 
-test('increments', async () => {
-  await render(Counter, { start: 0 });
+test('mutes', async () => {
+  await render(VolumeSlider, { level: 40 });
 
-  const button = page.getByRole('button', { name: /increment/i });
-  await button.click();
+  await page.getByRole('button', { name: 'Mute' }).click();
 
-  await expect.element(button).toHaveTextContent('Increment: 1');
+  await expect.element(page.getByRole('status')).toHaveTextContent('Volume: 0');
 });
 ```
 
@@ -166,8 +165,8 @@ Rules that keep these tests from rotting:
   `container.querySelector` is not, and it couples the test to markup.
 - `render` from `vitest-browser-svelte` 3 is async: `await` it (and `unmount`).
 - Vitest 5 matches locator names and text exactly by default, and
-  `toHaveTextContent` compares the whole text: `getByText('Save')` misses
-  "Save draft". Use the full string, a `RegExp`, `{ exact: false }`, or
+  `toHaveTextContent` compares the whole text: `getByText('Delete')` misses
+  "Delete account". Use the full string, a `RegExp`, `{ exact: false }`, or
   `toMatchTextContent` for a partial check.
 - Locators are strict: two matches is an error. Narrow the query before
   reaching for `.first()`.
@@ -201,16 +200,17 @@ assert on the return value; there is no framework harness to set up.
 import { expect, test } from 'vitest';
 import { load, actions } from './+page.server';
 
-test('rejects a missing email', async () => {
-  const result = await actions.login({
+test('rejects a blank title', async () => {
+  const result = await actions.rename({
     request: new Request('http://localhost', {
       method: 'POST',
-      body: new URLSearchParams({ email: '' })
+      body: new URLSearchParams({ title: '' })
     }),
-    cookies: { set: () => {} }
+    locals: { user: { id: 'u1' } },
+    params: { id: 'b1' }
   } as never);
 
-  expect(result).toMatchObject({ status: 400, data: { missing: true } });
+  expect(result).toMatchObject({ status: 400, data: { blank: true } });
 });
 ```
 

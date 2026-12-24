@@ -1,6 +1,6 @@
 # Components and templates
 
-Verified against: Svelte 5.57.
+Verified against: Svelte 5.63.
 
 ## Contents
 
@@ -65,8 +65,8 @@ possible without slot props.
 
 `{@attach fn}` (Svelte 5.29+) runs `fn(element)` in an effect when the element
 mounts and re-runs it when state read inside `fn` changes; the returned function
-is the teardown. `use:action` runs once and never reacts, and its `update`
-callback is legacy API — prefer an attachment for any new DOM or third-party
+is the teardown. `use:action` runs once and never reacts, and is deprecated
+since 5.62 (`action_deprecated`) — use an attachment for any DOM or third-party
 library integration.
 
 ```svelte
@@ -91,6 +91,11 @@ the outer function runs once, the inner effect re-runs.
 An element can carry any number of attachments, and an attachment can be spread
 onto a component through props with `createAttachmentKey`.
 
+A library that only ships actions needs no rewrite: `fromAction` from
+`svelte/attachments` converts one. Its second argument is a function returning
+the action's parameter, not the parameter itself:
+`use:bar={value}` becomes `{@attach fromAction(bar, () => value)}`.
+
 ## Keyed each blocks
 
 ```svelte
@@ -110,8 +115,9 @@ which is exactly what happens when a list is refetched and every object is new.
 Reference comparisons against list items (`selected === row`) break for the same
 reason; compare ids.
 
-Avoid destructuring in the each declaration if the item is bound or mutated:
-`{#each items as { count }}` with `bind:value={count}` binds to a local copy.
+Do not destructure in the each declaration if the item is bound or mutated:
+`{#each items as { count }}` with `bind:value={count}` is a compile error in
+runes mode. Bind `item.count` instead.
 
 ## Bindings
 
@@ -173,8 +179,14 @@ from event handlers, not from an `await` outside a tracked scope, and not from
 code that ran during setup of a parent. Providing `failed` or `onerror` is what
 makes it a boundary at all; without either, the error keeps propagating.
 
+During SSR a boundary catches nothing by default: a throw while rendering fails
+the whole response. SvelteKit 3 changes that by routing render errors through
+`handleError` to the nearest boundary; on SvelteKit 2 it needs
+`kit.experimental.handleRenderingErrors`.
+
 The `pending` snippet renders while the boundary's contents resolve for the
-first time and requires `experimental.async`.
+first time and requires `experimental.async`. On the server the boundary renders
+only that snippet, so keep content that must be in the HTML outside it.
 
 ## Styling a component and its children
 
@@ -200,8 +212,8 @@ that only matches child-component markup is scoped away and does nothing.
 ## Class and style attributes
 
 Since Svelte 5.16 the `class` attribute accepts objects and arrays, flattened by
-clsx. Use that instead of the `class:` directive, because it composes with an
-incoming `class` prop:
+clsx. Use that instead of the `class:` directive (deprecated since 5.62), because
+it composes with an incoming `class` prop:
 
 ```svelte
 <script>
@@ -210,5 +222,8 @@ incoming `class` prop:
 
 <div class={['card', { active }, className]}>...</div>
 ```
+
+One difference when converting: `class:active={false}` removes an `active` that
+another entry supplied; `{ active: false }` in an array does not.
 
 <!-- sources: svelte-ai-tools, svelte-core, spences10-svelte, ejirocodes-svelte5, awesome-copilot, svelte-dev-docs -->

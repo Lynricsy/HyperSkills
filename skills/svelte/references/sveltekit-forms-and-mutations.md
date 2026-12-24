@@ -1,6 +1,6 @@
 # Form actions, progressive enhancement, and remote functions
 
-Verified against: SvelteKit 2.70 and 3.1.
+Verified against: SvelteKit 2.70 and 3.6.
 
 ## Contents
 
@@ -24,19 +24,19 @@ import { fail, redirect } from '@sveltejs/kit';
 
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
-  login: async ({ request, cookies, url }) => {
+  rename: async ({ request, locals, params }) => {
     const data = await request.formData();
-    const email = String(data.get('email') ?? '');
+    const title = String(data.get('title') ?? '').trim();
 
-    if (!email) return fail(400, { email, missing: true });
+    if (!title) return fail(400, { title, blank: true });
 
-    cookies.set('session', await issueSession(email), { path: '/', httpOnly: true });
-    redirect(303, url.searchParams.get('next') ?? '/dashboard');
+    await renameBoard(locals.user, params.id, title);
+    return { renamed: true };
   },
 
-  logout: async ({ cookies }) => {
-    cookies.delete('session', { path: '/' });
-    redirect(303, '/');
+  archive: async ({ locals, params }) => {
+    await archiveBoard(locals.user, params.id);
+    redirect(303, '/boards');
   }
 };
 ```
@@ -48,15 +48,15 @@ export const actions = {
   let { data, form }: PageProps = $props();
 </script>
 
-<form method="POST" action="?/login" use:enhance>
-  <input name="email" type="email" value={form?.email ?? ''} />
-  {#if form?.missing}<p class="error">Email is required</p>{/if}
-  <button>Sign in</button>
+<form method="POST" action="?/rename" use:enhance>
+  <input name="title" value={form?.title ?? data.board.title} />
+  {#if form?.blank}<p class="error">A board needs a title</p>{/if}
+  <button>Rename</button>
 </form>
 ```
 
 A default action cannot coexist with named actions in the same file. A named
-action is invoked with `action="?/login"` on the form or `formaction="?/login"`
+action is invoked with `action="?/rename"` on the form or `formaction="?/rename"`
 on a button, which is how one form drives several actions.
 
 Constraints that produce silent failures:
@@ -65,8 +65,9 @@ Constraints that produce silent failures:
   never reaches an action.
 - The action must live in `+page.server.js`. Pointing a form at a `+server.js`
   endpoint and adding `use:enhance` is an error, not a fallback.
-- `enhance` is an import from `$app/forms`, not a global. A missing import
-  leaves `use:enhance` as a no-op directive.
+- `enhance` is an import from `$app/forms`, not a global. A missing import still
+  compiles and then throws `ReferenceError` when the form mounts; `sv check`
+  reports it in `lang="ts"` components.
 - After an action, the page's `load` functions re-run and the return value
   arrives as the `form` prop. `form` is `undefined` on a fresh page load.
 
@@ -89,8 +90,8 @@ misleads the next reader about the control flow and `svelte-migrate` removes it.
 Never call either inside a `try` block; if unavoidable, distinguish them from
 real errors with `isHttpError` / `isRedirect`.
 
-Use `303` after a `POST` so the browser follows with `GET`. `302` re-issues the
-`POST` in some clients and will double-submit.
+Use `303` after a `POST` so the browser follows with `GET`. `307` and `308`
+repeat the `POST` at the new URL; `302` leaves the method up to the client.
 
 ## Cookies in an action
 
@@ -114,14 +115,21 @@ Focus is reset in every case.
 
 A form whose `action` points at another page behaves differently by version.
 SvelteKit 3 navigates to that page on a successful *or* invalid result, as a
-native submission would, and fills that page's `form`; a newsletter widget in a
-layout that must stay put calls `update({ navigate: false })` in its callback.
+native submission would, and fills that page's `form`; a shared form that must
+stay put calls `update({ navigate: false })` in its callback.
 SvelteKit 2 stays on the current page, calls `invalidateAll()` instead of
 `refreshAll()`, and updates `form` / `page.form` only when the action lives on
 the page being submitted from — use `applyAction` there.
 
 That default is what you want most of the time. Reach for a callback only when
 one of those behaviours is wrong for the page.
+
+Svelte 5.62+ warns `action_deprecated` on `use:enhance`. It keeps working. To
+clear the warning on SvelteKit 3.6.0 and earlier, wrap it:
+`{@attach fromAction(enhance)}`, or `{@attach fromAction(enhance, () => submit)}`
+with a callback, with `fromAction` from `svelte/attachments`. The
+`{@attach enhance(submit)}` form in newer documentation needs a later SvelteKit;
+on 3.6.0 the argument is taken for the form element and it throws.
 
 ## Customising the submit callback
 
@@ -174,7 +182,7 @@ if (result.type === 'success') await refreshAll();
 applyAction(result);
 ```
 
-A `fetch('?/login')` with a hand-built body and an `res.ok` check is the version
+A `fetch('?/name')` with a hand-built body and an `res.ok` check is the version
 to reject: the action response is a typed envelope, `res.ok` cannot tell
 `success` from `failure` from `redirect`, the server's messages are discarded,
 and the route stops working without JavaScript.

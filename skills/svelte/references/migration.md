@@ -1,6 +1,6 @@
 # Migrating: Svelte 4 → 5, SvelteKit 1 → 2, SvelteKit 2 → 3
 
-Verified against: Svelte 5.57, SvelteKit 2.70 and 3.1.
+Verified against: Svelte 5.63, SvelteKit 2.70 and 3.6, `sv` 1.12.
 
 ## Contents
 
@@ -50,8 +50,9 @@ alongside `$:` is a compile error.
 | `<svelte:fragment slot="x">` | `{#snippet x()}` | |
 | `<svelte:component this={C}>` | `<C />` where `C` is `$state`/`$derived` | components are dynamic by default |
 | `<svelte:self />` | `import Self from './This.svelte'` | |
-| `use:action` | `{@attach fn}` | attachments react to state |
-| `class:active={active}` | `class={['card', { active }]}` | clsx-style, Svelte 5.16+ |
+| `use:action={arg}` | `{@attach fn}`, or `{@attach fromAction(action, () => arg)}` | attachments react to state |
+| `class:active={active}` | `class={['card', { active }]}` | clsx-style, Svelte 5.16+; `npx sv migrate class` |
+| `{@const x = y}` | `{const x = $derived(y)}` | runes mode, Svelte 5.56+; `npx sv migrate const` |
 | `writable(...)` + `$store` | class or object with `$state` fields | see `state-sharing-and-ssr.md` |
 | `onMount` + `onDestroy` pair | one `$effect` returning a teardown | |
 | `beforeUpdate` / `afterUpdate` | `$effect.pre` / `$effect` plus `tick()` | intent-dependent; not automated |
@@ -75,6 +76,12 @@ calls. Two escape hatches appear in the output and both are meant to be removed:
 Not attempted at all: `createEventDispatcher` (changing it breaks the
 component's consumers, which the script cannot see) and
 `beforeUpdate`/`afterUpdate` (intent is unrecoverable).
+
+`class:`, `{@const}` and `use:` still compile in runes mode, so they survive
+this migration; Svelte 5.62+ reports each as a deprecation warning. Run
+`npx sv migrate class` and `npx sv migrate const` as separate commits, and grep
+for `@migration-task` again: both leave one where the rewrite could change
+behaviour.
 
 ## Judgement calls the script cannot make
 
