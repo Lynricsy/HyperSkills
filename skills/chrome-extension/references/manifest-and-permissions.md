@@ -1,6 +1,6 @@
 # Manifest and the permissions model
 
-Verified against: Chrome 148 documentation on developer.chrome.com.
+Verified against: Chrome 148 documentation on developer.chrome.com; CSP and gesture behaviour re-run on Chrome 161.
 
 ## Contents
 
@@ -18,9 +18,9 @@ Verified against: Chrome 148 documentation on developer.chrome.com.
 ```jsonc
 {
   "manifest_version": 3,
-  "name": "Tab Time",
+  "name": "Reading Queue",
   "version": "1.2.0",                  // 1-4 dot-separated integers, each < 65536
-  "description": "Shows how long you spend on each site today.",
+  "description": "Saves pages to read later and reminds you about them.",
   "minimum_chrome_version": "120",     // only when you rely on a newer API
   "permissions": ["storage", "activeTab", "alarms"],
   "host_permissions": [],
@@ -99,7 +99,9 @@ user grant it when they first use the feature. Request it from a real user gestu
 const granted = await chrome.permissions.request({ origins: ['https://example.com/*'] });
 ```
 
-The call must be reached with no `await` before it in the gesture's synchronous turn (see
+In a popup, options page or side panel the click stays valid for about five seconds, so a
+short `await` before the call is fine and a slow one is not. In the worker, reached through a
+message, there is no such window: any `await` before the call loses the gesture (see
 `service-worker.md`). Check with `chrome.permissions.contains()` before using the
 capability every time — the user can revoke it from the extension's details page, and
 `chrome.permissions.onRemoved` fires when they do.
@@ -134,15 +136,16 @@ policy *is* customisable:
 ```
 
 A sandbox page has no extension APIs and no access to non-sandboxed pages; you talk to it
-with `postMessage` through an iframe. A `blob:` URL or `iframe.srcdoc` gives you a
-separate origin with the same trade-off. Reaching into `iframe.contentDocument` directly
-throws a `SecurityError` — the isolation is the point.
+with `postMessage` through an iframe. Reaching into `iframe.contentDocument` directly
+throws a `SecurityError` — the isolation is the point. A `blob:` URL or `iframe.srcdoc`
+created by an extension page is not a substitute: both inherit that page's CSP, so inline
+scripts and `eval` stay blocked with or without a `sandbox` attribute.
 
 ## Web-accessible resources
 
 ```jsonc
 "web_accessible_resources": [{
-  "resources": ["bridge.js", "icons/badge.svg"],
+  "resources": ["editor-probe.js", "icons/badge.svg"],
   "matches": ["https://shop.example.com/*"]
 }]
 ```

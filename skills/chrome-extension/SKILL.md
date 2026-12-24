@@ -4,7 +4,7 @@ description: "Builds Chrome browser extensions with Manifest V3, service workers
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -62,9 +62,11 @@ Paths below are relative to this skill's directory.
 8. Never keep the worker alive artificially. Split long work into alarm-driven steps with
    a persisted cursor; a keep-alive ping hides the bug instead of fixing it.
 9. Return a literal `true` from a `runtime.onMessage` listener that answers
-   asynchronously, and `return` early from one that does not recognise the message. An
-   `async` listener returns a `Promise`, which is truthy but not `true`, so the sender's
-   `sendMessage` resolves with `undefined` and nothing reports an error.
+   asynchronously, and `return` early from one that does not recognise the message. Do not
+   mark the listener `async`. Where Chrome ignores the returned promise (before 148, and
+   during its gradual rollout) the sender gets `undefined`; where Chrome honours it, the
+   listener answers *every* message, so its empty return beats the listener that was going
+   to reply.
 10. A content script cannot see page JavaScript: its world is isolated and only the DOM is
     shared. To read a page global, either declare `world: "MAIN"` (which loses every
     `chrome.*` API) or inject a small page-world bridge and post the value back.
@@ -104,7 +106,8 @@ Paths below are relative to this skill's directory.
 21. The `extension_pages` CSP cannot be relaxed past
     `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'`. Adding `'unsafe-eval'` or
     a remote origin makes Chrome refuse to install the extension. Evaluate untrusted code
-    in a sandboxed page, a `blob:` iframe or `srcdoc` instead.
+    only in a page listed under the manifest's `sandbox.pages`: `blob:` and `srcdoc` iframes
+    inherit the extension page's CSP, even with a `sandbox` attribute.
 22. Ship every line of executable code inside the package. A CDN `<script>`, an
     `import()` of an http URL, or a dependency that fetches code is remotely hosted code:
     a store rejection labelled Blue Argon, and usually hiding inside a dependency rather
@@ -258,19 +261,16 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-src/background.js
-  L14 blocking - localStorage does not exist in a service worker; this line throws a
-       TypeError and aborts the worker's first pass, so no listener below it registers.
-       before: const raw = localStorage.getItem('secondsPerHost');
-       after:  const { secondsPerHost = {} } = await chrome.storage.local.get('secondsPerHost');
-  L22 blocking - tabs.onActivated is registered after an await, so it does not exist when
-       a restarted worker is handed the queued event. Register at the top level and read
-       settings inside the handler.
-  L47 important - alarms.create with periodInMinutes 0.1 relies on the 1-second floor
-       that only Chrome 153+ has; Chrome 120–152 clamp an installed extension to 30
-       seconds. Declare minimum_chrome_version "153" or design for a 30-second tick.
-  L52 minor - the onMessage listener does not return early for unknown types, so it
-       answers messages meant for other listeners.
+src/notes-sync.js
+  L21 blocking - all notes are written to chrome.storage.sync under one key. An item is
+       capped at 8 KB, so the write is rejected once the list grows and notes are lost.
+       before: await chrome.storage.sync.set({ notes });
+       after:  await chrome.storage.local.set({ notes });
+
+src/menus.js
+  L6 important - contextMenus.create runs at the top level, so every worker restart tries to
+       create an id that already exists and logs an error. Create it in runtime.onInstalled.
+  L19 minor - the click handler branches on a menu id that no longer exists.
 
 src/manifest.json
   ✓ pass

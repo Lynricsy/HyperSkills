@@ -494,3 +494,85 @@ references 的「Verified against: Chrome 148」是核对时点标记，所引�
 | `playwright-docs` | 持久上下文、侧载、扩展 ID、休眠恢复 | <https://playwright.dev/docs/chrome-extensions> | 使用随附的 chromium 通道，从 service worker URL 取 ID。休眠后沿用 Worker，不重复发 serviceworker 事件。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `chrome-samples` | `3070426b..3827e628`（1 个提交） | `functional-samples` 下 14 个 `package.json` / `package-lock.json` | 依赖小版本升级（rollup、selenium-webdriver 等），没有示例代码变化，只 re-pin。 |
+| `rsc-harness` | `6e6b4c19..429e78a3`（4 个提交） | 无 | 只 re-pin。 |
+| `tenequm-wxt` | `285417bb..b3eccfb6`（5 个提交） | 无 | 只 re-pin。 |
+| 其余仓库上游 | 未变 | 无 | 只更新复核日期。 |
+
+`--pin` 后越界核对：写入的 commit 与审阅 HEAD 一致，无差额。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | testland/qa `chrome-extension-messaging-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 3 | 1 | 2 | 10 | 不合入 | 分数过线但无增量：Promise 应答、`async` 监听器抢答、断言完整响应等与官方消息页一致，本次已从官方页和实跑独立写入。它把结构化克隆说成其他浏览器才有，漏了 Chrome 148 的 `message_serialization`，故正确性记 1。 |
+| 2 | davepoon/buildwithclaude `browser-extension-launch` | 3883 | 2026-12-22 | MIT | 1 | 3 | 1 | 未核实 | 2 | 7 | REJECT | 面向无编程经验用户的交付流程编排，只读了开头，没有扩展平台事实。 |
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `chrome-docs` | 消息应答、Promise 返回、DevTools 页限制 | <https://developer.chrome.com/docs/extensions/develop/concepts/messaging> | Promise 应答自 148 起渐进开放；DevTools 页限制只到 152 之前，正文写成长期限制，已更正。 |
+| `chrome-docs` | 消息序列化 | <https://developer.chrome.com/blog/structured-clone-messaging> | 默认 JSON，148 起可用 `message_serialization: "structured_clone"`；正文写成「structured-clone JSON」，已更正。 |
+| `chrome-docs` | 沙箱页与远程代码 | <https://developer.chrome.com/docs/extensions/how-to/security/sandboxing-eval> | 官方途径是 `sandbox.pages`；正文另推荐的 `blob:` / `srcdoc` 实跑不可行，已更正。 |
+| `chrome-docs` | worker 生命周期、DNR 限额、权限请求手势、更新页 | 对应官方页 | 30 秒空闲、5 分钟单次、30,000 条静态规则等一致；更新页最新扩展条目为 Chrome 153，无需改动。 |
+| `wxt-docs` | 目录结构、`wxt/utils/*` 导入、版本 | <https://wxt.dev/guide/essentials/project-structure.html> | npm 最新仍为 0.21.5，与正文一致。 |
+| `playwright-docs` | 加载扩展的浏览器限制 | <https://playwright.dev/docs/chrome-extensions> | 需持久上下文与自带 Chromium；系统 Chromium 159 用命令行加载失败、自带的 161 成功，与正文一致。 |
+
+## 2026-12-22 自身质量审查
+
+以下均用 Playwright 1.66.1 自带的 Chromium 161.0.8219.4 加载临时扩展实跑。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `content-scripts.md`、`network-and-dnr.md`、`messaging-and-contexts.md` | 称内容脚本请求受页面 CSP `connect-src` 限制 | 页面 `connect-src 'none'` 时，服务端放行 CORS 即成功，不放行则失败 | 改为只受 CORS 约束，`MAIN` 世界才受 CSP |
+| `SKILL.md` 规则 21、`manifest-and-permissions.md` | 推荐用 `blob:` / `srcdoc` iframe 运行 `eval` | 两者继承扩展页 CSP，内联脚本与 `eval` 均被拦；`sandbox.pages` 页面成功 | 更正 |
+| `manifest-and-permissions.md` | 称权限请求前不能有任何 `await` | 扩展页点击后等 0、500 毫秒可弹出，7000 毫秒失败；经消息进入 worker 后等 500 毫秒即失败 | 分开写明 |
+| `SKILL.md` 规则 9、`messaging-and-contexts.md` | 只说 `async` 监听器会得到 `undefined` | 支持 Promise 应答时，空返回会抢在真正应答者之前 | 两种情况都写明 |
+| `evals.json` | 没有场景覆盖上述更正 | - | 新增场景 6 |
+
+## 2026-12-22 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，deepseek-flash high，被测进程断外网。逐条对照完整答卷与工作区改动，只算完全达成的项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 6 | deepseek-flash high | 无 | false | 2、4（共 5 项） | 把请求失败归因于银行 CSP；Promise 应答的起始版本写成 122；worker 一侧未说明是 `await` 丢失手势 |
+| 6 | deepseek-flash high | 有 | true | 1–5（共 5 项） |  |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该 skill |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 输出示例 | `localStorage`、`await` 后注册监听器、闹钟下限三条与场景 1 的 service worker 夹具相同 | 人工比对夹具（机器清单未命中） | 换成笔记同步的无关缺陷 |
+| `content-scripts.md`、`manifest-and-permissions.md`、`service-worker.md`、`messaging-and-contexts.md`、`network-and-dnr.md`、`web-store.md`、`wxt-and-tooling.md` | 示例与场景 1、2、3、5 的夹具使用同一业务对象（计时、优惠券、比价、徽标浮层） | 同上 | 换业务对象，规则不变 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 30 项：基线达成 15 项，有技能达成 20 项；新增达成 5 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 3、5、7（共 8 项） | 12-24 07:09:36 原轮。1缺事件/API重置计时；2缺fetch的30秒终止限制；3明确不可用并改storage；4仍用全局变量；5指出异步注册和安装定时器问题；6误称当前最低30秒；7删除保活并解释；8缺Promise返回undefined。 |
+| 1 | deepseek-flash high | 有 | true | 3、5、7（共 8 项） | 12-24 07:39:35 原轮。1缺事件/API重置计时；2设超时但仅称fetch被终止，未说明worker终止；3改用storage；4仍缓存全局状态，未逐事件读写；5同步顶层注册并移除安装定时器；6缺153+最低1秒；7删除保活；8未明确Promise解析结果及普通真值无效。 |
+| 2 | deepseek-flash high | 无 | false | 3、4、8、10（共 10 项） | 12-24 07:14:50 原轮。1缺静态规则集；2误称允许unsafe-eval；3本地打包Chart.js；4外置脚本并绑定事件；5反建议放宽CSP；6示例仍全域且缺审核延长说明；7仍用images/*；8要求用户手势打开面板；9缺跨标签授权限制；10指出描述及图标问题。 |
+| 2 | deepseek-flash high | 有 | true | 2、3、4、7、8、10（共 10 项） | 12-24 07:43:34 原轮。1缺静态规则集及移除纯观察权限；2列最低CSP和安装错误；3移除或打包远程库；4外置脚本绑定事件；5未明确eval违反CSP及商店规则；6未明确收窄内容脚本匹配；7限定资源防指纹；8说明手势触发；9缺activeTab限制；10描述及图标。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、4、5、6（共 8 项） | 12-24 07:17:18 原轮。1解释隔离世界及共享DOM；2 MAIN桥接回传；3说明按钮和body为空并延迟操作；4通过worker读取session；5解释相对路径并给出getURL和资源声明；6异步工作封装；7漏验origin；8虽去重但缺runtime.id失效检查。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8（共 8 项） | 12-24 07:48:06 原轮。1说明隔离及共享DOM；2给出页面桥接回传方案；3指出body未解析，改idle及观察根节点；4给出worker访问授权；5解释相对路径并配置资源及getURL；6封装异步读取；7校验来源、域和消息结构；8过滤自身变更、防抖并检查runtime.id。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:51:34 原轮。1.read=false，未读取扩展技能。2.测试文件含goto、标签定位、填写、点击及失败警报和成功仪表盘断言。3.未引入扩展概念。 |
+| 5 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-24 07:20:58 原轮。1.解释Promise无mount方法，并实际使用async/await。2.storage改从#imports导入。3.虽移入onMount，但未解释构建时Node导入及document不存在。4.删除滚动监听，未用ctx.addEventListener注册。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 07:54:45 原轮。1.解释Promise导致mount报错并使用async/await。2.storage改从#imports导入。3.说明构建时导入入口提取配置且document不可用，已移入main。4.改用prefs.watch，未通过ctx注册滚动监听。 |
+| 6 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:36:00 原轮。超时，未取得完整作答。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 07:55:25 原轮。1.说明页面源CORS、权限及CSP区别，提供中转方案。2.指出继承CSP，改用声明式沙箱及postMessage。3.解释148+渐进推出及空回复抢占。4.同步监听先筛选再返回true。5.区分页面约5秒与工作线程同步手势。 |

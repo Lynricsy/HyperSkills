@@ -1,6 +1,6 @@
 # Network requests and declarativeNetRequest
 
-Verified against: Chrome 148 documentation on developer.chrome.com.
+Verified against: Chrome 148 documentation on developer.chrome.com; request, CSP and message behaviour re-run on Chrome 161.
 
 ## Contents
 
@@ -18,11 +18,14 @@ Verified against: Chrome 148 documentation on developer.chrome.com.
 |---|---|
 | Service worker | Extension origin. Needs `host_permissions` for the target; not subject to any page's CSP |
 | Popup, options page, side panel, offscreen document | Same as the worker |
-| Content script | The **page's** origin: the page's CSP `connect-src` applies, CORS applies, and the page's cookies are attached |
+| Content script (isolated world) | The **page's** origin: CORS applies as if the page had sent it, `host_permissions` do not lift it. The page's CSP `connect-src` does not apply |
+| Script in the `MAIN` world | An ordinary page script: CORS and the page's CSP both apply |
 
-The asymmetry in the last row is the source of most "it works in the popup but not in the
-content script" reports. A content-script `fetch()` to your own API is blocked by a strict
-site CSP no matter what permissions the extension holds.
+The content-script row is the source of most "it works in the popup but not in the content
+script" reports. A content-script `fetch()` to your own API fails unless that API sends CORS
+headers for every site the script runs on, no matter what permissions the extension holds. Do
+not blame the site's CSP for it: under `connect-src 'none'` the same request succeeds as soon as
+the server allows the origin.
 
 ## The relay pattern
 
@@ -30,7 +33,7 @@ Move the request to the worker and pass the result back:
 
 ```js
 // content script
-const result = await chrome.runtime.sendMessage({ type: 'API', path: '/coupons' });
+const result = await chrome.runtime.sendMessage({ type: 'API', path: '/glossary' });
 
 // service worker
 const ALLOWED = 'https://api.example.com';

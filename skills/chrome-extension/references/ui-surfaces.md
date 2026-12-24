@@ -143,8 +143,8 @@ The panel path resolves from the **extension root**, not from the directory of t
 calling `create()`. A relative-looking `'panel/panel.html'` from inside `devtools/`
 silently produces an empty panel.
 
-A devtools page also disables promise-returning `onMessage` listeners for the whole
-extension, so keep to `return true` (see `messaging-and-contexts.md`).
+Before Chrome 152 a devtools page also disables promise-returning `onMessage` listeners for the
+whole extension, so keep to `return true` (see `messaging-and-contexts.md`).
 
 ## Injected UI on a page
 

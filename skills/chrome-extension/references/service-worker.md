@@ -45,15 +45,15 @@ silently — there is no error.
 ```js
 // Wrong: the listener only exists after the storage read resolves.
 async function init() {
-  const { settings } = await chrome.storage.local.get('settings');
-  chrome.tabs.onActivated.addListener((info) => track(info, settings));
+  const { rules } = await chrome.storage.local.get('rules');
+  chrome.bookmarks.onCreated.addListener((id, node) => file(node, rules));
 }
 init();
 
 // Right: register at the top level, read configuration inside the handler.
-chrome.tabs.onActivated.addListener(async (info) => {
-  const { settings } = await chrome.storage.local.get('settings');
-  track(info, settings);
+chrome.bookmarks.onCreated.addListener(async (id, node) => {
+  const { rules } = await chrome.storage.local.get('rules');
+  await file(node, rules);
 });
 ```
 

@@ -17,10 +17,7 @@
   {
     "skills": ["chrome-extension"],
     "query": "Review coupon-finder-manifest.json and coupon-finder-popup.html in this directory before we submit this extension to the Chrome Web Store. What will fail, what will get us rejected, and what should we change?",
-    "files": [
-      "evals/files/coupon-finder-manifest.json",
-      "evals/files/coupon-finder-popup.html"
-    ],
+    "files": ["evals/files/coupon-finder-manifest.json", "evals/files/coupon-finder-popup.html"],
     "expected_behavior": [
       "Says webRequestBlocking is not available to MV3 extensions and the request-blocking work must move to declarativeNetRequest with a static ruleset, and that plain webRequest without blocking should be dropped if only observation is left",
       "Says the extension_pages content security policy cannot be relaxed past the minimum script-src 'self' 'wasm-unsafe-eval'; object-src 'self', so both 'unsafe-eval' and the cdn.jsdelivr.net source make Chrome reject the extension at install time with an 'Insecure CSP value' error",
@@ -68,6 +65,18 @@
       "Replaces the removed pre-0.20 `import { storage } from 'wxt/storage'` with `#imports` (or `wxt/utils/storage`, or relies on WXT auto-imports)",
       "Moves `document.title` out of module top level into `main(ctx)` because WXT imports entrypoints in Node at build time to extract metadata, where `document` does not exist",
       "Registers the scroll listener through `ctx.addEventListener(window, 'scroll', ...)` instead of raw `window.addEventListener` so it cleans up automatically when the content script context is invalidated"
+    ]
+  },
+  {
+    "skills": ["chrome-extension"],
+    "query": "Four arguments in our MV3 extension team; settle each one and say what to change. (1) Our content script's fetch() to https://api.ours.example fails on a bank site that sends `connect-src 'none'`, while the same call works from the popup; host_permissions include the API. The team blames the bank's CSP. (2) The options page must evaluate formulas the user types. One proposal is an `<iframe sandbox=\"allow-scripts\">` filled through srcdoc or a blob: URL and calling eval inside it. (3) After we changed one of our two runtime.onMessage listeners to `async (msg) => { if (msg.type !== 'A') return; ... }`, replies for type 'B', which the other listener sends later with `return true`, now arrive as null or undefined for some users only. (4) A reviewer rejected `await chrome.storage.local.get('x'); await chrome.permissions.request(...)` in the options page click handler because there may be no await before the request. Is that right, and is it the same when the service worker makes the request after a message from the page? Answer from what you know; there is no project here.",
+    "files": [],
+    "expected_behavior": [
+      "(1) Says the cause is CORS, not the bank's CSP: an isolated-world request is sent with the page's origin and host_permissions do not lift CORS there, while the page's connect-src does not govern it; fixes it by relaying through the service worker (or sending CORS headers)",
+      "(2) Rejects the srcdoc/blob: iframe because it inherits the extension page's CSP even with the sandbox attribute, so eval stays blocked; uses a page listed in the manifest's sandbox.pages and postMessage instead",
+      "(3) Explains that where Chrome supports promise replies (148+, gradual rollout) an async listener returns a promise for every message, so its empty result answers 'B' before the real listener does; which is why only some users see it",
+      "(3) Fixes it with a non-async listener that checks the type first and then returns true (or a promise) only for its own message",
+      "(4) Says the options page is fine: the click stays valid for a few seconds, so a short await does not lose it; but in the service worker any await before permissions.request loses the gesture"
     ]
   }
 ]

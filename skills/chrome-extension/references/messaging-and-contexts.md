@@ -1,6 +1,6 @@
 # Messaging and execution contexts
 
-Verified against: Chrome 148 documentation on developer.chrome.com.
+Verified against: Chrome 148 documentation on developer.chrome.com; request, CSP and message behaviour re-run on Chrome 161.
 
 ## Contents
 
@@ -29,7 +29,7 @@ Verified against: Chrome 148 documentation on developer.chrome.com.
  │ content script       │    │ page / MAIN-world script│          │
  │ isolated world       │◄──►│ page realm              │          │
  │ runtime + storage    │ DOM│ no chrome.* at all      │          │
- │ page origin & CSP    │ msg│ page origin & CSP       │          │
+ │ page origin & CORS   │ msg│ page origin, CORS & CSP │          │
  └──────────────────────┘    └─────────────────────────┘          │
 ```
 
@@ -66,21 +66,27 @@ be called later.
 
 ```js
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type !== 'GET_REPORT') return;      // let other listeners see it
-  buildReport().then(sendResponse, (err) => sendResponse({ error: err.message }));
+  if (message.type !== 'TRANSLATE') return;       // let other listeners see it
+  translate(message.text).then(sendResponse, (err) => sendResponse({ error: err.message }));
   return true;                                    // literal true, not a truthy value
 });
 ```
 
 Without the `return true`, the channel closes when the listener returns and the sender's
-`await chrome.runtime.sendMessage(...)` resolves with `undefined` — no error anywhere. An
-`async` listener is the same trap in disguise: it returns a `Promise`, which is truthy but
-is not `true`, so use the wrapper shape above instead of marking the listener `async`.
+`await chrome.runtime.sendMessage(...)` resolves with `undefined` — no error anywhere.
 
 From Chrome 148 a listener may return a promise directly, but the capability is rolling
-out gradually and is disabled for extensions that declare a `devtools_page`. `return true`
-works either way, so make it the default and treat promise return as an optimisation you
-do not depend on.
+out gradually, and before Chrome 152 it is off for extensions that declare a
+`devtools_page`. `return true` works either way, so make it the default.
+
+An `async` listener is wrong on both sides of that rollout, so use the wrapper shape above:
+
+- promise support off: the returned promise is truthy but not `true`, so the channel closes
+  and the sender gets `undefined`;
+- promise support on: an `async` function returns a promise for *every* message, including the
+  ones it ignores. That empty reply arrives first and wins over another listener that returned
+  `true` and is still working. If you do return promises, return them from a non-`async`
+  listener, after the type check.
 
 Also reject early: a listener that does not recognise the message must `return` without
 calling `sendResponse`, or it will answer messages meant for another listener.
@@ -114,9 +120,12 @@ option is the one that also works when the page is closed and opened later.
 
 ## Typed protocols
 
-Message payloads are structured-clone JSON: no `Map`, `Set`, `Date`-as-`Date`, class
-instance or function survives the hop. Keep payloads small — a large blob is copied, and
-copying it on every mutation is a real cost.
+Message payloads are JSON-serialised by default: a `Map` or `Set` arrives as `{}`, a `Date` as
+a string, and class instances lose their type. From Chrome 148 the manifest key
+`"message_serialization": "structured_clone"` keeps `Map`, `Set` and `Date` intact; older
+versions ignore the key and fall back to JSON, so set `minimum_chrome_version` before relying on
+it. Functions never survive. Keep payloads small — a large blob is copied, and copying it on
+every mutation is a real cost.
 
 Give every message a `type` from a shared union and route on it in one place. In a
 TypeScript project this is worth a discriminated union and one `sendMessage` wrapper per

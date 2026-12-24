@@ -21,8 +21,9 @@ page is `undefined` in the content script, and a library the page loaded is not 
 either. `world` defaults to `ISOLATED`; the DOM is the only shared surface.
 
 What a content script *does* get: `chrome.runtime` messaging, `chrome.storage`,
-`chrome.i18n`, and — because it runs in the page's origin — the page's cookies, CSP and
-CORS rules for any network request it makes itself.
+`chrome.i18n`, and — because it runs in the page's origin — the page's cookies and CORS
+rules for any network request it makes itself. The page's CSP does not apply to those
+requests; it does apply to code running in the `MAIN` world.
 
 ## Reaching page JavaScript
 
@@ -38,7 +39,7 @@ back through the DOM.
 
 ```js
 // content script (isolated world)
-const url = chrome.runtime.getURL('bridge.js');   // must be web-accessible
+const url = chrome.runtime.getURL('editor-probe.js');   // must be web-accessible
 const el = document.createElement('script');
 el.src = url;
 el.onload = () => el.remove();
@@ -47,12 +48,12 @@ document.documentElement.append(el);
 window.addEventListener('message', (event) => {
   if (event.source !== window) return;             // reject other frames
   if (event.origin !== location.origin) return;
-  if (event.data?.channel !== 'price-watcher') return;
-  chrome.runtime.sendMessage({ type: 'PRICE_SEEN', price: event.data.price });
+  if (event.data?.channel !== 'editor-probe') return;
+  chrome.runtime.sendMessage({ type: 'LANGUAGE_CHANGED', language: event.data.language });
 });
 ```
 
-Two failures cluster here. A bare `src = 'bridge.js'` resolves against the *page's*
+Two failures cluster here. A bare relative `src` resolves against the *page's*
 origin, so the page 404s — always go through `chrome.runtime.getURL()`. And the file must
 be listed in `web_accessible_resources`, which also exposes it to every script on the
 matched sites, so keep bridges tiny and list them individually rather than with a
@@ -83,7 +84,7 @@ injection mechanism at each document stage.
 
 ```jsonc
 "content_scripts": [{
-  "matches": ["https://shop.example.com/product/*"],
+  "matches": ["https://docs.example.com/edit/*"],
   "js": ["content.js"],
   "run_at": "document_idle"        // world defaults to ISOLATED
 }]

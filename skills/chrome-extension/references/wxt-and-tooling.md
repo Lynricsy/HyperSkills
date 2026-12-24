@@ -59,7 +59,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
     permissions: ['storage', 'alarms'],
-    host_permissions: ['https://shop.example.com/*'],
+    host_permissions: ['https://docs.example.com/*'],
   },
 });
 ```
@@ -89,13 +89,12 @@ export default defineBackground({
 ```
 
 ```ts
-// entrypoints/shop.content.ts
+// entrypoints/outline.content.ts
 export default defineContentScript({
-  matches: ['https://shop.example.com/*'],
-  runAt: 'document_idle',
+  matches: ['https://docs.example.com/*'],
   async main(ctx) {
-    const ui = await createShadowRootUi(ctx, { name: 'pw-root', position: 'inline',
-      anchor: 'body', onMount: mount, onRemove: unmount });
+    const ui = await createShadowRootUi(ctx, { name: 'outline-panel', position: 'overlay',
+      anchor: 'main', onMount: mountOutline, onRemove: unmountOutline });
     ui.mount();
   },
 });

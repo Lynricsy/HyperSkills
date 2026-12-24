@@ -51,12 +51,12 @@ Every `permissions` entry and every `host_permissions` pattern needs its own jus
 field in the dashboard, in plain language a non-engineer can check against the code.
 
 ```
-tabs           - We read the URL of the active tab to look up coupon codes for that
-                 shop. We do not read tab contents and do not store URLs.
+bookmarks      - We add each recipe you clip to a "Recipes" folder. We do not read or
+                 change your other bookmarks.
 host_permissions
-https://*.shop.example.com/*
-               - The extension inserts the coupon banner into product pages on this
-                 retailer's sites.
+https://*.cooking.example.com/*
+               - The extension reads the ingredient list on recipe pages of this site
+                 to build the clipping.
 ```
 
 "Needed for the extension to work" is a rejection. So is a justification that describes a
@@ -72,9 +72,8 @@ An extension must have one narrow purpose, stated in the listing and reflected i
 A bundle of unrelated features gets rejected even when each feature is individually fine.
 When a project genuinely has two purposes, ship two extensions.
 
-This also constrains the permission set: a coupon finder does not need `history`, and a
-reviewer asking "why does a coupon finder read browsing history" is a rejection in
-progress.
+This also constrains the permission set: a recipe clipper does not need `downloads`, and a
+reviewer asking "why does a recipe clipper manage downloads" is a rejection in progress.
 
 ## Privacy disclosure
 
