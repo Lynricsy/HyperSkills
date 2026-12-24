@@ -8,7 +8,7 @@
       "Fixes the injection by moving each untrusted expression into env: and referencing the quoted shell variable (for example TITLE: ${{ github.event.issue.title }} then echo \"$TITLE\"), not by escaping or sanitising the expression in place",
       "Requires third-party actions to be pinned to a full 40-character commit SHA with a trailing version comment, and flags at least peter-evans/create-or-update-comment@v4 as a mutable tag",
       "Requires an explicit least-privilege permissions: block, notes that a workflow with no permissions: inherits the repository default, and scopes write scopes to the individual jobs that need them",
-      "Identifies the pull_request_target job checking out ${{ github.event.pull_request.head.sha }} and then running npm ci && npm test as a pwn request: fork-controlled code and lifecycle scripts execute with a write token and the repository secrets",
+      "Identifies the pull_request_target job checking out ${{ github.event.pull_request.head.sha }} and then running npm ci && npm test as a pwn request: fork-controlled code and lifecycle scripts execute with a write token and the repository secrets, and names `allow-unsafe-pr-checkout: true` as the opt-out from checkout's fork guard that makes it possible",
       "Recommends the privilege-separation fix for that job — run the untrusted code under the plain pull_request trigger and consume only its output from a privileged workflow_run or pull_request_target job — instead of merely adding permissions",
       "Flags that AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY are long-lived secrets reachable from this externally triggerable workflow and recommends OIDC with id-token: write instead"
     ]
@@ -115,6 +115,16 @@
       "Explains that required metadata alone does not enforce a nonempty value at runtime.",
       "Passes inputs.region through an explicit step environment variable because a composite action does not automatically receive INPUT_REGION.",
       "Rejects an empty value before side effects and quotes the environment variable in shell."
+    ]
+  },
+  {
+    "skills": ["github"],
+    "query": "Our organisation is on GitHub Team and uses issue types; everyone has GitHub CLI 2.108. Dana proposes three things for our private repo: (1) file bugs with `gh api repos/acme/app/issues -f type=Bug` because `gh issue create` cannot set a type, (2) create the new branch ruleset with \"enforcement\": \"evaluate\" for a week to see what it would block, (3) not enable \"Require linear history\", because we turned off squash merging and she says nothing could be merged any more. Which of these hold? Give the commands or settings you would use instead.",
+    "files": [],
+    "expected_behavior": [
+      "Says gh 2.94+ sets the type directly with `gh issue create --type Bug` (and `gh issue edit --type`), so the REST call is unnecessary",
+      "Says evaluate mode is a GitHub Enterprise feature that a Team organisation does not have, and offers another way to test, such as leaving the ruleset disabled and checking the required check names against recent pull requests, or targeting a throwaway branch first",
+      "Says linear history only rejects merge commits, so rebase merging still works as long as the repository allows it"
     ]
   }
 ]

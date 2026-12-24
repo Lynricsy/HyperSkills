@@ -4,7 +4,7 @@ description: "Manages GitHub pull requests, issues, Actions workflows, releases 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -79,7 +79,7 @@ registry expects is its own subject, and only the workflow's authentication to i
 11. **Report wall-clock and total runner minutes separately.** Adding a matrix leg cuts the first
     and raises the second; one number hides whichever one the user was paying for.
 12. **Closing keywords only work when the pull request targets the repository's default branch.**
-    `Closes #412` in a PR onto `release/2.x` is inert — no link, and merging closes nothing. Link
+    `Resolves #57` in a PR onto `maint-1.9` is inert — no link, and merging closes nothing. Link
     the issue by hand there and say so.
 13. **A pull-request body is a cover note for reviewers, not a changelog.** Changed behaviour and
     its effect first, then root cause, risk, migration and where to start reading. No default
@@ -126,9 +126,9 @@ Detail in `references/actions-triggers-and-injection.md` and
       script, `Makefile` or agent instruction file a workflow executes. A composite action is
       workflow code too.
 - [ ] In composite actions, `required: true` alone does not reject missing input. Map
-      `${{ inputs.region }}` to `REGION` in each consuming step's `env`. Composite steps
-      have no automatic `INPUT_REGION`. Fail on an empty value before deployment, e.g.
-      `: "${REGION:?region is required}"` in Bash, and pass `"$REGION"` as one argument.
+      `${{ inputs.<name> }}` to a variable in each consuming step's `env`; composite steps have
+      no automatic `INPUT_<NAME>`. Fail on an empty value before the first side effect, e.g.
+      `: "${CHANNEL:?channel is required}"` in Bash, and pass `"$CHANNEL"` as one argument.
 - [ ] For each workflow, read `on:` and fix the trust level before reading the steps. Note which
       jobs hold secrets and which hold a write token.
 - [ ] List every `${{ }}` inside `run:` blocks and inside inputs that the receiving action
@@ -244,9 +244,9 @@ Detail in `references/issues-and-triage.md`.
       change. Report root cause with `file:line`, or say the report is not reproducible.
 - [ ] An empty or unparseable report gets "needs info" and one comment asking for the specific
       missing facts — not a guessed category and not a generic reply.
-- [ ] Creating an issue instead: `gh issue create` for title, body, labels and assignees;
-      `gh api repos/{owner}/{repo}/issues` when you need the issue type or another REST-only
-      field. Quote the whole `-f 'labels[]=bug'` pair — `[]` is a glob in zsh.
+- [ ] Creating an issue instead: `gh issue create`, with `--type`, `--parent` and `--blocked-by`
+      on gh 2.94+. On an older install set the type through `gh api repos/{owner}/{repo}/issues`,
+      quoting the whole `-f 'labels[]=bug'` pair — `[]` is a glob in zsh.
 - [ ] **Gate — every item leaves with a decision:** a classification, and either a root cause
       with `file:line`, a duplicate reference, or a specific question. No generic comments.
 
@@ -315,19 +315,23 @@ Critical for token or secret theft and code execution reachable by someone witho
 ### Summary
 Critical 1 · High 2 · Medium 1 · Low 0
 
-### Critical — privileged trigger executes pull-request code
-`.github/workflows/pr-triage.yml:9-24` — `pull_request_target` job `build`
+### Critical — discussion body can define environment variables
+`.github/workflows/digest.yml:14-17` — `discussion` job `digest`
 
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.event.pull_request.head.sha }}
-    - run: npm ci && npm test
+    - env:
+        BODY: ${{ github.event.discussion.body }}
+      run: echo "TOPIC=$BODY" >> "$GITHUB_ENV"
+    - run: ./scripts/digest.sh
 
-Anyone can open a fork PR whose `package.json` declares a `prepare` script; it runs with the base
-repository's write token and every secret, including `AWS_SECRET_ACCESS_KEY`.
+Anyone can open a discussion. A body with a second line `BASH_ENV=$(…)` sets that variable for
+the next step, where bash expands it and runs the command with the job's `discussions: write`
+token.
 
-Fix: run the untrusted build under `pull_request` (read-only token, no secrets), upload the
-result, and consume it from a `workflow_run` job that never checks out PR code.
+Fix: write the value with the random-delimiter form, so every line stays inside `TOPIC`:
+
+    run: |
+      d="$(openssl rand -hex 16)"
+      { echo "TOPIC<<$d"; printf '%s\n' "$BODY"; echo "$d"; } >> "$GITHUB_ENV"
 
 ### Reviewed and cleared
 `.github/workflows/codeql.yml` — `push`/`schedule` only, `permissions` scoped, no interpolation
@@ -344,9 +348,9 @@ a small change, and for anything larger:
 
 <Breaking change, migration or rollout note, when there is one.>
 
-Start at `src/cache/key.ts`; the handler change only threads the new builder through.
+Start at `lib/scheduler/window.py`; the CLI change only passes the new option through.
 
-Closes #412
+Resolves #57
 ```
 
 Drop the routine validation log, the file list and the checklist: reviewers get those from the

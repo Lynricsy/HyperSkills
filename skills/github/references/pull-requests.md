@@ -86,9 +86,9 @@ exists, or a rollout and review-order note. Introduce it with one sentence sayin
 
 ```bash
 gh pr create --draft \
-  --base release/2.x \
-  --head fix/cache-key \
-  --title 'fix(cache): normalise header casing before hashing the key' \
+  --base maint-1.9 \
+  --head fix/window-overlap \
+  --title 'fix(scheduler): close a window before opening the next' \
   --body-file /tmp/pr-body.md
 ```
 
@@ -115,7 +115,7 @@ Closing keywords — `close`/`closes`/`closed`, `fix`/`fixes`/`fixed`,
 `resolve`/`resolves`/`resolved` — go in the PR body or a commit message:
 
 ```
-Closes #412
+Closes #57
 Fixes octo-org/other-repo#100
 Resolves #10, resolves #123
 ```
@@ -124,13 +124,13 @@ Each issue needs its own keyword; `Closes #10, #11` links only the first. Keywor
 capitalised or followed by a colon.
 
 **The keywords are interpreted only when the pull request targets the repository's default
-branch.** On a PR into `release/2.x` or any other branch they are ignored outright: no link is
+branch.** On a PR into `maint-1.9` or any other branch they are ignored outright: no link is
 created and merging closes nothing. There, link the issue from the PR sidebar (up to ten, same
 repository) or leave a reference on the issue, and tell the user the keyword would have been
 inert. A keyword in a commit message still closes the issue when the commit reaches the default
 branch, but the PR is not listed as a linked pull request.
 
-`Refs #412` and a bare `#412` create a cross-reference, not a link, and close nothing. Use them
+`Refs #57` and a bare `#57` create a cross-reference, not a link, and close nothing. Use them
 when the PR advances an issue without finishing it — and only when the issue number is verified
 from the user, the branch name, the commits or the tracker, never guessed.
 
@@ -214,7 +214,7 @@ A reply belongs on the thread, not at the top of the PR:
 
 ```bash
 gh api repos/{owner}/{repo}/pulls/{n}/comments/{comment_id}/replies \
-  -f body='Fixed in <sha> — the key now normalises headers before hashing.'
+  -f body='Fixed in <sha> — the window now closes before the next one opens.'
 ```
 
 The GraphQL equivalents, needed when you already hold thread ids:
@@ -233,8 +233,9 @@ mutation($tid: ID!) {
 Reply first, resolve second, so the resolution carries a reason. Cite the commit; link code with
 a full-SHA permalink, because a branch-relative or shortened ref does not render reliably.
 
-Reply text carries information or is omitted. `Good catch — the header normalisation ran after
-hashing. Fixed in <sha>.` is a reply; "You're absolutely right" is not.
+Reply text carries information or is omitted.
+`Good catch — two windows could overlap by a second. Fixed in <sha>.` is a reply;
+"You're absolutely right" is not.
 
 ## Requesting review
 
@@ -265,10 +266,10 @@ gh pr merge <n> --rebase
 gh pr merge <n> --auto --squash   # merge when required checks pass
 ```
 
-Use the strategy the repository allows — a repository can disable any of the three, and
-`--rebase` is refused when the ruleset requires linear history in a way the branch cannot
-satisfy. `--auto` needs auto-merge enabled on the repository, and only fires once every required
-check and approval is satisfied.
+Use the strategy the repository allows — a repository can disable any of the three, and a
+required linear history rules out `--merge` but accepts `--squash` and `--rebase`. `--auto` needs
+auto-merge enabled on the repository, and only fires once every required check and approval is
+satisfied. On a branch with a merge queue, pass no strategy: `gh pr merge <n>` enqueues the PR.
 
 After merging, close the linked issue by hand if the closing keyword was inert on a non-default
 base branch.
@@ -283,9 +284,9 @@ base branch.
   the body, not just the exit code.
 - Quote the whole `-f 'labels[]=bug'` pair. `[]` is a glob in zsh and the argument never reaches
   `gh`.
-- Bot reviewers cannot be added with `gh pr edit --add-reviewer`; the REST
-  `requested_reviewers` endpoint can return 201 while dropping them. Bot reviewer requests go
-  through the GraphQL `requestReviewsByLogin` mutation with `botLogins`, using the app slug
-  rather than the display name.
+- Copilot is the one bot `gh pr edit` can request: `--add-reviewer '@copilot'` (github.com only).
+  Other bot reviewers cannot be added that way, and the REST `requested_reviewers` endpoint can
+  return 201 while dropping them. Request those through the GraphQL `requestReviewsByLogin`
+  mutation with `botLogins`, using the app slug rather than the display name.
 
 <!-- sources: awesome-copilot, getsentry-skills, github-docs, coderabbit-skills, octocat, openai-skills, gh-pr-reviews, gh-cli -->

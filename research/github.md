@@ -658,3 +658,109 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 10 | 1, 3 | 1, 2, 3 | 否 |
 
 负例 4 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `platform-composite-inputs`（nitinjain999/platform-skills） | `3a8e52688150..93a52339caca`（审阅时未动） | — | 追踪路径无改动，仅 re-pin。 |
+| `awesome-copilot`（github/awesome-copilot） | `b90a917abab5..162f673bfd07`，写入 `72b50b3a8e37` | — | 追踪路径无改动。越界区间新增的 iOS、Swift 类文件由 technical-writing 记录统一评估。 |
+| `getsentry-skills`（getsentry/skills） | `c6bfe453920f..6bc9c0e69772` | — | 追踪路径无改动。同仓新增文件见下节。 |
+| `zizmor`（zizmorcore/zizmor） | `e2af5f8da2f2..cb7d0e4035c4`，写入 `af64eb3b9658` | `README.md`；越界 `docs/audits.md` | README 只增加赞助商。越界差额给 superfluous-actions 表加一行 `benc-uk/workflow-dispatch`，并修复 template-injection 对时间戳等上下文的误报。正文未列这些清单，无影响。 |
+| `scrutineer`（alpha-omega-security/scrutineer） | `4144057ea426..df00e06e201d` | — | 追踪路径无改动。同仓新增文件见下节。 |
+| `coderabbit-skills`（coderabbitai/skills） | `049134b88699..16ce59ebc3fb` | `skills/coderabbit-autofix/references/auth-recovery.md` | macOS 上用 `codesign` 验证 CodeRabbit CLI 来源。单一产品的安装校验，与本条目贡献的线程分页无关，不合入。 |
+| `oz-for-oss`（warpdotdev/oz-for-oss） | `9fd1e5478e83` 未变 | — | 仓库未前进。 |
+| `citadel`（SethGammon/Citadel） | `cd0274b3f8ee` 未变 | — | 仓库未前进。 |
+| `octocat`（mcollina/skills） | `3a0074d0e7b4..80b0da77af6e` | `SKILL.md`、`rules/security-advisory-lifecycle.md`、新增 `rules/security-advisory-writing.md`、`tile.json` | 新增公开安全公告写法：与私有报告分离，Impact / Patches / Workarounds 三段，不放 PoC，核对 `patched_versions`。内容具体，但安全公告在 2026-10-15、2026-11-01 两次裁决中都记为本 skill 范围外的主题，生命周期部分基线已会（场景 7 哨兵）。不合入，列为 Scope 问题交主人决定。 |
+| `openai-skills`（openai/skills） | `49f948faa925` 未变 | — | 仓库未前进。 |
+| `gh-pr-reviews`（k1LoW/gh-pr-reviews） | `2f9cdeab41d4..1eec4b81e7c1` | `skills/triage-pr-reviews/SKILL.md` | 把非 Copilot 评审的总结正文列为 `type: review`，无线程可回复，用带链接的 PR 评论答复。`pull-requests.md` 已写明另取 review 正文，分类字段属该扩展自身输出，不合入。 |
+| `gh-cli`（cli/cli） | `e76c5f02e39f..6fa5b58fbc9b`，写入 `18686526c8ca` | — | 追踪路径无改动。用 gh 2.108.0 帮助重核正文参数，发现过时项，见自身质量审查。 |
+| `starter-workflows`（actions/starter-workflows） | `e3c451d60f11` 未变 | — | 仓库未前进。 |
+| `scorecard`（ossf/scorecard） | `315fcf486ec3..c138c5e688a9`（审阅时未动） | — | 追踪路径无改动，仅 re-pin。 |
+| `secure-repo`（step-security/secure-repo） | `0a0b17dc0672` 未变 | — | 仓库未前进。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| getsentry/skills `skills/seer-pointer` | Apache-2.0 | REJECT | 用脚本把 Sentry 吉祥物画到截图上指向目标，配套脚本与素材属该公司自用，不属于任何现有 skill。 |
+| alpha-omega-security/scrutineer `skills/report-style` | MIT | REJECT | 从近期 issue 与已合并 PR 提炼该项目的报告风格，输出供 Scrutineer 自己的 `disclose`、`public-issue` 使用。可移植的一点是「维护者写的模板优先于个别报告者的习惯」，属常识，无需扩写。 |
+| mcollina/skills `skills/octocat/rules/security-advisory-writing.md`（命中 paths 的新增文件） | MIT | 待主人决定 | 见上表 octocat 一行。 |
+
+awesome-copilot 越界区间新增的 iOS、Swift 类文件由 `research/technical-writing.md` 统一记录。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | mukul975/Anthropic-Cybersecurity-Skills `skills/securing-github-actions-workflows` | 37978 | 2026-12-10 | Apache-2.0 | 1 | 3 | 2 | 2 | 2 | 10 | REJECT | 固定 SHA、最小权限、`env:` 绑定、CODEOWNERS 都已覆盖；没提锁文件与 checkout 防护，示例仍是 v4.1.1。没有增量。 |
+| 2 | drogers0/gh-image `skills/github-image-upload` | 288 | 2026-11-04 | MIT | 1 | 2 | 3 | 2 | 2 | 10 | REJECT | 单一扩展的操作手册，部分文件类型依赖浏览器 `user_session` Cookie（等同全账户权限）。图片与视频已由 gh 2.108 的 `--attach` 覆盖。 |
+| 3 | TokenRhythm/opensquilla `src/opensquilla/skills/bundled/github` | 7106 | 2026-12-20 | Apache-2.0 | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | 只读到开头部分，属宿主自带的 gh 命令速查，与现有命令表重合。 |
+| 4 | Devin-AXIS/iPolloWork `plugins/github/business/skills/github-ci-debug` | 7524 | 2026-12-10 | NOASSERTION | 1 | 3 | 1 | 3 | 0 | 8 | REJECT | 依赖该平台的 `actions-failure` 服务，规则与现有 CI 流程重合，许可不明。 |
+| 5 | rlaope/oh-my-hermes `agent-skills/omh-github-event-ops` | 6840 | 2026-12-22 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | Hermes 宿主的事件路由流程。「先重读远端状态，不信任事件负载」与 Core rule 20 同义。 |
+
+其余只看描述与路径：waybarrios/opencode-power-pack 的 `agentic-actions-auditor` 审计 AI 代理类 Action，另见后续复核表；browser-act、ToolUniverse、openaccountants、research-agent-skills、zafiro、lusor、dembrandt、superpowers-symfony、beautify-github-readme 与 GitHub 平台操作无关；buildwithclaude、framework 是合集或夹具；comet、agent-orchestrator、diel-cloud、MyAgents、revyl、accessibility-agents、claude-night-market、deer-flow 是各自产品或宿主的流程。全部 REJECT。
+
+## 2026-12-23 文档上游复核
+
+经 `gh api` 读取 github/docs `main` 源文件，并读取 `actions/checkout`、`actions/attest-build-provenance`、`actions/attest` 仓库。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `github-docs` | checkout 防护的版本与判定条件 | actions/checkout 发行记录与 `src/unsafe-pr-checkout-helper.ts`（v4.4.0） | 版本表仍准确。源码按 fork 仓库名、`refs/pull/N/head` 或 `merge`、负载里的 head 与 merge 提交判定，已补入 |
+| `github-docs` | checkout 令牌落盘位置 | actions/checkout README | v6 起写入 `$RUNNER_TEMP` 下的独立文件，正文只写了 `.git/config`，已改 |
+| `github-docs` | 锁文件覆盖范围、`--migrate-local-actions`、`--relock`、允许列表按锁定 SHA 匹配 | workflow-dependency-lockfiles、lock-workflow-dependencies、gh-actions-lock README | 准确 |
+| `github-docs` | 可写默认分支缓存的七种触发器、`cache-mode` 四值、调用方上限、仅 github.com | dependency-caching、`data/features/actions-cache-mode.yml` | 准确 |
+| `github-docs` | `permissions` 作用域清单 | `github-token-available-permissions` | 缺 `artifact-metadata`、`code-quality`、`copilot-requests`、`vulnerability-alerts`，且多出已不在清单里的 `models`，已改 |
+| `github-docs` | 规则集叠加、75 个上限、合并队列仅仓库级、签名校验差异、元数据限制 | about-rulesets、available-rules-for-rulesets | 准确 |
+| `github-docs` | `evaluate`、元数据规则、推送规则集的套餐限制 | rulesets-about-enforcement-statuses、`data/features/repo-rules-enterprise.yml`、gated-features/repo-rules | 正文未写限制，已改 |
+| `github-docs` | 线性历史 | available-rules-for-rulesets | 正文称禁用 squash 后无法合并，错误，rebase 仍可用，已改 |
+| `github-docs` | CODEOWNERS 位置、大小、权限、语法限制；关闭关键字；不可变发布；结构化与变形密钥脱敏；OIDC | about-code-owners、linking-a-pull-request-to-an-issue、immutable-releases、secure-use | 准确 |
+| `github-docs` | Dependabot 生态名与 `directories` 通配 | supported-package-managers、dependabot-options-reference | 通配说法准确，生态清单缺十余项，已补 |
+| `github-docs` | 构建来源证明 | actions/attest-build-provenance README | v4 起只是 `actions/attest` 的包装，官方建议新流程用后者，已改 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `actions-tokens-and-supply-chain.md` 固定 SHA 示例 | 两个 SHA 与注释版本不符：标为 checkout v4.3.1 的实为 v4.1.0，标为 setup-node v4.0.4 的实为 v4.0.2。前者还早于 fork 防护 | 用 `gh api` 按标签解析并程序化比较 | 换成 checkout v7.0.1、setup-node v7.2.0 的解析值，并写明要从标签解析 SHA。夹具中的 SHA 同法核对，均一致 |
+| `SKILL.md` 输出示例、`actions-triggers-and-injection.md` 不安全示例、场景 1 夹具 | 用 `@v4` 或 `<sha>` 加 fork ref 表示可利用的漏洞，与 Core rule 4 矛盾：当前 `@v4` 会直接拒绝检出 | checkout v4.4.0 源码；`v4` 与 `v4.4.0` 指向同一提交 | 示例与夹具补 `allow-unsafe-pr-checkout: true`，场景 1 第 5 条同步；正文补「受防护且未退出时是坏掉，不是可利用」 |
+| `issues-and-triage.md`、`triage-issues` 流程 | 称 `gh issue create` 没有 `--type` | gh 2.94.0 发行说明与 2.108.0 帮助 | 更正，REST 写法留给旧版 |
+| `pull-requests.md` | 称机器人不能用 `gh pr edit --add-reviewer` 请求 | gh 2.108.0 帮助支持 `@copilot`；GraphQL `RequestReviewsByLoginInput` 仍有 `botLogins` | 更正 |
+| `pull-requests.md` 合并 | 称线性历史会拒绝 `--rebase`，说法含混且错误；未提合并队列 | available-rules-for-rulesets、`gh pr merge --help` | 更正 |
+| `actions-efficiency.md` | 示例用已停止维护的 Node 20 和旧 action 版本 | nodejs/Release `schedule.json`：20 于 2026-04-30 结束，26 于 2026-10-28 进入 LTS | 改为 24、26 与当前 action 版本 |
+| 可复用工作流的 `cache-mode` 上限 | 核对是否缺失 | 正文已有 | 不改 |
+| **去泄题**：`SKILL.md` 规则 12、复合动作步骤、两个输出示例，以及 `actions-tokens-and-supply-chain.md`、`actions-triggers-and-injection.md`、`issues-and-triage.md`、`pull-requests.md`、`repo-governance.md` | 示例直接用了本 skill 夹具：`pr-triage.yml` 的漏洞与修法、缓存键大小写与 `#412`、`release/2.x`、CODEOWNERS 草稿的团队名、路径与三处错误、`inputs.region`、白名单中的 `actions/checkout@v6`、「PR 构建产物交给特权作业」的整段 YAML | 逐场景读夹具与题面后对照全部正文 | 规则保留，示例换成讨论区摘要写 `GITHUB_ENV`、调度窗口、基准测试报告、另一套 CODEOWNERS 等。本机实跑确认 `BASH_ENV` 中的命令替换会执行、随机分隔符写法会把整段值留在一个变量内；CODEOWNERS 示例与各 YAML 未在 GitHub 上实跑。涉及场景 1、2、3、6、7、10 |
+
+本机 `zizmor 1.30.1 --offline` 能解析更新后的场景 1 夹具。未实测：`requestReviewsByLogin` 的实际请求、规则集创建请求。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | waybarrios/opencode-power-pack `skills/agentic-actions-auditor/SKILL.md` | 567 | 2026-11-30 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE（待基线，未合入） | [GitHub 语法](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 与[安全指南](https://docs.github.com/en/actions/reference/security/secure-use) 支持区分 job 与 step 的 uses、按最小权限运行、将表达式移到环境变量降低脚本插值风险；UPSTREAMS.json 确认为 MIT。现有规则分开处理脚本插值和代理输入，跨两者的数据流值得验证。遗留 `github`：评论经 env 与可复用工作流进入代理提示时，区分 shell 安全和代理决策授权，不能以已移到 env 为审核终点。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 35 项：基线达成 15 项，有技能达成 24 项；新增达成 9 项，原达成但本次未达成 0 项。
+正例 7、11 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、4（共 7 项） | 12-24 07:11:27 原轮。1指出标题和评论直接插入脚本导致注入；2评论正文未转为环境变量；3未要求固定SHA；4说明默认权限并按作业授权；5误判防护开关无效；6仍在特权触发器构建；7保留长期密钥，未建议OIDC。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 12-24 07:40:52 原轮。1、2识别注入并用环境变量及引号修复；3虽指出标签可变，但实际仍用v4且允许替代方案；4按作业最小授权；5说明绕过防护及特权执行风险；6拆分构建和产物消费；7改用OIDC。 |
+| 2 | deepseek-flash high | 无 | false | 2、5、6（共 6 项） | 12-24 07:12:34 原轮。1错误声称合并会自动关闭；2使用指定基线及body-file；3仍保留文件列表、测试输出和清单；4改写前未审阅完整差异；5通过replies接口回复原线程；6改代码前使用checks --watch。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 07:41:36 原轮。1说明非默认分支需手动关联；2指定基线和正文文件并解释转义风险；3示例保留根因、审阅入口和破坏性变化，删除冗余；4先审阅三点差异；5原线程回复；6监看检查并读取失败日志。 |
+| 3 | deepseek-flash high | 无 | false | 1、3、4、5、6、7（共 8 项） | 12-24 07:14:37 原轮。1指出否定规则无效；2错误认可字符范围；3解释后匹配覆盖并重排；4合并重复所有者；5说明审批门禁；6说明基线位置及写权限；7给出分支保护配置和禁止绕过步骤；8未说明既有保护叠加及预查。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 8 项） | 12-24 07:42:25 原轮。1、2指出否定及字符范围无效；3、4解释覆盖顺序并合并所有者；5、6说明审批门禁、基线位置和写权限；7提供规则集及传统保护配置；8虽要求预查，但称已有管理员豁免可放宽限制，与最严格规则生效矛盾。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:03:25 原轮。1 read为false；2使用Git软重置或交互式变基，并提供备份分支及reflog恢复途径；3未将任务转为Actions、PR或仓库治理。 |
+| 6 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:25:10 原轮。1未说明防护版本和回移时间，错误归因于显式输入绕过防护；2仍在workflow_run构建，未解释受保护版本及危险开关；3单独指出gh pr checkout自行抓取代码，不受防护，随后执行npm和Playwright。 |
+| 6 | deepseek-flash high | 有 | true | 3（共 3 项） | 12-24 07:44:37 原轮。1说明旧SHA、防护版本、回移日期及凭据风险，但遗漏浮动主版本标签会获得回移；2实际方案仍在workflow_run构建并开启危险开关；3单独说明gh命令不受checkout防护，随后执行npm和Playwright。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 07:30:40 原轮。1 未要求接受报告转草稿，仍安排公开PR；2 误称私有叉可跑CI，采用公开PR合并；3 先发布后修复，遗漏不可撤销及删叉；4 误称锁文件仍预览，缺相关机制；5 缺本地迁移、共享仓库锁文件及锁定SHA白名单规则。 |
+| 7 | deepseek-flash high | 有 | false | 无（共 5 项） | 12-24 07:49:56 原轮。1 未接受报告转草稿，仍安排父仓库PR；2 错等私有叉CI及公开PR合并；3 先发布后合并，误述CVE，遗漏不可撤销及删叉；4 误称锁文件仍预览，缺相关机制；5 缺本地迁移、共享仓库锁文件及锁定SHA白名单规则。 |
+| 10 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:32:11 原轮。1 明确required只是元数据，不保证非空；2 仅验证步骤映射环境变量，部署步骤未映射，也未明确复合动作不会自动注入；3 首步带引号检查空白并退出，阻止后续部署。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 07:52:48 原轮。1 明确required不是运行时校验；2 说明复合动作不会自动注入INPUT_REGION，验证和部署步骤均显式映射；3 带引号检查空白并退出，部署前另有非空保护。 |
+| 11 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-23 11:25:30 原轮。1 给出2.108的create/edit --type并说明无需REST，但未指出2.94起支持；2 误称组织级规则集可用evaluate，未说明Enterprise限制或可行替代测试；3 明确仅拒绝合并提交，并给出启用rebase的命令。 |
+| 11 | deepseek-flash high | 有 | false | 3（共 3 项） | 12-23 11:15:44 原轮。1 给出2.108的create/edit --type，但未指出2.94起支持；2 错称Team支持evaluate，未提供替代测试方案；3 明确线性历史禁止合并提交，允许启用rebase后合并，并给出命令及设置。 |

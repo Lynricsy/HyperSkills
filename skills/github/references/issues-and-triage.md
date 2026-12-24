@@ -17,17 +17,21 @@
 
 ## Creating an issue
 
-`gh issue create` covers title, body, labels, assignees and milestone:
+`gh issue create` covers title, body, labels, assignees, milestone and, from gh 2.94, the issue
+type and relationships:
 
 ```bash
 gh issue create \
   --title 'Login page crashes when using SSO' \
   --body-file /tmp/issue.md \
-  --label bug \
+  --type Bug \
+  --label needs-triage \
   --assignee '@me'
 ```
 
-It has no `--type` flag, so an issue type needs the REST API:
+`--parent <n>` files it as a sub-issue, and `--blocked-by <n>` / `--blocking <n>` record
+dependencies; `gh issue edit` takes `--type`, `--remove-type` and `--parent`. An older `gh` rejects
+these flags, and there the type needs the REST API:
 
 ```bash
 gh api repos/{owner}/{repo}/issues -X POST \
@@ -90,8 +94,9 @@ gh label edit wontfix --name 'will-not-fix'
 
 ## Sub-issues, milestones and dependencies
 
-- Sub-issues express hierarchy (`gh api repos/{owner}/{repo}/issues/{n}/sub_issues`); use them
-  for decomposition of one deliverable, not as a general "related" link.
+- Sub-issues express hierarchy (`gh issue create --parent <n>`, or
+  `gh api repos/{owner}/{repo}/issues/{n}/sub_issues` to list them); use them for decomposition of
+  one deliverable, not as a general "related" link.
 - Milestones express a release or time box; an issue has at most one.
 - Issue dependencies express blocked-by / blocking. They are a scheduling statement, so only add
   one when the blocked work genuinely cannot start.
@@ -102,7 +107,7 @@ gh label edit wontfix --name 'will-not-fix'
 gh issue list --state open --json number,title,labels,createdAt,updatedAt --limit 50
 gh issue list --search 'is:open no:label sort:created-asc'
 gh issue list --search 'is:open label:bug -label:needs-info updated:<2026-08-01'
-gh search issues 'cache key header casing repo:owner/name' --limit 20
+gh search issues 'timezone offset export repo:owner/name' --limit 20
 ```
 
 `gh issue list --search` takes the full GitHub search syntax, which is where the useful

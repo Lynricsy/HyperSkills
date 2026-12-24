@@ -43,11 +43,15 @@ in four specific ways:
 
 - several rulesets can target the same branch, while only one branch protection rule ever
   applies;
-- enforcement can be set to `disabled`, `evaluate` (report without blocking) or `active` without
-  deleting the rule;
+- enforcement can be set to `disabled` or `active` without deleting the rule, plus `evaluate`
+  (report without blocking) on GitHub Enterprise;
 - anyone with read access can see which rulesets apply, so contributors and auditors do not need
   admin;
-- rulesets can also restrict commit metadata, file paths, file sizes and tag names.
+- rulesets can also restrict tag names and, on the plans that include them, commit metadata
+  (Enterprise) and pushed file paths and sizes (Team and Enterprise, private repositories).
+
+Rulesets work in public repositories on every plan; a private repository needs Pro, Team or
+Enterprise.
 
 **Rules aggregate and there is no priority.** If two rulesets, or a ruleset and a legacy
 protection rule, define the same rule differently, the most restrictive version wins: a ruleset
@@ -74,8 +78,8 @@ list empty unless a specific bot needs it, and put the bot there rather than wea
   that matters, select the specific GitHub App as its expected source.
 - A required status check on a path-filtered workflow deadlocks merges when the filter does not
   match, because the check never reports at all.
-- **Require linear history** forces squash or rebase merges; it rejects merge commits, so a
-  repository that also disables squash merging has made merging impossible.
+- **Require linear history** forces squash or rebase merges; it rejects merge commits, so the
+  repository must allow at least one of those two methods before the rule can be enabled.
 - **Require signed commits**: rulesets verify only commits not reachable from other branches
   when a branch is created, while protection rules verify differently — the same repository can
   behave differently depending on which mechanism is in play.
@@ -121,10 +125,12 @@ gh api repos/{owner}/{repo}/rulesets -X POST --input - <<'JSON'
 JSON
 ```
 
-Create it with `"enforcement": "evaluate"` first on a busy repository: it reports what would have
-been blocked without blocking anyone, which is the cheapest way to find out that a required check
-name is wrong. `PUT` on `repos/{owner}/{repo}/rulesets/{id}` replaces the ruleset wholesale, so
-read it first and send the merged object.
+On GitHub Enterprise, create it with `"enforcement": "evaluate"` first on a busy repository: it
+reports what would have been blocked without blocking anyone. Other plans have no such mode, so
+compare each required check name with `gh pr checks <n> --json name` on a recent pull request
+before activating; a name that never reports blocks every merge. `PUT` on
+`repos/{owner}/{repo}/rulesets/{id}` replaces the ruleset wholesale, so read it first and send the
+merged object.
 
 ## CODEOWNERS
 
@@ -140,14 +146,14 @@ required the PR simply cannot be satisfied.
 
 Syntax is *most* of gitignore, and the differences fail silently:
 
-- Negation does not work: a leading bang, as in `!src/generated/**`, is not honoured. There is no
+- Negation does not work: a leading bang, as in `!/tests/data/`, is not honoured. There is no
   "exclude" — the way to remove ownership from a subtree is a line with a pattern and **no
   owner** after it.
-- `[ ]` character ranges do not work, so `[Dd]ocs/` never matches. Paths are case sensitive
+- `[ ]` character ranges do not work, so `/log-[0-9]/` never matches. Paths are case sensitive
   regardless of the local filesystem.
 - Escaping a leading `#` with `\` does not work; such a line is a comment.
-- **The last matching pattern wins** — not the most specific one. A general `/src/**` placed
-  after `/src/ui/` takes ownership back from the UI owners. Order general to specific.
+- **The last matching pattern wins** — not the most specific one. A general `*.sql` placed
+  after `/billing/` takes ownership of billing's SQL files. Order general to specific.
 - Co-owners of one pattern must be on **one line**. The same pattern repeated on two lines keeps
   only the last owner and silently drops the first.
 - Any line with invalid syntax is skipped, and the rest of the file still applies. Check with
@@ -157,18 +163,18 @@ Syntax is *most* of gitignore, and the differences fail silently:
 
 ```text
 # general first
-*                      @acme/platform
-/src/**                @acme/platform
+*                      @octo-org/core
+*.sql                  @octo-org/data
 
 # no owner: this subtree needs no code-owner approval
-/src/**/generated/
+/tests/data/
 
 # specific last, co-owners on one line
-/src/ui/**             @acme/web @jsmith
-/.github/workflows/    @acme/release-eng
+/billing/              @octo-org/payments @mlee
+/infra/                @octo-org/ops
 
 # own the ownership file, or anyone with write can rewrite the gate
-/.github/CODEOWNERS    @acme/platform
+/.github/CODEOWNERS    @octo-org/core
 ```
 
 Owners on one line are an OR: any one of them approving satisfies the requirement. Code owners
@@ -206,8 +212,9 @@ updates:
 - Ecosystem values are exact strings: `npm` covers pnpm and yarn, `pip` covers pipenv and poetry
   (prefer `uv` when there is a `uv.lock`), plus `github-actions`, `docker`,
   `docker-compose`, `gomod`, `bundler`, `cargo`, `composer`, `nuget`, `dotnet-sdk`, `maven`,
-  `gradle`, `terraform`, `helm`, `mix`, `swift`, `pub`, `bun`, `devcontainers`, `gitsubmodule`,
-  `pre-commit`.
+  `gradle`, `terraform`, `opentofu`, `helm`, `mix`, `swift`, `pub`, `bun`, `deno`, `conda`,
+  `bazel`, `vcpkg`, `nix`, `sbt`, `julia`, `elm`, `rust-toolchain`, `devcontainers`,
+  `gitsubmodule`, `pre-commit`.
 - Group updates, or the weekly PR count is what makes teams switch Dependabot off. Grouping also
   cuts CI minutes, since one PR runs the suite once.
 - Alerts and security updates are repository settings, not config file entries; version updates
@@ -243,7 +250,7 @@ Repository- and organisation-level Actions settings that no amount of workflow r
   to `.github/workflows/actions.lock` satisfies the SHA-pinning policy too.
 - Allowed actions: restrict to actions created by GitHub plus a verified-creator or explicit
   allow list. For workflows onboarded to a lockfile the list is matched against the locked SHA,
-  so tag-pinned entries (`actions/checkout@v6`) stop matching; use a wildcard or the full SHA.
+  so tag-pinned entries (`docker/login-action@v4`) stop matching; use a wildcard or the full SHA.
 - Workflow execution protections: restrict which events and actors can trigger workflows. If the
   repository has no legitimate use for `pull_request_target`, disabling the event removes the
   entire pwn-request class regardless of how workflows are written.

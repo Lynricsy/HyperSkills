@@ -126,10 +126,10 @@ strategy:
   fail-fast: false
   matrix:
     os: [ubuntu-latest, windows-latest]
-    node: [20, 22]
+    node: [24, 26]
     include:
       - os: macos-latest
-        node: 22
+        node: 26
 ```
 
 - Size the matrix to the decision the event needs: one representative leg for an ordinary code
@@ -180,13 +180,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@<sha>          # v4.3.1
+      - uses: actions/checkout@<sha>          # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
-      - uses: actions/setup-node@<sha>        # v4.0.4
+      - uses: actions/setup-node@<sha>        # v7.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
       - run: npm ci
       - run: npm test

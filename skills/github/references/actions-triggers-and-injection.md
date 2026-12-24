@@ -47,13 +47,14 @@ the fork's code:
 # INSECURE
 on: pull_request_target
 jobs:
-  build:
+  docs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<sha>
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-      - run: make test          # <- the actual vulnerability
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          allow-unsafe-pr-checkout: true   # or a pin from before the guard existed
+      - run: make html          # <- the actual vulnerability
 ```
 
 The checkout step alone executes nothing. The next step does, and it does not need to look like
@@ -86,9 +87,14 @@ supported major — v6.1.0, v5.1.0, v4.4.0, v3.7.0, v2.8.0 — so a floating maj
 already enforces it. A SHA, minor or patch pin from before those releases (`@v4.3.1`, a v6.0.x
 SHA) and `@v1` have no guard; bump the SHA rather than switching to a floating tag. [official]
 
-The protection covers fork PR refs only. Checking out an unrelated third-party repository,
-fetching code with `git fetch` or `gh pr checkout`, or running a downloaded artifact is not
-covered.
+The protection covers fork PR refs only, and recognises them by the fork's repository name, a
+`refs/pull/<n>/head` or `/merge` ref, or the head and merge commits named in the event payload; an
+older commit of the same PR matches none of these. Checking out an unrelated third-party
+repository, fetching code with `git fetch` or `gh pr checkout`, or running a downloaded artifact
+is not covered either.
+
+A guarded pin with a fork ref and no opt-out makes the job fail, not leak. Report that workflow as
+broken and one flag away from a pwn request, rather than as exploitable today.
 
 Repository, organisation and enterprise administrators can also remove the risk wholesale with
 workflow execution protections, which restrict which events and actors may trigger workflows. If
@@ -102,32 +108,32 @@ its output.
 
 ```yaml
 # 1) unprivileged: runs the PR's code
-name: PR build
+name: Benchmark
 on: pull_request
 permissions:
   contents: read
 jobs:
-  build:
+  measure:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<sha>
         with:
           persist-credentials: false
-      - run: npm ci && npm run build
+      - run: cargo bench > bench.txt
       - uses: actions/upload-artifact@<sha>
-        with: { name: pr, path: dist/ }
+        with: { name: bench, path: bench.txt }
 ```
 
 ```yaml
 # 2) privileged: never checks out PR code
-name: PR comment
+name: Benchmark report
 on:
   workflow_run:
-    workflows: ["PR build"]
+    workflows: ["Benchmark"]
     types: [completed]
 permissions: {}
 jobs:
-  comment:
+  report:
     if: github.event.workflow_run.conclusion == 'success'
     permissions:
       pull-requests: write
@@ -145,8 +151,8 @@ Two consequences worth stating in a review:
 - The `workflow_run` payload carries no PR number, so it usually has to travel through the
   artifact. That value came from an untrusted build, so validate it (a PR number must match
   `^[0-9]+$`) before it reaches a command line.
-- `persist-credentials: false` on the unprivileged checkout keeps the token out of
-  `.git/config`, where a build script could read it.
+- `persist-credentials: false` on the unprivileged checkout keeps the token off disk, where a
+  build script could read it.
 
 ## Hardening a `pull_request_target` workflow you must keep
 
@@ -191,14 +197,14 @@ spliced into a command.
 
 ```yaml
 - env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
-    HEAD_REF: ${{ github.head_ref }}
+    REVIEW: ${{ github.event.review.body }}
+    HEAD_LABEL: ${{ github.event.pull_request.head.label }}
   run: |
-    printf '%s\n' "$PR_TITLE"
-    git checkout "$HEAD_REF"
+    printf '%s\n' "$REVIEW" > review.txt
+    ./scripts/log-review.sh "$HEAD_LABEL" review.txt
 ```
 
-Always quote the expansion: an unquoted `$PR_TITLE` still word-splits and globs. The
+Always quote the expansion: an unquoted `$REVIEW` still word-splits and globs. The
 alternative official fix is to pass the value as an input to an action that takes it as an
 argument rather than building a shell command from it.
 
@@ -208,9 +214,9 @@ runner assembles the same way:
 ```yaml
 - uses: actions/github-script@<sha>
   env:
-    TITLE: ${{ github.event.issue.title }}
+    MESSAGE: ${{ github.event.head_commit.message }}
   with:
-    script: console.log(process.env.TITLE)
+    script: core.summary.addRaw(process.env.MESSAGE).write()
 ```
 
 ## Where interpolation is and is not a shell sink

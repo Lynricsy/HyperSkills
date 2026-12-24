@@ -106,8 +106,10 @@ When immutable releases are enabled for the repository or organisation:
   consumers can verify to confirm the artifact they downloaded is the one that was published.
 
 Build provenance for artifacts produced in a workflow is a separate mechanism
-(`actions/attest-build-provenance`, requiring `attestations: write` and `id-token: write`); it
-attests how the artifact was built, whereas the release attestation attests what was published.
+(`actions/attest`, requiring `attestations: write` and `id-token: write`); it attests how the
+artifact was built, whereas the release attestation attests what was published.
+`actions/attest-build-provenance` is only a wrapper around it since v4, so use `actions/attest`
+in new workflows.
 
 ## Releasing from a workflow
 
@@ -128,7 +130,7 @@ jobs:
     steps:
       - uses: actions/checkout@<sha>
       - run: make dist
-      - uses: actions/attest-build-provenance@<sha>
+      - uses: actions/attest@<sha>
         with: { subject-path: 'dist/*' }
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

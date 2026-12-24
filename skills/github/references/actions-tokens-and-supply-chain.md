@@ -51,9 +51,11 @@ Findings and their weight:
 
 ## Scope reference
 
-`actions`, `attestations`, `checks`, `contents`, `deployments`, `discussions`, `id-token`,
-`issues`, `models`, `packages`, `pages`, `pull-requests`, `security-events`, `statuses`. Each
-takes `read`, `write` or `none`.
+`actions`, `artifact-metadata`, `attestations`, `checks`, `code-quality`, `contents`,
+`copilot-requests`, `deployments`, `discussions`, `id-token`, `issues`, `packages`, `pages`,
+`pull-requests`, `security-events`, `statuses`, `vulnerability-alerts`. Each takes `read`, `write`
+or `none`, except that `id-token` and `copilot-requests` have no `read` and
+`vulnerability-alerts` has no `write`.
 
 The ones that surprise people: `id-token: write` is required to request an OIDC token and grants
 nothing else; `security-events: write` is what CodeQL and any SARIF upload need;
@@ -78,15 +80,15 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: aws-actions/configure-aws-credentials@<sha>   # v5.0.0
+      - uses: google-github-actions/auth@<sha>   # v3.1.0
         with:
-          role-to-assume: arn:aws:iam::123456789012:role/ci-deploy
-          aws-region: us-east-1
-      # no AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY secret needed
+          workload_identity_provider: projects/123456789/locations/global/workloadIdentityPools/ci/providers/github
+          service_account: ci-deploy@example-project.iam.gserviceaccount.com
+      # no service-account key in the repository secrets
 ```
 
-The same pattern exists for Azure (`azure/login`), Google Cloud
-(`google-github-actions/auth`), HashiCorp Vault and container registries. The workflow half is
+The same pattern exists for AWS (`aws-actions/configure-aws-credentials`), Azure
+(`azure/login`), HashiCorp Vault and container registries. The workflow half is
 the easy half: on the provider side, scope the trust policy to the specific repository and
 ideally a specific branch or environment, otherwise a fork or an unrelated repository can assume
 the role. What the provider expects in that policy belongs to the provider's own documentation.
@@ -104,7 +106,8 @@ reviewers so it is only issued after a human approves the deployment.
   any job that runs pull-request code.
 - Mask non-secret sensitive values you compute with `::add-mask::VALUE`, and register derived
   secrets so they are redacted too.
-- `actions/checkout` leaves the token in `.git/config` by default; set
+- `actions/checkout` persists the token by default — in `.git/config` up to v5, in a separate file
+  under `$RUNNER_TEMP` from v6 — and later steps can read either one. Set
   `persist-credentials: false` on any job that later runs code it did not write.
 
 ## Locking and pinning `uses:` references
@@ -145,7 +148,7 @@ gh actions-lock --relock                     # advance moved refs (main, v4) aft
   documentation adds that composite-action definitions on their own and Docker image references
   are not locked either, so keep those hash-pinned.
 - **Allowlist interaction:** once a workflow is onboarded, an "allow select actions" policy is
-  checked against the locked SHA, so tag entries such as `actions/checkout@v6` stop matching; use
+  checked against the locked SHA, so tag entries such as `docker/login-action@v4` stop matching; use
   a wildcard or the full SHA.
 - A lockfile proves the code did not change after you locked it, not that it was safe when you
   did. Review a changed `commit` like any dependency bump.
@@ -156,12 +159,14 @@ Without a lockfile, pin to a full-length commit SHA in the workflow file:
 
 ```yaml
 steps:
-  - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608   # v4.3.1
-  - uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.4
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+  - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce   # v7.2.0
 ```
 
 Keep the version in a trailing comment — the SHA alone tells a reader nothing about what it is or
-whether it is current. This pins only the top-level reference: actions that a pinned action uses
+whether it is current. Resolve the SHA from the tag instead of recalling it
+(`gh api repos/{owner}/{repo}/commits/<tag> --jq .sha`), because nothing at run time checks that
+the comment is true. This pins only the top-level reference: actions that a pinned action uses
 internally still float unless their author pinned them.
 
 The rule is not uniform across contexts, and saying which one you are applying avoids a
