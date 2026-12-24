@@ -23,7 +23,7 @@ row costs something; read the third column before you switch.
 | Requirement that triggers the escape | Escape to | What it costs |
 |---|---|---|
 | Markdown is the single source of truth, and one command has to produce PDF + speaker notes | Marp | Layout freedom collapses to CSS on `section`; one slide size per theme; nothing handles vertical overflow |
-| Magic-move code diffs, Monaco editing, recording, remote control, hosting the deck as a web app, or an editable PowerPoint copy from the same source | Slidev | The artifact is a Vite SPA — it cannot be double-clicked open, needs Node plus `playwright-chromium` to export, and needs an HTTP host with SPA rewrites |
+| Magic-move code diffs, Monaco editing, recording, remote control, hosting the deck as a web app, or an editable PowerPoint copy from the same source | Slidev | A Node 22.22+ toolchain. `slidev build` is a Vite SPA that needs an HTTP host with SPA rewrites; a file to double-click is a separate `--format html` export of several MB (53.4+); PDF, PNG and PPTX also need `playwright-chromium` |
 | A mature presentation runtime — fragments, speaker view, scroll view — and you accept a multi-file artifact | reveal.js | `dist/` plus `plugin/` files travel with the deck; PDF comes out of the browser print dialog, confirmed only in Chrome/Chromium |
 | Non-linear zooming canvas instead of a page sequence | impress.js | No slide-size contract, no speaker notes, no export path of its own; steps are absolute canvas coordinates (`data-x/y/z`, px, measured at the step's centre) and PDF requires an external key-walking exporter |
 | The PDF page size must equal a non-16:9 paper size | Marp | The theme's `width`/`height` is the PDF page size, so a second paper size means a second theme |
@@ -127,6 +127,20 @@ Slidev notes bug. Presenter mode lives at `http://localhost:<port>/presenter`,
 batch note editing at `/notes-edit`, and `slidev build --without-notes` strips
 notes from a public build.
 
+**One file to send.** `slidev export --format html` (53.4+) inlines scripts,
+styles and local assets into one `slides-export.html` with hash routing. It needs
+no Playwright, opens from `file://`, and keeps click steps, magic-move and the
+presenter route working [verified, 53.5.2]. Two things travel with it unnoticed:
+
+- **Speaker notes.** They are in the file and readable at `#/presenter/1`, and
+  `--without-notes` belongs to `slidev build`; the export rejects it as an unknown
+  argument [verified, 53.5.2]. For an outside recipient, export a copy of the
+  source with the notes comments removed, then `grep` the HTML for a phrase from
+  them.
+- **Web fonts.** The Google Fonts `<link>` stays remote, so an offline room gets
+  fallback metrics. Set `fonts: { provider: none }` in the headmatter and use
+  fonts that are installed or inlined.
+
 **Export.** `slidev export` writes `./slides-export.pdf` and requires
 `playwright-chromium` installed inside the project — it is not bundled. PDF
 defaults to one page per slide with click animations disabled (`--with-clicks`
@@ -191,7 +205,8 @@ wrote. Server mode exposes the same conversion as
   [official].
 - `slidev build --base` must begin and end with `/` [official], so a relative
   `./` base is impossible and the built SPA cannot be opened from `file://`. If
-  the deliverable is "a file I can email", Slidev is the wrong route.
+  the deliverable is "a file I can email", use `slidev export --format html`
+  (53.4+) instead of forcing the build output to work.
 - Marp auto-scaling depends on `inlineSVG`; disable it and `<!-- fit -->` and
   auto-shrinking blocks stop working entirely, rendering at base size with no
   error [official].

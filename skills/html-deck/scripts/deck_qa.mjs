@@ -85,7 +85,7 @@ function parseArgs(argv) {
     else fail(`unexpected argument ${arg}`);
   }
   if (!args.deck) fail('usage: deck_qa.mjs <deck.html|url> [--out dir] [--slides N] [--viewport WxH] [--pdf] [--json file]');
-  if (args.slides && !Number.isInteger(args.slides)) fail('--slides expects an integer');
+  if (!Number.isInteger(args.slides) || args.slides < 0) fail('--slides expects a positive integer');
   return args;
 }
 
@@ -141,9 +141,29 @@ function measureInPage({ canvasHeight, typeFloor, tolerance }) {
     return Number(style.opacity) !== 0;
   });
 
+  // An unwrappable line paints past its element without growing the element's
+  // rect, so the rect alone passes a heading that runs off the slide. Widen it
+  // by the rects of the element's own text.
+  const paintedBox = (el) => {
+    const { top, right, bottom, left, width, height } = el.getBoundingClientRect();
+    const box = { top, right, bottom, left, empty: width === 0 && height === 0 };
+    for (const node of el.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const line of range.getClientRects()) {
+        // Vertical line boxes follow the font, not the glyphs, and overshoot a
+        // tight line-height; only the horizontal extent is evidence.
+        box.left = Math.min(box.left, line.left);
+        box.right = Math.max(box.right, line.right);
+      }
+    }
+    return box;
+  };
+
   for (const el of descendants) {
-    const box = el.getBoundingClientRect();
-    if (box.width === 0 && box.height === 0) continue;
+    const box = paintedBox(el);
+    if (box.empty) continue;
     const over = {
       bottom: box.bottom - frame.bottom,
       right: box.right - frame.right,
@@ -163,14 +183,19 @@ function measureInPage({ canvasHeight, typeFloor, tolerance }) {
     }
 
     const style = getComputedStyle(el);
-    const clips = /hidden|clip|auto|scroll/.test(style.overflowY);
-    if (clips && el.scrollHeight - el.clientHeight > tolerance) {
-      findings.push({
-        level: 'error',
-        kind: 'clipped',
-        px: Math.round((el.scrollHeight - el.clientHeight) * kCss),
-        element: label(el),
-      });
+    for (const [axis, overflow, amount] of [
+      ['bottom', style.overflowY, el.scrollHeight - el.clientHeight],
+      ['right', style.overflowX, el.scrollWidth - el.clientWidth],
+    ]) {
+      if (/hidden|clip|auto|scroll/.test(overflow) && amount > tolerance) {
+        findings.push({
+          level: 'error',
+          kind: 'clipped',
+          side: axis,
+          px: Math.round(amount * kCss),
+          element: label(el),
+        });
+      }
     }
 
     const own = [...el.childNodes].some(

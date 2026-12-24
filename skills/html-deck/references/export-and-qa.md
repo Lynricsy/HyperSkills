@@ -55,6 +55,12 @@ geometry. The element is invisible on screen while its rect claims it occupies
 space, and an element the author deliberately clipped looks identical to a bug.
 Rects quantify overflow; they do not prove anything about what a viewer sees.
 
+The opposite miss is worse, because it passes: a line that cannot wrap (a
+`nowrap` heading, a long URL) paints past its block without growing the block's
+rect. Measure the text itself with `Range.selectNodeContents(textNode)` and
+`getClientRects()`. A heading running 2877px off the canvas produced zero findings
+from element rects alone [verified]; `deck_qa.mjs` includes the text rects.
+
 ### Layer 2 — container scroll size is the only true "this got clipped" signal
 
 ```js
@@ -173,14 +179,14 @@ Background loss has two independent causes, and fixing one at random works often
 enough to teach the wrong lesson. Fix both.
 
 Sampled top-left pixel of page 1, deck background
-`linear-gradient(135deg,#1b2140,#3a1d5c)`:
+`linear-gradient(135deg,#173b35,#5a3a12)`:
 
 | Deck CSS | Export flag | Sampled pixel |
 |---|---|---|
 | no `print-color-adjust` | default (`printBackground` unset) | `(255,255,255)` — page is blank white [verified] |
-| no `print-color-adjust` | `printBackground: true` | `(27,33,64)` [verified] |
-| `print-color-adjust: exact` | default (`printBackground` unset) | `(27,33,64)` [verified] |
-| `print-color-adjust: exact` | `printBackground: true` | `(27,33,64)` [verified] |
+| no `print-color-adjust` | `printBackground: true` | `(23,59,53)` [verified] |
+| `print-color-adjust: exact` | default (`printBackground` unset) | `(23,59,53)` [verified] |
+| `print-color-adjust: exact` | `printBackground: true` | `(23,59,53)` [verified] |
 
 `printBackground` defaults to `false` [official]. The third row is the
 counter-intuitive one: the page-side declaration alone was enough, which means a
@@ -203,9 +209,9 @@ await page.pdf({ path: 'out/deck.pdf', printBackground: true, preferCSSPageSize:
 `preferCSSPageSize` defaults to `false` [official], so by default the exporter
 ignores the deck's own `@page` rule and scales the content to fit the paper
 format — that is where "my 16:9 deck came out as portrait A4 with margins" comes
-from. With `@page { size: 1280px 720px; margin: 0 }` plus
-`preferCSSPageSize: true`, the output measured `960 x 540 pt` [verified]
-(1280x720 CSS px at 96dpi = 960x540pt). Without any `@page` rule, the Chromium
+from. With `@page { size: 1920px 1080px; margin: 0 }` plus
+`preferCSSPageSize: true`, the output measured `1440 x 810 pt` [verified]
+(1920x1080 CSS px at 96dpi = 1440x810pt). Without any `@page` rule, the Chromium
 CLI produced Letter `612 x 792 pt` [verified].
 
 ### Print media takes over
@@ -262,10 +268,10 @@ Use this when the artefact is an existing reveal.js / impress / bespoke project
 and adding a hook is out of scope. It drives the deck by key press.
 
 ```bash
-cd /out/dir && mkdir -p shots && npx -y decktape@latest \
-  --chrome-path=/usr/bin/chromium --chrome-arg=--no-sandbox \
-  -s 1280x720 --slides 1-12 --screenshots --screenshots-directory=shots \
-  generic --key=ArrowRight file:///path/deck.html out.pdf
+cd /out/dir && mkdir -p pages && npx -y decktape@latest \
+  --chrome-path=/opt/google/chrome/chrome --chrome-arg=--no-sandbox \
+  -s 1920x1080 --slides 1-12 --screenshots --screenshots-directory=pages \
+  generic --key=PageDown file:///path/deck.html out.pdf
 ```
 
 decktape 3.17.0 (2026-10-19, the current `latest`) requires Node.js 22.12 or
@@ -297,7 +303,7 @@ Three traps, all reproduced:
 chromium --headless --no-sandbox --disable-gpu --no-pdf-header-footer \
   --virtual-time-budget=3000 --print-to-pdf=/out/deck.pdf file:///path/deck.html
 
-chromium --headless --no-sandbox --disable-gpu --window-size=1280,720 \
+chromium --headless --no-sandbox --disable-gpu --window-size=1920,1080 \
   --virtual-time-budget=3000 --screenshot=/out/p1.png file:///path/deck.html
 ```
 
@@ -306,7 +312,7 @@ chromium --headless --no-sandbox --disable-gpu --window-size=1280,720 \
   fails [verified]. There is no partial output to notice, so a pipeline that does
   not check the exit code reports success on nothing.
 - There is no page-size flag. Paper comes from the deck's
-  `@page { size: 1280px 720px; margin: 0 }`; without it you get Letter, and
+  `@page { size: 1920px 1080px; margin: 0 }`; without it you get Letter, and
   `--screenshot` / `--print-to-pdf` capture only the currently active slide
   (1 page) [verified].
 - Use `--virtual-time-budget=<ms>` to fast-forward timers and loading instead of

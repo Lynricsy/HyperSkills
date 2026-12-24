@@ -65,7 +65,9 @@ whatever the slide count.
 
 Bind the whole set, because people use all of it and presentation remotes emit `PageUp`/`PageDown`:
 `ArrowRight`, `Space`, `PageDown` forward; `ArrowLeft`, `PageUp` back; `Home`, `End`; `F` for
-fullscreen if you add it. Call `preventDefault()` only on keys you handled.
+fullscreen if you add it. Call `preventDefault()` only on keys you handled, and return early when
+`ctrlKey`, `metaKey` or `altKey` is set: a bare check for `p` also catches Ctrl+P and stops the
+recipient from printing the deck.
 
 Mirror the slide index into the hash with `history.replaceState`, so a URL points at a slide and a
 reload lands where the presenter was. `pushState` per slide buries the back button under one entry

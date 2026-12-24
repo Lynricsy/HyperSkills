@@ -77,11 +77,12 @@ shape.
 **Double-clicked deck: one window owns the state, the other is painted.** The presenter window
 renders the audience window's DOM directly, so there is no second copy to synchronise, no channel,
 and no heartbeat — `audience.closed` is the entire connection model. Inject the deck's own
-stylesheet rather than writing new rules, or the room sees different type than the review did:
+stylesheet rather than writing new rules, or the room sees different type than the review did.
+`assets/deck-shell.html` already contains this window; the parts that break when rebuilt by hand:
 
 ```js
 function openAudience() {                        // from a click or keydown handler only
-  const w = window.open('', 'deck-audience');    // '' inherits this document's origin
+  const w = window.open('', '_blank', 'popup');  // '' inherits this document's origin
   if (!w) return banner('Popup blocked. Allow popups for this page, then press A again.');
   w.document.title = 'Audience';                 // about:blank already has head and body;
                                                  // document.write() runs before body exists
@@ -89,14 +90,32 @@ function openAudience() {                        // from a click or keydown hand
     w.document.head.append(sheet.cloneNode(true));
   }
   w.document.body.dataset.view = 'audience';
+  w.addEventListener('resize', () => fit(w));    // same scale formula, read from w.innerWidth
+  w.addEventListener('keydown', onKey);          // same handler as the presenter window
   return w;
 }
 function paint(w, n) {                           // called on every slide change
   if (!w || w.closed) return false;
-  w.document.body.replaceChildren(slides[n].cloneNode(true));
+  const slide = slides[n].cloneNode(true);
+  slide.querySelectorAll('[data-notes]').forEach(el => el.remove());
+  const stage = w.document.createElement('div');
+  stage.id = 'stage';                            // the scaled canvas, not just the slide
+  stage.append(slide);
+  w.document.body.replaceChildren(stage);
+  fit(w);
   return true;
 }
+addEventListener('pagehide', () => audience?.close());
 ```
+
+- **Paint a stage, not a slide.** A `.slide` with `inset: 0` appended straight to `<body>` takes the
+  window's size and keeps unscaled px: a 96px title on a 1280-wide audience window rendered at 96px
+  where the presenter showed 64px [verified].
+- **Strip the notes from the clone.** `cloneNode(true)` also copies `<template>` content [verified],
+  so the notes end up readable in the audience window's DOM even though nothing renders them.
+- **Close the window on `pagehide`.** Under `file://` a reload gives the presenter page a new origin,
+  and an audience window that survived it throws `Blocked a frame … from accessing a cross-origin
+  frame` on the next paint [verified]. Reloading therefore costs one press of the open key.
 
 Whichever shape is in play, the audience pixels come from the deck's own markup and stylesheet. A
 separately built preview drifts — a different font fallback, an accent colour fixed in one place

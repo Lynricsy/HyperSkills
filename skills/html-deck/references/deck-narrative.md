@@ -46,7 +46,7 @@ is free. Reordering slides in a built deck means moving markup between layout
 containers, re-checking geometry on every moved slide, and re-running the deck
 QA script over the whole file. Text rework is minutes; layout rework is a
 rebuild. [community] The outline is also the only cheap moment to discover
-that the deck wants to be 30 slides in a 15-minute slot.
+that the deck wants to be 40 slides in a 20-minute slot.
 
 ## Page budget
 
@@ -54,7 +54,7 @@ Budget slides before writing them, because the slot is fixed and the material
 is not.
 
 - About one slide per minute of speaking time for a live technical talk. A
-  15-minute slot lands at 12–15 slides. [community]
+  20-minute slot lands at 16–20 slides. [community]
 - Most decks land at 8–15 slides total. Past roughly 20, either the slot is a
   workshop-length one or the artifact is a document wearing slide markup.
   [community]
@@ -63,7 +63,7 @@ is not.
 - Q&A comes out of the slot. A "30-minute talk" with 10 minutes of questions is
   a 20-minute deck, so about 20 slides maximum, not 30.
 - A live demo costs full wall-clock minutes and contributes zero slides. A
-  5-minute demo inside a 15-minute slot leaves room for about 10 slides.
+  5-minute demo inside a 20-minute slot leaves room for about 15 slides.
 - Appendix slides sit after the closing slide, are excluded from the budget,
   and are reached only by jumping. "Someone might ask" is the main cause of
   overrun; an appendix is where that instinct goes.
@@ -80,8 +80,8 @@ each step changes what the next step has to do.
    splitting first just makes the overrun worse.
 3. **Compress content.** Shorten sentences, drop a chart series, merge two
    captions. Last, because it is the step with the worst failure mode: a deck
-   of 22 individually "fixed" slides is still 22 minutes of material in a
-   15-minute slot.
+   of 28 individually "fixed" slides is still 28 minutes of material in a
+   20-minute slot.
 
 What never counts as budget work: keeping the slide count by shrinking type or
 tightening spacing. On a fixed stage that fails silently — it looks fine at
@@ -166,16 +166,16 @@ Before and after:
 
 | Topic title (before) | Claim title (after) |
 |---|---|
-| CI metrics | Queue time fell 92% in one quarter |
-| Migration plan | Two weeks of dual writes, then one afternoon of cutover |
-| Caching results | Cache hits absorb 80% of read traffic, halving p99 |
-| About the architecture | Every write goes through one queue, and that queue is the bottleneck |
+| Overdue loans | Late returns fell 60% in one term |
+| Branch opening hours | Two late evenings bring in more readers than all of Saturday |
+| Survey results | Readers under 25 ask for desks before they ask for books |
+| About the catalogue | Every search goes through one index, and that index is a week old |
 
-The restatement failure looks like this. Title: "Queue time fell 92% in one
-quarter." Body bullet: "Queue time dropped by 92% this quarter." That pair is
+The restatement failure looks like this. Title: "Late returns fell 60% in one
+term." Body bullet: "Late returns dropped by 60% this term." That pair is
 the Jaccard case above — the slide spends its only body line saying the title
-again. The fix is to make the body carry the part the title cannot: "Parallel
-runners went from 4 to 32 in March; the queue never re-formed."
+again. The fix is to make the body carry the part the title cannot: "Reminders
+now go out two days before the due date; the old ones went out a week after."
 
 ## Cut list
 
@@ -226,8 +226,8 @@ this removes roughly 20–30% of a first draft. [community]
   team". A visible hole gets filled before delivery; a deleted slot is
   forgotten; a plausible placeholder gets presented as fact.
 - **Every number carries its basis in visible caption text**: measurement
-  window, source system, as-of date. "92%" cannot survive a question. "92%
-  (p50 queue time, CI runs, Jan–Mar, n=14k)" can.
+  window, source system, as-of date. "60%" cannot survive a question. "60%
+  (overdue loans, all branches, Jan–Mar, n=9k)" can.
 - **Put the basis on the slide, not only in presenter notes.** Exported PDFs
   and forwarded files travel without notes, and a number outlives the talk that
   introduced it.

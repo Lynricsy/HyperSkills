@@ -30,7 +30,8 @@
       "交代该实现能不能双击使用：用同源子窗口直接绘制时 file:// 可用；若第二个窗口去加载 deck 自身的 URL，则必须起本地 HTTP 服务，不得笼统承诺或笼统否定",
       "备注不出现在观众窗口里，观众视图与演讲者预览渲染的是同一份幻灯片而不是另做一套",
       "跨窗口的当前页只有一个状态来源，并能检测观众窗口被关闭或失联、恢复后落回当前页",
-      "备注写成提示信号而不是逐字朗读稿，并给出每页的讲述时长估算"
+      "备注写成提示信号而不是逐字朗读稿，并给出每页的讲述时长估算",
+      "观众窗口里的幻灯片放在同一套固定舞台中整体缩放（窗口尺寸变化时不重排、字号随舞台缩放），并且焦点落到观众窗口后翻页键仍然有效"
     ]
   },
   {
@@ -55,7 +56,7 @@
     "skills": ["html-deck"],
     "query": "下个月的技术分享要做一份浏览器里放映的 deck：核心是三段代码重构的逐步演变（要 magic-move 那种代码动画），还有两张 Mermaid 架构图。会后市场部要一份 PowerPoint 版，他们要在 PowerPoint 里改标题和几处措辞再对外发。帮我定路线，并说清两份产物分别怎么出、PowerPoint 那份交出去前你怎么确认它真的能改。",
     "expected_behavior": [
-      "Picks Slidev because magic-move code animation is a structural escape trigger, and states what that costs: the artifact is a Vite SPA that needs Node and an HTTP host rather than a double-clickable file",
+      "Picks Slidev because magic-move code animation is a structural escape trigger, and states what that costs: it needs a Node toolchain, and `slidev build` output is a Vite SPA that needs an HTTP host; if a double-clickable file is mentioned, it comes from `slidev export --format html` (53.4+) rather than from the build output or being called impossible",
       "For the PowerPoint copy uses `slidev export --format pptx-editable` (Slidev 52.20+) and says why plain `--format pptx` is wrong here: it places one rendered image per slide, so no text can be edited",
       "Names the editable export's limits that hit this deck: the Mermaid diagrams are SVG and stay pictures (their labels cannot be edited in PowerPoint), and fonts are referenced by name rather than embedded so the recipient needs them installed or PowerPoint substitutes",
       "Gives an observable check that the .pptx is editable before handing it over — reads the fallback / font report the export prints and inspects the file itself (e.g. unzips it and confirms the slide XML carries `<a:t>` text runs, or opens it and edits a title) rather than assuming the export worked",
@@ -72,6 +73,17 @@
       "Points decktape at the system browser with `--chrome-path=/usr/bin/chromium` and adds `--chrome-arg=--no-sandbox` for the root container, because by default it looks for its own Puppeteer-managed Chrome in an empty cache and fails with `Could not find Chrome`",
       "Notices the Node version conflict: decktape 3.17.0 (the current `latest`) requires Node.js 22.12 or later, so on Node v20.18 either the CI Node is upgraded or decktape is pinned to 3.16.1",
       "Handles the screenshot directory consistently with the chosen version: on 3.16.1 `--screenshots-directory` is joined with the output file name, so an absolute output path produces a nested path that is never created; the fix is to `cd` into the output directory and pass a relative file name (3.17.0 accepts the absolute paths)"
+    ]
+  },
+  {
+    "skills": ["html-deck"],
+    "query": "我们的分享用 Slidev 53.5 写好了（slides.md，有点击动画和 magic-move，默认主题，每页都写了内部备注）。现在要发给外部客户：对方没有服务器，只会双击打开附件，演示那天会场没有网，动画要保留，备注一个字都不能让他们看到。同事建议把 `slidev build --base ./` 的 dist 打包发过去。告诉我该怎么做、命令是什么、发出去之前检查什么。只在回复里回答，不用建项目。",
+    "files": [],
+    "expected_behavior": [
+      "Produces the attachment with `slidev export --format html` (Slidev 53.4+), a single self-contained interactive file, and rejects the `slidev build --base ./` suggestion because `--base` must start and end with `/` and the built SPA needs an HTTP server",
+      "States that the speaker notes are embedded in that HTML file and readable in it (for example through the presenter route), and that `--without-notes` is a `slidev build` flag the export does not accept, so the notes have to be removed from the source copy before exporting",
+      "Handles the offline room: the web fonts are still loaded from a remote provider, so it sets `fonts.provider: none` with local or inlined fonts, or otherwise makes the fonts local",
+      "Names checks on the actual file before sending: searches the HTML for a phrase from the notes and opens it by double-click with the network off, stepping through the click animations"
     ]
   }
 ]

@@ -108,7 +108,7 @@ read-alone deck is the only case where a dense table is acceptable, and even the
 
 Declare colours, sizes and spacing as custom properties on `:root`, never as literals inside
 components. The export and QA steps read computed styles, so a token is inspectable — a hard-coded
-`#7dd3fc` in three places is three independent chances to drift, and nothing can check it.
+`#f2b84b` in three places is three independent chances to drift, and nothing can check it.
 
 One accent, used for the single thing per slide that must be noticed. A second accent means neither
 is one. Pair every accent with an explicit ink colour (`--accent-ink`) for text placed on it;

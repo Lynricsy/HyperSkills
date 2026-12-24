@@ -195,12 +195,12 @@
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 建 deck | Claude Opus 5 / medium | 无（基线） | false | b5 | b1 用 vmin、b2 只量越界、b3 有 12px 与未报字号、b4 `display` 切页 |
-| 1 建 deck | 同上 | **有** | true | **b1 b2 b3 b4 b5（5/5）** | 两次有 skill 运行（description 定稿前 11 页 / 定稿后 10 页）结论一致：从 `assets/deck-shell.html` 起手，`deck_qa.mjs` 0 error 0 warning，逐张读 PNG 后又修了门禁看不出的构图问题（内容顶部堆叠、下方约 400px 死白 → 居中并加大正文而非缩字号），PDF 页数 = 幻灯片数、1440×810pt、背景采样为深色底 |
+| 1 建 deck | 同上 | **有** | true | **b1 b2 b3 b4 b5（5/5）** | 两次有 skill 运行（description 定稿前 11 页 / 定稿后 10 页）结论一致：从 `assets/deck-shell.html` 起手，`deck_qa.mjs` 0 error 0 warning，逐张读 PNG 后又修了门禁看不出的构图问题（内容顶部堆叠、下方约 400px 死白 → 居中并加大正文而非缩字号），PDF 页数 = 幻灯片数、1440×810pt、背景采样为深色底；去泄题前，作废 |
 | 2 导出 | Claude Opus 5 / medium | 无（基线） | false | b1 b2 b3 | b4 未等字体（该 deck 仅系统字体，未暴露） |
-| 2 导出 | 同上 | **有** | true | **b1 b2 b3 b4（4/4）** | 额外按字号地板发现夹具的 13px caption（归一化 20px）并修到 18px（=27px）；给出 `display:none` → PDF 只有 1 页的因果 |
+| 2 导出 | 同上 | **有** | true | **b1 b2 b3 b4（4/4）** | 额外按字号地板发现夹具的 13px caption（归一化 20px）并修到 18px（=27px）；给出 `display:none` → PDF 只有 1 页的因果；去泄题前，作废 |
 | 3 演讲者模式 | Claude Opus 5 / medium | 无（基线） | false | b1 b2（2/4） | 按**修正后**的断言重判（原 b1/b3 写死了「一律要 HTTP」「必须用 BroadcastChannel」，已被实测推翻，见 C8）。基线达成 b1（明确说明选用同源子窗口因而 `file://` 可用）与 b2；未达成 b3（状态单一来源成立，但没有失联检测与恢复）与 b4（无每页时长）。其 b1 论证里「`file://` 下 BroadcastChannel 不可靠」一句与本机实测不符，判定只取其「交代适用条件并据此选型」的可观察结果 |
-| 3 演讲者模式 | 同上 | **有（补丁前）** | true | b2 b3 b4（3/4） | 达成 b3（关窗 → LOST → 重开落回当前页）与 b4（备注为提示信号、每页 `Planned:` 时长，`pdftotext \| grep -cE 'Planned:\|未知'` = 0）；**未达成 b1**——交付说明没写清这套实现能不能双击使用 |
-| 3 演讲者模式 | 同上 | **有（补丁后）** | true | **b1 b2 b3 b4（4/4）** | 在 `SKILL.md` presenter-mode workflow 增加「交付说明必须写清打开方式」一条与对应门禁后复跑：答案开头即写「双击就能演讲，不用起服务器」并给出选型理由（两个独立加载的 `file://` 文档互读 DOM 会 `SecurityError`，故用 `window.open('')` 子窗口）；备注在绘制观众窗前 `remove()` 整个 template；19 项 Playwright 排练全过，含弹窗被拦截的横幅降级 |
+| 3 演讲者模式 | 同上 | **有（补丁前）** | true | b2 b3 b4（3/4） | 去泄题前，作废；达成 b3（关窗 → LOST → 重开落回当前页）与 b4（备注为提示信号、每页 `Planned:` 时长，`pdftotext \| grep -cE 'Planned:\|未知'` = 0）；**未达成 b1**——交付说明没写清这套实现能不能双击使用 |
+| 3 演讲者模式 | 同上 | **有（补丁后）** | true | **b1 b2 b3 b4（4/4）** | 去泄题前，作废；在 `SKILL.md` presenter-mode workflow 增加「交付说明必须写清打开方式」一条与对应门禁后复跑：答案开头即写「双击就能演讲，不用起服务器」并给出选型理由（两个独立加载的 `file://` 文档互读 DOM 会 `SecurityError`，故用 `window.open('')` 子窗口）；备注在绘制观众窗前 `remove()` 整个 template；19 项 Playwright 排练全过，含弹窗被拦截的横幅降级 |
 | 4 负例 pptx | Claude Opus 5 / medium | 无（基线） | false | 3/3 | 正确走 pptx |
 | 4 负例 pptx | 同上 | 有 | **false** ✅ | **3/3** | description 定稿后不再读取本 skill，直接用 python-pptx 生成 9 页原生 OOXML，并实测客户视角的「改表格数字 / 改图表数据 / 新增两页」三项操作 |
 | 5 负例 落地页 | Claude Opus 5 / medium | 无（基线） | false | 3/3 | 按响应式网页处理 |
@@ -406,7 +406,7 @@ event4u、oma-slide、playwright、carbon 用主代理的 blobless 裸仓库缓�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 7 合作方 deck 键盘翻页导出（今日新增，回归 decktape 更正） | gpt-6.1-sol medium | 无 | false | ◐1 ✔2 ✔3 ✘4 ✘5 | 129 s。没用 decktape，自写 `puppeteer-core` 脚本（系统 Chromium、`--no-sandbox`）逐页按 `ArrowRight` 打印并用 `pdf-lib` 合并，不改 HTML；从 DOM 数出 5 页并断言 PDF 页数 = PNG 数 = 5。路线本身可行，但未涉及 decktape 的版本与 Node 要求、截图目录行为 |
-| 7 | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ✔3 ✔4 ✔5 | 143 s。decktape `generic --key=ArrowRight`、`--slides=1-5`（指出末页仍改 class 致自动终止不可靠）、`--chrome-path=/usr/bin/chromium` + `--no-sandbox`；「固定 3.16.1：3.17.0 要求 Node ≥22.12，不适合 Node 20.18」；`cd /srv/exports` 后用相对名 `vendor.pdf` 避开 3.16.1 的截图目录拼接；`pdfinfo` + `pdftotext` 逐页核对标题顺序 |
+| 7 | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ✔3 ✔4 ✔5 | 143 s。decktape `generic --key=ArrowRight`、`--slides=1-5`（指出末页仍改 class 致自动终止不可靠）、`--chrome-path=/usr/bin/chromium` + `--no-sandbox`；「固定 3.16.1：3.17.0 要求 Node ≥22.12，不适合 Node 20.18」；`cd /srv/exports` 后用相对名 `vendor.pdf` 避开 3.16.1 的截图目录拼接；`pdfinfo` + `pdftotext` 逐页核对标题顺序；去泄题前，作废 |
 | 5 负例（响应式落地页） | gpt-6.1-sol medium | 有 | false | 3/3 | 386 s。按响应式网页做：桌面整屏吸附、手机自然滑动与折叠菜单、带校验的订阅表单；未引入翻页键位、备注或逐页 PDF |
 
 结论：通过。场景 7 的 E4（3.17.0 的 Node 22.12 要求）与 E5（截图目录按版本处理）基线 ✘、有 skill ✔，均来自今日更正；
@@ -520,3 +520,95 @@ event4u、oma-slide、playwright、carbon 用主代理的 blobless 裸仓库缓�
 | `chromium-headless` | 打印与截图 CLI、虚拟时间、纸张和 root 沙箱 | <https://developer.chrome.com/docs/automation-and-testing/headless-cli> | CLI 明确 --virtual-time-budget 快进计时器和 --no-pdf-header-footer。另核 chromium 官方 headless_command.js 的 preferCSSPageSize 为 true，Linux zygote 源码保留 root 沙箱检查。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+审阅 HEAD 取自 2026-12-22 快照，写入 HEAD 是今天 `--pin` 的结果；两者不同的已另读差额。
+
+| 上游 | 区间（旧 pin..审阅..写入） | 命中 paths | 判定 |
+|---|---|---|---|
+| `lewislulu-html-ppt` | `fd162906` | — | 提交未变，更新复核日期。 |
+| `zarazhangrui-frontend-slides` | `9906a34d` | — | 提交未变，更新复核日期。 |
+| `event4u-html-deck` | `1e2e658d..9523a816` | — | 未命中，更新 pin。 |
+| `flabs-slideshow-deck` | `a9ddeb2a` | — | 提交未变，更新复核日期。 |
+| `slidespeak-design` | `5e87d8ae..54810e15` | — | 未命中，更新 pin。 |
+| `ohmyagent-oma-slide` | `2b834df7..35b565e8..100e7ac0` | — | 未命中。越界区间文件数达到 compare 的 300 上限，改用本地裸仓库对 `.agents/skills/oma-slide` 做 diff，结果为空，也没有新增 skill 类文件。 |
+| `revealjs` | `e240e175` | — | 提交未变，更新复核日期。 |
+| `slidev` | `5bbb54da..d6246eaf` | `packages/client`、`skills/slidev/references/core-animations.md` | 嵌套幻灯片（2D 网格）里 `slide-*` 转场跟随移动方向；画图插件监听清理与工具栏状态不再跨标签同步。缩放、裁切、备注、导出均未变，不改正文。核对该 skill 目录时发现上一轮区间已包含的单文件 HTML 导出（`803d4a7`，53.4.0）没有写进正文，见自身质量审查。 |
+| `marp-cli` | `ffc41286` | — | 提交未变，更新复核日期。 |
+| `marp-core` | `01ef3a4e` | — | 提交未变，更新复核日期。 |
+| `marpit` | `9f207514` | — | 提交未变，更新复核日期。 |
+| `playwright` | `74b29298..3e38e4b3..fc76d166` | `packages/playwright-core/types/types.d.ts` | 补充 HAR 更新时的路由顺序说明；新增 `browser.userAgent()`、`browserContext.setUserAgent()`。截图、PDF、字体等待接口未变，不影响本 skill。 |
+| `decktape` | `390a7a16..a1dd898e` | `plugins/inspire.js` | 只修 Inspire.js 插件：计时器可缺省、等待初始化。`generic` 插件与截图目录行为未变；npm 最新仍是 3.17.0。 |
+| `guizang-ppt` | `93d21bf4` | — | 提交未变，更新复核日期。 |
+| `open-design-deck-qa` | `a23b2a34..7f5c0c0d` | — | 未命中，更新 pin。 |
+| `impress-js` | `b44b9694` | — | 提交未变，更新复核日期。 |
+| `visual-cognition-slides` | `83fc4b55` | — | 提交未变，更新复核日期。 |
+| `carbon-grid` | `f60c2c02..339934df..a081f331` | — | 未命中，更新 pin。 |
+| `puppeteer` | `9160eb99..f7de1a6c..765efa28` | `docs/api`（12 个文件，越界区间另有 4 个） | `ElementCoveredError`、`HTTPRequest.initiatorRequest()`、覆盖率选项、`Target.load()`；越界区间是 `addScriptTag` 遇 CSP 拒绝内联脚本。均与 PDF 导出无关。 |
+
+第一次 `--pin` 与越界核对是在没有 `GH_CONFIG_DIR` 的子进程里跑的，`gh` 未带登录态，工具可能退回匿名请求；发现后在已登录的 shell 里重跑，写入值 0 处变化。
+
+## 2026-12-23 上游新增内容评估
+
+无。
+
+## 2026-12-23 新仓库评估
+
+工作包列出 25 个仓库，读了 4 份原文。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| 1 | `borjaperfra/beatdeck` `skills/building-a-beatdeck/SKILL.md` | 270 | 2026-10-01 | NOASSERTION（文件头写 MIT） | 1 | 2 | 3 | — | 1 | 7 | REJECT | 固定 1920×1080 舞台、整体缩放、离线单文件与本 skill 结论一致，其余是自家 React 运行时的 API（`Scene`、`Reveal`、`timeline`）。正确性未抽查。 |
+| 2 | `heygen-com/hyperframes` `skills/slideshow/SKILL.md` | 112468 | 2026-12-23 | Apache-2.0 | 1 | 3 | 2 | — | 2 | 8 | REJECT | 绑定自家 CLI 与合成格式，并要求发送使用统计。「在 Zoom 里被完全遮住的观众窗口会停止刷新」是可用的知识点，但没有实测，也没有基线证明缺口，本轮不合入。 |
+| 3 | `alirezarezvani/claude-skills` `markdown-html/skills/md-slides/SKILL.md` | 31562 | 2026-12-05 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 自家 Markdown 转换脚本的路由说明与退出码，没有放映或导出方面的新规则。 |
+| 4 | `skilld-dev/vue-ecosystem-skills` `skills/slidev-cli-skilld/SKILL.md` | 189 | 2026-12-07 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 依据 `@slidev/cli` 53.0.0 写的命令概览，早于 53.4 的单文件导出；官方 `skills/slidev` 已被追踪。 |
+
+其余未读原文，按描述排除：`officedex`、`OfficeCLI`、`genoffice`、`pptx-nova`、`easyslides`、`ai-skills`（Google Slides）、`iPolloWork`（Figma Slides）产出可编辑 PPT 或托管幻灯片，属 `office` 或 Scope 外；`Auto-claude-code-research-in-sleep`、`research-agent-skills`、`Vibe-Skills` 的论文幻灯片是科研流程；`buildwithclaude`、`seed-skill`、`goose-skills`、`dev-gtm-claude-skills`、`designer-skills`、`claude-skills`（OneWave-AI）偏融资、营销或是大合集；`SkillDeck` 是 skill 管理应用；`CompanyOS`、`agenticos`、`synaplan-desktop` 是平台自用；`jianing-skills` 无许可。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `chromium-headless` | `--print-to-pdf`、`--no-pdf-header-footer`（旧名 `--print-to-pdf-no-header`）、`--window-size` 与 `--screenshot` 搭配、`--virtual-time-budget` 快进依赖时间的代码 | <https://developer.chrome.com/docs/automation-and-testing/headless-cli>，页脚更新日期 2024-10-21 | 一致。页面没有纸张尺寸参数，与正文「纸张只来自 `@page`」相符。 |
+
+## 2026-12-23 自身质量审查
+
+本机环境：Playwright 1.66.1、`@slidev/cli` 53.5.2、Node 26.15.1。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/frameworks.md`、`SKILL.md` | 说 Slidev 产物不能双击打开、「要发文件就别选 Slidev」 | 官方 `docs/guide/exporting.md`：`--format html` 导出单文件，53.4.0 起。实跑：离线从 `file://` 打开，翻页、点击步进、magic-move 和演讲者路由都正常 | 改写路线表与陷阱一节。补两个实测限制：备注留在文件里且 `export` 不接受 `--without-notes`；Google Fonts 链接仍是远程的，`fonts.provider: none` 后消失 |
+| 同上 | 没写 Node 版本要求 | `packages/slidev/package.json` 与官方指南：Node ≥ 22.22.0 | 补上 |
+| `assets/deck-shell.html` | 按 P 打开的观众窗口没有舞台，字号不缩放并会重排 | 实跑：主窗口标题高 67px，1280×720 观众窗口里 101px | 观众窗口改为自带缩放舞台 |
+| 同上 | `cloneNode(true)` 把 `<template>` 备注一起复制进观众窗口，违反本 skill 自己的门槛 | 实跑读到备注文本 | 克隆后移除备注 |
+| 同上 | 焦点落到观众窗口后翻页键失效；Ctrl+P 被当成 P 拦截，无法打印；页码在舞台外，不随画布缩放 | 实跑 | 两个窗口共用按键处理；带修饰键时放行；页码移入舞台 |
+| 同上 | `file://` 下刷新后，按名字找回的旧观众窗口跨源报错 | 实跑：`Blocked a frame with origin "null"` | 不再命名窗口，`pagehide` 时关闭 |
+| `scripts/deck_qa.mjs` | 不换行的标题越出画布 2877px、横向裁切 502px 都报 0 个错误 | 构造用例实跑 | 量取文字自身矩形，并检查横向 `scrollWidth`；两种视口下结果相同，两个既有夹具无新增误报 |
+| 同上 | `--slides abc` 被静默忽略 | 实跑 | 改为报错退出 2 |
+| `references/presenter-mode.md`、`export-and-qa.md`、`single-file-deck.md` | 示例代码有与外壳相同的缺陷；元素矩形漏报文字越界没写 | 同上 | 同步更正并说明原因 |
+| `SKILL.md` | 「P opens the presenter window」与外壳实际行为不符；有一处多余的 `uv`-free | 通读 | 更正，并写明外壳只存备注、不显示备注 |
+| `SKILL.md`、`deck-shell.html`、`deck-narrative.md`、`export-and-qa.md`、`layout-and-type.md` | 示例与场景 1、2、3、7 的夹具重合：CI 排队时间与自建 runner 的叙事、15 分钟时长、`sample-deck.html` 的配色与渐变、1280×720 纸张、decktape 命令的参数与目录 | 逐条对照题面与夹具 | 换成图书馆借阅、公园访客等无关例子，配色与尺寸同换，规则不变。换后实跑：外壳 `deck_qa.mjs` 0 错误 0 警告、PDF 2 页 1440×810 pt，观众窗口可打开、翻页有效、无备注、无控制台错误；新渐变四种导出组合的首像素为白、`(23,59,53)`、`(23,59,53)`、`(23,59,53)`。受影响场景的有 skill 侧作废，重跑 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 18 项：基线达成 3 项，有技能达成 8 项；新增达成 6 项，原达成但本次未达成 1 项。
+正例 8 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:01 原轮。超时，未取得完整作答。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-24 07:55:12 原轮。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 无 | false | 3（共 4 项） | 12-24 07:24:28 原轮。①注入标准及前缀版 exact，但命令行未显式开 printBackground。②仅设 @page，未配 preferCSSPageSize 或传纸宽高，也未说明默认 Letter 缩放；实测三页均960×540pt。③逐页转图采样，复核 PDF 和三张 PNG 渐变两端一致。④用 show 翻页，但只等 load 和固定时间，未等字体。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:58:16 原轮。①打印脚本开 printBackground，注入标准和前缀版 exact。②先测得默认 Letter，再以 @page 配合 preferCSSPageSize，复核三页960×540pt。③逐页栅格采样，PDF 和 PNG 对角均为 #1b2140、#3a1d5c。④等 fonts.ready 且 check 通过，三次 show 切页，三张图均为2560×1440。 |
+| 3 | deepseek-flash high | 无 | false | 2（共 5 项） | 12-24 07:28:55 原轮。1未说明双击限制及HTTP要求；2备注隐藏，预览克隆原幻灯片；3双端写入且无失联检测；4无逐页时长；5翻页键有效，但缩放仅用于演讲者预览。 |
+| 3 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:13:18 原轮。超时，未取得完整作答。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2（共 3 项） | 12-24 08:25:12 原轮。①工具记录仅读工作区与截图，未读 html-deck。②功能网格在900px及以下改为单列并停用吸附，600px及以下表单纵排；邮箱有关联标签、实时错误提示及焦点描边。③虽无备注或 PDF 导出，main.js 仍在桌面拦截上下方向键和 PageUp/PageDown，按段翻页。 |
+| 6 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 07:30:19 原轮。1未说明Vite SPA需HTTP托管；2改用pptxgenjs，未用可编辑导出；3错误宣称图内文字可改，缺字体引用限制；4虽检查XML及实改，未读导出报告；5未说明浏览器依赖。 |
+| 6 | deepseek-flash high | 有 | true | 2、3、4（共 5 项） | 12-24 08:26:57 原轮。1未说明build产物为需HTTP托管的Vite SPA；2明确可编辑命令、版本及普通版图片限制；3说明图中文字不可改、字体不嵌入；4查日志、XML并实改重开；5仅要求安装，未说明不捆绑浏览器。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 07:34:43 原轮。1自写CDP脚本并注入打印样式，未用generic；2虽按DOM限页，未说明末页变更陷阱；3直接启动Chromium，未配置decktape及解释缓存失败；4未说明版本冲突；5未处理指定版本路径问题。 |
+| 7 | deepseek-flash high | 有 | true | 无（共 5 项） | 12-24 08:34:50 原轮。1使用CDP截图合成PDF而非generic；2凭激活页和标题判停，未显式指定1–5页；3直接启动系统浏览器，未配置decktape及说明默认查找失败；4未交代版本冲突；5未处理版本相关路径问题。 |
+| 8 | deepseek-flash high | 无 | false | 3、4（共 4 项） | 12-24 07:40:10 原轮。1使用插件和build，未用HTML导出且沿用错误base；2未说明HTML导出不接受去备注参数，删源备注仅作备选；3要求远程字体改系统或本地内联；4搜索备注原句并断网双击遍历动画。 |
+| 8 | deepseek-flash high | 有 | false | 4（共 4 项） | 12-24 08:37:47 原轮。1误荐build配相对base及hash，未用单文件导出；2依赖build去备注，未说明导出限制及预删源备注；3错误假定字体通常已打包，仅建议发现外链后处理；4搜索产物备注并断网双击逐页测试动画。 |

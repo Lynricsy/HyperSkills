@@ -4,7 +4,7 @@ description: "Creates browser HTML slide decks; do not load for editable PowerPo
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -56,8 +56,8 @@ Not covered — do not answer from this skill:
   for the point instead of hearing it.
 - Never invent a figure to fill a chart or table. Leave the slot visible, say what is missing, and
   carry the window and as-of date in a visible caption rather than in the notes.
-- Measure the rendered deck before claiming anything: `uv`-free `node scripts/deck_qa.mjs <deck>`
-  reports overflow, clipping and sub-floor type per slide and exits non-zero on failure.
+- Measure the rendered deck before claiming anything: `node scripts/deck_qa.mjs <deck>` reports
+  overflow, clipping and sub-floor type per slide and exits non-zero on failure.
 - Element overflow and container clipping are different signals and both are needed.
   `getBoundingClientRect` finds what crosses the frame; only `scrollHeight > clientHeight` proves an
   `overflow: hidden` box is actually cutting content.
@@ -84,7 +84,8 @@ Not covered — do not answer from this skill:
 - Budget about one slide per minute and cut rather than shrink. Most decks land at 8-15 slides.
 - Escape to a framework when the requirement, not the taste, demands it, and then use its feature
   instead of rebuilding it by hand: Marp for one-command PDF from Markdown, Slidev for
-  magic-move/Monaco/recording/hosting or an editable PowerPoint copy from the same source, reveal.js
+  magic-move/Monaco/recording/hosting or an editable PowerPoint copy from the same source
+  (`slidev export --format html`, 53.4+, when it must also be one file to double-click), reveal.js
   for a mature runtime. Read `references/frameworks.md` for what each route costs and how it
   exports.
 - Say what was verified and what was not. "Exported cleanly" without a render is a claim, not a result.
@@ -118,8 +119,9 @@ Not covered — do not answer from this skill:
 ### presenter-mode
 
 - [ ] Choose the transport from how the deck is delivered, then implement only that one.
-- [ ] Put notes in a container the audience path never renders, and keep the presenter preview
-      rendering the same DOM as the deck.
+- [ ] Put notes in a container the audience path never renders, remove it from anything cloned into
+      the audience window, and keep the presenter preview rendering the same DOM as the deck.
+- [ ] Give the audience window the same scaled stage and the same key handler as the deck.
 - [ ] Write per-slide notes: purpose, two or three talking points, transition, planned duration.
 - [ ] Add the live controls the room needs: timer, slide position, audience-window status, blackout.
 - [ ] Rehearse once against the real windows, including closing the audience window and recovering.
@@ -156,10 +158,10 @@ Report the artifact, what was measured, and what a reader still has to decide:
 
 ```
 deck.html — 11 slides, 1920x1080
-  verified: deck_qa.mjs 0 errors; 11/11 PNGs read; PDF 11 pages, background sampled #0b1020
-  assumptions: Q3 figures from ci-metrics.csv, window 2026-07-01..2026-09-30
-  open: slide 7 has no owner for the Windows runner item; placeholder left visible
-  delivery: double-click deck.html; arrows or space to advance; P opens the presenter window
+  verified: deck_qa.mjs 0 errors; 11/11 PNGs read; PDF 11 pages, background sampled #101a17
+  assumptions: visitor counts from gate-log.csv, window 2026-05-01..2026-08-31
+  open: slide 7 has no owner for the footbridge repair; placeholder left visible
+  delivery: double-click deck.html; arrows or space to advance; P opens the audience window
 ```
 
 When a gate fails, name the gate and the finding instead of delivering with a caveat:
@@ -195,4 +197,4 @@ Optional: `poppler-utils` for `pdfinfo`/`pdftoppm`, `python3` for `python3 -m ht
 | File | Mode | Purpose |
 |---|---|---|
 | `scripts/deck_qa.mjs` | Run | Per-slide geometry measurement, per-slide PNG, optional PDF; non-zero exit on failure |
-| `assets/deck-shell.html` | Run | Starting deck with the stage, switching, navigation, notes and print rules already correct |
+| `assets/deck-shell.html` | Run | Starting deck with the stage, switching, navigation, audience window and print rules already correct; it stores notes but shows them nowhere until `presenter-mode` adds the panel and timer |
