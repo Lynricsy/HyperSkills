@@ -70,7 +70,7 @@ protocol-level session. Every request is self-contained and carries its own meta
 ```
 
 `protocolVersion` and `clientCapabilities` are required on every request; omitting either is a
-malformed request. Observed against `mcp` 2.2.0 over stdio: `[verified]`
+malformed request. Observed against `mcp` 2.4.0 over stdio: `[verified]`
 
 ```
 {"jsonrpc":"2.0","id":1,"error":{"code":-32602,
@@ -129,11 +129,11 @@ A dual-era client probes with `server/discover` first, then:
 
 The fallback must not be keyed to one specific error code: legacy servers answer an unknown
 pre-`initialize` method with whatever their implementation happens to return. Measured against the
-TypeScript SDK v1 1.30.0 that is `-32601 Method not found`, which is exactly the "any other error"
+TypeScript SDK v1 1.32.3 that is `-32601 Method not found`, which is exactly the "any other error"
 branch. `[verified]`
 
 The era is decided by the connection's opening message and then pinned. Observed against `mcp`
-2.2.0: after a legacy `initialize`, a modern-envelope request on the same connection is refused.
+2.4.0: after a legacy `initialize`, a modern-envelope request on the same connection is refused.
 `[verified]`
 
 ```
@@ -186,6 +186,18 @@ needs; the client retries the *original* request with `inputResponses`. This rep
 Practical consequence: a server that needs user input cannot block inside a handler. It must be
 able to reconstruct its position from the retried request — encode whatever it needs in
 `requestState` rather than parking state in memory keyed by connection.
+
+`requestState` comes back through the client, so it is attacker-controlled input and needs
+integrity protection whenever it influences authorization or business logic. `[official]` The SDKs
+differ on who does it: `[verified]`
+
+- Python `MCPServer` seals and binds it for you, with a key generated per instance. Several workers
+  or replicas need `request_state_security=RequestStateSecurity(keys=[...])`, or a retry that lands
+  on another one is rejected.
+- TypeScript v2 hands the handler the raw string. Wire `createRequestStateCodec({ key, ttlSeconds,
+  bind })` in: `await codec.mint(payload, ctx)` when returning it, and
+  `requestState: { verify: codec.verify }` in the server options. `bind` takes only `ctx` and
+  returns a string; include the user id, and compare the target in the payload yourself.
 
 ## Caching hints
 

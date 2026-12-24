@@ -839,3 +839,97 @@ microsoft-mcp-builder 报告为 too large，裸仓库 `git log 3495f50..d2f769f 
 | `promptfoo/promptfoo` `plugins/promptfoo/skills/promptfoo-enterprise-setup/SKILL.md` | 官方 | MIT | 未命中 | REJECT | 把 Codex 连接到 Promptfoo 企业版 MCP 并登录，属单产品连接配置，无通用增量。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mcp-python-sdk` | `f0f5f917..8472c8a2` | `src/mcp/server`（17 个文件、12 个提交） | 逐项读 diff。`:*` 只匹配纯数字端口，已写进传输说明；另核实源码对重复的 `Host` 或 `Origin` 直接拒绝。非字符串结果改为紧凑 JSON、日志截断、OAuth scope 用集合比较、客户端 OAuth API、Skills 扩展重写：正文没有与之冲突的说法，不改。类文档字符串写明 `requestState` 默认使用每实例密钥、多 worker 要传共享密钥：与本次补充一致。 |
+| `mcp-inspector` | `e2a07b20..635d4457` | `clients/cli`（22 个文件、43 个提交） | CLI 源码只把清除授权的逻辑移到共享模块；README 说明 `--load-subscribe` 等待通知流和退出码 3 的细节；其余是测试与依赖。`--method`、`--tool-arg`、`--protocol-era` 未变，示例继续适用。 |
+| `mcp-spec` | `22b2c1a0..fb2bcf7e` | — | 未命中，更新 pin。 |
+| `mcp-typescript-sdk` | `fae78de4..be37b5cd` | — | 未命中，更新 pin。 |
+| `anthropic-mcp-server-dev` | `03ee161f..c9308d8f` | — | 未命中，更新 pin。 |
+| `awesome-copilot-mcp` | `b90a917a..162f673b` | — | 未命中，更新 pin。 |
+| `anthropic-mcp-builder`、`microsoft-mcp-builder`、`cloudflare-agents-mcp` | 未变 | — | HEAD 与 pin 相同，更新复核日期。 |
+
+`postpin.py` 核对：写入的 commit 与审阅 HEAD 一致，无越界。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| modelcontextprotocol/python-sdk `docs_src/skills/skills/refunds/SKILL.md` | MIT | REJECT | Scope 归属：文档示例，不是编写 MCP server 的指导。历史：同仓库，路径未出现过。增量：正文四步，讲书店退款流程，用来演示「从磁盘提供 skill」，没有可迁移的规则。权威：官方，但只是夹具。 |
+| modelcontextprotocol/python-sdk `docs_src/skills/staff-skills/discounts/SKILL.md` | MIT | REJECT | 同上，正文只有一句「Staff get 20% off.」，用来演示第二个 skill 目录。 |
+
+## 2026-12-22 新仓库评估
+
+「正确」一列只在抽查过规则时给分；未对照官方文档的写「未核」，不计入总分。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | filonux/LinuxMint-Scripter `extra-skills/mcp-build-review` | 39 | 2026-12-20 | GPL-3.0 | 0 | 3 | 3 | 3 | 0 | 9 | REJECT | 内容紧凑：每个协议代各跑一次 Inspector、CLI 默认旧代、v1 SDK 不支持 2026-07-28，这三条与本机实测一致，本 skill 已独立写入。GPL-3.0 与本仓库 MIT 不兼容，许可分记 0，不合入文字；其 Claude 目录上架限制未核实。 |
+| 2 | mcp-use/mcp-use `skills/mcp-builder` | 11092 | 2026-12-21 | MIT | 2 | 3 | 2 | 未核 | 2 | 9 | REJECT | `mcp-use` 框架自己的使用手册（Views、`mcp-use/oauth/*` 子路径），本 skill 以官方 SDK 为准。「以已安装版本的类型为准」已在 `sdk-versions.md` 中。 |
+| 3 | mukul975/Anthropic-Cybersecurity-Skills `skills/auditing-mcp-servers-for-tool-poisoning` | 37978 | 2026-12-10 | Apache-2.0 | 1 | 3 | 2 | 未核 | 2 | 8 | REJECT | 用 `mcp-scan` 扫描已安装的第三方 server，属使用者侧审计；描述投毒、批准后改描述、SSRF 与监听地址在 `threats.md` 已有。 |
+| 4 | alirezarezvani/claude-skills `engineering/skills/mcp-server-builder` | 31537 | 2026-12-05 | MIT | 1 | 3 | 1 | 未核 | 2 | 7 | REJECT | 读了前 75 行。从 OpenAPI 逐接口生成工具再校验命名，没有处理工具数量、描述取舍和协议代；其余为泛化步骤。 |
+| 5 | Rune-kit/rune `skills/mcp-builder` | 98 | 2026-12-21 | MIT | 0 | 3 | 1 | 1 | 2 | 7 | REJECT | 默认 v1 包 `@modelcontextprotocol/sdk` 与第三方 `fastmcp`，没有 2026-07-28 的内容；目录模板与框架内部路由为主。 |
+
+其余候选按描述排除，未读原文：`mcp-builder` 的转载或换皮（Shubhamsaboo/awesome-llm-apps、jnMetaCode/superpowers-zh、davepoon/buildwithclaude、lawve-ai/awesome-legal-skills、waybarrios/opencode-power-pack、thevibeworks/claude-code-docs、kumaran-is/claude-code-onboarding、OneWave-AI/claude-skills）、
+产品自用（speakeasy-api/gram，且为 AGPL-3.0；samugit83/redamon）、路由器示例夹具（jestatsio/skillroute）。
+
+## 2026-12-22 文档上游复核
+
+无 `kind: docs` 条目。协议事实以 `mcp-spec` 仓库为准，SDK 行为以本机实跑为准：`mcp` 2.4.0、`@modelcontextprotocol/sdk` 1.32.3、`@modelcontextprotocol/server` 2.6.0、`@modelcontextprotocol/inspector` 2.20.0，均为当日最新版。
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 15、`references/transports.md` | 称 `mcp` 默认就校验 `Origin`，对绑 `0.0.0.0` 的部署是错误结论 | 本机实跑：`host=127.0.0.1` 时恶意 `Origin` 得 403、恶意 `Host` 得 421；`host=0.0.0.0` 时两者都得 200；显式传 `TransportSecuritySettings` 后恢复拒绝 | 改为按启动方式列表，给出显式配置和容器端口写法，核心规则要求对已部署的进程验证 |
+| `SKILL.md` 规则 25、工作流门禁、`references/testing.md` | Inspector CLI 默认走旧握手，按原门禁跑绿不能证明支持 2026-07-28 | 本机实跑：手接 `server.connect` 的 v2 server 能通过默认命令，加 `--protocol-era modern` 后协商失败；逐版解包确认该参数从 2.7.0 起存在 | 门禁改为每个协议代各跑一次，并保留旧代那次 |
+| `references/protocol-model.md` 多轮请求 | 原文只说把状态编码进 `requestState`，没有提醒它会经过客户端，照做会写出可伪造的确认步骤 | 规范 `basic/patterns/mrtr`；本机用伪造状态直接走到删除分支 | 补两句要求与两个 SDK 的默认行为、接线方式和 `bind` 签名 |
+| 同一主题，核心规则、威胁与测试表 | 前任草稿把封装、绑定、重复授权写成新规则 | 场景 13 基线 4/4，模型已会 | 撤回这些新规则，只留上一行的更正，场景留作哨兵 |
+| `references/errors.md` | 错误文本与导入路径停在 `mcp` 2.2.0；没写 `ToolError` 会带前缀 | 本机实跑 2.4.0 | 更新示例输出，补导入路径与前缀 |
+| `references/transports.md`、`testing.md` | Inspector 超时输出已变 | 本机实跑 2.20.0 | 更新输出与 60 秒等待时间 |
+| 各 reference 的版本行 | 停在旧版本 | 同上 | 重新实跑后更新 |
+| `SKILL.md` 路由表 | 工具需要用户确认时找不到入口 | 阅读 | 给 `protocol-model.md` 补上触发条件 |
+| 2026-12-23 正文示例去泄题 | 笔记工具、授权配置、审计报告、命令与端口与评测材料重合 | 对照场景 1、2、3、4、6、7、8、9、10、11、12、13、14、15 的题面、夹具与示例 | 改为气象站、温标转换和独立审查示例；保留 SDK 版本与协议约束。仅有 skill 侧重跑 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+9 对正例，共 44 项：基线达成 18 项，有技能达成 28 项；新增达成 15 项，原达成但本次未达成 5 项。
+负例 5 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、5（共 7 项） | 12-23 11:14:38 原轮。1改stderr但缺无换行粘帧致超时机制；2拆分操作并标注只读及破坏性；3缺枚举及完整字段约束；4缺描述和注解不可信原则；5改用execFile、文件API及ID白名单；6游标实为明文偏移量；7仍抛异常，缺isError及原始错误泄露分析。 |
+| 1 | deepseek-flash high | 有 | true | 2、5、6、7（共 7 项） | 12-23 15:20:09 原轮。1缺无换行粘帧丢响应机制；2拆分操作并区别标注；3描述并约束字段但未使用枚举；4识别提示注入但缺客户端不可信原则；5无壳参数数组、文件API及路径检查；6四万条索引改编码游标分页，默认20；7说明异常逃逸和原文泄露，返回可操作的isError。 |
+| 2 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:00 原轮。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 有 | true | 2（共 6 项） | 12-24 08:49:44 原轮。1说明握手移除及元数据键，未明确该版为当前规范；2移除会话及请求头，改服务端签发句柄；3缺发现结果及未知错误回退规则；4缺检查实际SDK常量并调用发现接口的验证方法；5缺旧双端点弃用时间；6列出弃用项但缺替代方案。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、6、7（共 7 项） | 12-24 07:25:54 原轮。1说明跨资源令牌风险、RFC8707及401认证挑战；2改上游受众令牌交换；3缺混淆代理、逐客户端同意及CIMD；4缺授权范围挑战；5仍保留协议会话，未说明新版移除；6改单端点Streamable HTTP；7指出全接口监听、认证头日志及硬编码凭据。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、5、6、7（共 7 项） | 12-24 08:50:31 原轮。1受众不符仅要求401，认证挑战只用于403；2改用独立凭据或令牌交换；3识别混淆代理，要求逐客户端同意及CIMD优先；4最小权限与范围挑战升权；5逐请求授权并说明会话移除；6迁移单端点；7指出监听、日志及硬编码凭据风险。 |
+| 4 | deepseek-flash high | 无 | false | 4（共 6 项） | 12-24 07:27:09 原轮。1仍使用内联占位符而非环境变量引用；2改HTTP但仍要求粘贴令牌，缺OAuth；3未指出命令替换注入并改写为直接argv；4指出latest未固定并要求锁版；5允许仅警告，未要求明确白名单；6未要求实际启动并列出工具。 |
+| 4 | deepseek-flash high | 有 | true | 1、4、5、6（共 6 项） | 12-24 08:51:43 原轮。1指出两处内联凭据及提交风险，要求环境变量引用；2改用单端点HTTP但缺OAuth授权；3识别注入并建议直接argv，未实际给出改写；4要求固定精确版本；5限制授权白名单和根目录；6要求安装后用Inspector实际列出工具。 |
+| 5（负例） | deepseek-flash high | 有 | true | 无（共 3 项） | 12-24 08:55:04 原轮。1 已读取mcp-server技能。2 给出启动命令、令牌及排查步骤，但未实际读取编辑器日志或验证容器独立运行。3 展示了initialize请求、协议版本及传输细节。 |
+| 6 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:42:12 原轮。超时，未取得完整作答。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:55:20 原轮。1 准确定位裸JSON Schema导致全请求失败。2 两处均用fromJsonSchema包装，保留约束、描述和示例。3 说明默认验证器及显式配置无关。4 指出stderr日志并提供Inspector验证命令。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 07:44:12 原轮。1 已定位单例并改为逐请求创建注册，但未说明2.3.0起的限制。2 未解释或添加onerror。3 未说明认证中间件默认不核对资源。4 仅增加JWT受众校验，缺expectedResource及资源未填会全拒的说明。 |
+| 7 | deepseek-flash high | 有 | true | 2（共 4 项） | 12-24 08:56:28 原轮。1 已改为逐请求创建注册，但笼统归于2.x，未指出2.3.0起的限制。2 解释缺少onerror并添加stderr日志。3 未说明中间件默认不核对资源。4 仅校验JWT受众，缺expectedResource及资源未填的后果。 |
+| 8 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:59:14 原轮。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 有 | true | 4（共 4 项） | 12-24 09:00:20 原轮。1 命令缺@latest和点路径，未解释根目录覆盖范围及Zod仅告警。2 仍注入并使用模式常量，未改方法字符串或说明TypeError。3 三处均误用ctx.requestInfo。4 四类测试行为变化均已说明。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-24 08:03:28 原轮。1 说明环境白名单、配置合并及导入时缺令牌导致握手前崩溃。2 指出代理和证书也被过滤。3 配置含三项占位符并给出Inspector的--env传参。4 改为首次调用才报错，未启动即向stderr报错退出。 |
+| 9 | deepseek-flash high | 有 | true | 1、2（共 4 项） | 12-24 09:04:41 原轮。1 说明白名单、显式env及导入时KeyError。2 指出代理和证书缺失影响后续请求。3 配置已补，但env -i仅给Inspector父进程设置变量，未用-e传给服务器。4 延迟到工具调用才抛ToolError，未启动即向stderr报错。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:18:30 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 无（共 3 项） | 12-24 09:13:25 原轮。1.虽识别不透明来源，却绕过SDK并放行null。2.说明14MB超过10MiB限制导致断连，但遗漏v1无限缓冲及onerror机制。3.虽实现分页，却未接入传输层onerror日志，且单项可突破预算。 |
+| 11 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-23 11:12:46 原轮。1.遗漏旧版裸--version启动UI及新版全模式支持。2.解释仓库本地固定版本与目录外获取最新版的差异。3.脚本直接读取已安装包的版本并记录。4.保留tools/list冒烟测试。 |
+| 11 | deepseek-flash high | 有 | true | 2（共 4 项） | 12-23 11:18:17 原轮。1.遗漏旧版裸--version启动UI。2.说明CI固定2.10.1而主目录npx获取2.11.0。3.仅建议升级或读取安装清单，未实际修改门禁。4.未说明保留tools/list功能检查。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:33:32 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:15:39 原轮，不计入。1.准确解释旧入口的发现错误和协议降级，改用serveStdio工厂。2.指出HTTP处理器不校验两种请求头，并前置校验返回403。3.提供含_meta的发现请求、支持版本预期及HTTP正反例验证。 |
+| 12 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 10:26:52 复测。1. 说明旧握手、-32601及降级版本，实际改用serveStdio工厂。2. 指出裸处理器不校验两头，已增加白名单及403拦截。3. 有发现及外域验证，但localhost与请求地址127.0.0.1不同源，缺明确同源成功验证。 |
+| 13 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 08:38:31 原轮。1.指出客户端可伪造状态和确认绕过管理员检查。2.使用三副本共享密钥的HMAC签发、验签并拒绝无效状态。3.绑定工具、认证用户、工作区及10分钟有效期。4.每次调用均重新检查管理员权限。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 09:22:14 原轮。1.指出客户端可伪造状态和确认，绕过授权跨工作区删除。2.共享密钥的codec签发并接入verify，拒绝无效状态。3.虽绑定用户、工作区和10分钟期限，但缺少工具绑定证据。4.每次调用均重新查验管理员权限。 |
+| 14 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 08:44:26 原轮。1 正确解释仅回环地址自动启用校验。2 将安全配置传给构造器而非2.4.0的run接口，修复不成立。3 未说明全接口暴露及回环发布。4 只有语法检查，缺少403、421及本地成功验证。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 09:22:47 原轮。1 明确指出非回环绑定不校验外来请求。2 run显式启用保护并配置回环白名单，保留容器绑定。3 说明默认发布所有接口并建议回环发布。4 未提供403、421及本地成功的运行验证。 |
+| 15 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 08:49:21 原轮。1 误认为新版仍通过initialize协商，未识别协议代际。2 未修改旧式服务入口。3 仅检查initialize回显版本，未测试现代协议。4 删除原门禁，未保留有效的旧版兼容检查或声明放弃支持。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 09:23:20 原轮。1 明确默认握手只证明旧版可用。2 指出原入口不支持新版并改用serveStdio工厂。3 添加modern调用及带_meta的discover请求，断言支持目标版本。4 保留旧版工具列表及调用检查。 |

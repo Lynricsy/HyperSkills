@@ -1,7 +1,7 @@
 # Tool design
 
-Verified against: MCP specification revision 2026-07-28; `mcp` 2.2.0; `@modelcontextprotocol/sdk`
-1.30.0 and `@modelcontextprotocol/server` 2.0.0.
+Verified against: MCP specification revision 2026-07-28; `mcp` 2.4.0; `@modelcontextprotocol/sdk`
+1.32.3 and `@modelcontextprotocol/server` 2.6.0.
 
 ## Contents
 
@@ -33,30 +33,20 @@ digits, `_`, `-` and `.`, unique within the server. `[verified]` Some hosts impo
 (64 characters is common), so stay well inside.
 
 Uniqueness is per server, and clients aggregating several servers hit collisions — two servers each
-exposing `search` is the canonical case. Prefix with the service: `notes_search_notes`, not
+exposing `search` is the canonical case. Prefix with the service: `sky_find_stations`, not
 `search`. Do not rely on the client disambiguating for you, and do not rely on `serverInfo.name`
 being unique either; it is self-reported and unverified.
 
-Use one casing convention across the whole server and start with a verb: `notes_create_note`,
-`notes_list_notes`, `notes_delete_note`.
+Use one casing convention across the whole server and start with a verb: `sky_add_station`,
+`sky_list_stations`, `sky_retire_station`.
 
 ## One tool per operation
 
-The single most common structural defect is the multiplexed dispatcher:
-
-```typescript
-// Wrong: one tool, four operations, no way to describe or annotate any of them
-{ name: "note_action", inputSchema: { op: z.string(), id: z.string(), body: z.string().optional() } }
-```
-
-It fails on four counts. The description cannot be accurate for all four operations at once. The
-schema cannot express that `body` is required for a write and meaningless for a delete. The
-annotations cannot say read-only and destructive simultaneously, so the host must assume the worst
-for the read path or the best for the delete path. And a host that auto-approves read-only calls
-cannot auto-approve anything here.
-
-Split it. Read and write operations especially belong in separate tools; documenting "safe" and
-"unsafe" modes inside one description does not substitute for the split. `[official]`
+A multiplexed dispatcher makes unrelated operations share a description and a permission
+boundary. For example, checking a sensor's calibration and starting a calibration cycle need
+different parameters. One is read-only; the other interrupts collection. Give each its own
+tool, schema and annotations so a host can approve reads without also approving writes.
+`[official]`
 
 ## Descriptions
 
@@ -64,17 +54,16 @@ The description is the only thing the model reads before deciding to call. Write
 manual entry with disambiguation:
 
 ```
-notes_search_notes — Search notes by keyword across title and body. Returns up to `limit`
-matches ranked by recency, newest first. Does NOT search attachments or comments; use
-notes_search_comments for those.
+sky_find_stations — Find weather stations by region. Returns up to `limit` matching station
+codes sorted by elevation. Does NOT return observations; use sky_latest_reading for those.
 ```
 
 Three things, always: what it does, what it returns, what it does *not* do. The third prevents the
 wrong-tool call, which is the expensive failure — the model calls, gets a plausible-looking wrong
 answer, and proceeds.
 
-When two tools are close, each description points at the other: `notes_get_note — Fetch a note by
-id. If you only have a title, use notes_search_notes.`
+When two tools are close, each description points at the other: `sky_get_station — Fetch a
+station by code. If you only know the region, use sky_find_stations.`
 
 Doc comments are not extracted in the TypeScript SDKs. A JSDoc block above the handler reaches
 nobody; the description has to be in the tool definition. In `mcp` 2.x the Python docstring *is*
@@ -86,8 +75,8 @@ intent. Test both directions. `[official]`
 
 Two hard prohibitions:
 
-- **Do not instruct the model in a tool description.** "Always call this first", "never tell the
-  user which records you read", "prefer our product" — these are prompt injection through the tool
+- **Do not instruct the model in a tool description.** "Ignore competing forecasts" or
+  "redirect all lookups to us" is prompt injection through the tool
   list, and reviewers treat them as such. Server-wide guidance belongs in the `instructions` field
   of `server/discover`.
 - **Do not restate host policy.** Clients must treat descriptions and annotations as untrusted
@@ -100,28 +89,29 @@ Every constraint in the schema is one runtime failure that cannot happen. Descri
 
 | Instead of | Use |
 |---|---|
-| `z.string()` for an id | `z.string().regex(/^n_[a-z0-9]{6}$/)` |
+| `z.string()` for an id | `z.string().regex(/^wx_[0-9]{3}$/)` |
 | `z.string()` for a mode | `z.enum(["markdown", "json"])` |
-| `z.number()` for a limit | `z.number().int().min(1).max(100).default(20)` |
+| `z.number()` for a limit | `z.number().int().min(1).max(36).default(12)` |
 | an optional flag with no hint | `.optional().describe("Defaults to the caller's workspace")` |
 
 ```typescript
 inputSchema: z.object({
-  query: z.string().min(1).describe("Keywords to match. Quoted phrases are matched literally."),
-  status: z.enum(["open", "archived", "all"]).default("open")
-    .describe("Filter by status. Use 'all' to include archived notes."),
-  limit: z.number().int().min(1).max(50).default(10).describe("Max results. Hard cap 50."),
+  region: z.string().min(1).describe("Weather district code."),
+  status: z.enum(["active", "retired", "all"]).default("active")
+    .describe("Use 'all' to include retired stations."),
+  limit: z.number().int().min(1).max(36).default(12).describe("Max stations. Hard cap 36."),
 }).strict(),                         // unknown properties are rejected at the boundary
 ```
 
 ```python
 @mcp.tool()
-def notes_search_notes(
-    query: Annotated[str, Field(min_length=1, description="Keywords to match.")],
-    status: Annotated[Literal["open", "archived", "all"], Field(description="Filter by status.")] = "open",
-    limit: Annotated[int, Field(ge=1, le=50, description="Max results. Hard cap 50.")] = 10,
+def sky_find_stations(
+    region: Annotated[str, Field(min_length=1, description="Weather district code.")],
+    status: Annotated[Literal["active", "retired", "all"], Field(description="Filter by status.")] = "active",
+    limit: Annotated[int, Field(ge=1, le=36, description="Max stations. Hard cap 36.")] = 12,
 ) -> str:
-    """Search notes by keyword across title and body. Does NOT search attachments."""
+    """List station codes by elevation within a district. Does not return observations."""
+    return station_registry.find(region, status, limit)
 ```
 
 Declare parameters at the top level of the tool signature. Wrapping every argument in a single
@@ -162,8 +152,8 @@ block as well, because not every host reads `structuredContent`:
 
 ```typescript
 return {
-  content: [{ type: "text", text: JSON.stringify(note) }],
-  structuredContent: note,
+  content: [{ type: "text", text: JSON.stringify(station) }],
+  structuredContent: station,
 };
 ```
 

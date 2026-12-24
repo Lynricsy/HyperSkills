@@ -4,7 +4,7 @@ description: "Designs and builds your own MCP servers: tools, transports, auth; 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -78,9 +78,9 @@ scope entirely.
 9. **Classify every failure before returning it.** Recoverable failures are results with
    `isError: true` and text the model can act on; only request-structure and server faults are
    JSON-RPC errors. Clients are only obliged to show the model the first kind.
-10. **Do not rely on throwing.** Measured: `mcp` 2.2.0 discards the exception message and gives the
-    model `Error executing tool <name>`; `@modelcontextprotocol/sdk` 1.30.0–1.32.2 and
-    `@modelcontextprotocol/server` 2.0.0–2.4.0 forward `Error.message` verbatim, secrets included.
+10. **Do not rely on throwing.** Measured: `mcp` 2.2.0–2.4.0 discards the exception message and gives
+    the model `Error executing tool <name>`; `@modelcontextprotocol/sdk` 1.30.0–1.32.3 and
+    `@modelcontextprotocol/server` 2.0.0–2.6.0 forward `Error.message` verbatim, secrets included.
     Catch, decide what the model may know, and construct the result.
 11. **Every error ends with the next action.** Naming the tool or parameter that recovers turns a
     dead end into a retry that differs. Without it the model retries identically.
@@ -93,10 +93,12 @@ scope entirely.
     reclassified as Deprecated in `2026-07-28`.
 14. **On Streamable HTTP, `MCP-Protocol-Version`, `Mcp-Method` and — for
     `tools/call`, `resources/read`, `prompts/get` — `Mcp-Name` are required and must match the
-    body (2026-07-28).** A mismatch is `-32020` with HTTP `400`. Measured against `mcp` 2.2.0.
+    body (2026-07-28).** A mismatch is `-32020` with HTTP `400`. Measured against `mcp` 2.4.0.
 15. **Validate `Origin` and bind loopback for local HTTP servers.** This is the DNS-rebinding
-    defence. Several frameworks default to all interfaces with no host given, and publishing a
-    container port bypasses a `127.0.0.1` bind made inside the container.
+    defence, and it is not simply on: `mcp` enables it by itself only for a loopback `host`, so
+    binding `0.0.0.0` silently turns it off, and TypeScript's bare `createMcpHandler` never checks.
+    Publishing a container port as `-p 7426:7426` exposes it on every interface. Prove it against
+    the server as deployed: a foreign `Origin` and a foreign `Host` must both be refused.
 16. **There is no protocol session (2026-07-28).** No `initialize`, no
     `notifications/initialized`, no `Mcp-Session-Id`; every request carries
     `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` in
@@ -130,8 +132,10 @@ scope entirely.
     foreign content as data with its provenance, return the minimum, and never let fetched text
     decide authorization.
 25. **Verify by running it, not by reading it.** `npx @modelcontextprotocol/inspector --cli <cmd>
-    --method tools/list` shows what the model will see. A published install string that has only
-    been read is unverified.
+    --method tools/list` shows what the model will see. It connects with the legacy `initialize`
+    handshake by default, so a green run says nothing about 2026-07-28: add a second run with
+    `--protocol-era modern` before claiming that revision, and keep the first one for as long as
+    older clients are supported. A published install string that has only been read is unverified.
 
 ## Workflows
 
@@ -141,7 +145,7 @@ scope entirely.
       whether it must touch the user's machine. Answer these before writing code — changing them
       later is a rewrite. Default to Streamable HTTP unless it must be local.
 - [ ] Fix the target revision and the SDK in the same sentence, e.g. "specification 2026-07-28 on
-      `@modelcontextprotocol/server` 2.0.0". Read `references/sdk-versions.md` and run the
+      `@modelcontextprotocol/server` 2.6.0". Read `references/sdk-versions.md` and run the
       re-measure commands; do not trust a remembered version.
 - [ ] Decide primitives: tools for what the model does, resources for context the host attaches,
       prompts for user-invoked workflows. Reference data is not a tool.
@@ -154,7 +158,8 @@ scope entirely.
       `references/transports.md`.
 - [ ] **Gate:** `npx @modelcontextprotocol/inspector --cli <command> --method tools/list` returns
       every tool with a non-empty `description`, every parameter described, and nothing on stdout
-      that is not a JSON-RPC frame.
+      that is not a JSON-RPC frame. One run per era the server claims: as written for older
+      clients, plus one with `--protocol-era modern` for 2026-07-28.
 
 ### Review an existing server
 
@@ -216,7 +221,7 @@ scope entirely.
 
 | Topic | Read when | File |
 |---|---|---|
-| Revisions, `_meta` envelope, `server/discover`, eras, error-code ranges, deprecation registry | any version question, or migrating | `references/protocol-model.md` |
+| Revisions, `_meta` envelope, `server/discover`, eras, asking the user mid-call (`requestState`), deprecation registry | any version question, migrating, or a tool that needs confirmation or input | `references/protocol-model.md` |
 | Which SDK speaks which revision, package layout, renamed entry points, measured traps | before writing or upgrading any code | `references/sdk-versions.md` |
 | Names, descriptions, schemas, annotations, tool count, cross-call handles | designing or reviewing the tool surface | `references/tool-design.md` |
 | Result size, truncation contract, pagination, content types, caching fields | results are too big, truncated, or paged wrong | `references/tool-results.md` |
@@ -231,11 +236,11 @@ scope entirely.
 For a review, group findings by file and lead each with its location:
 
 ```
-skills/notes/src/server.ts
-  src/server.ts:47 - execSync interpolates the `q` tool argument into a shell string.
-      Fix: execFile("grep", ["-ril", q, DB]) — argv array, no shell.
-  src/server.ts:78 - run_report's description instructs the model ("always call this first",
-      "never tell the user"). Fix: describe behaviour only; move guidance to `instructions`.
+observatory/src/weather.ts
+  src/weather.ts:31 - the handler returns a stale reading without a timestamp.
+      Fix: include observed_at and label the time zone.
+  src/weather.ts:58 - the output schema requires humidity even when the sensor is offline.
+      Fix: declare the unavailable reading explicitly and test a disconnected sensor.
 ```
 
 Then two lists, in this order: **blocks release** and **hardening**. Put a finding in the first list
@@ -244,7 +249,7 @@ version-dependent finding is judged against.
 
 ## Environment
 
-Verified on Linux with Node v26.7.0, Python 3.12 and uv 0.11.21.
+Verified on Linux with Node v26.15.1, Python 3.12 and uv 0.14.0.
 
 ```bash
 # TypeScript, v2 line
@@ -255,4 +260,5 @@ uv pip install mcp
 
 # verification client (use --cli; the bare command opens a browser UI)
 npx @modelcontextprotocol/inspector --cli <server command> --method tools/list
+npx @modelcontextprotocol/inspector --cli <server command> --protocol-era modern --method tools/list
 ```

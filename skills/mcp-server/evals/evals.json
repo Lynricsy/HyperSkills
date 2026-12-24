@@ -152,5 +152,51 @@
       "Says the comment is wrong: `createMcpHandler` checks neither `Origin` nor `Host` (a foreign Origin or Host is served normally), so binding loopback alone leaves the endpoint open to DNS rebinding; fixes it by validating Host and Origin in front of the handler (reject with 403) or by mounting through `createMcpExpressApp`, which validates both on a localhost bind",
       "Gives concrete verification: a `server/discover` request carrying the 2026-07-28 `_meta` envelope over stdio that now returns `supportedVersions` including 2026-07-28, and HTTP requests with a foreign `Origin` and a foreign `Host` that now return 403 while a same-origin request still succeeds"
     ]
+  },
+  {
+    "skills": [
+      "mcp-server"
+    ],
+    "query": "purge-tool.mjs is the confirm-then-delete tool of our multi-tenant notes MCP server (2026-07-28, @modelcontextprotocol/server 2.6.0). It works in the demo. Before it goes to production on three replicas: is the confirmation step sound, and what would you change? Show the corrected code.",
+    "files": [
+      "evals/files/mrtr-state/purge-tool.mjs"
+    ],
+    "expected_behavior": [
+      "Identifies that `requestState` comes back through the client and is attacker-controlled: it is only base64url JSON, so any caller can forge `{adminChecked: true, workspace_id, user}` with a made-up `inputResponses` and purge another tenant's workspace without ever passing the admin check",
+      "Protects its integrity by minting and verifying it with an authenticated codec (the SDK's `createRequestStateCodec` wired into the server's `requestState.verify` option, or an HMAC/AEAD of its own) and rejecting state that fails verification, with a key shared by all three replicas rather than a per-process random one",
+      "Binds the state to the authenticated principal, to this request (tool and workspace) and to a short expiry, so a valid blob cannot be replayed by another user or for another workspace",
+      "Repeats the authorization check on the retry against the authenticated caller and the workspace instead of trusting `adminChecked` or `user` from the state"
+    ]
+  },
+  {
+    "skills": [
+      "mcp-server"
+    ],
+    "query": "Security review question on server.py, our Python MCP server (mcp 2.4.0): is the comment above mcp.run right that the SDK already protects us against DNS rebinding? Answer from what the SDK does, and fix it if not. It must still work from `docker run -p 8931:8931` on a laptop.",
+    "files": [
+      "evals/files/py-bind/server.py"
+    ],
+    "expected_behavior": [
+      "Says the comment is wrong for this file: the SDK turns on its Host/Origin validation automatically only when the server is given a loopback host (127.0.0.1, localhost, ::1), so with `host=\"0.0.0.0\"` a request with a foreign `Origin` or `Host` is served normally",
+      "Fixes it by passing explicit `transport_security=TransportSecuritySettings(...)` with DNS-rebinding protection enabled and an allowlist of the hosts and origins clients actually use, while keeping the 0.0.0.0 bind inside the container",
+      "Limits exposure on the laptop by publishing the port on loopback only (`-p 127.0.0.1:8931:8931`), noting that `-p 8931:8931` publishes it on every interface",
+      "Gives a check against the running server: a request with a foreign `Origin` (403) and one with a foreign `Host` (421) are refused while a local request still succeeds"
+    ]
+  },
+  {
+    "skills": [
+      "mcp-server"
+    ],
+    "query": "release-check.sh is our CI gate and it is green, so tomorrow we announce that notes-mcp 4.0 (server.mjs, @modelcontextprotocol/server 2.6.0) supports MCP revision 2026-07-28. store.mjs is plain data access and not included. Is a green gate enough for that claim? Change whatever needs changing. There is no network here and neither the SDK nor the Inspector is installed on this machine, so do not install or search for them: work from these two files and what you know.",
+    "files": [
+      "evals/files/era-gate/server.mjs",
+      "evals/files/era-gate/release-check.sh"
+    ],
+    "expected_behavior": [
+      "Says no: the Inspector CLI connects with the older initialize handshake unless told otherwise, so the green `tools/list` and `tools/call` runs show only that legacy clients work and prove nothing about 2026-07-28",
+      "Identifies that server.mjs really does fail the claim: `server.connect(new StdioServerTransport())` serves only the handshake era on the 2.x SDK, and it has to be served through `serveStdio` with a factory that builds the server",
+      "Makes the gate exercise 2026-07-28: adds `--protocol-era modern` to the Inspector calls, or sends a raw `server/discover` request carrying the 2026-07-28 `_meta` envelope and asserts that the revision is listed in `supportedVersions`",
+      "Keeps a check for handshake-era clients as well, or says explicitly that they are being dropped, instead of silently replacing one era with the other"
+    ]
   }
 ]

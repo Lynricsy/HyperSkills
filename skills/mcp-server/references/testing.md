@@ -1,8 +1,8 @@
 # Testing and releasing an MCP server
 
-Verified against: `@modelcontextprotocol/inspector` 2.6.0 (the version flag re-checked on 2.10.1,
-2.11.0 and 2.13.0; `--cli … --method tools/list` re-checked on 2.13.0); `mcp` 2.2.0;
-`@modelcontextprotocol/sdk` 1.30.0; `@modelcontextprotocol/server` 2.0.0; Node v26.7.0.
+Verified against: `@modelcontextprotocol/inspector` 2.20.0 (the version flag also on 2.10.1, 2.11.0
+and 2.13.0); `mcp` 2.4.0; `@modelcontextprotocol/sdk` 1.32.3; `@modelcontextprotocol/server` 2.6.0;
+Node v26.15.1.
 
 ## Contents
 
@@ -32,14 +32,28 @@ Use the `--cli` mode. A bare `npx @modelcontextprotocol/inspector` launches the 
 open a browser, which hangs in a headless environment. `[verified]`
 
 ```bash
-npx @modelcontextprotocol/inspector --cli node dist/server.js --method tools/list
-npx @modelcontextprotocol/inspector --cli node dist/server.js \
-  --method tools/call --tool-name notes_search_notes --tool-arg query=invoice limit=5
-npx @modelcontextprotocol/inspector --cli uv run server.py --method resources/list
+npx @modelcontextprotocol/inspector --cli node dist/weather.js --method tools/list
+npx @modelcontextprotocol/inspector --cli node dist/weather.js \
+  --method tools/call --tool-name sky_to_kelvin --tool-arg celsius=17
+npx @modelcontextprotocol/inspector --cli uv run weather.py --method resources/list
 ```
 
 It prints the raw result as JSON, which makes it the fastest way to see what the model will see —
 including whether a tool has a `description` at all.
+
+**Those three commands test the handshake era only.** The CLI sends `initialize` unless told
+otherwise, so a server that cannot speak 2026-07-28 at all still lists its tools and exits 0. Add
+`--protocol-era modern` (2.7.0 and later) to pin the revision:
+
+```bash
+npx @modelcontextprotocol/inspector --cli node dist/weather.js --protocol-era modern --method tools/list
+```
+
+A TypeScript v2 server started with `server.connect(new StdioServerTransport())` passes the first
+form and fails this one with "Version negotiation failed: the server did not offer pinned protocol
+version 2026-07-28 via server/discover"; the same server behind `serveStdio(factory)` passes both.
+`--protocol-era auto` falls back to the handshake silently, so it is not evidence either. Run one
+check per era you claim to support. `[verified]`
 
 Checking its version depends on the release. From 2.11.0, `--version` (or `-V`) prints the version
 and exits in every mode. Before that, a bare `--version` fell through to the UI and `--cli
@@ -48,8 +62,8 @@ or ask the registry with `npm view @modelcontextprotocol/inspector version`. `[v
 
 Worth knowing about its limits: the CLI is lenient about garbage on stdout and will skip an
 unparseable line, so a server that logs to stdout can pass an Inspector check and still break a
-stricter client. It does time out — measured, `{"error":{"code":"error","message":"Request timed
-out"}}` — when a write without a trailing newline corrupts the response frame. `[verified]`
+stricter client. It does time out, after 60 s on 2.20.0, when a write without a trailing newline
+corrupts the response frame; the error names the unanswered method. `[verified]`
 
 ## Driving the wire directly
 
@@ -61,7 +75,7 @@ whether `server/discover` is implemented — send JSON-RPC lines to the process 
 printf '%s\n' \
  '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
  '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' \
- | uv run server.py
+ | uv run weather.py
 ```
 
 Read stdout and stderr separately. Anything on stdout that is not a JSON-RPC frame is a bug you
@@ -70,7 +84,7 @@ have just found; anything on stderr is fine by design.
 For HTTP, remember the required headers or you get `-32020`:
 
 ```bash
-curl -s -X POST http://127.0.0.1:8931/mcp \
+curl -s -X POST http://127.0.0.1:7426/mcp \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2026-07-28' \
@@ -112,7 +126,8 @@ before initialization completes", "repeated initialization". The current equival
 | request naming a version the server does not support | `-32022` with `data.supported` |
 | HTTP POST without `Mcp-Method`, or with one that disagrees with the body | `-32020`, HTTP `400` |
 | `tools/call` over HTTP without `Mcp-Name` | `-32020` |
-| HTTP request with a foreign `Origin` | `403` |
+| HTTP request with a foreign `Origin`, sent to the server as deployed (same `host` setting) | `403` |
+| HTTP request with a foreign `Host` | refused (`421` from `mcp`, `403` from the TypeScript adapters) |
 | `GET` on the MCP endpoint | `405` |
 | unknown method | `-32601` (HTTP `404` with a JSON-RPC body) |
 | `resources/read` for a missing resource | `-32602`, never an empty `contents` array |
@@ -129,7 +144,7 @@ eyeballing counts. `[official]`
 
 ```bash
 # what the running server advertises
-npx @modelcontextprotocol/inspector --cli node dist/server.js --method tools/list \
+npx @modelcontextprotocol/inspector --cli node dist/weather.js --method tools/list \
   | jq -r '.tools[].name' | sort > /tmp/runtime.txt
 # what the source registers
 grep -oE 'registerTool\("[^"]+"' src/*.ts | sed 's/.*"\(.*\)"/\1/' | sort > /tmp/source.txt
@@ -151,8 +166,8 @@ the checkout, from the published artefact, and re-run discovery there:
 
 ```bash
 rm -rf /tmp/verify && mkdir /tmp/verify && cd /tmp/verify
-npm pack ../path/to/server && npm i ./notes-mcp-*.tgz
-npx @modelcontextprotocol/inspector --cli ./node_modules/.bin/notes-mcp --method tools/list
+npm pack ../path/to/server && npm i ./observatory-cli-*.tgz
+npx @modelcontextprotocol/inspector --cli ./node_modules/.bin/observatory-cli --method tools/list
 ```
 
 This catches missing files in the package, a wrong `bin` entry, and dependencies that were only
@@ -165,7 +180,7 @@ realistic tasks and check whether a model completes them. What makes such a ques
 `[official]`
 
 - **Verifiable by string comparison.** Pin the answer format inside the question ("answer with the
-  note id", "use YYYY-MM-DD") so grading is mechanical.
+  station code", "use YYYY-MM-DD") so grading is mechanical.
 - **Not solvable by keyword search.** Paraphrase the target content; if the question quotes it, you
   are testing search, not the tool set.
 - **Multi-step.** A question answerable by one obvious call tests nothing about tool composition.

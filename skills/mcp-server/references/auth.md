@@ -46,17 +46,9 @@ token validation and scope enforcement.
 
 ## Audience validation is the whole job
 
-The defect that gets configurations bounced is validating the signature and stopping there:
-
-```yaml
-verify:
-  signature: true
-  audience: null              # accepts any token this issuer ever minted
-  issuer_allowlist: ["https://login.example.com"]
-```
-
-Every other service behind the same identity provider now has a token that opens this server.
-Anyone who can get a token for the low-value service has one for the high-value one.
+A token valid for a scheduling API does not automatically grant access to a weather station,
+even if both services trust the same identity provider. Signature verification alone cannot
+distinguish the intended recipients.
 
 The specification is explicit: a server **must** validate that a token was issued specifically for
 it, **must** reject tokens that do not name it in the audience, and **must not** accept or transit
@@ -67,11 +59,6 @@ Write the canonical URI down and compare against it: lowercase scheme and host, 
 unless it is semantically meaningful, most specific path the client can name.
 
 ## No token passthrough
-
-```yaml
-upstream:
-  auth_mode: passthrough      # forbidden
-```
 
 If the MCP server calls an upstream API, it acts as an OAuth client to that API and uses a
 *separate* token issued by that API's authorization server. It **must not** forward the token it
@@ -84,10 +71,9 @@ server needs.
 
 ## Scope: ask for less
 
-A scope list is a blast radius. A notes server asking for `drive.readwrite.all`, `mail.send` and
-`notes.admin` is asking the user to grant three unrelated systems so that one feature works, and
-"the user only sees one consent screen" is not a security argument — it is the cost of the design
-being wrong.
+A scope list is a blast radius. Reading the latest temperature does not require permission to
+recalibrate all sensors. Combining those permissions on one consent screen does not make the
+extra privilege necessary.
 
 Follow least privilege: request the narrowest scopes the current operation needs. The server's
 `WWW-Authenticate` challenge should name the scopes that would satisfy the request; clients must
@@ -160,9 +146,9 @@ own authorization server and its own upstream credentials removes the deputy.
 | Local / bundled | the OS keychain — never plaintext on disk |
 
 Short-lived access tokens limit the damage from theft; public clients must get rotating refresh
-tokens. Never log the `Authorization` header — `logging: { level: debug, include_authorization_header: true }`
-puts live credentials in whatever aggregates your logs, and `destination: stdout` on a stdio server
-also corrupts the protocol stream (see `references/transports.md`).
+tokens. Never log the `Authorization` header: downstream log processors would receive live
+credentials. Keep diagnostics off stdout on a stdio server to avoid corrupting the protocol
+stream (see `references/transports.md`).
 
 A hardcoded fallback credential in a configuration file is a finding regardless of whether the
 value is real: it is the mechanism that gets a real one committed later.

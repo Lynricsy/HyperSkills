@@ -1,8 +1,8 @@
 # SDK versions versus the specification revision
 
-Verified against: `mcp` (PyPI) 2.3.0 (and 2.2.0), `@modelcontextprotocol/sdk` 1.32.2 (and 1.32.1,
-1.31.0, 1.30.0), `@modelcontextprotocol/server` and `@modelcontextprotocol/core` 2.4.0 (and 2.3.1,
-2.2.0, 2.0.0), `@modelcontextprotocol/inspector` 2.13.0 (and 2.8.0), Node v26.7.0 through v26.11.1.
+Verified against: `mcp` (PyPI) 2.4.0 (and 2.3.0, 2.2.0), `@modelcontextprotocol/sdk` 1.32.3 (and
+1.32.2, 1.30.0), `@modelcontextprotocol/server` and `@modelcontextprotocol/core` 2.6.0 (and 2.4.0,
+2.3.1, 2.0.0), `@modelcontextprotocol/inspector` 2.20.0 (and 2.13.0), Node v26.7.0 through v26.15.1.
 
 ## Contents
 
@@ -21,9 +21,9 @@ The current specification revision is `2026-07-28`. The SDKs do not all implemen
 
 | Runtime | Package | Version | `LATEST_PROTOCOL_VERSION` | `server/discover` |
 |---|---|---|---|---|
-| Python | `mcp` | 2.3.0 | `2026-07-28` | answers `supportedVersions: ["2026-07-28"]` |
-| Node | `@modelcontextprotocol/sdk` (v1) | 1.32.2 | `2025-11-25` | `-32601 Method not found` |
-| Node | `@modelcontextprotocol/server` (v2) | 2.4.0 | `2025-11-25` | answers `supportedVersions: ["2026-07-28"]` through `serveStdio` or `createMcpHandler`; a hand-wired `server.connect(transport)` answers `-32601` |
+| Python | `mcp` | 2.4.0 | `2026-07-28` | answers `supportedVersions: ["2026-07-28"]` |
+| Node | `@modelcontextprotocol/sdk` (v1) | 1.32.3 | `2025-11-25` | `-32601 Method not found` |
+| Node | `@modelcontextprotocol/server` (v2) | 2.6.0 | `2025-11-25` | answers `supportedVersions: ["2026-07-28"]` through `serveStdio` or `createMcpHandler`; a hand-wired `server.connect(transport)` answers `-32601` |
 
 Two things follow, and both are easy to get wrong:
 
@@ -35,7 +35,7 @@ Two things follow, and both are easy to get wrong:
    `serveStdio` and `createMcpHandler` entries: an instance wired by hand with
    `server.connect(new StdioServerTransport())` answers `server/discover` with `-32601` and
    silently downgrades an `initialize` asking for `2026-07-28` to `2025-11-25`, exactly like v1.
-   Measured on 2.4.0. `[verified]`
+   Measured on 2.4.0 and 2.6.0. `[verified]`
 
 The v1 server also silently downgrades: a client asking for `2026-07-28` in `initialize` gets
 `{"protocolVersion":"2025-11-25"}` back with no error. A server that must fail loudly on an
@@ -81,15 +81,15 @@ from typing import Annotated
 from pydantic import Field
 from mcp.server.mcpserver import MCPServer
 
-mcp = MCPServer("notes", version="1.0.0")
+mcp = MCPServer("observatory", version="1.0.0")
 
 @mcp.tool()
-def get_note(note_id: Annotated[str, Field(description="Note id, e.g. 'n_8f21c3'")]) -> str:
-    """Return one note's body as markdown."""
-    ...
+def sky_to_kelvin(celsius: Annotated[float, Field(ge=-273.15, description="Degrees Celsius")]) -> str:
+    """Convert a Celsius reading to kelvin."""
+    return f"{celsius + 273.15:.2f} K"
 
 if __name__ == "__main__":
-    mcp.run()                      # stdio; mcp.run("streamable-http", port=8931) for HTTP
+    mcp.run()                      # stdio; mcp.run("streamable-http", port=7426) for HTTP
 ```
 
 The transport literal is `"streamable-http"` with a hyphen. `"streamable_http"` with an underscore
@@ -101,15 +101,15 @@ the docstring. A tool with no docstring is emitted with `"description": ""` — 
 
 ## Python: `fastmcp` is a different package
 
-PyPI has both `mcp` (2.3.0, the official SDK) and `fastmcp` (4.1.0, a separate third-party
-package). They are not the same project and their APIs differ. Pick one deliberately and say which
+PyPI has both `mcp` (the official SDK) and `fastmcp` (a separate third-party package, on its own
+4.x version line). They are not the same project and their APIs differ. Pick one deliberately and say which
 in the project's dependency file; the default for a new server is `mcp`. `[verified]`
 
 ## TypeScript: v1 is a single package, v2 is scoped packages
 
-`@modelcontextprotocol/sdk` is the v1 line; it still receives releases (1.32.2 at the time of
+`@modelcontextprotocol/sdk` is the v1 line; it still receives releases (1.32.3 at the time of
 measurement) but keeps the `2025-11-25` ceiling above. The v2 line ships as separate packages that
-are versioned independently — `server`, `core`, `client` and `codemod` at 2.4.0, `node` at 2.1.2,
+are versioned independently — `server`, `core`, `client` and `codemod` at 2.6.0, `node` at 2.1.3,
 the framework adapters at 2.0.x when measured: `[verified]`
 
 | Package | Contents |
@@ -138,7 +138,7 @@ Both of these make *every* request fail — `server/discover` and `tools/list` i
 opaque `{"code":-32603,"message":"Internal server error"}`. Without an `onerror` option nothing
 reaches stderr; with the handler below the cause is printed (`factory is not a function`, or
 `inputSchema/outputSchema/argsSchema must be a Standard Schema …`), so always pass one. Measured on
-2.0.0, 2.2.0 and 2.3.1. `[verified]`
+2.0.0 through 2.6.0. `[verified]`
 
 ```javascript
 import { McpServer } from "@modelcontextprotocol/server";
@@ -147,16 +147,15 @@ import * as z from "zod";
 
 serveStdio(
   () => {                                           // trap 1: a FACTORY, not a server instance
-    const server = new McpServer({ name: "notes", version: "1.0.0" }, { capabilities: { tools: {} } });
+    const server = new McpServer({ name: "observatory", version: "1.0.0" });
     server.registerTool(
-      "get_note",
+      "sky_to_kelvin",
       {
-        description: "Return one note's body as markdown.",
-        inputSchema: z.object({ note_id: z.string() }),  // trap 2: a schema object, not bare JSON Schema
+        description: "Convert a Celsius reading to kelvin.",
+        inputSchema: z.object({ celsius: z.number().min(-273.15).describe("Degrees Celsius") }),
       },
-      async ({ note_id }) => ({ content: [{ type: "text", text: await readNote(note_id) }] }),
+      ({ celsius }) => ({ content: [{ type: "text", text: `${(celsius + 273.15).toFixed(2)} K` }] }),
     );
-    // register tools here — the same factory serves both protocol eras
     return server;
   },
   { onerror: (e) => process.stderr.write(`mcp: ${e.message}\n`) },

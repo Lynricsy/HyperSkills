@@ -1,7 +1,7 @@
 # Transports: stdio and Streamable HTTP
 
-Verified against: MCP specification revision 2026-07-28; `mcp` 2.2.0;
-`@modelcontextprotocol/sdk` 1.30.0; `@modelcontextprotocol/server` 2.0.0; Node v26.7.0.
+Verified against: MCP specification revision 2026-07-28; `mcp` 2.4.0;
+`@modelcontextprotocol/sdk` 1.32.3; `@modelcontextprotocol/server` 2.6.0; Node v26.15.1.
 
 ## Contents
 
@@ -51,14 +51,14 @@ a library you imported is a frame on that wire.
 
 Three measured outcomes, because the answer is not "it always breaks": `[verified]`
 
-1. **`mcp` 2.2.0 protects you.** Its stdio transport claims file descriptor 1 and points it at
+1. **`mcp` 2.x protects you.** Its stdio transport claims file descriptor 1 and points it at
    stderr (`os.dup(2)`), serving the real wire from a private duplicate. A `print()` inside a tool
    comes out on stderr and the frames stay clean. The source describes this as best-effort: when
    descriptors cannot be duplicated it serves `sys.stdout`'s buffer in place "exactly as v1 did",
    and corruption is possible again.
-2. **The TypeScript SDKs do not.** In both 1.30.0 and 2.0.0, `console.log("DEBUG: ...")` inside a
-   handler appears as a bare line in the protocol stream. A lenient client skips it — Inspector
-   2.6.0 still returned the right result — so this can sit in production looking harmless.
+2. **The TypeScript SDKs do not.** On both lines (v1 and 2.6.0), `console.log("DEBUG: ...")` inside
+   a handler appears as a bare line in the protocol stream. A lenient client skips it — Inspector
+   2.20.0 still returned the right result — so this can sit in production looking harmless.
 3. **A write without a trailing newline is fatal.** `process.stdout.write("working... ")` before
    returning produces this on the wire:
 
@@ -70,8 +70,8 @@ working... {"result":{"content":[{"type":"text","text":"done"}]},"jsonrpc":"2.0"
 The second line is no longer valid JSON, so the client never sees that response:
 
 ```
-$ npx @modelcontextprotocol/inspector --cli node server.mjs --method tools/call --tool-name partial_write
-{"error":{"code":"error","message":"Request timed out"}}
+$ npx @modelcontextprotocol/inspector --cli node weather.mjs --method tools/call --tool-name partial_write
+{"error":{"code":"error","message":"Request timed out after 1m00s (tools/call). ...","cause":"Request timed out"}}
 ```
 
 That is the mechanism behind "the server randomly hangs": one un-newlined write, one lost
@@ -112,7 +112,7 @@ parsing the body. All three are required for compliance: `[verified]`
 | `Mcp-Method` | `method` | every request |
 | `Mcp-Name` | `params.name` or `params.uri` | `tools/call`, `resources/read`, `prompts/get` |
 
-A mismatch between header and body is `-32020` with HTTP `400`. Measured against `mcp` 2.2.0:
+A mismatch between header and body is `-32020` with HTTP `400`. Measured against `mcp` 2.4.0:
 
 ```
 # no Mcp-Method
@@ -127,22 +127,46 @@ body is what distinguishes it from a plain `404` from a legacy server that does 
 endpoint. `[official]`
 
 The `MCP-Protocol-Version` header is also what selects the era in practice. Measured against `mcp`
-2.2.0: without it, the same `mcp.run("streamable-http")` deployment serves the legacy session-based
+2.4.0: without it, the same `mcp.run("streamable-http")` deployment serves the legacy session-based
 implementation, replies `Bad Request: Missing session ID`, and issues `mcp-session-id` after an
 `initialize`. With `MCP-Protocol-Version: 2026-07-28` it serves the modern stateless path and emits
 no session header at all. `[verified]`
 
 ## Streamable HTTP: Origin, binding and the removed GET endpoint
 
-- The server must validate `Origin` on every incoming connection and reject an invalid one.
-  `mcp` 2.2.0 does this by default — a request with `Origin: https://evil.example` returns `403`
-  with no configuration. This is the DNS-rebinding defence; do not disable it to make a browser
-  demo work. `[verified]`
-- When running locally, bind loopback, not `0.0.0.0`. Several web frameworks default to all
-  interfaces when no host is given, and publishing a container port bypasses a `127.0.0.1` bind
-  made *inside* the container. Check both. `[official]`
+- The server must validate `Origin` on every incoming connection and reject an invalid one. This is
+  the DNS-rebinding defence; do not disable it to make a browser demo work. What the SDK does for
+  you depends on how it is started: `[verified]`
+
+  | Entry | Foreign `Origin` | Foreign `Host` |
+  |---|---|---|
+  | `mcp` 2.4.0, `host` is `127.0.0.1` (the default), `localhost` or `::1` | `403` | `421` |
+  | `mcp` 2.4.0, any other `host`, including `0.0.0.0` | **served** | **served** |
+  | TypeScript `createMcpHandler` on its own | **served** | **served** |
+  | TypeScript `createMcpExpressApp` on a localhost bind | `403` | `403` |
+
+  For the Python rows marked served, pass the policy to `run` or `streamable_http_app`,
+  not the `MCPServer` constructor (which rejects `transport_security` in 2.4.0):
+
+  ```python
+  from mcp.server.transport_security import TransportSecuritySettings
+
+  mcp.run("streamable-http", host="0.0.0.0", port=7426,
+          transport_security=TransportSecuritySettings(
+              enable_dns_rebinding_protection=True,
+              allowed_hosts=["localhost:*", "127.0.0.1:*"],       # what clients put in the URL
+              allowed_origins=["http://localhost:*", "http://127.0.0.1:*"]))
+  ```
+
+  In 2.4.0, `:*` matches an explicit ASCII numeric port, not a bare host. Include a bare entry
+  for clients that omit the default port. With these checks enabled, duplicate `Host` or `Origin`
+  fields are rejected too.
+- When running locally, bind loopback, not `0.0.0.0`. In a bridge-networked container the process
+  must listen on a container-reachable address. Keep its `0.0.0.0` bind and publish on loopback:
+  `docker run -p 127.0.0.1:7426:7426`, because `-p 7426:7426` listens on every interface of the
+  machine. `[official]`
 - `GET` on the MCP endpoint returns `405` — the GET/SSE listening endpoint no longer exists in the
-  modern era. Measured against `mcp` 2.2.0. `[verified]`
+  modern era. Measured against `mcp` 2.4.0. `[verified]`
 
 ## Server-to-client notifications
 

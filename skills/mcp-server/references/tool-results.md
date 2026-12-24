@@ -1,7 +1,7 @@
 # Tool results: size, shape and paging
 
-Verified against: MCP specification revision 2026-07-28; `mcp` 2.2.0; `@modelcontextprotocol/sdk`
-1.30.0.
+Verified against: MCP specification revision 2026-07-28; `mcp` 2.4.0; `@modelcontextprotocol/sdk`
+1.32.3.
 
 ## Contents
 
@@ -24,8 +24,8 @@ Two separate mistakes hide behind "the answers get truncated":
 
 - The tool returns everything and *something downstream* truncates — silently, mid-JSON, with no
   marker. The model then reasons over a mutilated payload as if it were complete.
-- The tool returns a single 40k-item array because the handler read an index file and stringified
-  it. The call succeeds and the turn is unusable.
+- A forecast tool repeats a full year of hourly readings for each city. The response is valid
+  but leaves no room in the context window for interpretation.
 
 Both are fixed on the server, by budgeting the response.
 
@@ -39,7 +39,7 @@ default for a text result. When a result exceeds it: `[official]`
 3. Say what to do about it, naming the parameter that narrows the result.
 
 ```
-Showing 10 of 847 notes (truncated). Narrow with query= or raise limit= up to 50.
+Showing 12 of 314 stations (truncated). Narrow the region or raise limit to at most 36.
 ```
 
 The last line matters more than it looks: it converts a dead end into the model's next action. A
@@ -102,7 +102,7 @@ schema beats two formats nobody switches.
 `server/discover` results must carry `ttlMs` (`>= 0`, milliseconds, `0` = immediately stale) and
 `cacheScope` (`"public"` or `"private"`). `[verified]`
 
-The SDKs fill these in with conservative defaults — `mcp` 2.2.0 emits `"ttlMs":0` and
+The SDKs fill these in with conservative defaults — `mcp` 2.4.0 emits `"ttlMs":0` and
 `"cacheScope":"private"` unless told otherwise, which is correct but gives up all caching. Set
 them deliberately:
 
