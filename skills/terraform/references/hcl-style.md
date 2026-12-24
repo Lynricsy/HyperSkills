@@ -24,7 +24,8 @@ One conventional split, applied at every level (root module and each child modul
 
 | File | Contents |
 |---|---|
-| `terraform.tf` | The `terraform {}` block only: `required_version`, `required_providers`, `backend` |
+| `terraform.tf` | `required_version` and `required_providers` |
+| `backend.tf` | The `backend` block, in its own `terraform {}` block; root module only |
 | `providers.tf` | `provider` blocks, including aliased ones |
 | `main.tf` | Resources and data sources; split into topic files (`network.tf`, `database.tf`) once it passes a few hundred lines |
 | `variables.tf` | Input variables, alphabetical |
@@ -84,8 +85,9 @@ instead: `for_each`/`count` decide whether the block produces one object or fift
 what a reader needs first, and the trailing meta-arguments are exceptional enough to belong
 at the end where they stand out.
 
-Inside a `variable` block: `description`, `type`, `default`, `nullable`, `sensitive`,
-`ephemeral`, then `validation`.
+Inside a `variable` block: `type`, `description`, `default`, `sensitive`, then `validation`;
+inside an `output` block: `type` where the runtime has it, `description`, `value`, `sensitive`.
+[official] Put `nullable` and `ephemeral` next to `sensitive`; the guide does not rank them.
 
 ## Variables
 
@@ -94,8 +96,8 @@ surfaces the mistake as a provider error hundreds of lines away from the caller 
 
 ```hcl
 variable "environment" {
-  description = "Deployment environment; selects sizing and retention defaults."
   type        = string
+  description = "Deployment environment; selects sizing and retention defaults."
   nullable    = false
 
   validation {
@@ -111,7 +113,7 @@ variable "environment" {
 - `validation` runs at plan time. Write the `error_message` as an instruction, not a
   restatement: the message is the only thing the caller sees.
 - A `validation` block may reference other variables from Terraform 1.9+/OpenTofu 1.9+, which
-  is how you express "if `enable_ha` then `subnet_ids` must have at least two entries" without
+  is how you express "if `enable_ha` then `replica_count` must be at least two" without
   a postcondition on a resource.
 - `sensitive = true` affects display only. It does not keep the value out of state; use an
   `ephemeral` variable or a write-only argument when the value must never be persisted.
@@ -121,9 +123,9 @@ variable "environment" {
 ## Outputs
 
 ```hcl
-output "subnet_ids" {
-  description = "Map of availability zone to subnet ID."
-  value       = { for zone, subnet in aws_subnet.public : zone => subnet.id }
+output "queue_urls" {
+  description = "Map of queue name to queue URL."
+  value       = { for name, queue in aws_sqs_queue.worker : name => queue.url }
 }
 ```
 
@@ -188,13 +190,13 @@ implicit rules would guess wrong.
 | Instead of | Write | Why |
 |---|---|---|
 | `element(concat(aws_x.y.*.id, [""]), 0)` | `try(aws_x.y[0].id, null)` | `try` (0.12.20+) states the fallback; the concat idiom hides an index bug |
-| `aws_subnet.public.*.id` | `[for s in aws_subnet.public : s.id]` or `values(...)` | Splat on a `for_each` resource returns values in map-key order and reads as if it were a list; the `for` expression says what it does |
+| `aws_sqs_queue.worker.*.arn` | `[for q in aws_sqs_queue.worker : q.arn]` or `values(...)` | Splat works on a `count` resource only. On a `for_each` resource `validate` passes and the plan fails with `Unsupported attribute`, because the splat wraps the whole map in a one-element list. Fix these in the same commit as a `count` to `for_each` switch [verified] |
 | `lookup(var.m, "k", d)` | `var.m["k"]` with `optional()` in the type, or `try(var.m.k, d)` | `lookup` with a default silently accepts a map missing required keys |
 | `join("-", [var.a, var.b])` | `"${var.a}-${var.b}"` | Interpolation is clearer for a fixed number of parts |
-| `count = var.list == [] ? 0 : 1` | `count = length(var.list) > 0 ? 1 : 0` | Collection equality on an empty tuple is a common source of `Inconsistent conditional result types` |
+| `var.list == []` | `length(var.list) == 0` | `[]` is a tuple, not a list, so the comparison is `false` even when the list is empty, and whatever the condition guards is decided wrongly [verified] |
 
 Do not wrap a whole expression in `"${...}"`. `ami = "${var.ami}"` is the same as
-`ami = var.ami`, and `terraform fmt` will not remove it for you.
+`ami = var.ami`, and `fmt` rewrites it. [verified]
 
 ## `dynamic` blocks
 
@@ -220,9 +222,9 @@ planned individually. [community]
 
 ## `lifecycle` and `check`
 
-- `create_before_destroy = true` is required whenever a replacement cannot coexist with its
-  predecessor's name or attachment; it propagates to everything the resource depends on, so
-  expect the plan to grow.
+- `create_before_destroy = true` requires the replacement to coexist with the old object.
+  A unique name or exclusive attachment can prevent that. Check dependencies too: Terraform
+  propagates the setting to them.
 - `prevent_destroy = true` turns an accidental destroy into a plan error. It cannot stop a
   destroy that comes from removing the block itself. OpenTofu 1.12+ allows the argument to
   reference other symbols such as input variables; Terraform requires a literal.
@@ -241,12 +243,13 @@ planned individually. [community]
 ```bash
 terraform fmt -recursive          # rewrite
 terraform fmt -check -recursive   # CI: non-zero exit if anything is unformatted
-terraform validate                # syntax + internal consistency, offline
+terraform validate                # syntax, consistency, provider validators; offline
 ```
 
 `validate` needs `terraform init` to have run so the provider schemas are present; use
-`init -backend=false` in CI so validation never takes a state lock. `validate` does not call
-any provider API, so it cannot tell you that an argument's *value* is invalid — that is what
-`plan` and `tflint` are for.
+`init -backend=false` in CI so validation never takes a state lock. `validate` runs the local
+provider plugin's own validators, so a malformed literal can fail here
+(`file_permission = "zzz"` does). [verified] It calls no provider API: a well-formed value that
+names nothing real can pass. Check it in the target environment with a plan or a provider read.
 
 <!-- sources: hashicorp-agent-skills, antonbabenko-terraform, awesome-copilot-terraform, opentofu-docs, terraform-docs-site -->

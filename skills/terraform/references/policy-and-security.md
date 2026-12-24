@@ -1,6 +1,6 @@
 # Secrets, policy-as-code and configuration scanning
 
-Verified against: Terraform 1.16 and 1.17.1, OpenTofu 1.12.
+Verified against: Terraform 1.17.3, OpenTofu 1.13.13, Conftest 0.71.
 
 ## Contents
 
@@ -20,8 +20,9 @@ Verified against: Terraform 1.16 and 1.17.1, OpenTofu 1.12.
    `.tfvars`, a key inlined in a resource argument.
 2. **Written to state** — any attribute a provider returns, including generated passwords and
    private keys. State is plaintext in every format.
-3. **Printed in logs** — plan output in a CI job, `terraform output` without `-json`
-   redaction, a `local-exec` provisioner echoing its input, `nonsensitive()` used to unwrap a
+3. **Printed in logs** — plan output in a CI job; `terraform output <name>`, `-raw` and
+   `-json`, which all print a sensitive value in clear, only the bare `terraform output`
+   listing redacts it [verified]; a `local-exec` provisioner echoing its input, `nonsensitive()` used to unwrap a
    value so it can be interpolated.
 4. **Handed out with read access** — a `terraform_remote_state` grant, or a backend bucket
    readable by more principals than the environment's operators.
@@ -40,16 +41,16 @@ The single most common misconception: `sensitive = true` is a display control. A
 sees it and concludes the secret is safe is wrong, and the state file proves it.
 
 ```hcl
-variable "db_password" {
-  description = "Initial password for the database admin user."
+variable "directory_bind_password" {
+  description = "Initial bind password for the directory service."
   type        = string
   sensitive   = true
   ephemeral   = true          # Terraform 1.10+, OpenTofu 1.11+
 }
 
-resource "some_database" "main" {
-  password_wo         = var.db_password   # write-only: never stored in state
-  password_wo_version = 1                 # bump to trigger a rotation
+resource "some_directory" "main" {
+  password_wo         = var.directory_bind_password   # write-only: never stored in state
+  password_wo_version = 1                             # bump to trigger a rotation
 }
 ```
 
@@ -115,9 +116,12 @@ unredacted.
 | Sentinel | Sentinel | HCP Terraform / Terraform Enterprise only | You are on that platform and want enforcement levels (advisory / soft-mandatory / hard-mandatory) tied to runs |
 | Terraform policy | HCL (`.policy.hcl`, tests in `.policytest.hcl`) | Enforced through HCP Terraform policy sets; the CLI flag `-policies=<dir>` on `plan`/`apply`/`query` is GA in Terraform 1.17 (experimental builds only before); `tfpolicy test`/`validate` locally | You are on HCP Terraform and want policies that read provider schemas, run at init (provider/module source and version), plan and apply time, and use `core::getresources()` — Terraform-only |
 
-For a self-managed setup, Conftest is the default: `conftest test tfplan.json` in the same job
-that produced the plan, with the policies versioned beside the configuration and unit-tested
-with `conftest verify`. Sentinel and Terraform policy are not portable to OpenTofu.
+For a self-managed setup, Conftest is the default: `conftest test --all-namespaces tfplan.json`
+in the same job that produced the plan, with the policies versioned beside the configuration
+and unit-tested with `conftest verify`. The flag matters. Conftest evaluates only
+`package main` by default; policies in any other package, like the one below, are skipped and
+the job goes green with `0 tests` and exit code 0. Name the package with `--namespace`, or
+check that the reported test count is not zero. [verified] Sentinel and Terraform policy are not portable to OpenTofu.
 
 The `terraform-compliance` BDD project is archived; do not start new work on it.
 
@@ -127,14 +131,14 @@ The shape that matters is `resource_changes[]`, each with `type`, `address`, `ch
 and `change.after`:
 
 ```rego
-package terraform.storage
+package terraform.messaging
 
 deny contains msg if {
     resource := input.resource_changes[_]
-    resource.type == "some_bucket"
+    resource.type == "some_queue"
     resource.change.actions[_] != "delete"
-    not resource.change.after.encryption_enabled
-    msg := sprintf("%s must enable encryption at rest", [resource.address])
+    resource.change.after.message_retention_seconds < 86400
+    msg := sprintf("%s must keep messages for at least one day", [resource.address])
 }
 ```
 

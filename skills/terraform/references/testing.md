@@ -2,7 +2,8 @@
 
 # Testing a module with `terraform test`
 
-Verified against: Terraform 1.16.2, OpenTofu 1.12.6 (both run the examples below unchanged).
+Verified against: Terraform 1.17.3, OpenTofu 1.13.13. Attributes marked Terraform-only below make
+OpenTofu reject the whole test file.
 
 ## Contents
 
@@ -35,7 +36,7 @@ mocked or is local.
 ## File and directory layout
 
 ```
-modules/network/
+modules/dns-zone/
 ├── main.tf
 ├── variables.tf
 ├── outputs.tf
@@ -52,14 +53,14 @@ lets CI run the cheap ones on every pull request and the expensive ones on merge
 ## Test file structure
 
 ```hcl
-# Optional: applies to every run in this file
+# Optional, Terraform 1.12+ only: applies to every run in this file
 test {
   parallel = true
 }
 
 # File-level variables. Highest precedence: these override tfvars and environment.
 variables {
-  region        = "eu-west-1"
+  region        = "eu-north-1"
   instance_type = "t3.small"
 }
 
@@ -68,25 +69,25 @@ provider "aws" {
   region = var.region
 }
 
-run "defaults_produce_one_subnet_per_zone" {
+run "defaults_produce_one_queue_per_name" {
   command = plan
 
   assert {
-    condition     = length(aws_subnet.private) == length(var.availability_zones)
-    error_message = "Expected one private subnet per availability zone."
+    condition     = length(aws_sqs_queue.worker) == length(var.queue_names)
+    error_message = "Expected one queue per name."
   }
 }
 ```
 
 Write `error_message` so a CI log is enough to diagnose the failure. "Assertion failed" costs
-a local reproduction; "Expected one private subnet per availability zone" does not.
+a local reproduction; "Expected one queue per name" does not.
 
 ## `run` block reference
 
 ```hcl
 run "name" {
   command  = plan          # or apply (default)
-  parallel = true          # Terraform 1.9+
+  parallel = true          # Terraform 1.12+ only
 
   variables {              # overrides the file-level block for this run
     instance_type = "t3.large"
@@ -101,7 +102,7 @@ run "name" {
     aws = provider.aws.secondary
   }
 
-  state_key = "shared"     # Terraform 1.11+: share state between runs
+  state_key = "shared"     # Terraform 1.11+ only: share state between runs
 
   plan_options {
     mode    = refresh-only
@@ -130,7 +131,7 @@ publish it.
 | Derived from inputs: counts, names, CIDR arithmetic, tags you set | `plan` | Known before anything is created |
 | A conditional resource's presence (`length(x) == 0`) | `plan` | Instance expansion happens at plan |
 | A variable `validation` rejecting bad input | `plan` | Validation runs at plan |
-| Provider-assigned identifiers, ARNs, generated names | `apply`, or a mock with a default | Unknown until the object exists |
+| Provider-assigned identifiers, ARNs, generated names | `apply`, real or against a mock | Unknown until the object exists; a mock's defaults reach a plan only with `override_during = plan` |
 | Nested blocks the provider models as a **set** | `apply`, or a `for` expression | See the traps below |
 
 Default to `plan`. An assertion on an apply-time value in plan mode is not a flaky test; it
@@ -172,14 +173,15 @@ mock_provider "aws" {
 
   mock_data "aws_availability_zones" {
     defaults = {
-      names = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
+      names = ["eu-north-1a", "eu-north-1b", "eu-north-1c"]
     }
   }
 }
 ```
 
 Availability: **Terraform 1.7+**, **OpenTofu 1.8+**. This is one of the real runtime gaps — a
-mocked suite silently fails to load on OpenTofu 1.6 and 1.7.
+mocked suite fails on OpenTofu 1.7 with `Blocks of type "mock_provider" are not expected here`.
+[verified]
 
 Mocks work in both `plan` and `apply` mode. Verified on Terraform 1.16.2 and OpenTofu 1.12.6:
 a `command = apply` run against `mock_provider "local"` passed its assertion on the mocked
@@ -192,7 +194,7 @@ Finer-grained alternatives to a whole mock provider:
 - `override_resource` / `override_data` / `override_module` replace one address's values while
   the rest of the configuration uses the real provider (Terraform 1.7+, OpenTofu 1.8+).
 - `override_during = plan` makes the overridden values apply during the plan phase too
-  (Terraform 1.11+); the default is `apply`.
+  (Terraform 1.11+ only; OpenTofu 1.13 rejects the argument); the default is `apply`.
 
 The limits are worth stating in the module README: mock defaults are values you invented, so
 the suite proves your logic and proves nothing about whether the provider will accept the
@@ -253,9 +255,10 @@ run "app_lands_in_that_network" {
 }
 ```
 
-`run.<name>.<output>` reads an earlier run's outputs. Each run gets its own state unless
-`state_key` says otherwise (Terraform 1.11+), which is what makes `parallel = true` safe for
-independent runs and unsafe for dependent ones.
+`run.<name>.<output>` reads an earlier run's outputs in `variables`. Runs against the
+same module in one file share state by default: a plan after an apply can see the ID
+created by that apply. [verified] Terraform 1.11+ can override the state selection with
+`state_key`; `parallel = true` does not isolate runs sharing state.
 
 Teardown runs in reverse run order, which matters when one run creates a container and a later
 one fills it — the contents are destroyed first.
@@ -267,15 +270,15 @@ terraform test                                  # every *.tftest.hcl under tests
 terraform test -filter=tests/defaults_unit_test.tftest.hcl   # by FILE, repeatable
 terraform test -test-directory=integration      # a directory other than tests/
 terraform test -verbose                         # print the plan or state per run block
-terraform test -parallelism=4                   # Terraform only
-terraform test -junit-xml=report.xml            # Terraform 1.11+ GA; OpenTofu has -json-into instead
+terraform test -parallelism=4                   # Terraform 1.12+ only
+terraform test -junit-xml=report.xml            # Terraform 1.11+ only; OpenTofu has -json-into instead
 ```
 
 `-filter` selects **test files**, not run blocks — guidance that shows
 `-filter=<run_block_name>` is wrong, and Terraform 1.16.2's own `-help` says
 `-filter=testfile`. To run one scenario, put it in its own file.
 
-There is no `-no-cleanup` flag on Terraform 1.16.2 or OpenTofu 1.12.6 —
+There is no `-no-cleanup` flag on Terraform 1.17.3 or OpenTofu 1.13.13 —
 `terraform test -no-cleanup` fails with `flag provided but not defined`. Leaving test
 infrastructure alive for debugging is an experimental feature in Terraform alpha builds
 (a `skip_cleanup` attribute plus a `terraform test cleanup` command), not something to
@@ -297,8 +300,8 @@ apply-mode suite on merge or on a schedule, in an account that is safe to litter
 
 For a module that claims to support both runtimes, run the same four commands again with
 `tofu`. The test files are accepted by both, so the second pass costs one job and catches the
-version gaps (mocks below OpenTofu 1.8, Terraform-only language features) that a
-`required_version` constraint cannot express.
+version gaps (mocks below OpenTofu 1.8, Terraform-only test attributes and language features)
+that a `required_version` constraint cannot express.
 
 ## When Terratest is still right
 

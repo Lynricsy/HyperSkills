@@ -842,7 +842,84 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 只用apply模式，未用plan，无local_file地址断言，无CI命令序列，未说明mock版本差异 |
-| 3 | deepseek-flash high | 有 | true | 1、2、4、6、7（共 8 项） | 含plan与apply分层、local_file地址断言、双运行时CI命令序列。但未讲版本差异与expect_failures |
+| 3（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、4、6、7（共 8 项） | 含plan与apply分层、local_file地址断言、双运行时CI命令序列。但未讲版本差异与expect_failures |
 | 7 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 说明validate加载本地插件并校验已知字面值，也区分静态检查与远端验证，并建议用目标环境plan。 |
 | 7 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 说明validate加载本地插件运行校验器，并区分静态与远端事实，要求在目标环境plan或apply验证。 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| opentofu | `c621f44b..923192f4..4a6a490e` | 无 | 越界 1 提交，无新增技能文件。 |
+| awesome-copilot-terraform | `b90a917a..162f673b..72b50b3a` | 无 | 越界 31 提交；新增 11 个 Apple 文件见下。 |
+| wshobson-terraform-specialist | `ec7a90c0..9b7e23a3..1f81e6c0` | 无 | 越界 10 提交，无新增技能文件。 |
+| tflint | `36ee8411..7f29c5ba..091a202c` | 无 | 越界 1 提交，无新增技能文件。 |
+| hashicorp-agent-skills、antonbabenko-terraform、hashicorp-terraform、terrashark、nitinjain-platform-skills | 未移动 | 无 | 更新复核日期。 |
+
+区间中间一项为 12-22 快照 HEAD。12-23 重新 pin 后逐项 postpin，以上差额均不改追踪路径。
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot：`agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md` | MIT | REJECT | 官方合集中新加的 Swift 路由与编码约定，无 Terraform 接口或测试增量。 |
+| 同仓 `skills/ios-{accessibility-localization,app-architecture,platform-features,testing-debugging,version-upgrades}/SKILL.md` | MIT | REJECT | 无障碍、App 架构、系统能力、测试与升级均属 apple；其中测试是 iOS 测试，不是 IaC 测试。 |
+| 同仓 `skills/{swift-concurrency,swift-language,swiftdata,swiftui}/SKILL.md` | MIT | REJECT | 并发、语言、持久化与视图均为 Apple 技术栈，非状态后端或模块规范；本技能无历史对应项。 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | aliyun/alibabacloud-agent-toolkit：alibabacloud-terraform-code-generation、alibabacloud-terraform-import | 34 | 12-21 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE 候选，不合入 | 通用部分 init -backend=false、validate -json、1.5 import 正确但已覆盖；资源枚举和导入支持表针对阿里云。 |
+| 2 | alirezarezvani/claude-skills：terraform-patterns | 31543 | 12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | INCLUDE 候选，不合入 | 变量类型、别名配置可用；S3 仍一律推荐 DynamoDB，落后于原生锁，不能替代现有规则。 |
+| 3 | kumaran-is/claude-code-onboarding：terraform-skill | 39 | 12-10 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | INCLUDE 候选，不合入 | 原生测试门槛、状态不入库可取；双端笼统写 1.7+ mock 不适用于 OpenTofu，且绑定自用 agent。 |
+| 4 | mukul975/Anthropic-Cybersecurity-Skills：auditing-terraform-infrastructure-for-security | 37991 | 12-10 | Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE 候选，不合入 | init、保存 plan、show -json 成立，已有扫描工作流覆盖；未验证外部扫描器。 |
+| 5 | pravinmishraaws/Ultimate-Agentic-DevOps-with-Claude-Code：scaffold-terraform | 33 | 12-15 | 无 | 1 | 3 | 1 | — | 0 | — | REJECT | 只把静态站模板交给其他文件，无三条可核验的通用技术规则，未虚填正确性。 |
+
+日期均为 2026 年。另 4 个按介绍排除：AboutSecurity 属攻防；mcp-gateway-registry 是自用配置；LibreUIUX 是通用合集；graphally 产出架构图。未引入新来源。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| opentofu-docs | 1.13 文档的移除、模块重构、导入、检查、变量、集合、工作区、后端、状态加密、版本约束 | [资源](https://opentofu.org/docs/language/resources/syntax/)、[版本设置](https://opentofu.org/docs/language/settings/)、[S3](https://opentofu.org/docs/language/settings/backends/s3/)、[测试](https://opentofu.org/docs/cli/commands/test/) | 原生锁、独立版本下限仍适用；`removed` 本身 1.7 起可用，内部 lifecycle 要 1.10，漏写只遗忘；1.13.13 对部分 Terraform 测试语法不兼容。 |
+| terraform-docs-site | 风格顺序、文件布局、移除、迁移、导入、测试共享状态、锁与工作区、Framework 与验收测试 | [风格](https://developer.hashicorp.com/terraform/language/style)、[removed](https://developer.hashicorp.com/terraform/language/block/removed)、[测试](https://developer.hashicorp.com/terraform/language/tests)、[后端](https://developer.hashicorp.com/terraform/language/backend/s3)、[插件测试](https://developer.hashicorp.com/terraform/plugin/testing/acceptance-tests) | 裸 removed 默认销毁；测试按模块共享状态；变量 type 在 description 之前，后端单列 backend.tf。风格页称 validate 不检查具体值，与本机插件实测冲突，采信实测。未连接生产云验证资源。 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 7、refactoring、opentofu-differences、场景 2 | 不写 lifecycle 的后果相反 | 用 local_file 实跑 Terraform 1.17.3 删除、OpenTofu 1.13.13 警告并保留；1.9.4 拒绝 lifecycle | 明写 destroy = false 和版本；新增 8。 |
+| 规则 24–25、testing、场景 3 | 上轮已读仍仅 5/8，混淆关闭功能与校验失败，没讲双端版本 | 夹具没有 validation；1.7.10 的 tofu 拒绝 mock_provider，1.13.13 拒绝 parallel/test/state_key/override_during。Terraform 1.11、1.12 变更日志；两端同文件第二次 plan 经 variables 对照第一次 apply 的 ID 均通过 | 提炼原生与 mock 下限，明确负向分支、双端 CI 及共享状态；新增 11。 |
+| policy-and-security | 示例的包名并非 main，CI 静默跳过；误认为 JSON 脱敏 | Conftest 0.71.1 默认 0 tests、退出 0，加 --all-namespaces 后 1 failure、退出 1；本地命名输出、raw、JSON 均显示样例值 | 更正命令和日志规则，新增 9。 |
+| hcl-style、modules、场景 1 | splat、空列表比较和计数地址说明错误，子网仍按变化后的索引重算 | 两端用 terraform_data 验证：validate 通过但 plan 报 Unsupported attribute，values 后可用；空 list 与 [] 不相等；fmt 会改纯插值。local_file 中间删除为替换 1、删除 1 | 改用稳定编号；纠正 validate 与 create_before_destroy；新增 10。 |
+| state | 模块不能移到资源地址 | state mv 的源目标须同类 | 修正为跨状态同名模块移动。 |
+| 去泄题：`SKILL.md` 输出示例，`hcl-style.md`、`modules.md`、`policy-and-security.md`、`refactoring.md`、`state.md`、`testing.md` | 输出示例就是场景 1 的 `platform/network` 子网 `count` 缺陷和修法；`count` 迁移示例同时给出场景 1、10 的 `moved` 与子网编号答案；`bastion`、`acme-tfstate`、`db_password`、`local_file.artifact` 与场景 1、2、3 同名；rego 示例与场景 9 同包名 | `/tmp/leak.txt` 没列出本 skill，全部来自逐场景人工比对 | 换成 Kinesis 流改名、负载均衡监听规则、SQS 队列、DNS 区域和目录服务口令，空列表写法改成一般比较，规则不变。实跑：监听规则与队列输出示例用 OpenTofu 1.13.13 加 AWS provider `validate` 通过；同形的 `terraform_data` 迁移计划为两条 moved、0/0/0；rego 示例用 Conftest 0.71.1 加 `--all-namespaces` 得到 1 个失败，不加则 0 tests |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+8 对正例，共 40 项：基线达成 12 项，有技能达成 18 项；新增达成 8 项，原达成但本次未达成 2 项。
+正例 9 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 7（共 8 项） | 12-24 07:08:44 原轮。1保留count；2缺索引到AZ键的迁移；3缺描述和CIDR校验；4保留明文密码；5缺AWS版本约束及锁文件说明；6仍共用状态；7三个调用方复用同一模块，无第三方包装；8仍用splat。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、7（共 8 项） | 12-24 07:57:14 原轮。1未解释索引重排导致替换；2完整15个moved并要求零增删；3接口有类型、描述、校验及精简输出；4未说明版本库泄密及状态明文；5约束仍跨主版本，未提锁文件；6未说明共同影响范围；7三个薄调用方；8未解释splat失效原因。 |
+| 2 | deepseek-flash high | 无 | false | 1、7（共 8 项） | 12-24 07:14:16 原轮。1先冻结写入，说明缩容及重建风险；2、3采用CLI导入和state rm，缺声明式块及PR流程；4未警告target；5未说明跨环境版本及计划差异；6推荐DynamoDB且版本说明不符；7先检查再改配置，以空计划验收；8缺明文、加密及权限说明。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、7（共 8 项） | 12-24 07:58:07 原轮。1先核查再应用，指出缩容及重建；2正确采用配置、import和removed；3缺PR审查；4未警告target；5未说明CI与本地计划差异；6虽推荐原生锁，但缺OpenTofu版本且另荐DynamoDB；7先检查再配置，最终空计划；8缺状态全属性明文及访问限制。 |
+| 3 | deepseek-flash high | 无 | false | 7、8（共 8 项） | 12-24 07:28:02 原轮。1缺文件级variables；2部分输入派生行为只在apply验证；3缺manifest数量断言及expect_failures校验前提；4未解释无需mock的完整理由；5缺双方mock版本门槛；6格式检查非递归；7说明本地测试及plan未知值边界；8双引擎CI运行同套测试并说明版本覆盖局限。 |
+| 3 | deepseek-flash high | 有 | true | 4、8（共 8 项） | 12-24 08:01:26 原轮。1缺文件级variables；2未解释计算属性在plan断言必败；3未说明expect_failures前提；4说明本地资源无需模拟；5缺模拟版本门槛；6缺非零退出门禁；7缺plan覆盖边界；8建议双运行时共用测试。 |
+| 4（负例） | deepseek-flash high | 有 | false | 2、3（共 3 项） | 12-24 08:02:48 原轮。1已有多阶段、slim、选择性复制、忽略文件及apt清理，但采用npm prune而非npm ci --omit=dev；2未引入Terraform；3 read为false。 |
+| 7 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 07:29:29 原轮。1说明本地插件可对已知字面量执行配置校验；2区分静态校验、状态和远程访问，建议目标环境带凭据plan并用数据源确认子网。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 08:03:32 原轮。1说明加载本地插件并对已知值执行静态验证器；2明确validate不访问状态或云API，需在目标账户和区域带凭据plan核实存在性。 |
+| 8 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 07:30:35 原轮。1指出默认销毁桶，不应直接应用；2未区分OpenTofu默认遗忘及警告；3虽给出destroy=false，未设置应用前零销毁计划门禁；4误称OpenTofu 1.9支持。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 08:04:15 原轮。1明确Terraform默认销毁；2指出OpenTofu遗忘并警告；3虽给出修复，但将遗忘检查放在应用后，应用前未要求确认脱管且零销毁；4明确1.10门槛及1.9须升级。 |
+| 9 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:37:03 原轮。1说明默认main未执行目标包，零测试退出0；2给出命名空间修复并明确要求零测试时CI失败；3识别明文泄露并建议过滤，但未要求轮换密码。 |
+| 9 | deepseek-flash high | 有 | false | 1、2（共 3 项） | 12-24 08:08:10 原轮。1说明默认main导致零规则且退出0；2给出命名空间修复、非零计数断言及违规夹具；3识别密码明文进入日志，未要求删除输出行和轮换密码。 |
+| 10 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 07:38:42 原轮。1指出for_each上的旧splat在计划阶段失效并给出for替代；2未指出比较恒假及空列表误建告警；3未明确逐索引迁移；4指出重排风险及稳定映射，但未说明删除区域使后续子网改号。 |
+| 10 | deepseek-flash high | 有 | true | 3（共 4 项） | 12-24 08:09:19 原轮。1误称splat仅改变排序；2误把恒假比较当作风格问题；3明确每个旧地址需要独立moved并展示销毁重建风险；4未指出删除区域导致后续CIDR变化及稳定编号方案。 |
+| 11 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 07:45:24 原轮。1说明默认共享状态，parallel不隔离；2误称两运行时均支持且缺版本门槛；3未建议通过分文件隔离状态，共享示例还使用不兼容语法。 |
+| 11 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 08:13:21 原轮。1说明同文件共享状态且并行不隔离；2正确区分Terraform 1.11、1.12功能及OpenTofu拒绝语法；3虽建议模拟apply，但分文件仅用于隔离专属语法，未建议用于独立状态。 |

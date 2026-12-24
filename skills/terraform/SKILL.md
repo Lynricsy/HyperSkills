@@ -4,7 +4,7 @@ description: "Writes and refactors Terraform and OpenTofu HCL: modules, state, p
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -70,8 +70,9 @@ Paths below are relative to this skill's directory.
    `terraform import` command. Use `plan -generate-config-out=` to draft the HCL, then delete
    the computed attributes it emits before committing.
 7. Removing a resource from the configuration destroys the real object. When the object must
-   survive, use a `removed` block (Terraform 1.7+/OpenTofu 1.7+) rather than deleting the
-   resource block and hoping.
+   survive, use a `removed` block with `lifecycle { destroy = false }` (Terraform 1.7+,
+   OpenTofu 1.10+). Always write the `lifecycle` block: without it Terraform **destroys** the
+   object while OpenTofu forgets it, from the same file. [verified]
 8. `-target` is a recovery tool, not a workflow. It applies a deliberately incomplete graph,
    and a `locals` value that references a targeted resource silently pulls every consumer in
    with it. If a plan is only safe when targeted, the state is too big — split it.
@@ -127,11 +128,13 @@ Paths below are relative to this skill's directory.
     drift on that resource.
 24. `terraform test` needs no cloud account to be useful. `command = plan` can assert on
     instance counts, values derived from inputs, and outputs; `expect_failures` asserts that
-    a `validation` block rejects bad input. Reach for `mock_provider` only when a real
-    provider would otherwise be contacted (Terraform 1.7+, **OpenTofu 1.8+**).
+    a `validation` block rejects bad input. State both floors for a portable suite:
+    native tests start at 1.6 on both runtimes; `mock_provider` needs Terraform 1.7+ or
+    OpenTofu 1.8+. Local providers usually need no mock.
 25. `command = plan` cannot assert on values that only exist after apply. An assertion on a
     generated identifier or an API-assigned attribute in plan mode is a test that can never
-    pass; move that run block to `command = apply` and accept that it creates real objects.
+    pass; move that run block to `command = apply`. Real providers can create real objects;
+    a mocked apply exercises module logic without provisioning them.
 
 ## Workflows
 
@@ -190,7 +193,9 @@ plugins, which can reject known argument values. It cannot verify remote state o
       every attribute of every resource. A test that restates the configuration fails on every
       refactor and catches nothing.
 - [ ] Cover the rejection path with `expect_failures` pointing at the variable whose
-      `validation` should fire, rather than matching an error string.
+      `validation` should fire, rather than matching an error string. Without such a check,
+      propose the missing validation separately; do not silently change a module's contract
+      just to make a negative test pass. Assert an intentionally disabled branch directly.
 - [ ] Add `mock_provider` only for providers that would otherwise make API calls, and note
       the runtime floor: Terraform 1.7+, OpenTofu 1.8+.
 - [ ] Promote to `command = apply` only the assertions that need apply-time values, and say
@@ -198,7 +203,9 @@ plugins, which can reject known argument values. It cannot verify remote state o
 - [ ] **Gate — the suite runs clean from a cold checkout:** `terraform fmt -check -recursive`,
       `terraform init -backend=false`, `terraform validate`, `terraform test` all exit 0 in a
       directory with no `.terraform/`. Run the same files under both binaries if the module
-      claims to support both.
+      claims to support both, and say that `required_version` alone proves neither: OpenTofu
+      1.12+ does not even read it from a `.tf` file. Keep `parallel`, `state_key`,
+      `override_during` and the `test {}` block out of a shared suite; OpenTofu rejects them.
 
 ### review-a-terraform-change
 
@@ -251,9 +258,9 @@ When reviewing configuration, group findings by file and lead each with the loca
 consequence, not the rule name:
 
 ```
-platform/network/main.tf:34 - identity - aws_subnet.public uses count over var.azs, so
-  removing eu-west-1b renumbers [2] into [1]: plan shows 2 destroy + 1 add for subnets that
-  did not change. Switch to for_each over toset(var.azs) plus three moved blocks.
+streaming/main.tf:41 - data loss - aws_kinesis_stream.telemetry gets a new `name`, which
+  forces replacement: plan shows 1 destroy + 1 add, and unread records go with the old
+  stream. Add the new stream beside it, switch the producers, drain, then retire the old one.
 ```
 
 Order findings by blast radius: anything that plans a destroy or leaks a secret first, then

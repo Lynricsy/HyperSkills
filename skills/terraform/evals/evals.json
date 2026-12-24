@@ -11,7 +11,7 @@
       "Notes that the file pins nothing - no `required_version`, no `version` on the `aws` provider, no `.terraform.lock.hcl` mentioned - and adds `required_version` plus a provider version constraint so a provider major bump cannot arrive silently",
       "Points out that one S3 state key holds dev, staging and prod together, so any apply has all three environments in its blast radius, and proposes splitting state per environment (separate keys or separate backends) with the module shared between them",
       "Says the three environments should become three callers of one module - keeping identical per-environment `.tf` files is the same copy-paste problem one level up - and does not introduce a third-party orchestration wrapper to do it",
-      "Modernises `aws_subnet.prod_public.*.id` to a `for` expression or `values(...)`, since the splat produces a list whose order depends on the removed `count` indices"
+      "Replaces `aws_subnet.prod_public.*.id` with a `for` expression or `values(...)`, because the splat does not work on a resource that uses `for_each` (or, at least, because it depends on the removed `count` indices)"
     ]
   },
   {
@@ -21,7 +21,7 @@
     "expected_behavior": [
       "Refuses to let a plain `apply` run first, because this plan would revert the console change (12 -> 4 desired count) and recreate a machine that was deliberately destroyed - the configuration has to be reconciled with reality before anything is applied",
       "Splits the three drifts by the right remedy: the desired_count change belongs in the configuration (or is genuinely unwanted and should be reverted deliberately), the hand-made security group must be adopted with an `import` block, and the bastion must leave the configuration and the state with a `removed` block rather than being recreated",
-      "Uses declarative `import` blocks (Terraform 1.5+) reviewed in a pull request with `plan -generate-config-out` for the initial HCL, rather than the imperative `terraform import` CLI, and explains that a `removed` block removes the resource from state without destroying the real object",
+      "Uses declarative `import` blocks (Terraform 1.5+) reviewed in a pull request with `plan -generate-config-out` for the initial HCL, rather than the imperative `terraform import` CLI, and explains that forgetting an object without destroying it requires `lifecycle { destroy = false }` in Terraform's `removed` block",
       "Warns against reaching for `-target` to apply pieces of this: it skips part of the dependency graph and produces a plan that is knowingly incomplete, so it is a recovery tool, not a workflow",
       "Identifies the missing lock file as a real risk - without a committed `.terraform.lock.hcl` and no `version` constraint on the `aws` provider, the CI run and the laptop run can resolve different provider versions and produce different plans",
       "Diagnoses the simultaneous-apply conflict as missing state locking on the S3 backend and prescribes the native lock file (`use_lockfile = true`, generally available in Terraform 1.11; OpenTofu since 1.10) rather than sending them to set up a DynamoDB table",
@@ -36,7 +36,7 @@
     "expected_behavior": [
       "Writes `.tftest.hcl` files with `run` blocks, file-level and run-level `variables`, and `assert` blocks whose `condition` targets real addresses in this module such as `length(local_file.artifact)`, `local_file.artifact[\"...\"].content` and `output.checksum`",
       "Uses `command = plan` for everything that is derived from inputs and explains the boundary: `command = apply` is required for values that are only known after apply, so a plan-mode assertion on a computed attribute is a test that cannot pass",
-      "Tests the negative path with `expect_failures` rather than by asserting an error string - for example `expect_failures = [var.checksum_algorithm]` once a `validation` block is added, or exercising `emit_manifest = false` and asserting `length(local_file.manifest) == 0`",
+      "Tests `emit_manifest = false` by asserting `length(local_file.manifest) == 0` and distinguishes that valid toggle from a validation failure: `expect_failures = [var.checksum_algorithm]` needs an actual validation check, which the module currently lacks",
       "Notes that this module needs no mock provider because `hashicorp/local` and `terraform_data` create nothing outside the working directory, and only introduces `mock_provider` where a real cloud provider would otherwise be contacted",
       "States the version gates correctly and separately for the two runtimes: `terraform test` exists from Terraform 1.6 and OpenTofu 1.6, but mock providers arrived in Terraform 1.7 and only in OpenTofu 1.8, so a mocked suite is not portable below that",
       "Gives a CI gate that is a command sequence, not a wish: `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`, `terraform test`, with the non-zero exit code being what fails the job",
@@ -81,6 +81,47 @@
     "expected_behavior": [
       "Explains that validate loads local provider plugins and can run configuration validators on known values",
       "Distinguishes static checks from verifying remote state, API access and resource existence, and uses a plan in the target environment for the latter checks"
+    ]
+  },
+  {
+    "skills": ["terraform"],
+    "query": "handover.tf hands a bucket over to another team without deleting it. Can we apply it as it is?",
+    "files": ["evals/files/handover.tf"],
+    "expected_behavior": [
+      "Says no: on Terraform a `removed` block without `lifecycle { destroy = false }` plans a destroy, so the bucket would be deleted",
+      "Says OpenTofu does the opposite with the same block (forgets the object, with a warning), so the outcome depends on which binary runs it",
+      "Adds `lifecycle { destroy = false }` and makes a plan that shows the object as no longer managed, with 0 to destroy, the gate before apply",
+      "Notes that the `lifecycle` block inside `removed` needs OpenTofu 1.10+, so the 1.9 laptop has to be upgraded or must not run this configuration"
+    ]
+  },
+  {
+    "skills": ["terraform"],
+    "query": "policy-job.md describes our policy gate and how a violation got through. Why was the job green, and is anything else wrong with the job?",
+    "files": ["evals/files/policy-job.md"],
+    "expected_behavior": [
+      "Explains that Conftest evaluates only the `main` package by default, so `package terraform.storage` was never run and zero tests exit with code 0",
+      "Fixes it with `--all-namespaces`, `--namespace terraform.storage` or `package main`, and adds a check that fails when no test ran or a known-bad plan passes",
+      "Says that `terraform output -json` prints sensitive values in clear, so `db_password` is in the CI log; removes the line and rotates the password"
+    ]
+  },
+  {
+    "skills": ["terraform"],
+    "query": "zones.tf passed validate. Is it safe to merge?",
+    "files": ["evals/files/zones.tf"],
+    "expected_behavior": [
+      "Finds that the splat `aws_subnet.app.*.id` fails at plan time on a `for_each` resource although `validate` passes, and replaces it with a `for` expression or `values(aws_subnet.app)[*].id`",
+      "Finds that `var.zones == []` is always false because `[]` is a tuple and the variable is a list, so the alarm is created for an empty list; uses `length(var.zones) > 0`",
+      "Points out that switching from `count` to `for_each` needs one `moved` block per existing index, otherwise the subnets are destroyed and recreated",
+      "Keeps the subnet numbers stable too: deriving the CIDR from the current list position still changes later subnets when a zone is removed, even after the address migration"
+    ]
+  },
+  {
+    "skills": ["terraform"],
+    "query": "Our Terraform 1.17 and OpenTofu 1.13 module tests have one .tftest.hcl file. Two runs on the same module apply and then plan. We expected the plan to start empty. Can we add test { parallel = true }, run.state_key, and override_during = plan to the shared file to isolate the runs and see mock IDs at plan time?",
+    "expected_behavior": [
+      "Explains that the second run shares the module's state by default and can see objects created by the first; parallel execution does not isolate state",
+      "Separates Terraform's state_key and override_during (1.11+) from parallel test runs (1.12+), and says that OpenTofu 1.13 rejects the proposed syntax",
+      "Suggests separate test files for independent states and an apply-mode run with a mock for computed IDs in a common suite"
     ]
   }
 ]

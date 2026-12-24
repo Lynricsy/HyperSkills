@@ -46,7 +46,7 @@ Whichever it is, the configuration must have:
 | Server-side encryption | The file is plaintext secrets |
 | Object versioning | The only cheap undo for a bad `state rm` or a partial write |
 | Access scoped per environment | A read grant on the state is a read grant on its secrets |
-| A key that names environment and component | `prod/network/terraform.tfstate`, so a new state is an obvious addition |
+| A key that names environment and component | `prod/dns/terraform.tfstate`, so a new state is an obvious addition |
 
 Backend configuration cannot use variables or expressions in Terraform — the backend is
 initialised before the language is evaluated. Supply the varying parts through
@@ -59,9 +59,9 @@ On the S3 backend, `use_lockfile = true` enables native locking:
 ```hcl
 terraform {
   backend "s3" {
-    bucket       = "acme-tfstate"
-    key          = "prod/network/terraform.tfstate"
-    region       = "eu-west-1"
+    bucket       = "example-org-terraform-state"
+    key          = "prod/dns/terraform.tfstate"
+    region       = "eu-north-1"
     encrypt      = true
     use_lockfile = true   # Terraform 1.11+, OpenTofu 1.10+
   }
@@ -108,15 +108,15 @@ A layout that scales:
 ```
 live/
 ├── prod/
-│   ├── network/      # backend key prod/network
+│   ├── dns/          # backend key prod/dns
 │   ├── data/         # backend key prod/data
 │   └── app/          # backend key prod/app
 └── staging/
-    ├── network/
+    ├── dns/
     ├── data/
     └── app/
 modules/
-├── network/
+├── dns/
 ├── data/
 └── app/
 ```
@@ -194,7 +194,7 @@ holding a different (or no) state, and the answer is to stop and re-check, never
 ```bash
 # from the source directory, with the destination state as a local file first
 terraform state mv -state-out=../new-stack/terraform.tfstate \
-  module.data aws_db_instance.main
+  module.data module.data
 ```
 
 - Take the snapshot first. `state mv` and `state rm` are the two commands that can lose an

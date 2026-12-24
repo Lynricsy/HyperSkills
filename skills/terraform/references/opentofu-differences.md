@@ -1,8 +1,7 @@
 # Terraform and OpenTofu: what is actually different
 
-Verified against: Terraform 1.16.2, OpenTofu 1.12.6; the gap tables were rechecked against the
-OpenTofu 1.13 `CHANGELOG.md` and 1.13.1/1.13.2 binaries, and against the Terraform 1.17.0 release
-notes and a 1.17.1 binary. Every version in this file was read from the two projects'
+Verified against: Terraform 1.17.3, OpenTofu 1.13.13 and, for older floors, OpenTofu 1.7.10 and
+1.9.4 binaries. Every version in this file was read from the two projects'
 `CHANGELOG.md` on the corresponding release branch, not from release notes summaries.
 
 ## Contents
@@ -63,6 +62,7 @@ test suite under both binaries.
 | Explicit type constraints on `output` blocks | 1.15 | OpenTofu's main branch lists module output types for the unreleased 1.14 line; 1.13.x rejects `type` |
 | Variables and locals in `required_providers` (`source`, `version`) | 1.17 | Only `const = true` variables and locals built from them; OpenTofu 1.13.2 rejects them (`Invalid source`, `Invalid version constraint`) |
 | Terraform policy (`-policies` on `plan`/`apply`/`query`, `.policy.hcl`) | 1.17 GA | HCL policy framework enforced by HCP Terraform; experimental builds only before 1.17. See `policy-and-security.md` |
+| Test-file `parallel`, `test {}` block, `state_key`, `override_during`; `-parallelism` and `-junit-xml` flags | 1.11 / 1.12 | OpenTofu 1.13 rejects each of them, so one of these in a shared `.tftest.hcl` breaks the OpenTofu run [verified] |
 | Sentinel policy enforcement | — | HCP Terraform / Terraform Enterprise only |
 
 ## Same feature, different version
@@ -80,6 +80,7 @@ not transfer:
 | Variables and locals in `module` source/version | **1.15** (variable needs `const = true`) | 1.8 |
 | Identity-based `import` blocks (`identity = {...}`) | 1.12 | 1.12 |
 | Write-only arguments (`*_wo`) | 1.11 | 1.11 |
+| `removed` block | 1.7, destroys unless `destroy = false` | 1.7, **forgets** unless `destroy = true`; the inner `lifecycle` block needs 1.10 |
 | `convert()` function | 1.15 | 1.13 |
 
 Where a module must support both, the effective floor is the later of the two. A mocked test
@@ -90,11 +91,12 @@ suite, for instance, needs Terraform 1.7 **and** OpenTofu 1.8.
 Everything inherited from Terraform 1.5 and most of what came after: HCL syntax and the
 expression language, `moved` / `import` / `removed` / `check` blocks, `terraform test` with
 `.tftest.hcl` files and their `run`/`assert`/`expect_failures` structure, provider-defined
-functions, the `.terraform.lock.hcl` format, the state file format, `fmt`/`validate`/`plan`/
-`apply`/`state`/`workspace` commands and their flags, and the module system.
+functions, the `.terraform.lock.hcl` format, the state file format, the `fmt`/`validate`/`plan`/
+`apply`/`state`/`workspace` commands and most of their flags, and the module system. A shared
+name is not a shared default: see `removed` above.
 
-Verified here: the same module and the same `.tftest.hcl` file pass unchanged under Terraform
-1.16.2 and OpenTofu 1.12.6, and both runtimes accept `mock_provider` with `command = apply`.
+A `.tftest.hcl` file that stays inside `run`/`variables`/`assert`/`expect_failures` and
+`mock_provider` passes unchanged under both runtimes. [verified]
 
 ## Registries and module sources
 

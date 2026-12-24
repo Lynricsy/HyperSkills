@@ -45,7 +45,7 @@ the next environment. [community]
 ## Standard layout
 
 ```
-modules/network/
+modules/dns-zone/
 ├── README.md          # purpose, usage, inputs, outputs (generate with terraform-docs)
 ├── terraform.tf       # required_version + required_providers, no backend
 ├── main.tf
@@ -84,14 +84,14 @@ runnable rather than illustrative.
 ## Sources and version pinning
 
 ```hcl
-module "network" {
-  source  = "app.terraform.io/acme/network/aws"
+module "dns_zone" {
+  source  = "app.terraform.io/example-org/dns-zone/aws"
   version = "5.1.2"          # exact, for anything applied to production
   # ...
 }
 
 module "queue" {
-  source = "git::https://github.com/acme/tf-modules.git//queue?ref=v2.4.0"
+  source = "git::https://github.com/example-org/tf-modules.git//queue?ref=v2.4.0"
 }
 ```
 
@@ -99,7 +99,7 @@ module "queue" {
   and `?ref=main` is not a pin.
 - Exact pins for production. `~> 5.1` on a shared module means a plan's contents depend on
   when it ran, which makes a surprising diff impossible to attribute.
-- A local `source = "../../modules/network"` path is unpinned by construction; that is fine
+- A local `source = "../../modules/dns-zone"` path is unpinned by construction; that is fine
   inside one repository, and it is the reason a module shared across repositories should be
   published rather than submoduled.
 - `terraform get -update` refreshes module sources; `init -upgrade` refreshes providers.
@@ -119,7 +119,7 @@ three instances and the middle one removed:
 
 | Construct | Plan after removing the middle element |
 |---|---|
-| `count = length(var.names)` | `1 to add, 0 to change, 2 to destroy` — index 1 is updated in place to hold what was index 2, and index 2 is destroyed |
+| `count = length(var.names)` | `1 to add, 0 to change, 2 to destroy` — index 1 is replaced to hold what was index 2 (updated in place where the provider allows it), and index 2 is destroyed |
 | `for_each = toset(var.names)` | `0 to add, 0 to change, 1 to destroy` — only the removed element |
 
 For a stateless local file that difference is a rounding error. For a database, a static IP or
@@ -148,39 +148,51 @@ Do it in one commit, with the `moved` blocks in the same change:
 
 ```hcl
 # before
-resource "aws_subnet" "private" {
-  count             = length(var.availability_zones)
-  availability_zone = var.availability_zones[count.index]
-  cidr_block        = cidrsubnet(var.vpc_cidr, 8, count.index)
+resource "aws_lb_listener_rule" "site" {
+  count        = length(var.hostnames)
+  listener_arn = var.listener_arn
+  priority     = 100 + count.index
+  condition {
+    host_header { values = [var.hostnames[count.index]] }
+  }
+  action {
+    type             = "forward"
+    target_group_arn = var.target_group_arn
+  }
 }
 
 # after
-resource "aws_subnet" "private" {
-  for_each          = toset(var.availability_zones)
-  availability_zone = each.key
-  cidr_block        = cidrsubnet(var.vpc_cidr, 8, index(var.availability_zones, each.key))
+resource "aws_lb_listener_rule" "site" {
+  for_each     = var.rule_priorities # e.g. {"docs.example.org" = 100, "status.example.org" = 101}
+  listener_arn = var.listener_arn
+  priority     = each.value
+  condition {
+    host_header { values = [each.key] }
+  }
+  action {
+    type             = "forward"
+    target_group_arn = var.target_group_arn
+  }
 }
 
 moved {
-  from = aws_subnet.private[0]
-  to   = aws_subnet.private["eu-west-1a"]
+  from = aws_lb_listener_rule.site[0]
+  to   = aws_lb_listener_rule.site["docs.example.org"]
 }
 moved {
-  from = aws_subnet.private[1]
-  to   = aws_subnet.private["eu-west-1b"]
-}
-moved {
-  from = aws_subnet.private[2]
-  to   = aws_subnet.private["eu-west-1c"]
+  from = aws_lb_listener_rule.site[1]
+  to   = aws_lb_listener_rule.site["status.example.org"]
 }
 ```
 
-Two things to notice. The `cidrsubnet` offset still has to come from the *original list order*
-or every subnet changes CIDR — `index(var.availability_zones, each.key)` preserves it. And the
-gate is the plan: it must report the moves and `0 to add, 0 to change, 0 to destroy`. A plan
-that shows creates means a `moved` block is missing or its `from` address is wrong.
+Any argument that was derived from the position needs a stable number too. Seed
+`rule_priorities` (`map(number)`) from the original list order once, and do not recompute it
+with `index()` after a deletion: that renumbers every entry behind the deleted one even
+though its resource key stayed stable. The gate is the plan: it must report the moves and
+`0 to add, 0 to change, 0 to destroy`. A plan that shows creates means a `moved` block is
+missing or its `from` address is wrong.
 
-Once migrated, adding a zone creates one subnet and removing one destroys one, with no
+Once migrated, adding an entry creates one object and removing one destroys one, with no
 neighbouring churn.
 
 ## `for_each` keys must be known at plan time

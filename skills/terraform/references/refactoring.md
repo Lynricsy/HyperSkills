@@ -27,7 +27,7 @@ three refactoring blocks exist to change the address without changing the object
 |---|---|---|
 | Same object, new address | `moved` | Terraform 1.1+, OpenTofu 1.6+ |
 | Existing object, not yet managed | `import` | Terraform 1.5+, OpenTofu 1.6+ |
-| Managed object that should stay but be forgotten | `removed` | Terraform 1.7+, OpenTofu 1.7+ |
+| Managed object that should stay but be forgotten | `removed` with `destroy = false` | Terraform 1.7+, OpenTofu 1.10+ (1.7–1.9 accept the block only without `lifecycle`) |
 
 All three are configuration, so all three are reviewable in a pull request and reproducible in
 CI. The imperative equivalents (`terraform state mv`, `terraform import`, `terraform state rm`)
@@ -42,13 +42,13 @@ moved {
 }
 
 moved {
-  from = aws_subnet.public[0]
-  to   = module.network.aws_subnet.public["eu-west-1a"]
+  from = aws_sqs_queue.worker[0]
+  to   = module.queues.aws_sqs_queue.worker["thumbnails"]
 }
 
 moved {
-  from = module.vpc
-  to   = module.network
+  from = module.mail
+  to   = module.notifications
 }
 ```
 
@@ -65,24 +65,24 @@ moved {
 
 **Gate:** the plan reports the moves and `0 to add, 0 to change, 0 to destroy`. Verified on
 Terraform 1.16.2: renaming a `for_each` resource with a `moved` block produces
-`# local_file.item["a"] has moved to local_file.artifact["a"]` and no create or destroy.
+`# local_file.item["a"] has moved to local_file.page["a"]` and no create or destroy.
 
 ## `import`
 
 ```hcl
 import {
   to = aws_s3_bucket.assets
-  id = "acme-assets-eu-west-1"
+  id = "example-org-assets"
 }
 
 # Identity form (Terraform 1.12+, OpenTofu 1.12+) — for resources whose identity
 # is not a single string
 import {
-  to       = aws_instance.bastion
+  to       = aws_instance.build_agent
   provider = aws
   identity = {
     account_id = "123456789012"
-    region     = "eu-west-1"
+    region     = "eu-north-1"
     id         = "i-0abc123"
   }
 }
@@ -166,7 +166,7 @@ back to the provider's own CLI to enumerate objects and write the `import` block
 
 ```hcl
 removed {
-  from = aws_instance.bastion
+  from = aws_instance.build_agent
 
   lifecycle {
     destroy = false     # forget the object; do not delete it
@@ -178,6 +178,10 @@ removed {
   you mean it and catastrophic when you do not.
 - `destroy = false` removes the object from state and leaves it running — the declarative
   equivalent of `terraform state rm`. `destroy = true` is the same as deleting the block.
+- Never leave the `lifecycle` block out; the default is opposite on the two runtimes. The
+  bare `removed { from = ... }` deleted the real object on Terraform 1.17.3 and left it alone
+  on OpenTofu 1.13.13, which warns `Missing lifecycle from the removed block`. OpenTofu
+  1.7–1.9 reject `lifecycle` here and always forget. [verified]
 - `removed` works for modules too (`from = module.legacy`).
 - Use it when handing a resource to another team's state, when adopting a managed service that
   now owns the object, and when the object was deleted outside Terraform and should also leave
