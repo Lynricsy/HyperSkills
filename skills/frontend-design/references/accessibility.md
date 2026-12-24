@@ -124,7 +124,7 @@ line rhythm; increasing line-height is the better response.
 - Images that carry meaning need `alt` describing the meaning, not the file.
 - Form controls need a `<label>` (or `aria-label` when no visible label exists). A visible label is
   preferable; a placeholder is not a label.
-- One `h1`, and heading levels never skipped.
+- One unmistakable primary heading, and heading levels never skipped.
 - `<html lang>` set, and `lang` on any element in another language.
 - Tables use `<th>` with `scope`. Sortable columns expose `aria-sort`.
 - Brand names, code tokens and identifiers get `translate="no"` so machine translation does not
@@ -166,10 +166,14 @@ re-read. Toasts announce politely and never steal focus.
 Automated tooling catches a subset. Treat a clean automated run as necessary, not sufficient.
 
 ```bash
-npx --package=@axe-core/cli axe <url>   # axe-core 4.8+ implements the WCAG 2.2 target-size rule
-npx pa11y <url>                         # CLI checker
+# --tags replaces the default rule set, so list every level you claim.
+npx --package=@axe-core/cli axe <url> --tags wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa
+npx pa11y <url>   # second CLI checker
 ```
 
+- axe's `target-size` rule is **off by default** `[verified]` (axe-core 4.14.1: two adjacent 16x16
+  buttons give 0 violations on a plain run and 2 with the `wcag22aa` tag). A clean default run is not
+  evidence for SC 2.5.8. From JavaScript, pass the same tags as `runOnly`.
 - `axe-core` itself is a library with no executable, so `npx axe-core` fails; the CLI is the
   separate `@axe-core/cli` package (command `axe`), which drives headless Chrome through a matching
   ChromeDriver.

@@ -4,7 +4,7 @@ description: "Designs and audits web interfaces: visual craft, motion, gestures 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -39,7 +39,7 @@ Not covered, and do not improvise here:
 - One radius scale, concentric when nested (outer radius = inner radius + padding). A single radius on every element erases hierarchy.
 - One layout family per section, reused at most once per page, and never three consecutive image-and-text splits. Eight sections need at least four distinct families.
 - Small uppercase tracked labels above headings stay within `ceil(sections / 3)`, hero included. One above every section is the most reliable template signature there is.
-- Past about five items, a bulleted list or a row-per-item divider stack is the wrong component rather than a long one. Tidying the hairlines does not fix a ten-row spec table.
+- Past about five items, a bulleted list or a row-per-item divider stack is the wrong component rather than a long one. Tidying the hairlines does not fix a long spec table.
 - One theme for the whole page. Sections do not invert; tints within the same family are how a page varies.
 - Semantic tokens in components (`--surface`, `--text-muted`, `--accent`), never raw hex. Raw values make dark mode and rebrands impossible.
 - Design light and dark together and re-check contrast in both. An inverted palette is not a dark theme.
@@ -52,7 +52,7 @@ Not covered, and do not improvise here:
 - Give every animation beyond hover and active a `prefers-reduced-motion` variant: collapse stagger delays so groups fade together, keep 1:1 drag tracking, and drop movement and release bounce.
 - Declare `width` and `height` (or `aspect-ratio`) on images, video and embeds. Missing intrinsic size is the most common source of layout shift.
 - Suppress page rubber-banding only for fine pointers: `overscroll-behavior: none` on `html` inside `@media (pointer: fine)`, so touch devices keep pull-to-refresh, while modals, drawers and inner panes keep `contain`. `pointer` reflects only the primary input, so test hybrid devices.
-- Zero em dash (U+2014) and en dash (U+2013) in visible copy. The spaced dash label is the most reliable text tell, and a hyphen, comma, colon or line break always replaces it.
+- Zero em dash (U+2014) and en dash (U+2013) in Latin-script copy. The spaced dash label is the most reliable text tell, and a hyphen, comma, colon or line break always replaces it. The Chinese two-em dash (`——`) and a lone no-data mark in a table cell are punctuation and data, not this tell.
 - Use real content: plausible names, organic numbers, a real product name. Placeholder copy hides the wrapping and overflow problems real content exposes.
 - Format dates, numbers and currency with `Intl.DateTimeFormat` and `Intl.NumberFormat`, never a hardcoded pattern.
 - Check Baseline before using a platform feature instead of asserting support from memory: `npx -y modern-web-guidance@latest search "<goal>"`.
@@ -65,7 +65,7 @@ Not covered, and do not improvise here:
 Use when the deliverable is a look, not a fix.
 
 - [ ] Name the subject, the audience and the page's primary job. If the brief does not say, propose one concrete answer and confirm it.
-- [ ] Translate every quality word in the brief ("premium", "restrained", "clean", 高级, 克制) into decisions you could check on screen, using the table in `references/ai-tells-and-calibration.md`. A word that will not translate is not a reason.
+- [ ] Translate every quality word in the brief ("premium", "clean", "warm", 大气, 简洁) into decisions you could check on screen, using the table in `references/ai-tells-and-calibration.md`. A word that will not translate is not a reason.
 - [ ] State the design read in one line: `Reading this as: <kind> for <audience>, with a <vibe> language, leaning toward <aesthetic family>.`
 - [ ] Set the dials. Tooling surfaces (devtools, dashboards, app shells) start at variance 2-3, motion 2-3, density 7-9. Marketing surfaces (landing, portfolio, product) start at variance 7-8, motion 5-7, density 3-4. Override only from the read.
 - [ ] Name one primary subject and one primary action for the first viewport. List what is cut, merged or demoted so each stays single, before drawing anything.
@@ -87,7 +87,7 @@ Use when UI code already exists.
 - [ ] Walk `references/ai-tells-and-calibration.md` as a separate axis. No linter sees this one, so it is the axis worth your attention.
 - [ ] Skip what the project's own tooling already enforces (formatter, `eslint-plugin-jsx-a11y`, stylelint). Say once that it was skipped.
 - [ ] Write each finding as `path:line - problem` plus the concrete replacement. A finding without a replacement is not actionable.
-- [ ] Keep replacements to shape, never to fact. Flagging invented precision and then supplying a measurement protocol, a full name and employer, or a delivery date is the same defect rewritten. Give the form and name the input the project has to supply.
+- [ ] Keep replacements to shape, never to fact. Flagging an unsupported claim and then supplying your own evidence for it is the same defect rewritten. Give the form and name the input the project has to supply.
 - [ ] Order findings by impact within each file: broken for keyboard or assistive tech, then broken on small screens, then visual-tell, then polish.
 - [ ] Give a file with no findings a `✓ pass` line so the reader knows it was checked.
 
@@ -154,20 +154,19 @@ Gate: the mode is named, the audit exists in writing, the do-not-change list is 
 `review-ui` output. Use exactly this shape: group by file, one finding per line, no preamble and no closing summary.
 
 ```text
-## src/Button.tsx
+## src/BookingForm.tsx
 
-src/Button.tsx:42 - icon-only button has no accessible name; add aria-label="Close"
-src/Button.tsx:55 - `outline: none` on :focus with no replacement; use :focus-visible with a 2px ring at 3:1 contrast
-src/Button.tsx:67 - `transition: all .3s`; list `transform, opacity`
-src/Button.tsx:71 - entrance animation has no reduced variant; wrap in @media (prefers-reduced-motion: reduce)
+src/BookingForm.tsx:42 - date field is labelled only by its placeholder; add a visible `<label for="visit-date">`
+src/BookingForm.tsx:55 - `onPaste` calls preventDefault on the voucher field; remove the handler
+src/BookingForm.tsx:67 - error text is marked by red alone; add an icon and connect it with `aria-describedby`
+src/BookingForm.tsx:71 - "Submit" does not say what happens; use "Book the room"
 
-## src/Hero.tsx
+## src/Dialog.tsx
 
-src/Hero.tsx:18 - `<img>` has no width/height; declare intrinsic size or aspect-ratio to stop layout shift
-src/Hero.tsx:24 - tracked ALL-CAPS eyebrow above the heading is template chrome; drop it or make it a real category link
-src/Hero.tsx:31 - "Ship faster — effortlessly" uses an em dash in visible copy; rewrite as "Ship faster, effortlessly"
+src/Dialog.tsx:18 - focus stays on the page behind when the dialog opens; move it to the first field, and back to the trigger on close
+src/Dialog.tsx:24 - `z-index: 9999`; use the named layer `var(--z-dialog)`
 
-## src/Card.tsx
+## src/Footer.tsx
 
 ✓ pass
 ```
@@ -176,49 +175,48 @@ State the issue and its location. Skip the explanation when the fix is obvious f
 
 `design-direction` output. Sensible default, adapt to the brief: the design read line, then the five
 plan parts, then the cliché-gate paragraph. The wireframe stays ASCII so it survives in any
-transcript. A worked shape, for a brief about a workshop that hand-brazes steel touring frames.
-Copy the shape, never the contents: this palette, this type pairing and this section order are
-themselves a default now, so a plan that arrives at them for the same brief has skipped the gate.
+transcript. A worked shape, for a brief about a passenger ferry that links three islands.
+Copy the shape, never the contents: the palette, type and section order belong to that brief, so a
+plan that reuses them has skipped the gate.
 
 ```text
-Reading this as: a portfolio-shaped product page for buyers who need proof of craft,
-with a workshop-document language, leaning toward drawing-office typography.
+Reading this as: a trip-planning page for islanders and day visitors standing on a quay,
+with a public-signage language, leaning toward departure-board typography.
 
-Color   #E9EAE6 drafting paper / #17191A ink text / #565C59 muted / #78858B hairline rules /
-        #2B5566 blueprint accent, single CTA only. Source: the workshop's own frame drawings.
-        Category default (cream, brass, oxblood) avoided.
-Type    Display: a compressed grotesque with drawing-office roots (reason: the subject's own
-        documents are engineering drawings, not editorial pages).
-        Body: the same family at 400. Numbers: a mono face with tabular figures, because the
-        geometry table is itself the proof.
-Layout  Left-aligned throughout on an exposed 12-column grid, hairline rules as the only divider,
-        spec notes set in the outer margin.
+Color   #F3F5F2 deck white / #16211F ink text / #566260 muted / #C9D1CE rules /
+        #A8201A signal red, ticket button only. Source: the paint on the company's own hulls.
+        Category default (navy, sky gradient, wave divider) avoided.
+Type    Display: a wide signage grotesque (reason: the subject's own documents are timetables
+        and quay signs, not brochures).
+        Body: the same family at 400. Numbers: tabular figures in that family, because the
+        timetable is read down the column.
+Layout  Left-aligned; the next departure outranks everything, and the timetable follows at full
+        width with no containers around it.
 
         +------------------------------------------------------+
-        | wordmark                                nav   nav    |
-        +----------------------------+-------------------------+
-        | one-sentence claim         |  macro photo of a       |
-        | 2 lines, 42ch measure      |  brazed lug, full bleed |
-        | [ Book a fitting ]         |  to the right edge      |
-        +----------------------------+-------------------------+
-        | geometry table, mono, tabular figures                |
+        | wordmark                            routes   fares   |
+        +----------------------------------+-------------------+
+        | next departure, 2 lines          | route line with   |
+        | gate and boarding time           | three stops, drawn|
+        | [ Buy a crossing ]               | to scale          |
+        +----------------------------------+-------------------+
+        | today's timetable, tabular figures, grouped by stop  |
         +------------------------------------------------------+
 
-Icons   None on the page; numbered spec callouts and `↗` for external links carry the wayfinding.
+Icons   One set at a 1.5px stroke beside 400-weight text, for bicycle, car and wheelchair access only.
 
-Principles  Evidence over atmosphere. One accent, used once. No card containers.
+Principles  Answer "when is the next boat" first. One accent, used once. No sunset photography.
 
-Cliché gate  The first pass had a #F4F1EA ground with a high-contrast serif display and a
-             terracotta accent, which is cluster 1 almost exactly. The second pass moved the
-             accent to brass over an oxide CTA, which is its own default: beige plus brass plus
-             oxblood is what every premium-consumer brief gets. Third pass keeps the cooler
-             paper ground and the grotesque, and takes the accent to a blueprint blue drawn from
-             the subject's own drawings, with no second accent behind it. The centered hero
-             became a left-aligned split, since variance sits at 6 here.
+Cliché gate  The first pass had a navy ground, a centered headline over a sea photo and three equal
+             cards, one per island: cluster 4 plus the category default. The second pass replaced
+             the cards with the timetable and took the accent from the hull paint. In the name swap
+             the first pass still worked for a hotel; the second does not, because the first
+             viewport is a departure. The centered hero became a left-aligned split, since variance
+             sits at 6 here.
 ```
 
 ## Environment
 
 - `modern-web-guidance` runs through `npx` and needs outbound network access; nothing is installed into the project. Where `~/.npm` is read-only, set `NPM_CONFIG_CACHE=/tmp/npm-cache`. Prefer `pnpx modern-web-guidance@latest ...` when `pnpm` is present (no `-y` flag there). Request network approval before the first call in gated environments.
-- Automated accessibility checks catch a subset only: `axe-core` 4.8+ implements the WCAG 2.2 `target-size` rule, and Lighthouse 12+ runs that same rule. The 48px tap-targets audit in Lighthouse 11 and older is a different heuristic and not a SC 2.5.8 verdict.
+- Automated accessibility checks catch a subset only. `axe-core` ships the WCAG 2.2 `target-size` rule turned off, so a default axe run says nothing about SC 2.5.8; ask for it with the `wcag22aa` tag (`references/accessibility.md` has the command). Lighthouse 12+ turns that rule on itself. The 48px tap-targets audit in Lighthouse 11 and older is a different heuristic and not a SC 2.5.8 verdict.
 - Contrast, focus order and reduced-motion behavior need a real render. Where a browser is available, check both themes and at 320 CSS px width.

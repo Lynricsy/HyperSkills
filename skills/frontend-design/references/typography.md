@@ -36,7 +36,7 @@ is one of the template-chrome tells.
 ## Scale, weight and hierarchy
 
 Set a scale and stay on it. A conventional set of steps is 12 / 14 / 16 / 18 / 24 / 32 / 48, but the
-specific numbers matter less than having a fixed set. Off-scale values (`13px`, `2.3rem`) are the
+specific numbers matter less than having a fixed set. Off-scale values (`17px`, `2.3rem`) are the
 signal that the scale is being improvised.
 
 Control hierarchy with weight and color before scale:
@@ -48,10 +48,10 @@ Control hierarchy with weight and color before scale:
 - An enormous `h1` that only shouts is weaker than a moderate `h1` with real contrast against its
   surroundings.
 
-Emphasis inside a headline uses italic or bold of the same family. Switching color, family, or style
-for a single word is a tell.
+Emphasis inside a headline uses italic or bold of the same family. Switching color or family for a
+single word is a tell. On Han text only the weight half applies; see [CJK text](#cjk-text).
 
-Fluid type: prefer `clamp()` over fixed heading sizes so a `3.5rem` headline cannot force a
+Fluid type: prefer `clamp()` over fixed heading sizes so a `5rem` headline cannot force a
 horizontal scrollbar at 320 CSS px.
 
 ## Measure, leading and wrapping
@@ -63,7 +63,8 @@ horizontal scrollbar at 320 CSS px.
 - Body line-height 1.5-1.75. Keep the platform's default letter-spacing on body text; tracked body
   copy is harder to read, and heavy tracking belongs to small all-caps labels only if you are using
   those at all.
-- Minimum 16px body text on small screens. Below that, iOS zooms the viewport on focus.
+- Minimum 16px body text on small screens. Form controls need 16px for a second reason: iOS Safari
+  zooms the page toward a 16px equivalent when an input with smaller text takes focus.
 - Headings: `text-wrap: balance` to prevent widows. Body: `text-wrap: pretty` to reduce orphans.
   Both degrade to normal wrapping where unsupported, so no fallback is needed. Do not force final
   words together with blanket non-breaking spaces.
@@ -82,8 +83,8 @@ horizontal scrollbar at 320 CSS px.
   `font-variant-numeric: tabular-nums`. Proportional figures shift the layout on every tick.
 - Pair `tabular-nums` with the monospace family for technical metadata; keep proportional figures in
   prose.
-- Format with `Intl.NumberFormat`, never a hand-rolled pattern. `1234567` unformatted next to
-  `99.99%` is both a locale bug and a placeholder tell.
+- Format with `Intl.NumberFormat`, never a hand-rolled pattern. A raw `4821036` in a heading is both
+  a locale bug and a placeholder tell.
 
 ## CJK text
 
@@ -91,11 +92,11 @@ Most of the rules above were written for Latin text. Chinese and Japanese pages 
 specific ways, and the source rarely shows it: render at the target width with the fonts the
 audience actually has.
 
-- **Name a CJK family in the stack.** A Latin-only stack (`"Inter", Arial, sans-serif`) leaves every
+- **Name a CJK family in the stack.** A Latin-only stack (`"Public Sans", Verdana, sans-serif`) leaves every
   Han glyph to whatever each OS substitutes, so the page has a different Chinese face, weight and
   width on every platform. Latin face first so letters and figures use it, then CJK families matching
   the page `lang` (SC, TC, HK or JP variants), then the generic:
-  `"Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`.
+  `"Public Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`.
 - **Check weights on a mixed line.** The browser picks the nearest weight each fallback face has, so a
   light Latin face can sit next to regular-weight Han glyphs. Look at one line mixing Chinese, figures
   and a Latin word, and compare stem weight and baseline.
@@ -106,12 +107,18 @@ audience actually has.
 - **Headings at 1.2-1.35, with content-driven height.** Display leading copied from Latin posters
   (0.9-1.0) makes Han lines touch, because there are no ascenders or descenders leaving room. Never fix
   a heading's height to its expected line count; it wraps differently per width and per font.
+- **No italic on Han text.** System CJK faces ship no italic, so the browser slants the upright
+  glyphs. Reset `em` to `font-style: normal` and stress with a weight the face really has, or
+  `text-emphasis` dots.
+- **Chinese punctuation is not a tell.** The two-em dash `——` and the six-dot ellipsis `……` are the
+  standard marks `[official]` (W3C CLREQ). Keep them; flag a single `—` used as a dash, `...` or a
+  half-width comma inside a Chinese sentence instead.
 - **No tracking on Han text.** Adjacent Han characters are set solid `[official]` (W3C CLREQ).
   Negative letter-spacing collides glyphs; tracked body text stops reading as words.
 - **Line breaks: body flows, display lines need hands.** Breaking between any two Han characters is
   the normal CJK line-break rule (`word-break: normal`), so ordinary body wrapping is not a defect.
   The care belongs to headings and short display lines: `text-wrap: balance` and `pretty` reduce a
-  one- or two-character last line but do not remove it; keep a number with its unit (`38&nbsp;秒`, or
+  one- or two-character last line but do not remove it; keep a number with its unit (`12&nbsp;公里`, or
   a short `nowrap` span) and a fixed phrase whose split would misread together, and break at phrase
   boundaries, checked at every supported width.
 - **Measure in characters.** Past about 45 Han characters per line, body text gets hard to track
@@ -122,8 +129,8 @@ audience actually has.
 - `font-display: swap` avoids invisible text. Reserve the space so the swap does not shift layout.
 - Preload only the faces used above the fold, and add `<link rel="preconnect">` for the font origin.
   Preloading every weight is slower than preloading none.
-- Load the weights and styles actually used. Requesting `400;600;800` and then rendering
-  `font-weight: 700` or `font-style: italic` makes the browser synthesize the face, which looks
+- Load the weights and styles actually used. Requesting `300;500` and then rendering
+  `font-weight: 800` or `font-style: italic` makes the browser synthesize the face, which looks
   visibly wrong (smeared italics, wrong stem weights).
 - Give buttons and inputs `font: inherit`. Without it they render in the user agent's default family
   at about 13.3px, which is the reason a hero CTA sometimes looks absurdly small next to its own

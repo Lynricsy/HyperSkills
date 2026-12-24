@@ -15,7 +15,7 @@ on a default.
 - [Decoration tells](#decoration-tells)
 - [Icons](#icons)
 - [Motion tells](#motion-tells)
-- [The cliché gate](#the-cliche-gate)
+- [The cliché gate](#the-cliché-gate)
 - [Translating quality words](#translating-quality-words)
 - [Design read and dials](#design-read-and-dials)
 
@@ -32,7 +32,7 @@ default until the brief justifies it.
 3. **Broadsheet.** Hairline rules everywhere, zero border-radius, dense newspaper columns, all-caps
    section rules. Correct for a publication, arbitrary for a product.
 4. **The card kit.** Content chopped into identically sized rounded cards, one radius on everything
-   regardless of hierarchy, the same soft grey shadow (`rgba(0,0,0,.1)`) under each, gradient washes
+   regardless of hierarchy, the same soft grey shadow under each, gradient washes
    as decoration.
 5. **Template chrome.** The set that appears whatever the subject: a tracked-out ALL-CAPS eyebrow
    above every heading, meta strings joined with middle dots (`A · B · C`), labels built as
@@ -85,22 +85,25 @@ default until the brief justifies it.
 
 - **Em dash (U+2014) and en dash (U+2013) in visible copy.** The most reliable single-character tell,
   and trivially checkable. Restructure instead: period, comma, parentheses, colon, line break, or a
-  separate column. Ranges use a hyphen (`2018-2026`, `40-80k`).
-- **Generic names.** `John Doe`, `Jane Doe`. Use plausible, locale-appropriate names.
-- **Fake-perfect numbers.** `99.99%`, exactly `50%`, `1234567`. Use organic values, format them for
+  separate column. Ranges use a hyphen (`2018-2026`, `40-80k`). This is about Latin-script copy: in
+  Chinese the two-em dash (`——`) is standard punctuation `[official]` (W3C CLREQ), so leave it. A lone
+  dash marking "no data" in a table cell is data, not copy.
+- **Generic names.** `John Smith`, `Jane Smith`. Use plausible, locale-appropriate names.
+- **Fake-perfect numbers.** `100%`, exactly `10x`, `1,000,000+`. Use organic values, format them for
   the locale, or label the data as sample data. Do not claim engineering precision the product does
   not claim.
-- **Startup-slop brand names.** `Acme`, `Nexus`, `SmartFlow`. Invent something contextual.
-- **Filler verbs.** `Elevate`, `Seamless`, `Unleash`, `Next-Gen`, `Revolutionize`. Use concrete verbs
+- **Startup-slop brand names.** `Nexus`, `SmartFlow`, `Zenith`. Invent something contextual.
+- **Filler verbs.** `Unleash`, `Supercharge`, `Empower`, `Next-Gen`, `Revolutionize`. Use concrete verbs
   that name the action.
 - **Placeholder body copy.** Lorem-style text hides the wrapping, truncation and overflow problems
   real content exposes. Write realistic content at realistic lengths, including one very long case.
 - **Straight quotes** where the copy is prose, and `...` where `…` belongs.
-- **Accenting one word in a headline** by switching it to italic, bold, or another color. Emphasize
-  with weight or italic of the same family; never splice a serif word into a sans headline.
+- **Accenting one word in a headline** with a new color, a gradient, a second typeface or an italic
+  that carries no stress. Where the sentence really stresses a word, use weight or italic of the same
+  family; never splice a serif word into a sans headline.
 - **All-caps labels** as the standard label treatment, and typographic labels stacked above content
   that already says what it is.
-- **Uppercase, tracked Latin labels on a CJK page** (`FEATURES`, `OUR STORY` above Chinese headings).
+- **Uppercase, tracked Latin labels on a CJK page** (`SOLUTIONS`, `CONTACT` above Chinese headings).
   The audience reads Chinese; the English exists only to look designed. Use a label in the page's
   language, or none. Product names and genuine English terms are not this tell.
 - **Category labels printed under a logo wall.** A logo wall is logos. `Stripe` with `payments`
@@ -108,17 +111,17 @@ default until the brief justifies it.
   link, nothing else. Real marks come from a single-color icon CDN or the brand's own asset page; for
   an invented brand, draw a simple monogram rather than setting the name as text. Either way the mark
   has to read in both themes.
-- **Generic step labels.** `Stage 1 / Stage 2 / Stage 3`, `Step 1 / 2 / 3`, `Phase 01 / 02 / 03`. The
+- **Generic step labels.** `Step 1 / 2 / 3`, `Phase 01 / 02 / 03`. The
   step content is the label: `Install`, `Configure`, `Ship`.
-- **A micro-meta sentence under a section heading**, explaining the section's own restraint ("Each of
-  these is something we ship today, not a roadmap promise"). Heading plus body is enough.
-- **Performative-craftsman section labels.** `From the field`, `Field notes`, `Currently on the
-  bench`, `On our desks`. Use the functional label (`Testimonials`, `Latest writing`) or none.
-- **Coy social-proof headings.** `Quietly in use at`, `Quietly trusted by`. Say `Trusted by`, `Used
+- **A micro-meta sentence under a section heading**, talking about the section instead of its subject
+  ("Three features, because three is all anyone remembers"). Heading plus body is enough.
+- **Performative-craftsman section labels.** `Currently on the bench`, `On our desks`, `Overheard in
+  the studio`. Use the functional label (`Testimonials`, `Latest writing`) or none.
+- **Coy social-proof headings.** `In good company`, `Spotted in the wild`. Say `Trusted by`, `Used
   at`, or let the logos speak with no heading.
-- **Status or stage labels in the hero** (`V0.6`, `BETA`, `EARLY ACCESS`, `INVITE-ONLY PREVIEW`) and
-  `Brand · No. 01`-style sub-eyebrows, on briefs that are not about a launch or a numbered edition.
-- **Live-scarcity counters as decoration** (`Reservation 412 of 800`). Only with real data behind
+- **Status or stage labels in the hero** (`BETA`, `EARLY ACCESS`, `NOW IN ALPHA`) and edition-style
+  sub-eyebrows (`Volume Three`), on briefs that are not about a launch or a numbered edition.
+- **Live-scarcity counters as decoration** (`Only 37 seats left`). Only with real data behind
   them, on a brief that really is a limited run.
 - **Headlines hard-broken with `<br>` and part-italicised** as a design move. A headline reads
   naturally first; the break belongs to the measure, not to the markup.
@@ -127,11 +130,10 @@ default until the brief justifies it.
 
 - Decorative status dots before every nav item, list row or badge. A colored dot is for real
   semantic state, used sparingly.
-- Scroll cues (`Scroll`, `scroll to explore`, animated wheels). People know how to scroll.
-- Section-number eyebrows (`00 / INDEX`, `001 Capabilities`).
-- Version stamps on a marketing page (`v1.4.2`, `Build 0048`, `last sync 4s ago`). Those are
-  devtools fixtures.
-- Locale, time or weather strips (`Lisbon 14:23, 18C`) on pages that are not about place or time.
+- Scroll cues (`More below`, a bouncing chevron, animated wheels). People know how to scroll.
+- Section-number eyebrows (`00 / INDEX`, `[03] Services`).
+- Version stamps on a marketing page (`rev. 7`, `deployed 2h ago`). Those are devtools fixtures.
+- Locale, time or weather strips (`Oslo 09:05, light rain`) on pages that are not about place or time.
 - The middle dot as the universal separator. At most one per metadata line.
 - Custom mouse cursors.
 - Generic avatar glyphs (the default user silhouette, the SVG "egg").
@@ -144,9 +146,8 @@ default until the brief justifies it.
 - Text rotated 90 degrees as an agency-portfolio flourish.
 - Crosshairs and hairline grid lines drawn to make a page "feel designed". Rules organize content or
   they come out.
-- A colored stripe down one side of a card or callout (`border-left: 4px solid var(--accent)`). A
-  side rule belongs to a blockquote or the current navigation item; on a rounded card it is
-  decoration.
+- A colored stripe down one side of a card or callout. A side rule belongs to a blockquote or the
+  current navigation item; on a rounded card it is decoration.
 
 ## Icons
 
@@ -196,7 +197,7 @@ Run this before writing any component code, and again during self-critique.
 
 ## Translating quality words
 
-"Premium", "refined", "restrained", "clean" (高级, 精致, 克制, 简洁) decide nothing on their own. Translate
+"Premium", "refined", "restrained", "clean" (大气, 精致, 简洁) decide nothing on their own. Translate
 each into decisions someone could check on the screen, and drop any word that will not translate.
 
 | Word | Observable decisions |

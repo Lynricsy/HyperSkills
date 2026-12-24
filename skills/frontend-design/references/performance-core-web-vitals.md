@@ -83,8 +83,9 @@ The three causes, in order of how often they occur:
    swap itself is the shift, match the fallback to the real face with `size-adjust`,
    `ascent-override`, `descent-override` and `line-gap-override`, deriving the percentages from the
    actual font pair: values copied from an example describe a different pair and reintroduce the
-   shift. These descriptors are not Baseline Widely available; where unsupported they are ignored,
-   which degrades to the unmatched-metrics behaviour rather than breaking, so they need no separate
+   shift. `size-adjust` is Baseline Widely available; the three `*-override` descriptors are only
+   Newly available, because Safari gained them in 27.3. Where unsupported they are ignored, which
+   degrades to the unmatched-metrics behaviour rather than breaking, so they need no separate
    fallback.
 3. **Async content injected into flow.** Reserve space for anything that arrives late: ad slots,
    consent banners, skeletons, "N new items" bars. A skeleton that is not the same size as the

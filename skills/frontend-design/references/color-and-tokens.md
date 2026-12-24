@@ -13,17 +13,18 @@
 ## Building the palette
 
 Name 4-6 hex values with a role each, and derive them from the subject rather than from a palette
-generator. A brief about brazed steel frames yields brass, paper, oxide; a brief about clinical
-records yields something else entirely. That derivation is what makes a palette specific.
+generator. A ferry company whose hulls carry signal paint yields deck white, ink and signal red;
+a brief about clinical records yields something else entirely. That derivation is what makes a
+palette specific.
 
 **Where the hue comes from**, in order: the brand's existing assets; the product's real content and
-objects (the frame builder's steel and drawings, a mastering tool's master file and loudness report,
-the user's own photos); then audience and setting. A metaphor in the brief ("a darkroom for sound",
-"a library for code") is not a color source. Let it drive structure, texture and motion. Metaphor
-materials (brass, walnut, darkroom red, chalkboard green) are where unrelated products collide,
+objects (the ferry's hulls and timetables, a museum's catalogue cards, the user's own photos); then
+audience and setting. A metaphor in the brief ("a greenhouse for ideas", "a library for code") is
+not a color source. Let it drive structure, texture and motion. Metaphor
+materials (brass, walnut, leaf green, chalkboard green) are where unrelated products collide,
 because every brief that reaches for the same image lands on the same palette. Before choosing,
-write down the category's default ground and accent (audio and AI tools: near-black with a purple or
-blue glow) and say how the palette departs from it, or why it keeps it. Put the source in the plan
+write down the category's default ground and accent (travel sites: a sky gradient with an orange
+button) and say how the palette departs from it, or why it keeps it. Put the source in the plan
 next to the hex values.
 
 Compared directions need different hue families. A light one, a dark one and a warm one are the same
@@ -74,7 +75,7 @@ Rules that make a token system hold up:
 - Name by role (`--surface-raised`, `--text-muted`), not by appearance (`--grey-100`). Appearance
   names stop being true the moment the theme changes.
 - Name the z-index layers too. Raw `z-index` values in components are how stacking bugs are born.
-- Spacing is a token scale as well: pick 4px or 8px increments and stay on it. `padding: 13px` is the
+- Spacing is a token scale as well: pick 4px or 8px increments and stay on it. `padding: 11px` is the
   signal that nobody is using the scale.
 - Prefer `color-mix()` or relative color syntax over hand-mixed hover shades so states stay tied to
   their base token.
@@ -95,12 +96,12 @@ Design both themes together. A dark theme is not an inverted light theme.
   `#111`.
 - Image and media edges need a light outline in dark mode and a dark one in light mode, at low
   opacity, never a tinted neutral (which reads as dirt on the edge).
-- **One theme per page.** Sections do not invert. A warm-paper section between two near-black
+- **One theme per page.** Sections do not invert. A near-black section between two pale
   sections reads as a styling mistake, not as a change of pace, and background tints within the same
-  family (`zinc-950` beside `zinc-900`) are how the page varies instead. A full theme switch is
+  family (`stone-50` beside `stone-100`) are how the page varies instead. A full theme switch is
   allowed once per page where the brief asks for that device, and only if it spans the full bleed and
-  carries a real transition. A light band constrained to the content container, with the dark ground
-  showing either side, is the layer bug this rule exists to catch.
+  carries a real transition. An inverted band constrained to the content container, with the page's
+  ground showing either side, is the layer bug this rule exists to catch.
 - Where a component system owns the theme, set it once at the page root and let no section override
   it.
 
@@ -142,7 +143,7 @@ pattern. This covers color-vision deficiency and also grayscale printing and low
 - Dense, structural or devtools-like surfaces read better flat with hairline borders. Genuinely
   floating surfaces (menus, popovers, marketing cards) read better with a layered, background-tinted
   shadow, because a shadow adapts to any background and a solid border does not.
-- One shadow scale, tinted toward the background hue. The same `rgba(0,0,0,.1)` under every element
+- One shadow scale, tinted toward the background hue. The same untinted shadow under every element
   is a generated-look tell and also costs paint time.
 - Never animate `box-shadow` for hover depth across a long list; cross-fade a pseudo-element or swap
   opacity instead.

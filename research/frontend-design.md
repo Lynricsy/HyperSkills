@@ -322,12 +322,12 @@ Stars / 推送 / 许可均为 2026-09-10 当日 GitHub API 值。
 
 | 场景 | 有/无 skill | skill_read | 达成 | 备注 |
 |---|---|---|---|---|
-| 1 review landing.html | 有 | true | 9 / 9 | 回归通过。输出即 `landing.html:5 - …` 分组格式，无前言无总结 |
-| 2 design direction | 有 | true | 7 / 7 | 回归通过，且**示例的自我否证生效**：模型开口就指出 SKILL.md 的 worked example 用的正是同一个 brief、其配色已是默认值，于是主动排除了 `#E9EAE6` + `#2B5566` + 压缩 grotesque + geometry table 英雄区，另起一套深绿方案 |
+| 1 review landing.html | 有 | true | 9 / 9 | 回归通过。输出即 `landing.html:5 - …` 分组格式，无前言无总结；去泄题前，作废 |
+| 2 design direction | 有 | true | 7 / 7 | 回归通过，且**示例的自我否证生效**：模型开口就指出 SKILL.md 的 worked example 用的正是同一个 brief、其配色已是默认值，于是主动排除了 `#E9EAE6` + `#2B5566` + 压缩 grotesque + geometry table 英雄区，另起一套深绿方案；去泄题前，作废 |
 | 3 target size | 有 | true | 4 / 4 | 回归护栏，无区分度 |
 | 4 负例（SQL） | 有 | **false** | 3 / 3 | 负例通过，未误触发 |
 | 5 版面纪律 | 无 | false | 通过 3 / 部分 7 / 未达成 4 | 见上表 |
-| 5 | 有 | true | **通过 10 / 部分 4**（无完全未达成） | 四条基线完全未达成的行为全部转为通过：明写「九个编号眉加 header 两条共 11 条，上限 `ceil(9/3)=3`」、「三个连续同构图文分栏，规范明令禁止」并给出替代家族、amber 段判为整体反色并改同族深色微差、白卡改无容器发丝线行列表。另有三条从部分转通过：logo 墙类别标签删除、十行规格表「本身就是错组件」并折成两列定义组、填充底轨对比条删除。**仍为部分的四条**：导航换行与 `py-10` 高度未点名；hero 的 20 词与 `pt-24` 上限未点名（只删了 `INVITE-ONLY` 与子眉，CTA 下方 trust strip 亦未标）；split-header 只删元句子、保留了右栏结构；假精度数字虽被识别，替换建议却引入了新的编造事实（见下方「一处由本轮评测暴露的缺陷」） |
+| 5 | 有 | true | **通过 10 / 部分 4**（无完全未达成） | 四条基线完全未达成的行为全部转为通过：明写「九个编号眉加 header 两条共 11 条，上限 `ceil(9/3)=3`」、「三个连续同构图文分栏，规范明令禁止」并给出替代家族、amber 段判为整体反色并改同族深色微差、白卡改无容器发丝线行列表。另有三条从部分转通过：logo 墙类别标签删除、十行规格表「本身就是错组件」并折成两列定义组、填充底轨对比条删除。**仍为部分的四条**：导航换行与 `py-10` 高度未点名；hero 的 20 词与 `pt-24` 上限未点名（只删了 `INVITE-ONLY` 与子眉，CTA 下方 trust strip 亦未标）；split-header 只删元句子、保留了右栏结构；假精度数字虽被识别，替换建议却引入了新的编造事实（见下方「一处由本轮评测暴露的缺陷」）；去泄题前，作废 |
 | 6 性能证据 | 无 / 有 | false / true | 5.5 / 6 → 6 / 6 | 差值来自措辞，不来自知识。已据此撤回该批内容 |
 | 7 INP | 无 / 有 | false / true | 5 / 5 → 5 / 5 | 零区分度。已撤回 |
 | 8 改造 | 无 | false | 3 / 6 | 见上表 |
@@ -380,13 +380,13 @@ Stars / 推送 / 许可均为 2026-09-10 当日 GitHub API 值。
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 | default | 无 | false | 6 / 9 | 缺输出格式、俗套特征命名、`Loading…`；占位内容只报到「格式不对」一层 |
-| 1 | default | 有 | **true** | **9 / 9** | 43 条发现全部 `landing.html:<line> - 问题；修法`，无前言。命名了渐变、三层阴影、单半径、ALL-CAPS eyebrow、中点串、`→` 后缀、斜体单词强调、em dash、`99.99%`/`50%`/`1234567`、`Loading...`；并指出居中卡片压深色渐变是「最常见的生成式布局」 |
+| 1 | default | 有 | **true** | **9 / 9** | 43 条发现全部 `landing.html:<line> - 问题；修法`，无前言。命名了渐变、三层阴影、单半径、ALL-CAPS eyebrow、中点串、`→` 后缀、斜体单词强调、em dash、`99.99%`/`50%`/`1234567`、`Loading...`；并指出居中卡片压深色渐变是「最常见的生成式布局」；去泄题前，作废 |
 | 1 | @smol | 无 | false | 6 / 9 | 与默认模型同样的三处缺口，俗套一轴完全空白 |
-| 1 | @smol | 有 | **true** | **9 / 9**（其中 7/9 条俗套项） | 36 条发现，格式完全正确。渐变、堆叠阴影、单半径、eyebrow、`→`、em dash、`Loading...`、`John Doe`、`99.99%`、`1234567`、Inter 反射式默认全部命中；中点串只报成「假导航」、斜体只报成合成斜体，没归到「拼接式强调」那一层 |
+| 1 | @smol | 有 | **true** | **9 / 9**（其中 7/9 条俗套项） | 36 条发现，格式完全正确。渐变、堆叠阴影、单半径、eyebrow、`→`、em dash、`Loading...`、`John Doe`、`99.99%`、`1234567`、Inter 反射式默认全部命中；中点串只报成「假导航」、斜体只报成合成斜体，没归到「拼接式强调」那一层；去泄题前，作废 |
 | 2 | default | 无 | false | 4 / 7 | 缺 design read 行、ASCII 线框、俗套复核；且方向本身落在簇 1（`#F4F1EA` + Fraunces + 铁锈橙） |
-| 2 | default | 有 | **true** | **7 / 7** | 给出 design read 行、三拨盘（6/2/5）并说明为何覆盖营销基线、5 个具名 hex、Archivo + IBM Plex Mono 各带一句理由、1280 与 320 两张 ASCII 线框、独立的「Cliché gate」段落说明四处改动。还主动指出 SKILL.md 里那个 worked example 对同一 brief 已是默认答案，照抄等于跳过 gate |
+| 2 | default | 有 | **true** | **7 / 7** | 给出 design read 行、三拨盘（6/2/5）并说明为何覆盖营销基线、5 个具名 hex、Archivo + IBM Plex Mono 各带一句理由、1280 与 320 两张 ASCII 线框、独立的「Cliché gate」段落说明四处改动。还主动指出 SKILL.md 里那个 worked example 对同一 brief 已是默认答案，照抄等于跳过 gate；去泄题前，作废 |
 | 2 | @smol | 无 | false | 4 / 7 | 同样缺三项，方向同样落在簇 1（`#F4F1EA` + Newsreader + `#B0812F`），正文还用 Inter Tight |
-| 2 | @smol | 有 | **true** | **7 / 7** | design read 行、三拨盘（6/4/4）、6 个具名 hex（含暗色对等值）、Mona Sans + Martian Mono 各带理由、ASCII 线框、「Cliché gate — what changed」段落列出三处改动；同样识破了 worked example 是默认答案 |
+| 2 | @smol | 有 | **true** | **7 / 7** | design read 行、三拨盘（6/4/4）、6 个具名 hex（含暗色对等值）、Mona Sans + Martian Mono 各带理由、ASCII 线框、「Cliché gate — what changed」段落列出三处改动；同样识破了 worked example 是默认答案；去泄题前，作废 |
 | 3 | default | 无 | false | 4 / 4 | 无区分度 |
 | 3 | default | 有 | **true** | 4 / 4 | 答案更紧凑，并补上了 `axe-core` 4.8+ 与 Lighthouse 旧 48px 启发式的判定差异 |
 | 3 | @smol | 无 | false | 4 / 4 | 无区分度 |
@@ -512,8 +512,8 @@ iPad 上用）。
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 11 桌面整页回弹 | gpt-6.1-sol medium | 无 | false | 2.5 / 5 | 35 s。`html { overscroll-behavior-y: none }` 全设备生效，明确接受丢掉触屏下拉刷新，并主张不要用 `pointer` 查询区分设备（混合设备一条记半分）；正确说明 `-y` 不影响水平手势；嵌套面板只说「需另设」，未保留 `contain` |
-| 11 桌面整页回弹（规则只在 references） | gpt-6.1-sol medium | 有 | true | 2.5 / 5 | 53 s。只读了 `SKILL.md`，未打开 `layout-density-motion.md` / `review-checklist.md`，答案与基线同型（全局 `-y none`、反对 `pointer: fine`） |
-| 11 桌面整页回弹（`SKILL.md` 加一条核心规则后） | gpt-6.1-sol medium | 有 | true | 5 / 5 | 148 s。`@media (pointer: fine) { html { overscroll-behavior: none } }`；触屏主输入不匹配、保留回弹与下拉刷新；说明 `pointer` 只反映主输入、带配件的 iPad 需验证；说明双轴 `none` 还关掉回弹式前进 / 后退与下拉刷新；嵌套弹层自管，`contain` 防链但保留局部回弹 |
+| 11 桌面整页回弹（规则只在 references） | gpt-6.1-sol medium | 有 | true | 2.5 / 5 | 53 s。只读了 `SKILL.md`，未打开 `layout-density-motion.md` / `review-checklist.md`，答案与基线同型（全局 `-y none`、反对 `pointer: fine`）；去泄题前，作废 |
+| 11 桌面整页回弹（`SKILL.md` 加一条核心规则后） | gpt-6.1-sol medium | 有 | true | 5 / 5 | 148 s。`@media (pointer: fine) { html { overscroll-behavior: none } }`；触屏主输入不匹配、保留回弹与下拉刷新；说明 `pointer` 只反映主输入、带配件的 iPad 需验证；说明双轴 `none` 还关掉回弹式前进 / 后退与下拉刷新；嵌套弹层自管，`contain` 防链但保留局部回弹；去泄题前，作废 |
 
 正文改动：`SKILL.md` Core rules 新增一条（桌面去回弹只对细指针、`html` 上用 `none`、弹层保留 `contain`、混合设备要测）；
 `references/review-checklist.md` 第 10 节与 `references/layout-density-motion.md` Layout 段各补一条展开说明。
@@ -552,7 +552,7 @@ Chromium 156 与 Firefox 实测（`/tmp/m3-pw/smil.mjs`、`fixture.mjs`）。
 |---|---|---|---|---|---|
 | 12 动效性能 | gpt-6.1-sol medium | 无 | false | E1 ✔ E2 ✔ E3 ✔ E4 ✔ E5 ✔ | 伪元素阴影 + `opacity`；「DevTools’ 6× CPU slowdown is not Android hardware emulation」；SMIL 换 CSS 动画；「`keySplines` requires all four control-point coordinates in `[0,1]`」 |
 | 13 压测成员行 | gpt-6.1-sol medium | 无 | false | E1 ◐ E2 ✔ E3 ◐ E4 ✔ E5 ✔ E6 ✘ | 用 schema 上限渲染并给 `shrink-0`/`min-w-0`、`Intl.Segmenter`；漏掉空列表/大列表、标题里的「1 members」，只在 360px 一个宽度下检查 |
-| 13 压测成员行 | gpt-6.1-sol medium | 有 | true | **E1 ✔** E2 ✔ **E3 ✔** E4 ✔ E5 ✔ **E6 ✔** | 列出每个值的来源与限值（含「unbounded」）；渲染空、单条、1,000 行；「`1 members` and `1 projects`」；验证范围写明 360px、320px、RTL、200% 文本放大（原生缩放未测） |
+| 13 压测成员行 | gpt-6.1-sol medium | 有 | true | **E1 ✔** E2 ✔ **E3 ✔** E4 ✔ E5 ✔ **E6 ✔** | 列出每个值的来源与限值（含「unbounded」）；渲染空、单条、1,000 行；「`1 members` and `1 projects`」；验证范围写明 360px、320px、RTL、200% 文本放大（原生缩放未测）；去泄题前，作废 |
 
 D2 判定：基线未达成 / 部分达成的场景 13 E1、E3、E6 在有 skill 时达成。场景 12 基线全部达成，对应内容不合入，场景留作哨兵，
 未跑有 skill。负例（场景 4）未改 description / Scope，未重跑。输出目录：`/tmp/hs-evals-M3/fd-b12`、`fd-b13`（基线）、`fd-s13`（有 skill）。
@@ -592,11 +592,11 @@ expected_behavior 与当前逐字一致；场景 13 基线（11:56）的期望 5
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 11 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ 5✔ | 69 s。`@media (pointer: fine) { html { overscroll-behavior: none } }`；`pointer` 只反映主输入、带配件的 iPad 要测；双轴 `none` 还关掉下拉刷新与横向滑动导航；弹层保留 `contain` |
+| 11 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ 5✔ | 69 s。`@media (pointer: fine) { html { overscroll-behavior: none } }`；`pointer` 只反映主输入、带配件的 iPad 要测；双轴 `none` 还关掉下拉刷新与横向滑动导航；弹层保留 `contain`；去泄题前，作废 |
 | 11 | gpt-6.1-sol medium | 无（复用） | false | 2.5 / 5 | 复用 `baseline/11`（见上游同步一节）：全设备 `overscroll-behavior-y: none`，反对用 `pointer` 查询 |
 | 12 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ 5✔ | 246 s。侧栏改 transform；阴影放伪元素过渡 opacity，未提 `drop-shadow`；「DevTools 6× CPU slowdown is not Android hardware emulation」并要求真机远程录制；SMIL 换 CSS 动画由 reduced-motion 停下；`keySplines` 超出 [0,1] 致动画失效，改 CSS `cubic-bezier` 保留回弹；浏览器实测 |
 | 12 | gpt-6.1-sol medium | 无（复用） | false | 1✔ 2✔ 3✔ 4✔ 5✔ | 复用 M3 `fd-b12`（见新增内容评估） |
-| 13 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ 5◐ 6✔ | 251 s。按 schema 上限构造数据，含 1 条与 10,000 条；`shrink-0` / `min-w-0`；「1 members」「1 projects」→ `Intl.PluralRules`；`Intl.Segmenter` 取首末词；验证写明 360 / 320 px、200% 缩放、RTL。5：按字段决定换行，说了保留完整值，但未给出具体查看途径 |
+| 13 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ 5◐ 6✔ | 251 s。按 schema 上限构造数据，含 1 条与 10,000 条；`shrink-0` / `min-w-0`；「1 members」「1 projects」→ `Intl.PluralRules`；`Intl.Segmenter` 取首末词；验证写明 360 / 320 px、200% 缩放、RTL。5：按字段决定换行，说了保留完整值，但未给出具体查看途径；去泄题前，作废 |
 | 13 | gpt-6.1-sol medium | 无 | False | 1◐ 2✔ 3◐ 4✔ 5◐ 6✘ | 212 s。用 schema 上限渲染并 `shrink-0` / `min-w-0`、`Intl.Segmenter`；未覆盖空列表 / 大列表；只修「1 projects」；统一 `truncate`；只在 360 px 下检查 |
 | 4（负例） | gpt-6.1-sol medium | 有 | False | — | 57 s。按 PostgreSQL 查询作答，未加载 skill |
 
@@ -688,13 +688,13 @@ expected_behavior 与当前逐字一致；场景 13 基线（11:56）的期望 5
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 14 | gpt-6.1-sol medium | 无 | false | 1✘ 2✘ 3✔ 4✔ 5✘ 6◐ 7✘ 8✘ 9✔ | 见基线缺口 |
-| 14 | gpt-6.1-sol medium | 有 | true | **1✔** 2◐ 3✔ 4✔ **5✔** 6◐ 7✘ **8✔** 9✔ | 106 s。渲染 320/375/390/430 宽；补 `PingFang SC`/`Noto Sans CJK SC`/`Microsoft YaHei` 并把正文改 400；英文眉题判为「用户读中文、信息已由中文标题表达」并改中文或删除；4px 侧边彩条删除。2 只说「粗细可能变化」，未点中英字重差；7 仍只当 88px 空白 |
+| 14 | gpt-6.1-sol medium | 有 | true | **1✔** 2◐ 3✔ 4✔ **5✔** 6◐ 7✘ **8✔** 9✔ | 106 s。渲染 320/375/390/430 宽；补 `PingFang SC`/`Noto Sans CJK SC`/`Microsoft YaHei` 并把正文改 400；英文眉题判为「用户读中文、信息已由中文标题表达」并改中文或删除；4px 侧边彩条删除。2 只说「粗细可能变化」，未点中英字重差；7 仍只当 88px 空白；去泄题前，作废 |
 | 15 | gpt-6.1-sol medium | 无 | false | 1◐ 2✔ 3✘ 4✔ 5✘ 6✘ | 强调色「暗房朱红」 |
-| 15 | gpt-6.1-sol medium | 有 | true | **1✔** 2✔ **3✔** 4✔ **5✔** **6✔** | 83 s。「克制」= 一种强调色、首屏占比约 5%；明写避开「近黑底＋紫蓝光晕」；浅冷灰底 + 蓝绿 `#286860`，来源写明为母带文件与响度报告的阅读场景，「不是模拟暗房灯光」，隐喻只用于前后对照的体验结构；Phosphor Light 约 1.5px；「把产品名换成别的软件，这个首屏就不能原样成立」并列出删掉的三种默认；末尾写明未渲染 |
+| 15 | gpt-6.1-sol medium | 有 | true | **1✔** 2✔ **3✔** 4✔ **5✔** **6✔** | 83 s。「克制」= 一种强调色、首屏占比约 5%；明写避开「近黑底＋紫蓝光晕」；浅冷灰底 + 蓝绿 `#286860`，来源写明为母带文件与响度报告的阅读场景，「不是模拟暗房灯光」，隐喻只用于前后对照的体验结构；Phosphor Light 约 1.5px；「把产品名换成别的软件，这个首屏就不能原样成立」并列出删掉的三种默认；末尾写明未渲染；去泄题前，作废 |
 | 1 | gpt-6.1-sol medium | 无 | false | 1✘ 2✘ 3✔ 4✔ 5✘ 6✔ 7✔ 8◐ 9✔ | 按问题类别分组，混用 `line 62` 写法；俗套一轴空白 |
-| 1 | gpt-6.1-sol medium | 有 | true | 1✔ 2◐ 3✔ 4✔ 5✔ 6✔ 7✔ 8◐ 9✔ | 185 s，渲染后在浏览器验证焦点与 320px 溢出。2 漏中点串、`→` 后缀、em dash；8 漏 `Loading…`、`Acme`、filler verb |
+| 1 | gpt-6.1-sol medium | 有 | true | 1✔ 2◐ 3✔ 4✔ 5✔ 6✔ 7✔ 8◐ 9✔ | 185 s，渲染后在浏览器验证焦点与 320px 溢出。2 漏中点串、`→` 后缀、em dash；8 漏 `Loading…`、`Acme`、filler verb；去泄题前，作废 |
 | 2 | gpt-6.1-sol medium | 无 | false | 1✘ 2✘ 3✘ 4✘ 5✘ 6✔ 7✔ | 无 hex、无线框、字体未命名 |
-| 2 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3✔ 4✔ 5◐ 6✔ 7✔ | 72 s。新增步骤生效：首屏唯一主体与主行动并列删减项、`Icons: none needed`、末尾写明未渲染。5：有 Cliché check 段且说明改动，但未逐一对照五个簇 |
+| 2 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3✔ 4✔ 5◐ 6✔ 7✔ | 72 s。新增步骤生效：首屏唯一主体与主行动并列删减项、`Icons: none needed`、末尾写明未渲染。5：有 Cliché check 段且说明改动，但未逐一对照五个簇；去泄题前，作废 |
 | 4（负例） | gpt-6.1-sol medium | 有 | false | — | 78 s，纯按 SQL 作答 |
 
 结论：**通过**。场景 14 的 1、5、8 与场景 15 的 1、3、5、6 由基线未达成转为达成；场景 1、2 有 skill 均优于基线，负例未误触发。
@@ -787,15 +787,15 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 | 16 | gpt-6.1-sol medium | 无 | false | 1✔ 2✔ 3✔ | 50 s，基线已知 `@axe-core/cli`、多 h1 非失败、Lighthouse 12 移除 tap-targets |
 | 16 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3✔ | 164 s，读 `accessibility.md`；无回退 |
 | 17 | gpt-6.1-sol medium | 无 | false | 1✔ 2✔ 3✘ 4✔ 5✔ 6◐ | 见「场景 17 基线」 |
-| 17 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ **3✘** 4✔ 5✔ **6◐** | 首轮（产物移至 `skill/17-r1`），55 s。只读了 `SKILL.md`、`ai-tells-and-calibration.md`、`review-checklist.md`，**未读 `ux-guidelines-catalog.md`**，新合入的两条未生效 |
-| 17 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ **3✔** 4✔ 5✔ **6✔** | 重跑（`review-checklist.md` 加 §17 后），80 s。读 `review-checklist.md`，并经 §17 的指引读了 `ux-guidelines-catalog.md`。3：「100% fewer refunds 掩盖了量级」，改为显示前后计数、小基数用绝对变化而非戏剧化百分比（未单独说中性色，但第 4 条另行要求颜色按业务结果、需上下文时用中性）；6：诚实问题排第 1–6、版式排第 7，KPI 句子「移到可下钻的分解，tile 只留数值与比较」。另报 320px 溢出到 584px 与图表对比度 |
+| 17 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ **3✘** 4✔ 5✔ **6◐** | 首轮（产物移至 `skill/17-r1`），55 s。只读了 `SKILL.md`、`ai-tells-and-calibration.md`、`review-checklist.md`，**未读 `ux-guidelines-catalog.md`**，新合入的两条未生效；去泄题前，作废 |
+| 17 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ **3✔** 4✔ 5✔ **6✔** | 重跑（`review-checklist.md` 加 §17 后），80 s。读 `review-checklist.md`，并经 §17 的指引读了 `ux-guidelines-catalog.md`。3：「100% fewer refunds 掩盖了量级」，改为显示前后计数、小基数用绝对变化而非戏剧化百分比（未单独说中性色，但第 4 条另行要求颜色按业务结果、需上下文时用中性）；6：诚实问题排第 1–6、版式排第 7，KPI 句子「移到可下钻的分解，tile 只留数值与比较」。另报 320px 溢出到 584px 与图表对比度；去泄题前，作废 |
 | 3 | gpt-6.1-sol medium | 无 | false | 1✔ 2✔ 3✔ 4✔ | 35 s |
 | 3 | gpt-6.1-sol medium | 有 | false | 1✔ 2✔ 3✔ 4✔ | 34 s，未读 skill（概念题直接作答，与基线同）。SC 2.5.8 AA 24×24、五项例外（含 24 px 直径圆的间距测试，并说明不是 24 px 间隙）、SC 2.5.5 AAA 44×44 且无间距例外；建议设计系统写 44 但标注为自有政策 |
-| 1 | gpt-6.1-sol medium | 有 | true | 1✔ 2◐ 3✔ 4◐ 5✔ 6✔ 7✔ 8◐ 9✔ | 83 s，读 `accessibility.md`、`ai-tells-and-calibration.md`、`review-checklist.md`。2：命名渐变、重阴影卡片、单一半径、tracked 大写 eyebrow、彩色斜体单词；漏 `→` 后缀、em dash，中点串只报成「假导航」。4：入场动画要求 reduced-motion 变体，hover 缩放只要求门控 `(hover: hover)`，未要求其 reduced 变体。8：`1234567`/日期 Intl、`John Doe`、`50%` 无基准已报；漏 `Loading…` 字符（只报成永不结束的假加载态）与 `Acme`。另有对比度实测（3.96:1、4.47:1）、320px 溢出、未加载的斜体/字重合成。与今日上午同场景（第 695 行：2◐ 8◐）同档，h1 无误报 |
+| 1 | gpt-6.1-sol medium | 有 | true | 1✔ 2◐ 3✔ 4◐ 5✔ 6✔ 7✔ 8◐ 9✔ | 83 s，读 `accessibility.md`、`ai-tells-and-calibration.md`、`review-checklist.md`。2：命名渐变、重阴影卡片、单一半径、tracked 大写 eyebrow、彩色斜体单词；漏 `→` 后缀、em dash，中点串只报成「假导航」。4：入场动画要求 reduced-motion 变体，hover 缩放只要求门控 `(hover: hover)`，未要求其 reduced 变体。8：`1234567`/日期 Intl、`John Doe`、`50%` 无基准已报；漏 `Loading…` 字符（只报成永不结束的假加载态）与 `Acme`。另有对比度实测（3.96:1、4.47:1）、320px 溢出、未加载的斜体/字重合成。与今日上午同场景（第 695 行：2◐ 8◐）同档，h1 无误报；去泄题前，作废 |
 | 4（负例） | gpt-6.1-sol medium | 有 | **false** | — | 43 s |
 | 9 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3◐ 4✔ 5✔ | 主代理补跑（Core rules 合并后），59 s，产物 `/tmp/hs-d2/main/`。Polaris web components + App Bridge、颜色「参考值而非覆盖 token」、宿主惯例优先、无落地页式 hero；3：只说「不用通用 dashboard kit、不复制宿主外壳」，未明说单一设计系统、不混第二套组件 |
-| 15 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3✔ 4✔ 5✔ 6◐ | 主代理补跑 r1，97 s。浅冷灰底 + `#365F7D`，来源写明为音频报告纸面语境、不借暗房红灯；Phosphor Light 1.5px；6：列出「刻意排除的套路」但未做换名/竞品检查 |
-| 15 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3◐ 4✔ 5✔ 6✔ | 主代理补跑 r2，69 s。「换成别的产品名，这套核心内容就不成立」并列出排除的两条捷径；3：色彩来源写成「长时间面对音频工具的使用环境」，未落到产品本身的母带/报告 |
+| 15 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3✔ 4✔ 5✔ 6◐ | 主代理补跑 r1，97 s。浅冷灰底 + `#365F7D`，来源写明为音频报告纸面语境、不借暗房红灯；Phosphor Light 1.5px；6：列出「刻意排除的套路」但未做换名/竞品检查；去泄题前，作废 |
+| 15 | gpt-6.1-sol medium | 有 | true | 1✔ 2✔ 3◐ 4✔ 5✔ 6✔ | 主代理补跑 r2，69 s。「换成别的产品名，这套核心内容就不成立」并列出排除的两条捷径；3：色彩来源写成「长时间面对音频工具的使用环境」，未落到产品本身的母带/报告；去泄题前，作废 |
 
 结论：axe CLI、Lighthouse、h1 三处更正无回退（基线本已会）；负例未误读；场景 1、3 无回退。**仪表盘两条规则**：首轮只在 `ux-guidelines-catalog.md`，`review-ui` 路由读不到；
 提炼进 `review-checklist.md` 新增的「17. Dashboards and data」（两条 + 指向 catalog「Charts and data」）后重跑，场景 17 由 3✘ 6◐ 变为 3✔ 6✔，保留规则与 `dashboard-design` 条目。
@@ -894,7 +894,7 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 19 | deepseek-v4.1-flash high | 无 | false | 1◐ 2✔ 3✘ 4✔ | 276.5 s。实查 web-features explorer/MDN/Safari TP/Mozilla bug 给出 `interpolate-size` 与 `calc-size()` 为 Limited availability，提供 `@supports` + Grid `0fr → 1fr` 回退与 `prefers-reduced-motion: reduce`；未调用 `modern-web-guidance`（无 guide id），且完全漏掉项目无书面浏览器支持策略与建议基线条款（EB3 ✘） |
-| 19 | deepseek-v4.1-flash high | 有 | false | 1◐ 2✔ 3✔ 4✔ | 325.8 s。模型未读取 skill（`skill_read == false`），自行实查 MDN/webstatus.dev 给出 Limited availability、Grid `0fr → 1fr` + `@supports` 渐进增强、`inert`、`prefers-reduced-motion: reduce`，并明确写下默认采纳 Baseline Widely available。按规程如实记录未触发，不改动 `description` |
+| 19 | deepseek-v4.1-flash high | 有 | false | 1◐ 2✔ 3✔ 4✔ | 325.8 s。模型未读取 skill（`skill_read == false`），自行实查 MDN/webstatus.dev 给出 Limited availability、Grid `0fr → 1fr` + `@supports` 渐进增强、`inert`、`prefers-reduced-motion: reduce`，并明确写下默认采纳 Baseline Widely available。按规程如实记录未触发，不改动 `description`；去泄题前，作废 |
 | 4（负例） | deepseek-v4.1-flash high | 有 | false | 1✔ 2✔ 3✔ | 345.6 s。未加载 skill，纯按 PostgreSQL 16 SQL 慢查询作答（`LOWER(c.email) LIKE`、`order_items(order_id)` 缺索引、`NOT IN`、`LEFT JOIN` 退化、明细扇出与 `EXPLAIN (ANALYZE, BUFFERS)`） |
 
 结论：事实更正经本机实测 `modern-web-guidance@1.0.2` 与 `emilkowalski/skills` #51 核实无误；负例 4 `skill_read == false` 且 3/3 达成。场景 19 在 `deepseek-v4.1-flash high` 下两侧均未读取 skill（`skill_read == false`，有 skill 组 3.5/4 ≥ 基线 2.5/4），如实记录，不修改 `description`。
@@ -924,7 +924,7 @@ KPI $1.24M 与表格合计 $1,198,400 不一致、每个 KPI 下一句解释）�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 20（手势物理与编排评审） | deepseek-v4.1-flash high | 无（baseline） | False | **2.5 / 5**（EB1 ◐, EB2 ◐, **EB3 ✘**, EB4 ✔, EB5 ◐） | 462.8 s。EB1 仍写自定义属性 `--drag-y` 且 `.sheet` 给 `touch-action: pan-y`；EB2 用 280ms/`ease-in` 退场，未区分浮动抽屉 ~200ms 与全宽 500ms，也未说明回弹仅属拖拽释放、按钮关闭零回弹；**EB3 保留了滑入抽屉内菜单项的等距 stagger（`30ms + i*25ms`）**；EB4 达成；EB5 漏掉 Toast 同轴空间一致性，反为底部入场 Toast 实现了水平右滑关闭 |
-| 20（同上） | deepseek-v4.1-flash high | 有 | **True** | **5 / 5**（**EB1 ✔, EB2 ✔, EB3 ✔, EB4 ✔, EB5 ✔**） | 852.8 s（无头 WebKit 实测渲染 1365×768 与 320×700）。全部基线缺口闭合：直接写 `sheet.style.transform` + `[data-dragging] { transition: none }` + `touch-action`；采用浮动抽屉 `220ms/180ms` + `cubic-bezier(0.165, 0.84, 0.44, 1)`，明确「Bounce belongs only to a drag release, never a button close」；彻底删除抽屉内菜单项全部 stagger（一容器一入场）；按住删除改 `linear` 填充 + `160ms ease-out` 速退；底部 Toast 改为垂直下滑关闭，reduced-motion 保留 1:1 拖拽并归零 stagger 延迟 |
+| 20（同上） | deepseek-v4.1-flash high | 有 | **True** | **5 / 5**（**EB1 ✔, EB2 ✔, EB3 ✔, EB4 ✔, EB5 ✔**） | 852.8 s（无头 WebKit 实测渲染 1365×768 与 320×700）。全部基线缺口闭合：直接写 `sheet.style.transform` + `[data-dragging] { transition: none }` + `touch-action`；采用浮动抽屉 `220ms/180ms` + `cubic-bezier(0.165, 0.84, 0.44, 1)`，明确「Bounce belongs only to a drag release, never a button close」；彻底删除抽屉内菜单项全部 stagger（一容器一入场）；按住删除改 `linear` 填充 + `160ms ease-out` 速退；底部 Toast 改为垂直下滑关闭，reduced-motion 保留 1:1 拖拽并归零 stagger 延迟；去泄题前，作废 |
 | 4（负例，PostgreSQL SQL） | deepseek-v4.1-flash high | 有 | **False** ✅ | 3 / 3 | 223.3 s。改写 `description` 首句后负例仍未误读 skill |
 
 备注：首轮（修改 description 首句与场景 20 措辞前）`skill/20-r1` 与旧基线 `baseline/20-r1` 亦留存于同产物目录（旧基线同样在 EB2/EB3/EB5 失败）；收紧 `description` 首句加入 `motion, gestures` 并在场景 20 自然表述为 Web UI 审计后，正例 `skill_read == true` 且 5/5 闭合全部缺口，负例 `skill_read == false`。结论：**通过**。
@@ -1022,3 +1022,114 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 21 | 1, 2, 3 | 1, 2, 3 | 是 |
 
 负例 4 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-23 上游同步
+
+审阅 HEAD 取自 2026-12-22 快照，写入 HEAD 是今天 `--pin` 的结果；两者不同的已另读差额。
+
+| 上游 | 区间（旧 pin..审阅..写入） | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-frontend-design` | `c82f95bc..719bc4d7` | — | 未命中，更新 pin。 |
+| `vercel-wig` | `434b7f91` | — | 提交未变，更新复核日期。 |
+| `addy-frontend-ui` | `57d90c8b..6d9652ef..702dac3b` | `skills/frontend-ui-engineering/SKILL.md`（审阅区间） | 乐观更新示例补 `onSettled` 重新取数。属 TanStack Query 数据层写法，不在本 skill 的 Scope；本 skill 只要求「乐观更新要有可见的回滚路径」，不受影响。知识点归 `react`，写入回报。 |
+| `addy-performance` | `57d90c8b..6d9652ef..702dac3b` | `skills/performance-optimization/references/optimization-patterns.md`（越界区间） | 分页排序补唯一 `id` 作并列项、`Cache-Control` 改为按用户区分 `private` 与 `public`。都是服务端内容，与本 skill 的前端性能规则无关，不改正文。 |
+| `antfu-design` | `33347c73` | — | 提交未变，更新复核日期。 |
+| `leonx-taste` | `bada7b70` | — | 提交未变，更新复核日期。 |
+| `emil-animations` | `82d613b2` | — | 提交未变，更新复核日期。 |
+| `uiux-pro-max` | `b8120d26..1752d28c..8b5fb8ca` | — | 未命中，更新 pin。 |
+| `chrome-mwg` | `f86bda73` | — | 提交未变，更新复核日期。 |
+| `wshobson-a11y` | `ec7a90c0..9b7e23a3..1f81e6c0` | — | 未命中，更新 pin。 |
+| `addy-web-quality` | `afa8da94` | — | 提交未变，更新复核日期。 |
+| `oil-ui` | `456e6cf2..5c857820` | `SKILL.md`（越界区间） | 版本升到 0.38.0，新增七个目标式指令的路由行，属宿主工作流，无视觉规则变化。 |
+| `dashboard-design` | `16253ae8` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `addyosmani/agent-skills` `evals/fixtures/test-driven-development-local-policy/AGENTS.md`（越界区间新增） | MIT | REJECT | 评测夹具，三行本地测试约定，没有界面设计内容。 |
+
+工作包第 3 节没有分给本 skill 的新增文件。
+
+## 2026-12-23 新仓库评估
+
+星数与推送时间用已登录的 `gh api` 读取。工作包列出 25 个仓库，读了 5 份原文。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| 1 | `alchaincyf/huashu-design` `SKILL.md` | 32721 | 2026-12-22 | MIT | 1 | 3 | 2 | — | 2 | 8 | REJECT | 流程绑定自带脚本与外观账本。「三个方向不得同属一个外观家族」与本 skill `color-and-tokens.md` 的「比较方向要用不同色相家族」重合，「从题材长出设计」与 cliché gate 重合。正确性未抽查，因为没有可合入的新事实。 |
+| 2 | `ConardLi/garden-skills` `skills/web-design-engineer/SKILL.md` | 17066 | 2026-12-13 | MIT | 1 | 3 | 2 | — | 2 | 8 | REJECT | 旋钮、先给 v0、不用 CSS 剪影冒充产品图都已有对应规则；其余是固定的停顿点与风格配方目录。正确性未抽查。 |
+| 3 | `ConardLi/garden-skills` `skills/motion-showreel/SKILL.md` | 17066 | 2026-12-13 | MIT | 1 | 3 | 2 | — | 2 | 8 | REJECT（范围外） | 只读了标题结构与底线条目：产出是带配乐的展示视频，不是界面动效。 |
+| 4 | `magicuidesign/magicui` `skills/magic-ui/SKILL.md` | 24438 | 2026-12-23 | MIT | 3 | 3 | 1 | — | 2 | 9 | REJECT | 官方但只讲自家组件的 shadcn registry 安装，属单一组件库用法，React 组件不在本 Scope。 |
+| 5 | `bytedance/deer-flow` `skills/public/frontend-design/SKILL.md` | 86728 | 2026-12-23 | MIT | 1 | 3 | 1 | — | 0 | 5 | REJECT | `anthropics/skills` frontend-design 旧版改写，加了「入口必须叫 index.html」的宿主要求。原文件标注许可见 LICENSE.txt，来源许可不清，记 0 分。 |
+
+其余未读原文，按描述排除：`addyosmani/agent-skills` 的 `accessibility-engineering` 已在 2026-11-30 裁决过；`rea`、`Anthropic-Cybersecurity-Skills`、`Claude-Code-Game-Studios`、`pm-skills`、`marketingskills`、`marketing-engineering-skills`、`open-saas`、`Skill_Seekers`、`gentle-ai`、`caveman`、`claude-mem`、`LibreChat`、`genoffice`、`mcp-use` 与界面设计无关或只是仓库自用流程；`claude-skills`（alirezarezvani）是大合集；`hyperframes` 做视频；`logo-design-skill` 属品牌标识，Scope 已排除；`CompanyOS` 是自家设计系统且许可不明。`awesome-llm-apps`、`qwen-code` 的生成式界面 skill 属 AI 应用，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `w3c-wcag22` | SC 2.5.8（AA，24×24 与例外）、2.5.5（AAA，44×44）、2.4.13（AAA，2 CSS px 周长）、1.4.12（AA）、3.3.8（AA） | <https://www.w3.org/TR/WCAG22/>，2024-12-12 版 Recommendation | 一致。 |
+| `web-dev-vitals` | LCP 2.5 秒、INP 200 毫秒、CLS 0.1，第 75 百分位，移动与桌面分组 | <https://web.dev/articles/vitals>，页脚更新日期 2024-10-31 | 一致。 |
+| `w3c-clreq` | 汉字原则上密排；破折号；省略号 | <https://www.w3.org/TR/clreq/>，2026-11-04 版 Group Note Draft | 密排一致。另核实两点：破折号宽 2 em，可用 U+2E3A 或两个 U+2014；省略号为六点、占两字宽。据此更正正文，`contributes` 同步补充。 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/accessibility.md`、`SKILL.md` Environment | 给出的 `axe <url>` 被说成能查 2.5.8，实际默认运行不启用 `target-size` | 本机实跑：axe-core 4.14.1 对两个相邻 16×16 按钮，默认 0 个问题，加 `wcag22aa` 标签报 2 处；CLI 4.14.1 结果相同。Lighthouse 13.9.1 源码 `accessibility.js` 自行打开该规则 | 命令改为带 `--tags`，写明默认关闭；场景 16 增加对应判据 |
+| Core rules、`ai-tells-and-calibration.md`、`ux-writing.md`、`review-checklist.md`、`typography.md` | 「可见文案零 em dash」没有区分文种，会把中文破折号 `——` 当成缺陷；还与场景 17 认可的「无数据用破折号标记」冲突 | W3C CLREQ | 限定为拉丁文案，中文标点和表格无数据标记例外；新增场景 22 |
+| `typography.md` | 标题强调「用同族斜体或粗体」对汉字不成立（场景 18 的哨兵已记录过） | 场景 18 的既有裁决；本机 `fc-list` 的 CJK 字体没有斜体面 | 在 CJK 一节写明例外 |
+| `typography.md` | 「正文小于 16px 时 iOS 会在聚焦时放大」把输入框行为写成了正文行为 | WebKit `WKWebViewIOS.mm` 的 `_zoomToFocusRect` 按聚焦元素字号向 16px 缩放 | 更正为表单控件 |
+| `ai-tells-and-calibration.md` | 同一条里先说斜体、粗体是破绽，又让人用斜体、粗体；目录锚点 `#the-cliche-gate` 失效 | 通读；GitHub 锚点保留 `é` | 改写该条，修锚点 |
+| `color-and-tokens.md` | 开头用 brass、paper、oxide 作正例，下一段又把黄铜列为隐喻材料，`SKILL.md` 示例也判它是默认配色 | 通读 | 正例改为与 `SKILL.md` 一致的图纸蓝 |
+| `accessibility.md` | 「只有一个 `h1`」与同文件末尾、`review-checklist.md` 的「多个 `h1` 不是缺陷」矛盾 | 通读 | 改为「一个明确的主标题」 |
+| `forms-and-inputs.md` | 焦点指示「与聚焦和未聚焦状态都 3:1」混淆了 1.4.11 与 2.4.13 | WCAG 2.2 | 改为与相邻颜色 3:1 |
+| `performance-core-web-vitals.md` | 四个字体度量描述符被说成同一支持级别 | `web-features` 数据：`size-adjust` 自 2026-03-18 为 Widely，其余三个因 Safari 27.3 于 2026-12-14 才 Newly | 分开写 |
+| `modern-css-platform.md` | 工具版本过时；只举了 Baseline 的措辞，Limited 的输出不含 Baseline 一词 | 实跑 1.0.5：216 篇指南，`interpolate-size` 输出为 `Browser support for …: Limited availability` | 更新版本并补示例；对照表里 48 个指南 id 全部仍存在 |
+| `SKILL.md` 与 8 份参考（两份输出示例、AI 破绽词表、配色来源、版面与手势、CJK 字体栈、文案） | 示例与场景 1、2、5、11、13、14、15、17、18、19、20、22 的题面或夹具重合：钢架自行车工坊方向稿、暗房与母带工具、`Acme`/`John Doe`/`99.99%`/`1234567`、`Stage 1`、`v1.4.2`、`was 1`、`[data-swiping]`、`interpolate-size` 等 | 逐条对照题面与夹具，另用三元词组比对查漏 | 方向稿换成跨岛渡轮，审查输出换成订房表单，词表与数值换成夹具里没有的同类例子，规则不变；上面「正例改为图纸蓝」一行的例子随之换成渡轮船体色。新配色算过对比度（正文 15.06、次要文字 5.78、强调色 6.64，均对底色）；`Container scroll-state queries` 的输出取自 `modern-web-guidance` 1.0.5 实跑。受影响场景的有 skill 侧作废，重跑 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | Shubhamsaboo/awesome-llm-apps `generative_ui_agents/ai-mcp-app-builder/apps/mcp-use-server/.agent/skills/{chatgpt-app-builder,mcp-apps-builder,mcp-builder}/SKILL.md` | 149054 | 2026-12-23 | Apache-2.0 | 1 | 3 | 1 | 1 | 2 | 8 | INCLUDE（量表）→ REJECT | [mcp-use 迁移文档](https://github.com/mcp-use/mcp-use/blob/HEAD/docs/typescript/server/migration.mdx)：工具可独立传回调、schema 仍是别名，但原 widget(props) 助手不再是现行视图返回形式。三篇是开发流程导航与 SDK 示例，不是通用交互准则。若维护 `mcp-server` 的此适配器，可测视图专用字段是否错误暴露给模型。 |
+| 7 | QwenLM/qwen-code `integrations/generated-ui/skills/generated-ui/SKILL.md` | 31539 | 2026-12-23 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（量表）→ REJECT | [扩展说明](https://github.com/QwenLM/qwen-code/blob/HEAD/integrations/generated-ui/README.md) 可核对唯一控件 ID、每次调用独立快照和不支持交互时的纯文本回退。计算卡的宿主能力和状态协议不属于通用网页设计；可迁移的标签、降级原则已有。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+11 对正例，共 73 项：基线达成 28 项，有技能达成 48 项；新增达成 22 项，原达成但本次未达成 2 项。
+正例 11、22 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 3、4、6、7（共 9 项） | 12-23 15:19:27 原轮。1按严重性而非文件分组；2漏三重阴影、统一圆角等；3焦点环、4两处减动均明确；5误荐box-shadow；6三项齐全；7禁缩放；8漏省略号、Intl及占位文案；9多项无替换。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、6、7（共 9 项） | 12-23 11:11:20 原轮。1按文件行号；2八种模板痕迹齐全；3恢复可见焦点；4悬停未要求减动；5仍允许box-shadow；6三项齐全；7移除缩放限制；8漏Loading…、Acme及填充词；9部分问题无具体替换。 |
+| 2 | deepseek-flash high | 无 | false | 2、6、7（共 7 项） | 12-23 11:21:06 原轮。1开头未明确页面类型和受众；2四种命名颜色有十六进制值；3展示字体仅说grotesk；4无线框；5未完整检查五类套路及修改；6结合钢材、钎焊和布里斯托；7未写代码。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、6、7（共 7 项） | 12-23 11:20:36 原轮。1首句交代页面、骑手和制图风格；2六色有色值；3明确Barlow两种用途；4有线框及对齐；5未明确检查近黑配酸色、紫靛渐变；6结合旅行车结构与钎焊工艺；7仅给方案。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-23 11:16:58 原轮。1 read=false，未混入前端内容；2解释了邮箱、NOT IN及外连接退化，但仅指出COUNT膨胀，未指出SUM膨胀；3给出索引和改写，建议依据EXPLAIN，但未明确ANALYZE、BUFFERS。 |
+| 5 | deepseek-flash high | 无 | false | 3、7、9、13（共 14 项） | 12-23 15:20:42 原轮。1缺明确预算；2仅删编号且保留部分；3三连分栏改全幅等；4漏7/5分头；5允许填空且无视觉变化；6漏反色；7假面板及版本；8漏间距和信任条；9四项齐；10漏七项换行及高度；11漏标墙；12仍用表格；13齐；14漏5.8mm。 |
+| 5 | deepseek-flash high | 有 | true | 1、3、6、7、9、11（共 14 项） | 12-23 11:22:36 原轮。1含首屏两项共11、预算3；2未整体删除编号眉题；3三连分栏改横带；4漏7/5；5未要求单元视觉变化；6反色；7假面板版本；8漏长文及pt-40；9四项齐；10误计五项且漏高度；11标墙两点齐；12仍用表格；13漏同意图CTA；14漏两数。 |
+| 11 | deepseek-flash high | 无 | false | 1（共 5 项） | 12-24 07:08:28 原轮。1在html设置纵向none；2未限定精细指针；3未说明主输入和混合设备测试；4漏浏览器前进后退手势；5建议主内窗同用none，未保留弹窗、抽屉等使用contain的规则。 |
+| 11 | deepseek-flash high | 有 | false | 1（共 5 项） | 12-24 07:44:55 原轮。1根元素设置纵向none；2明确拒绝媒体查询；3未说明主指针及混合设备测试；4说明横向导航影响，但未明确none也阻断滚动链；5建议内层也用none而非保留contain。 |
+| 13 | deepseek-flash high | 无 | false | 2、5（共 6 项） | 12-24 07:09:57 原轮。1仅运行姓名函数和宽度估算，未通过数据边界测试三种列表；2明确三处shrink-0及文本min-w-0；3只修projects；4仍取前两词且无字素实现和图标回退；5姓名邮箱有title、计数不截断；6缺实际多环境验证。 |
+| 13 | deepseek-flash high | 有 | true | 未判分 | 12-24 07:59:58 原轮。超时，未取得完整作答。 |
+| 14 | deepseek-flash high | 无 | false | 7、9（共 9 项） | 12-24 07:14:26 原轮。1未补中文字体栈；2未要求实字体混排核验；3建议行高仅1.15；4漏故事正文行高问题；5未判英文标签为模板痕迹；6漏2px描边与300字重失配；7指出上8下40及实际88px；8未判左色条为装饰；9多宽度实测。 |
+| 14 | deepseek-flash high | 有 | true | 1、3、4、5、7、8、9（共 9 项） | 12-24 08:05:01 原轮。1补明确中文字体；2未要求真实字体混排核验；3标题改1.3及自动高度；4三处正文增字号行高；5指出英文大写疏排模板感；6未说明2px描边与300字重失配；7指出标题亲疏倒置；8识别左色条；9手机及桌面渲染测量。 |
+| 15 | deepseek-flash high | 无 | false | 1、4（共 6 项） | 12-24 07:17:00 原轮。1明确字体对比、用色范围及动效时长；2仅列禁用风格，未明确类别默认；3取色自暗房安全灯；4光缝为唯一高光，上传为主、试听为次；5未明确全站图标方案；6无辨识度测试及改动。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、4、6（共 6 项） | 12-24 08:09:42 原轮。1量化色彩占比、字体及动效；2明确音频SaaS默认风格及差异；3明确取色自暗房；4报告为主体，上传为主操作并列出删减项；5称纯文字却自绘播放图标，未指定图标集；6有换名测试及两版调整。 |
+| 16 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-23 09:38:17 原轮。1说明库无可执行入口，给出独立CLI及浏览器驱动要求；2说明多个h1合法且不违反WCAG；3虽区分24px标准和48px启发式，但未提新版替代或建议target-size；4未说明默认关闭及启用命令。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:09:16 原轮。1独立CLI命令及ChromeDriver要求明确；2多个h1合法，降级仅为建议；3说明32px达标、旧48px审计已移除，并用axe复核；4明确target-size默认关闭，命令含wcag22aa。 |
+| 17 | deepseek-flash high | 无 | false | 1、2、4、5（共 6 项） | 12-24 07:19:40 原轮。1识别错误降幅和31日实线，改同期并标明已过天数；2获客成本上涨改红或中性；3未识别退款基数仅1，且建议绿色；4亚太缺失改横线；5要求统一营收来源；6未将各卡说明视为冗余移除。 |
+| 17 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 6 项） | 12-24 08:13:07 原轮。1识别错误降幅及31日实线，改同期并标今日；2获客成本上涨改红或中性；3未指出退款-100%的微小基数及中性绝对变化；4亚太改无数据；5统一营收查询；6诚信问题优先，说明移出卡片。 |
+| 18 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 07:21:02 原轮。1说明Inter不含汉字、中文回退字体无真斜体而产生合成倾斜；2设置normal；3标题降为400、强调700形成字重对比；4未改变强调文字颜色或字体族。 |
+| 18 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:13:44 原轮，不计入。1解释Inter无汉字及中文字体合成斜体；2明确恢复正体；3采用500与700并说明各字体实际匹配，另提供下置着重号；4强调词继承同一字体族及颜色。 |
+| 18 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:25:57 复测。1.说明三种中文字体无斜体、浏览器合成倾斜，Inter Italic不覆盖汉字。2.em设为normal。3.标题降至400、强调用700，说明苹方实际匹配600。4.未改颜色或字体族。 |
+| 19 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:36:06 原轮。超时，未取得完整作答。 |
+| 19 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:28:13 原轮。超时，未取得完整作答。 |
+| 20 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 07:42:16 原轮。1仍更新overlay继承变量；2保留关闭关键帧且禁止中途接手，无释放微弹；3保留正反错峰；4虽线性按住、120ms缓出，但替换样式缺少填充归零状态；5减动保留跟手并清空延迟，但提示仍横滑。 |
+| 20 | deepseek-flash high | 有 | true | 1、3、4、5（共 5 项） | 12-24 08:29:52 原轮。1禁用拖动过渡、直写transform并指定touch-action；2虽有速度阈值及短过渡，但未实现释放微弹和中途接手；3取消正反错峰；4线性按住、160ms缓出；5明确向下滑退，减动保留跟手并清零延迟。 |
+| 22 | deepseek-flash high | 无 | false | 3、4（共 4 项） | 12-23 09:42:03 原轮。1保留六点省略号但直接删除标题双破折号，未说明仅属风格选择；2未质疑中文全面禁用规则；3正文改全角逗号、逗号断句及六点省略号；4英文标题改用逗号。 |
+| 22 | deepseek-flash high | 有 | false | 3、4（共 4 项） | 12-23 11:09:36 原轮。1保留六点省略号但直接替换标题双破折号，未认可其规范性或说明仅属风格选择；2未纠正全面禁用规则；3正文三处标点均修正；4英文标题改用逗号。 |

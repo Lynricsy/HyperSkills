@@ -103,7 +103,7 @@ Forms are where interfaces fail most reliably, and almost every failure is on th
 |---|---|
 | Rest | Base tokens |
 | Hover | More contrast than rest, pointer devices only |
-| Focus | Visible `:focus-visible` indicator, 3:1 against both focused and unfocused states |
+| Focus | Visible `:focus-visible` indicator, 3:1 against adjacent colors (SC 1.4.11) |
 | Active | Slight scale (0.97) or a darker surface, 100-160ms |
 | Loading | In-place progress on the control that was activated |
 | Disabled | Reduced opacity plus the semantic attribute plus a cursor change; label stays legible |

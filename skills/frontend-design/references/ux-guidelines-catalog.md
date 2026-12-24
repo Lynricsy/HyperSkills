@@ -99,7 +99,7 @@ wrong. Everything here is web-only; native platform idioms are out of scope for 
 - Charts reflow on small screens: fewer ticks, horizontal bars, or a table.
 - Entrance animation respects reduced motion, and the data is readable before it finishes.
 - A percentage change on a tiny base misleads. Below about five units, show the absolute change
-  ("was 1", "1 → 0") in neutral ink, never a red −100% or a green +300%.
+  ("2 more than last week", "3 → 5") in neutral ink, never a colored percentage.
 - A KPI tile holds the name, the value with its unit and one comparison. Explanations, causes and
   caveats go in a tooltip or the drill-down, not in a sentence under the number; a dashboard full of
   sentences reads as a report and buries the one value that needs attention.
@@ -120,7 +120,7 @@ wrong. Everything here is web-only; native platform idioms are out of scope for 
 - Never fabricate content to fill a layout. If real content is unavailable, label it as sample data
   in the interface, not only in the code.
 - Mock and sample data still respects the copy rules: plausible names, organic numbers, real-looking
-  brands. A layout that only works with `John Doe` and `99.99%` has not been tested.
+  brands. A layout that only works with `John Smith` and `100%` has not been tested.
 - When a value is estimated, rounded or delayed, the interface says so. Fake precision erodes trust
   faster than an honest approximation.
 

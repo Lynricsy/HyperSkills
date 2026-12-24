@@ -87,7 +87,7 @@ Skip anything the project's own tooling already enforces, and say once that it w
   dismiss along the same axis as entrance).
 - Hold-to-confirm fills are `linear` while held and retract quickly with `ease-out` on cancel.
 - One entrance per container: never stagger children inside a sliding panel, never stagger
-  high-frequency menus or use uniform `i * step` delays, and never reverse-stagger exits.
+  high-frequency menus or use uniform-step delays, and never reverse-stagger exits.
 - Autoplaying motion over five seconds alongside other content has pause, stop or hide controls.
 - Muted decorative loops stop under reduced motion.
 - Hover motion is gated behind `(hover: hover) and (pointer: fine)`.
@@ -153,8 +153,8 @@ Skip anything the project's own tooling already enforces, and say once that it w
 - `overscroll-behavior: contain` in modals, drawers and sheets.
 - App-like page that must not rubber-band on a desktop trackpad: `overscroll-behavior: none` on
   `html` inside `@media (pointer: fine)`, so coarse-pointer pages keep their defaults, including
-  pull-to-refresh. `pointer` describes only the primary input, so test hybrid devices (an iPad with
-  a trackpad, a touch laptop); `none` also removes scroll chaining and overscroll swipe navigation.
+  pull-to-refresh. `pointer` describes only the primary input, so test hybrid devices (a tablet with
+  a mouse attached); `none` also removes scroll chaining and overscroll swipe navigation.
 - During a drag: text selection disabled, dragged elements `inert`.
 - Drag, swipe, pinch and path gestures have tap or click and keyboard alternatives.
 - `autoFocus` sparingly: desktop only, one primary input, never on small screens.
@@ -211,14 +211,14 @@ Skip anything the project's own tooling already enforces, and say once that it w
 - Specific button labels: "Save API key", not "Continue".
 - Error messages include the fix or the next step.
 - Second person; avoid first person.
-- No em dash or en dash in visible copy.
+- No em dash or en dash in Latin-script copy. Chinese `——` and `……` are correct punctuation.
 - No `→` appended to link or button text.
-- No placeholder residue: `John Doe`, `Acme`, lorem text, `99.99%`.
+- No placeholder residue: `John Smith`, `Nexus`, lorem text, `1,000,000+`.
 
 ## 17. Dashboards and data
 
 - A percentage change on a base under about five units is not shown as a percentage. Show the
-  absolute change ("was 1", "1 → 0") in neutral ink, never a red −100% or a green +300%.
+  absolute change ("2 more than last week", "3 → 5") in neutral ink, never a colored percentage.
 - A KPI tile holds the name, the value with its unit and one comparison. A sentence under the number
   (explanation, cause, caveat) moves to a tooltip or the drill-down; sentences turn the dashboard
   into a report and bury the value that needs attention.

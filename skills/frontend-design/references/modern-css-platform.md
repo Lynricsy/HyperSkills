@@ -1,6 +1,6 @@
 # Modern CSS and HTML platform features
 
-Verified against: `modern-web-guidance` (Google Chrome) 1.0.2, 210 guides,
+Verified against: `modern-web-guidance` (Google Chrome) 1.0.5, 216 guides,
 queried through the published npm package.
 
 The point of this file is not to list which features are supported. Support moves, and any list
@@ -49,6 +49,15 @@ The guide states the status in prose, for example:
 ```text
 Baseline status for Container queries: Widely available. It's been Baseline since 2023-02-14.
 Supported by: Chrome 105 (Sep 2022), Edge 105 (Sep 2022), Firefox 110 (Feb 2023), Safari 16 (Sep 2022).
+```
+
+A feature that is not Baseline is worded differently, with no "Baseline" in the line, so do not
+search the guide for that word alone:
+
+```text
+Browser support for Container scroll-state queries: Limited availability.
+Supported by: Chrome 144 (Jan 2026) and Edge 144 (Jan 2026).
+Unsupported in: Firefox and Safari.
 ```
 
 Interpretation:

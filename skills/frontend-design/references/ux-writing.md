@@ -20,7 +20,7 @@ templated as the design itself.
 
 Ask what the design needs to say, and how it can best be said to help the person navigate. Then let
 each written element do exactly one job. Two elements saying the same thing means one is unnecessary,
-which is why "Introducing Acme" above an `h1` that already names the product is always cuttable.
+which is why "About our app" above an `h1` that already names the app is always cuttable.
 
 ## Naming
 
@@ -37,7 +37,7 @@ which is why "Introducing Acme" above an `h1` that already names the product is 
 - Second person. Avoid first person; the interface is not a character.
 - Sentence case for prose, plain verbs, no filler.
 - Tone matched to the brand and the audience, and conversational rather than formal by default.
-- No filler verbs: `Elevate`, `Seamless`, `Unleash`, `Next-Gen`, `Revolutionize`. They say nothing
+- No filler verbs: `Unleash`, `Supercharge`, `Empower`, `Next-Gen`, `Revolutionize`. They say nothing
   and they are a generated-copy tell.
 
 ## Buttons and actions
@@ -59,23 +59,24 @@ which is why "Introducing Acme" above an `h1` that already names the product is 
   apologize, and it is never vague about what happened.
 - An empty screen is an invitation to act: say what belongs here, and give the action that puts it
   there.
-- Loading text ends with an ellipsis: `Loading…`, `Saving…`. And it must be true; a status line
-  permanently reading `Loading…` because nothing ever updates it is worse than no status line.
+- Loading text ends with an ellipsis: `Loading…`, `Saving…`. And it must be true; a status line that
+  nothing ever updates is worse than no status line.
 
 ## Typographic conventions
 
 - `…` not `...`.
 - Curly quotes in prose, not straight quotes. Straight quotes stay in code samples.
-- Zero em dash (U+2014) and zero en dash (U+2013) in visible copy. Restructure with a period, comma,
-  parentheses, colon, line break, or a separate column. Ranges use a hyphen.
+- Zero em dash (U+2014) and zero en dash (U+2013) in Latin-script copy. Restructure with a period,
+  comma, parentheses, colon, line break, or a separate column. Ranges use a hyphen. Chinese copy keeps
+  its own marks: `——` and `……`.
 - Non-breaking spaces where a break would be wrong: `10&nbsp;MB`, `⌘&nbsp;K`, multi-word brand names.
 - One middle dot per metadata line at most, and never as the universal separator.
 - No tracked ALL-CAPS eyebrow labels as a default treatment.
 
 ## Locale
 
-- Dates and times through `Intl.DateTimeFormat`. `03/04/2026` is ambiguous between two large
-  markets; a machine-readable `<time datetime="2026-03-04">` plus a formatted label is unambiguous.
+- Dates and times through `Intl.DateTimeFormat`. `06/07/2027` is ambiguous between two large
+  markets; a machine-readable `<time datetime="2027-07-06">` plus a formatted label is unambiguous.
 - Numbers and currency through `Intl.NumberFormat`.
 - Detect language from `Accept-Language` or `navigator.languages`, never from IP geolocation.
 - Wrap brand names, code tokens and identifiers in `translate="no"`.
@@ -89,22 +90,23 @@ Before shipping, re-read every visible string and flag:
 - Anything grammatically broken or with an unclear referent.
 - Anything that reads like the writer trying to sound thoughtful: forced wordplay, mock-humble
   craftsman labels, aphorisms.
-- Placeholder residue: `John Doe`, `Acme`, `lorem`, `Lorem ipsum`, `TODO`, `99.99%`.
+- Placeholder residue: `John Smith`, `Nexus`, `lorem`, `Lorem ipsum`, `TODO`, `1,000,000+`.
 - Two strings saying the same thing.
 
 Replace each with a plain functional sentence. Boring but correct beats cute but wrong.
 
-**Reviewing someone else's copy is where this rule inverts.** Flagging `92% fill` or `4.1x pass` as
-invented precision is correct; replacing it with `ultrasonically tested to 90% fill` or a measurement
-protocol of your own is the same defect with better prose. The same holds for a name-only attribution
-(`- Sarah`): the fix is `name, role, organisation`, not a plausible chef at a plausible restaurant. In
-a review, the replacement gives the shape and says who has to supply the fact:
+**Reviewing someone else's copy is where this rule inverts.** Flagging `11.2 dB quieter` as an
+unsupported figure is correct; replacing it with `measured at 38 dB(A) from one metre` or a test
+protocol of your own is the same defect with better prose. The same holds for an award with no
+awarding body or a quote with a first name only: the fix is to ask for what is missing (for a person,
+`name, role, organisation`), not to make up a plausible one. In a review, the replacement gives the
+shape and says who has to supply the fact:
 
 ```text
-Hero.tsx:31 - "4.1x pass" is invented precision. Either cite the real figure with its method, or
-              cut the number: "Hand-polished" says as much. Needs: the actual pass count.
-Quote.tsx:18 - attribution is a first name only, which reads as placeholder. Needs: full name, role
-              and organisation from the customer, with permission to use them.
+Specs.tsx:31 - "11.2 dB quieter" has no source. Either cite the test report, or cut the number:
+              "Quieter than the model it replaces" says as much. Needs: the report, or a decision to cut.
+Awards.tsx:18 - "Award-winning" names no award. Needs: the award, the year and the awarding body from
+              the client, or drop the line.
 ```
 
 Facts a reviewer cannot know are measurement conditions, people, organisations, dates, prices and

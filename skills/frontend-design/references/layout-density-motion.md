@@ -53,7 +53,7 @@ because the same device recurs at every scroll position. Count, then cut.
 | Consecutive sections sharing the image-and-text split | 2 | The third consecutive split is where a reader stops seeing sections and starts seeing a loop. |
 | Reuse of any one layout family | Once | Eight sections need at least four distinct families. "Selected work" must not be built like "What we do". |
 | Marquees per page | 1 | A second marquee is decoration rather than rhythm. |
-| Grid cells against items | Exactly equal | Five items means five cells. An empty trailing or middle cell means the grid was picked before the content was counted. |
+| Grid cells against items | Exactly equal | Seven items means seven cells. An empty trailing or middle cell means the grid was picked before the content was counted. |
 | Text elements in a hero | 4 | Eyebrow or brand strip (zero or one), headline, subtext, CTAs. A tagline under the CTAs, a trust micro-strip, a pricing teaser or an avatar row each belong in their own section below. |
 
 The remaining layout counts:
@@ -67,7 +67,7 @@ The remaining layout counts:
   not fit, shorten the labels, drop the secondary ones, or collapse to a menu; a wrapped desktop nav
   is not a responsive win.
 - A multi-cell grid needs real visual variation in two or three of its cells: an image, a tint, a
-  pattern, a gradient that belongs to the brand. Six white cards containing only text is the default
+  pattern, a gradient that belongs to the brand. A grid of identical text-only cards is the default
   even when the rest of the page is not.
 - A section header built as a large left headline plus a small explainer paragraph floating in the
   opposite corner is not a default. Stack the two vertically within about 65 characters of measure.
@@ -95,7 +95,7 @@ Length is a component choice, not a scroll problem:
   scroll-snap pills, or a featured-few plus a disclosure for the rest.
 - A specification or comparison table carrying a hairline under every row is the laziest available
   layout. Tidying the borders does not fix it: the row-per-fact shape is what fails once there are
-  ten facts.
+  more than a handful of facts.
 - A twenty-row data dump on a page whose job is a first impression belongs on its own page, with the
   top three to five surfaced where it was.
 
@@ -179,7 +179,7 @@ spinner makes the same wait feel shorter. Exit is shorter than enter (roughly 60
 person has already decided.
 
 Asymmetric timing is a tool: slow where the person is deciding, fast where the system responds. A
-hold-to-confirm overlay can fill over two seconds and release in 200ms.
+press-and-hold unlock can fill over 1.2 seconds and release in 150ms.
 
 ## Physicality
 
@@ -208,7 +208,7 @@ hold-to-confirm overlay can fill over two seconds and release in 200ms.
 A gesture has two distinct phases; mixing them is the main cause of drags that feel laggy or fake.
 
 - **Track phase (pointer down): strict 1:1 direct manipulation.** Disable CSS transitions and
-  springs while swiping (for example `[data-swiping] { transition: none; }`) and write `transform`
+  springs while swiping (for example `[data-dragging] { transition: none; }`) and write `transform`
   directly on the dragged element — never an inherited CSS custom property on a parent (which
   recalculates styles across all descendants) and never framework state per `pointermove`. Rubber-band
   past boundaries rather than stopping dead, and declare `touch-action` on the orthogonal axis
@@ -225,9 +225,9 @@ A gesture has two distinct phases; mixing them is the main cause of drags that f
 - **Bounce asymmetry.** Slight bounce (0.1-0.3, inversely scaled with element size) belongs **only**
   at the end of a drag where physical force was applied. The exact same sheet closed by a button press
   gets **zero** bounce.
-- **Spatial consistency.** An element dismisses along the axis it entered: a toast that slides up from
-  the bottom dismisses by swiping down, never sideways on an unrelated axis.
-- **Hold gestures are asymmetric.** Hold-to-confirm and hold-to-delete use `linear` while held
+- **Spatial consistency.** An element dismisses along the axis it entered: a panel that enters from
+  the right edge dismisses by swiping right, never up or down on an unrelated axis.
+- **Hold gestures are asymmetric.** Press-and-hold confirmations use `linear` while held
   (easing lies about remaining time) and retract quickly with `ease-out` (~120-200ms) on early cancel.
 
 ## Interruptibility
@@ -265,7 +265,7 @@ order carries meaning (reading order, cause and effect, or physical arrival).
   present — never animate the container's entrance and also stagger its children.
 - **Never stagger high-frequency or keyboard-triggered UI.** Menus, dropdowns, command palettes, tabs
   and repeated list rows appear together or without animation.
-- **No uniform stagger.** Giving every item the same `delay: i * step`, distance and duration moves
+- **No uniform stagger.** Giving every item the same delay step, distance and duration moves
   like a metronome instead of a wave. Cast elements into **Lead** (moves first, travels furthest),
   **Support** (smaller, shorter follow), **Decoration** (fade only, no movement) and **Static** (no
   motion), and shrink gaps or vary timing by role. Keep product UI groups within ~300ms total.
@@ -287,7 +287,7 @@ order carries meaning (reading order, cause and effect, or physical arrival).
 comprehension (opacity, color); remove movement and position change.
 
 - **Collapse choreography, do not just shorten it.** Drop stagger delays to `0` and remove movement so
-  the group fades in together instead of halving `transition-delay`.
+  the group fades in together instead of keeping a smaller `transition-delay`.
 - **Keep 1:1 direct gesture tracking.** Tracking is produced directly by the user's pointer; reduce
   only post-release momentum flings, bounce and surrounding decorative motion.
 
@@ -350,7 +350,7 @@ only for genuine scroll choreography, isolated in one leaf with cleanup.
 - Keyframes used for a rapidly retriggered state change or a gesture-driven element.
 - Active CSS transition or spring left running during a pointer drag, or a distance-only dismiss check with no flick-velocity threshold.
 - Bounce applied to a button-triggered close, or a 500ms edge-sheet duration applied to a compact floating drawer.
-- Staggered children inside a sliding panel/drawer, uniform `i * step` stagger on high-frequency menus, or reverse-staggered exits.
+- Staggered children inside a sliding panel/drawer, a uniform-step stagger on high-frequency menus, or reverse-staggered exits.
 - Non-linear easing on a hold-to-confirm progress fill, or symmetric slow cancel retraction.
 - Dismiss gesture on an axis perpendicular to the element's entrance.
 - `prefers-reduced-motion: reduce` shortening stagger delays instead of collapsing them to `0`, or disabling 1:1 direct drag tracking.
