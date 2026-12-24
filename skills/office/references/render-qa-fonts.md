@@ -1,6 +1,6 @@
 # Render-and-inspect QA, and the font problem
 
-Verified against: LibreOffice 26.2.5.2, poppler 26.07, fontconfig on Linux
+Verified against: LibreOffice 26.8, poppler 26.12, fontconfig on Linux
 
 ## Contents
 
@@ -54,14 +54,15 @@ Format-specific additions:
 ## Running the render
 
 ```bash
-uv run scripts/render_preview.py report.docx            # all pages at 100 dpi
-uv run scripts/render_preview.py deck.pptx --dpi 150    # finer, for type review
+uv run scripts/render_preview.py handbook.docx          # all pages at 100 dpi
+uv run scripts/render_preview.py induction.pptx --dpi 150  # finer, for type review
 uv run scripts/render_preview.py long.pdf --first 1 --last 3
-uv run scripts/render_preview.py model.xlsx --outdir qa/
+uv run scripts/render_preview.py seats.xlsx --outdir qa/
 ```
 
-It prints one PNG path per line, in page order. Read them; the point of the
-gate is the reading, not the rendering.
+It prints one PNG path per line, in page order. Read exactly those: pages of an
+earlier, longer version stay in the directory. The point of the gate is the
+reading, not the rendering.
 
 100 dpi puts a Letter page at roughly 850 x 1100 px, which is legible for layout
 review and small enough to page through a long document. Raise to 150 when
@@ -126,17 +127,11 @@ Never assume; the answer differs per machine.
 
 ```bash
 fc-match Arial              # LiberationSans-Regular.ttf "Liberation Sans" — good
-fc-match Calibri            # Carlito-Regular.ttf — good
-                            # NotoSans-Regular.ttf — NOT metric compatible
+fc-match Calibri            # Carlito-Regular.ttf — good; any other family
+                            # is NOT metric compatible
 fc-match Aptos              # always a non-metric fallback
 fc-list : family | tr ',' '\n' | sort -u | grep -iE 'liberation|carlito|caladea'
 ```
-
-On the machine this reference was verified against, `fc-match Arial`,
-`Times New Roman` and `Courier New` resolve to the Liberation family, while
-`Calibri` and `Cambria` resolve to Noto because Carlito and Caladea are not
-installed — so a Calibri document's line breaks in the render are approximate.
-`[verified]`
 
 When `fc-match` returns a non-metric substitute, either install the substitute
 or state in the handover that the visual check was approximate for that font.
@@ -162,8 +157,10 @@ After installing, `fc-cache -f` and re-check with `fc-match`.
 
 Do not chase these:
 
-- **An empty table of contents.** A Word TOC is a field; LibreOffice leaves it
-  unpopulated on conversion. Word fills it when the reader updates fields.
+- **A table of contents without page numbers, or an empty one.** A Word TOC is a
+  field that LibreOffice does not update on conversion, so the render shows what
+  the generator stored: docx-js writes the entries without numbers, other tools
+  may write nothing. Word fills it when the reader updates fields.
 - **Both old and new text visible in a redlined document.** That is what
   displaying revisions looks like.
 - **Slightly different hyphenation and justification.** Different layout

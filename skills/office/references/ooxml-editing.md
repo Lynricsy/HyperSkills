@@ -1,6 +1,6 @@
 # Editing OOXML packages directly
 
-Verified against: LibreOffice 26.2, python-docx 1.2, python-pptx 1.0, openpyxl 3.1
+Verified against: LibreOffice 26.8, python-docx 1.2, python-pptx 1.0, openpyxl 3.1
 
 ## Contents
 

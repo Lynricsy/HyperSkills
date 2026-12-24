@@ -4,7 +4,7 @@ description: "Creates, edits and converts local Word, PowerPoint, Excel and PDF 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -45,12 +45,12 @@ Not covered:
   literals cannot be re-run when an assumption changes, which is the only
   reason the recipient wanted a spreadsheet.
 - Never deliver a workbook until `scripts/xlsx_recalc.py` exits zero. openpyxl
-  writes formula strings without evaluating them, so an unrecalculated workbook
-  is entirely unverified.
+  writes formula strings without evaluating them, and a sheet patched as XML
+  keeps its old cached results, so either way nothing has been verified yet.
 - Write post-2007 Excel functions with the `_xlfn.` prefix, and prefer
   formulas that return one value per cell. Bare `XLOOKUP` recalculates to
-  `#NAME?`, and a dynamic array truncates to its first element without raising
-  an error.
+  `#NAME?`, and a dynamic array written as an ordinary formula keeps only its
+  first element without raising an error.
 - Pass pptxgenjs colours as six hex digits or a `pptx.SchemeColor`. Eight-digit
   hex and CSS names are replaced with black on a stderr warning nothing shows;
   hex-only chart and shadow options (`valGridLine.color`, `shadow.color`,
@@ -77,7 +77,8 @@ Not covered:
   the visual check lie about line breaks.
 - Verify tracked changes with `pandoc --track-changes=accept` and
   `--track-changes=reject`, not with a render, which shows both versions at
-  once.
+  once. Then confirm no `<w:t>` is left inside a `<w:del>`: pandoc reads that
+  invalid markup without complaint.
 - Read a document that may carry revisions with `--track-changes=all`. The
   default silently returns the accepted text and hides that anything is
   pending.
@@ -175,27 +176,27 @@ When the deliverable is a file, report it like this — path, what was verified,
 and what a reader still has to decide:
 
 ```
-report.docx — 4 pages
+handbook.docx — 4 pages
   verified: python-docx reopen; rendered 4/4 pages and reviewed
-  assumptions: Q3 figures from the attached CSV; growth rate left at 12%
+  assumptions: opening hours from the attached CSV; phone list left as it was
   open: the appendix table runs to the margin at A4; confirm Letter is intended
 ```
 
 For a spreadsheet, include the recalculation result:
 
 ```
-model.xlsx — Model sheet, 12 formula cells
+seats.xlsx — Plan sheet, 8 formula cells
   verified: xlsx_recalc.py clean (0 errors); openpyxl reopen keeps formulas
-  assumptions: B2 growth 12%, B3 COGS 40% — both editable, everything derives
+  assumptions: B2 attrition 8%, B3 cost per seat 45 — both editable
 ```
 
 When a gate fails, say which one and what the failure was, rather than
 delivering with a caveat:
 
 ```
-deck.pptx — NOT delivered
-  gate: visual review, slide 4
-  failure: the traction chart title overflows its box at 24 pt
+induction.pptx — NOT delivered
+  gate: visual review, slide 3
+  failure: the map caption overflows its box at 24 pt
 ```
 
 ## Environment
@@ -215,7 +216,7 @@ Python (each bundled script declares its own PEP 723 dependencies, so
 
 ```bash
 uv pip install openpyxl pandas "markitdown[pptx,docx,xlsx,pdf]" Pillow lxml \
-  python-docx python-pptx pypdf pdfplumber reportlab pytesseract pdf2image
+  python-docx python-pptx "pypdf[crypto]" pdfplumber reportlab pytesseract pdf2image
 ```
 
 Node, for document generation:
@@ -230,7 +231,7 @@ Bundled scripts:
 | Script | Mode | Purpose |
 |---|---|---|
 | `scripts/render_preview.py` | Run | Any Office or PDF file to page PNGs for review |
-| `scripts/xlsx_recalc.py` | Run | Recalculate with LibreOffice, scan for error cells, non-zero exit on any |
+| `scripts/xlsx_recalc.py` | Run | Recalculate an `.xlsx` or `.xlsm` with LibreOffice, scan for error cells and truncated arrays, non-zero exit on any |
 | `scripts/office_unpack.py` | Run | Unpack an OOXML package, recording entry order |
 | `scripts/office_pack.py` | Run | Repack it with `[Content_Types].xml` first and no directory prefix |
 | `scripts/md_to_docx.mjs` | Run | Markdown to Word with no native dependency |

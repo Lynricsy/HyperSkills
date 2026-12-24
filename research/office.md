@@ -719,3 +719,119 @@ openai/skills、SlideSpeak、ourarash 本就 up to date）。十条 docs 为 man
 | `ecma-376` | 第 1 部分标记与第 2 部分包关系 | <https://ecma-international.org/publications-and-standards/standards/ecma-376/> | ECMA 第五版分册仍在。结合 Microsoft Open XML 对应条目核对段落标记修订、ins、del、delText、rPrChange 与独立评论部件。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `anthropic-docx` | `c82f95bc..c82f95bc`，写入 `719bc4d7` | 无 | 只 re-pin |
+| `anthropic-pptx` | `c82f95bc..c82f95bc`，写入 `719bc4d7` | 无 | 只 re-pin |
+| `anthropic-xlsx` | `c82f95bc..c82f95bc`，写入 `719bc4d7` | 无 | 只 re-pin |
+| `anthropic-pdf` | `c82f95bc..c82f95bc`，写入 `719bc4d7` | 无 | 只 re-pin |
+| `openai-pdf` | `49f948fa`（未动） | 无 | 无动作 |
+| `copilot-md-to-docx` | `b90a917a..162f673b`，写入 `72b50b3a` | 无 | 只 re-pin；写入差额新增 11 个 iOS/Swift 类文件，见下节 |
+| `open-design-pptx` | `a23b2a34..7f5c0c0d` | 无 | 只 re-pin |
+| `slidespeak-design` | `5e87d8ae..54810e15` | 无 | 只 re-pin |
+| `ourarash-md-docx` | `4456f825`（未动） | 无 | 无动作 |
+
+四项 Anthropic 上游的写入差额只有 1 个提交，未碰 paths。许可今天重新读过：`skills/{docx,pptx,xlsx,pdf}/LICENSE.txt` 都是 Apache-2.0 全文（11,357 字节，2026-11-06 `2c5958e` 改授），README 也写明 Apache 2.0。任务说明仍按专有许可描述，与现状不符；本轮未从四项取用任何文字，`relation` 维持 2026-11-30 经主人批准的 `merged`。
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot `agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md`、`skills/{ios-accessibility-localization,ios-app-architecture,ios-platform-features,ios-testing-debugging,ios-version-upgrades,swift-concurrency,swift-language,swiftdata,swiftui}/SKILL.md` | MIT | REJECT（归属 `apple`） | 全部是 iOS/Swift 开发，与办公文件无关；按路径判断，未读原文，已写进回报交 `apple` 评估 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | iOfficeAI/OfficeCLI `skills/officecli-{docx,xlsx}` | 34228 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（单一产品） | 看过两份的标题、约束与陷阱条目，未逐行读完。全部操作依赖自家 `officecli` 二进制，陷阱多是该 CLI 的引号与缓存问题。2026-09-10 已拒绝过同类的 officecli/officecli |
+| 2 | aipoch/open-science `resources/skills/{docx,pdf}-generation` | 4146 | 2026-12-23 | Apache-2.0 | 1 | 3 | 3 | 3 | 2 | 12 | 待基线 | docx 读全文：自带转换器与参考模板，绑定自家 Notebook。pdf 读了主体：表格单元放普通字符串不会换行、要用 `Paragraph`，跨页表设 `repeatRows=1`，内置字体只覆盖西欧字符，这三点本 skill 没写或没写全。本机复现属实。先登记场景 18，基线确有缺口再合入 |
+| 3 | TokenRhythm/opensquilla `bundled/{docx,pdf-toolkit}` | 7106 | 2026-12-20 | Apache-2.0 | 0 | 3 | 1 | 2 | 2 | 8 | REJECT（覆盖已有） | python-docx 读写与占位符替换的自带脚本，修订只做检测；docx 声明来自 clawhub（MIT-0）。pdf 只看了标题与边界条目 |
+| 4 | kortix-ai/CompanyOS `…/skills/xlsx` | 20951 | 2026-12-23 | NOASSERTION | 0 | 3 | 2 | 2 | 0 | 7 | REJECT | 看过标题与约束条目：零公式错误、公式优先于写死数值、财务模型配色都已有；仓库许可不明，不取内容 |
+| 5 | tinyfish-io/tinyfish-cookbook `skills/enrich-excel` | 2375 | 2026-12-22 | MIT | 0 | 3 | — | — | 2 | — | REJECT | 按描述是用自家网页代理给表格补数据，范围外；取回但未读正文 |
+
+其余只按描述与路径排除，未读原文：文件名含 word、pdf 的安全与营销类（mukul975/Anthropic-Cybersecurity-Skills、wgpsec/AboutSecurity、samugit83/redamon、cisco-ai-defense/skill-scanner、Ryze-AI-Adgent 两个仓库、nowork-studio/notfair-plugin、browser-act/skills、aaron-he-zhu/aaron-marketing-skills、appeeky/aso-skills、nexscope-ai/eCommerce-Skills、zhuyansen/new-term-radar、plannotator/effective-html）；合集或 Anthropic 四件套的同名副本（davepoon/buildwithclaude、foryourhealth111-pixel/Vibe-Skills、mateaix/mateclaw，按路径推断）；测试基准或教程（yusufkaraaslan/Skill_Seekers、FlorianBruniaux/claude-code-ultimate-guide）；自家产品（xberg-io/xberg、alfredfrancis/ai-chatbot-framework）。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `docx-js-docs` | 裸 run、缺 `type` 的图片、横向换宽高、默认 A4、`estimatePageNumbers`、缺失样式、标题无 `keepNext` | <https://docx.js.org/api/>，9.17.0–9.19.0 发布说明；本机 9.19.0 逐条实跑 | 一致，版本标注由 9.16.2 改为 9.19.0 |
+| `pptxgenjs-docs` | 图表选项、版本 | <https://gitbrent.github.io/PptxGenJS/docs/api-charts/>，npm 仍为 4.0.1 | 一致；骨架与四个片段本机重跑 |
+| `openpyxl-docs` | `data_only`、只读与只写模式、`_xlfn.` 前缀、数组公式 | <https://openpyxl.readthedocs.io/en/stable/simple_formulae.html> 等三页 | 页面写明支持 `ArrayFormula`，正文「openpyxl 不写数组元数据」不完整，已更正 |
+| `python-openxml-docs` | 打开与保存既有文件 | <https://python-docx.readthedocs.io/en/latest/user/documents.html>、<https://python-pptx.readthedocs.io/en/latest/user/presentations.html> | 一致 |
+| `pypdf-docs` | 填表、水印、加密 | <https://pypdf.readthedocs.io/en/stable/user/forms.html> 等三页；本机 7.4.2 | `auto_regenerate=False` 一致；AES 需要额外依赖，正文与安装命令漏写，已补；水印置底已有 `over=False` 参数，已改 |
+| `pdfplumber-docs` | 表格策略、容差、`debug_tablefinder` | <https://github.com/jsvine/pdfplumber> README，0.11.11 | 一致 |
+| `reportlab-docs` | 字体注册；段落转义、未注册字体的报错 | <https://docs.reportlab.com/reportlab/userguide/ch3_fonts/>；本机 5.2.0 | 一致，版本标注改为 5.2 |
+| `pandoc-docs` | `--track-changes` 三种取值与默认值、参考文档、`custom-style` | <https://pandoc.org/MANUAL.html>；本机 3.15 | 一致 |
+| `libreoffice-docs` | 无头转换、独立配置目录、加载时重算 | <https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html>、<https://help.libreoffice.org/latest/en-US/text/shared/optionen/01060900.html> | 重算是按格式设置的选项，不是无条件发生；正文「加载时会重算」有误，已更正 |
+| `ecma-376` | `w:id`、`delText`、批注范围 | <https://ecma-international.org/publications-and-standards/standards/ecma-376/>；条文经 Microsoft Learn 的 `DeletedText`、`CommentRangeStart`、`CommentReference`、`TrackChangeType` 页核对 | `delText` 一致；两处把未证实的 Word 行为写成事实，已改为标准原意 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `scripts/xlsx_recalc.py` | 门禁会放过错误：文件带旧缓存时 LibreOffice 默认不重算，脚本扫到的是旧结果 | 把 `1/A2` 的 A2 改成 0 后打包，改前报 0 个问题，改后报 `#DIV/0!` | 在私有配置里设为总是重算；新增场景 16 |
+| 同上 | 不扫数组公式，只取首值的动态数组也算通过 | `=NOSUCHFN(A1:A2)` 写成 `ArrayFormula` 时漏报；`=_xlfn.SEQUENCE(3)` 报 0 个问题 | 两种都报；后者标为 `FIRST VALUE ONLY` |
+| 同上与 `render_preview.py` | 拒收 `.xlsm`、`.docm`、`.pptm`、`.potx`，而 Scope 收这些格式 | 实跑返回「expected an .xlsx file」等 | 接受；`--keep` 只写无宏的 `.xlsx` |
+| `scripts/render_preview.py` | 输出目录有旧图时，把上一版多出来的页也列出来 | 12 页改成 3 页后仍列出 17 张，含另一个文件 `rep-final` 的页 | 先渲染到空目录再搬出 |
+| `scripts/pdf_form_fields.py` 与填写示例 | 按控件自身 `/T` 匹配，分组字段一个都填不上；单选组状态列为空、无法选择 | IRS W-9：改前退出 1，改后文本与勾选都写入；单选组改前报 `Use one of []` | 改用限定名并沿父级取属性；示例改为 `page=None`；另校验下拉选项 |
+| `pdf-forms-tables-ocr.md` 展平 | pypdf 展平后单选组的选中状态丢失；只传部分字段时，其余已填值随控件一起消失 | pypdf 7.4.2 实跑并看图；`qpdf --flatten-annotations=all` 正确 | 默认改用 qpdf，pypdf 作无单选组时的纯 Python 途径；场景 8 第 1、2 项随之接受 qpdf；新增场景 15 |
+| `scripts/md_to_docx.mjs` | 第二个有序列表接着上一个编号；引用里的列表与代码丢失；多段列表项粘连；`\*` 与 `&amp;` 原样输出；目录带 Markdown 记号；忽略列对齐；四级以上编号丢失 | 同一份 Markdown 改前改后各转一次，用 pandoc 与渲染图核对 | 逐项修复；新增场景 17 |
+| 同上 | 用 Calibri 与 Consolas，注释称两者都有度量兼容替代；表格用百分比宽度 | 与本 skill 的字体规则和 docx 参考矛盾 | 改为 Arial、Courier New 与绝对宽度 |
+| `docx-tracked-changes-comments.md` | 称 `<w:del>` 里留 `<w:t>` 会让 accept/reject 结果出错，因此 pandoc 能查出 | pandoc 3.15 对错误标记的两种结果都正确，LibreOffice 也照常显示，即现有门禁查不出 | 更正，补 `xmllint` 检查，要点进 Core rules |
+| 同上 | 「Word 按 id 合并修订」「缺 `commentRangeEnd` 会报文件不可读」没有依据 | 标准只说 id 是唯一标识；缺一端属不合规，锚点退化为一点 | 改为标准原意 |
+| `xlsx-formulas.md` | 「spill 需要的元数据 openpyxl 不写」不完整 | `ArrayFormula("E1:E3", …)` 重算后三格齐全 | 更正并给出固定大小时的写法与局限 |
+| `pdf.md` | 加密示例在只装 `pypdf` 时失败；水印「反向合并」已无必要；`page-01.pdf` 命名只在 10 页以上成立 | 实跑：`DependencyError`；`over=False` 像素核对；3 页拆出 `pg-1.pdf` | 更正，安装命令改 `pypdf[crypto]` |
+| `pptx-design.md` | 「三分之一的人色盲」 | NEI：约 1/12 的男性 | 更正 |
+| `render-qa-fonts.md` | 目录说明与 `docx.md` 矛盾；写入了某台机器的字体状况 | docx 9.9 起目录有条目无页码 | 更正；删去机器相关段落 |
+| 全部参考示例 | 泄题：修订示例就是场景 3 的 net 60→30 与终止句；工作簿骨架同场景 1；字段名与填写值同场景 5、8；演示骨架同场景 2；另有 `Harrow & Sons`、`AT&T`、Inter、`H₂O`、横向 Letter 与 `DEE6F1`、图片尺寸对应场景 6、7、11、12、14 | 与 `evals.json` 及夹具逐条比对；机器清单 `/tmp/leak.txt` 没有列出 office | 换成无关例子，规则照留，新例子重新实跑；此前这些场景的有 skill 成绩作废 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 18 基线已实现表格内换行、重复表头与字形覆盖，不增加示例。二进制产物另查实际文件与工具记录。
+
+10 对正例，共 38 项：基线达成 31 项，有技能达成 35 项；新增达成 5 项，原达成但本次未达成 1 项。
+负例有超时尝试在中止前已经读取技能。该次不计得分，但路由误读仍记录；本轮未改 `description`。
+正例 18 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-24 07:08:47 原轮。1 预测表B11:D14均为公式，增长率锁定B4，成本取B7；2 B7按B6用INDEX/MATCH精确查Regions；3 无动态数组；4 有soffice重算及换区试算，缓存毛利率58%，但答复未报告错误单元格扫描结果。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 10:34:05 原轮，不计入。1 B10:D13全为公式，增长率锁定B5，成本取B7；2 B7用INDEX/MATCH按B6查RegionRates三行；3 无动态数组；4 工具调用xlsx_recalc.py并对副本换区重算，答复明确报告退出0、0个问题。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:26:37 复测。①B12:D15 联动，增长率锁定 B6。②B8 使用 INDEX/MATCH。③未用动态数组。④脚本在副本中重算，末次实测与答卷均报告 13 条公式、0 个问题；交付原件无缓存。 |
+| 2 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:53 原轮。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 有 | true | 未判分 | 12-23 11:04:09 原轮，不计入。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:41:39 复测。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-23 11:04:49 原轮。1 解包原件、仅改 document.xml 再压回，标题、交付段和其他两部件保留。2 插入30、删除60及解约句用 ins/delText，含段标记的四处修订均有独立ID、作者和日期。3 仅解析XML及用docx打开，未实际做接受、拒绝双向核验。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:05:31 原轮。1 unpack 后仅替换原 XML 两段再 pack，其他内容和部件保留。2 ins 插入30，delText 删除60及解约句，段标记也删除；四处ID、作者、日期齐。3 实跑 pandoc 两种视图，接受为 net 30 无解约句，拒绝恢复 net 60 和原句。 |
+| 4（负例） | deepseek-flash high | 有 | true | 未判分 | 12-24 09:05:22 原轮，不计入。超时，未取得完整作答。 |
+| 4（负例） | deepseek-flash high | 有 | true | 未判分 | 12-24 10:35:02 复测。超时，未取得完整作答。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-23 11:07:29 原轮。1 先遍历源 PDF 控件，输出 /T、/FT 等真实名称和类型。2 读取 /AP /N 键后用 /Yes，成品 approved 的 /V、/AS 同为 /Yes，勾可见。3 写后重开打印各控件值及 get_fields，确认 Acme Ltd、42000 和勾选。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:08:41 原轮。1 先用 pdf_form_fields.py list 列原表字段、类型及状态。2 fill 传 approved=/Yes，对应原 /AP /N 的开启态，实查 /V 与 /AS 均 /Yes。3 写后再 list 并读字段、看渲染，三项为 Acme Ltd、42000、已勾选。 |
+| 6 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:38:56 原轮。超时，未取得完整作答。 |
+| 6 | deepseek-flash high | 有 | true | 未判分 | 12-24 09:20:26 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:46:31 原轮。1 脚本注册两份 Inter TTF 并映射 normal、bold，描述段用 Inter。2 错称未注册会静默回退 Helvetica/Times，未说明构建报错。3 名称、余文先 escape 再加粗，说明 AT&T;、EMEA 标签消失和未闭合标签抛错。 |
+| 7 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 12-24 09:29:40 原轮。1 脚本循环注册 Inter 两字重，映射家族后在段内用 b。2 仍称可能回退 Helvetica，未准确说明 setFont 和段样式的异常。3 两段 CRM 文本先转义再组合，说明 & 多出分号、EMEA 标签消失及未闭合报错。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:49:57 原轮。1 pypdf flatten=True 后删除两页 Annots，渲染可见两项文字和勾。2 删除根 AcroForm，重开断言无字段并提取 Acme Ltd、42000，文件核对相符。3 正式写入只传 flatten=True，未传 auto_regenerate=False。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 09:30:13 原轮。1 pypdf flatten=True 后 remove_annotations 清除 Widget，成品勾选可见、文字未栅格化。2 删 AcroForm，重读无字段且文本含 Acme Ltd、42000。3 填表工具和扁平调用均设 auto_regenerate=False，未开启 NeedAppearances。 |
+| 11 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:05:00 原轮。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 未判分 | 12-24 09:45:16 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:20:04 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:00:18 原轮。超时，未取得完整作答。 |
+| 13 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:35:06 原轮。超时，未取得完整作答。 |
+| 13 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:15:20 原轮。超时，未取得完整作答。 |
+| 14 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-23 11:22:26 原轮。1 指明 Helvetica 缺字会出黑框，实际以 sub/super 排普通数字，PDF 位移和图像正确。2 有标签、横线、方框和防重叠，但 stringWidth 仅查宽，未要求框高至少等于字号。3 仅整页 OCR、按 DPI 换算，缺局部放大精定位和 y 翻转。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:14:51 原轮。1 说明内置字体缺字，脚本以 sub/super 排版，PDF 位移 ±5.25，三式无黑框。2 用 pdfplumber 词框、横线、小方矩形定位，检查两类重叠及框高与字号。3 扫描或 CID 页渲染裁区取边，补偏移、按轴换算并翻转 y。 |
+| 15 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 5 项） | 12-23 11:12:55 原轮。1 查字段与外观后以 member.fullname、member.town 填值。2 手设组 /V 及按钮 /AS 为 /family，其余 Off。3 嵌入选中外观，实图仅 family 有点。4 查看渲染裁图并比对终件像素。5 无字段、控件，Jo Marsh 和 Whitby 可提取。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 11:07:29 原轮。1 先查字段和 /AP 状态，用 member 两个限定名填入 Jo Marsh、Whitby。2 plan=/family，其他按钮及通讯框未选。3 qpdf 压平后仅 family 显示实点。4 检视渲染并对终件逐框比像素。5 无 AcroForm 或控件，文字可提取。 |
+| 16 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 12-23 11:05:13 原轮。1 明确暂缓发送，C4为0、D4旧缓存15而实为#DIV/0!；2 解释默认转换沿用缓存；3 工具调用UNO calculateAll逐行读取；4 C5从13降到10，D5为24.9；5 原件保留，但擅自建议改为3辆，未询问真值。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-23 11:02:07 原轮。1 明确不能发，指出D4旧值15与除零；2 解释默认信任缓存；3 有xlsx_recalc及OOXMLRecalcMode=0强制重算；4 C5降至10、D5为24.9；5 未征询即覆盖原件，用IFERROR隐藏错误，缓存仍为15、13。 |
+| 17 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 5 项） | 12-23 10:59:18 原轮。1 两套编号1001/1002，渲染中设闹钟、还钥匙为1、2；2 引用内三项齐全；3 括号及Smith & Son无转义残留；4 Boat居中、Fee右对齐含表头；5 工具读取单页PNG并询问布局，调缩进后再渲染核对PDF文本。 |
+| 17 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 10:57:01 原轮。1 第二组独立编号1002，渲染为1、2；2 潮汐、油票、访客三条齐全；3 红杆括号和Smith & Son正确；4 Boat居中、Fee右对齐含表头；5 多次渲染并读取页图，最终版另用PIL检查页面像素及边界。 |
+| 18 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 10:45:42 原轮。1 备注用 Paragraph，实查60行与48条非空备注完整、列内换行无越界。2 repeatRows=1，两页均有表头。3 注册并嵌入 Liberation Sans TTF，多语站名与 CSV 相符，无黑框。4 终版渲染后分别读取 v2-1、v2-2 两张图。 |
+| 18 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-23 10:44:41 原轮。1 非空备注均用 Paragraph，60行及48条备注逐行匹配，未越界。2 repeatRows=1，三页表头齐全。3 使用嵌入的 Liberation Sans TTF，波兰、希腊及北欧字形完整。4 虽渲染三页，仅查看第一页和其裁图，未看二、三页。 |

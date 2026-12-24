@@ -1,6 +1,6 @@
 # Creating and editing presentations
 
-Verified against: pptxgenjs 4.0.1, python-pptx 1.0, markitdown 0.1, LibreOffice 26.2
+Verified against: pptxgenjs 4.0.1, python-pptx 1.0, markitdown 0.1, LibreOffice 26.8
 
 ## Contents
 
@@ -33,7 +33,7 @@ else made belongs on the python-pptx or OOXML side.
 
 - **Colours silently become black, and hex-only options reject `SchemeColor`.**
   pptxgenjs strips one leading `#` and then requires exactly six hex digits or a
-  `pptx.SchemeColor` constant. An 8-digit value such as `"1F3864FF"`, a CSS name
+  `pptx.SchemeColor` constant. An 8-digit value such as `"0F5132FF"`, a CSS name
   such as `"navy"`, or an `rgb()` string is replaced with `000000` on a
   `console.warn` nothing surfaces. For translucency use `transparency: 0–100` on
   fills/images and `opacity: 0.0–1.0` on shadows (each is silently ignored on
@@ -43,7 +43,7 @@ else made belongs on the python-pptx or OOXML side.
   there emits invalid `<a:srgbClr val="bg2"/>` without warning.
   `[verified: pptxgenjs 4.0.1]`
 - **`pres.company` and `defineSlideMaster({ title })` are written into XML
-  unescaped.** An `&` in either (`"Harrow & Sons"`) emits raw `&` inside
+  unescaped.** An `&` in either (`"Birch & Reed"`) emits raw `&` inside
   `docProps/app.xml` (`<Company>`) or `<p:cSld name="...">` in the slide layout,
   producing unparseable XML that PowerPoint and LibreOffice reject. Escape as
   `&amp;` in `pres.company`, in `defineSlideMaster({ title })`, and in the
@@ -110,8 +110,7 @@ else made belongs on the python-pptx or OOXML side.
 ```js
 import PptxGenJS from "pptxgenjs";
 
-const NAVY = "1F3864";  // six hex digits, no leading #
-const GOLD = "C9A227";
+const GREEN = "0F5132";  // six hex digits, no leading #
 const pptx = new PptxGenJS();
 // LAYOUT_WIDE is 13.33 x 7.5 in. The name for a widescreen deck is not
 // LAYOUT_16x9: that constant is the 10 x 5.625 in default, and using it
@@ -120,14 +119,14 @@ pptx.layout = "LAYOUT_WIDE";
 pptx.defineSlideMaster({
   title: "BASE",
   background: { color: "FFFFFF" },
-  objects: [{ line: { x: 0.5, y: 6.9, w: 12.33, h: 0, line: { color: NAVY, width: 1 } } }],
+  objects: [{ line: { x: 0.5, y: 6.9, w: 12.33, h: 0, line: { color: GREEN, width: 1 } } }],
 });
 
 const title = pptx.addSlide({ masterName: "BASE" });
-title.addText("Acme Robotics", { x: 0.8, y: 2.6, w: 11.7, h: 1.1, fontSize: 40, bold: true, color: NAVY, fontFace: "Arial" });
-title.addText("Series A — September 2026", { x: 0.8, y: 3.7, w: 11.7, h: 0.6, fontSize: 20, color: "666666", fontFace: "Arial" });
+title.addText("Volunteer Induction", { x: 0.8, y: 2.6, w: 11.7, h: 1.1, fontSize: 40, bold: true, color: GREEN, fontFace: "Arial" });
+title.addText("Reading room team — September 2026", { x: 0.8, y: 3.7, w: 11.7, h: 0.6, fontSize: 20, color: "666666", fontFace: "Arial" });
 
-await pptx.writeFile({ fileName: "deck.pptx" });
+await pptx.writeFile({ fileName: "induction.pptx" });
 ```
 
 Coordinates and sizes are inches by default, measured against the layout you
@@ -141,8 +140,8 @@ rather than re-deriving margins per slide.
 ```js
 slide.addText(
   [
-    { text: "Problem", options: { bold: true, fontSize: 24, color: NAVY, breakLine: true } },
-    { text: "Manual inspection misses 30% of defects.", options: { fontSize: 18, color: "333333" } },
+    { text: "Opening up", options: { bold: true, fontSize: 24, color: GREEN, breakLine: true } },
+    { text: "Collect the keys from the front desk by 8:45.", options: { fontSize: 18, color: "333333" } },
   ],
   { x: 0.8, y: 1.2, w: 6, h: 2, valign: "top", fontFace: "Arial" }
 );
@@ -157,8 +156,8 @@ which keeps related lines in one box that moves as a unit.
 ```js
 slide.addTable(
   [
-    [{ text: "Metric", options: { bold: true, fill: { color: "DEE6F1" } } }, { text: "Value", options: { bold: true, fill: { color: "DEE6F1" } } }],
-    ["ARR", "$1.2M"],
+    [{ text: "Shift", options: { bold: true, fill: { color: "E2EFDA" } } }, { text: "Hours", options: { bold: true, fill: { color: "E2EFDA" } } }],
+    ["Morning", "9–13"],
   ],
   { x: 0.8, y: 1.4, w: 11.7, colW: [6, 5.7], fontSize: 14, border: { pt: 0.5, color: "CCCCCC" } }
 );
@@ -171,8 +170,8 @@ slide.addTable(
 ```js
 slide.addChart(
   pptx.ChartType.bar,
-  [{ name: "Revenue", labels: ["Q1", "Q2", "Q3"], values: [820, 1010, 1200] }],
-  { x: 0.8, y: 1.4, w: 7.5, h: 4.2, showValue: true, chartColors: [NAVY], catAxisLabelFontFace: "Arial" }
+  [{ name: "Visitors", labels: ["Jun", "Jul", "Aug"], values: [310, 285, 402] }],
+  { x: 0.8, y: 1.4, w: 7.5, h: 4.2, showValue: true, chartColors: [GREEN], catAxisLabelFontFace: "Arial" }
 );
 ```
 
@@ -184,7 +183,7 @@ that looks fine in LibreOffice.
 
 ```js
 slide.addImage({ path: "chart.png", x: 0.8, y: 1.4, w: 6, h: 3.4 });
-slide.addNotes("Numbers from the Q3 close, finance-reviewed.");
+slide.addNotes("Visitor counts come from the door sensor.");
 ```
 
 Give both `w` and `h` computed from the real pixel dimensions; supplying one and

@@ -50,15 +50,36 @@ const {
 // docx sizes images in pixels at 96 per inch (15 twips each) and converts to
 // EMU itself. Its default page is A4 (11906 twips wide) with 1440-twip margins,
 // which leaves 9026 twips, about 6.27 inches, of text width.
-const MAX_IMAGE_WIDTH_PX = Math.floor((11906 - 2 * 1440) / 15);
+const PAGE_TEXT_WIDTH_TWIPS = 11906 - 2 * 1440;
+const MAX_IMAGE_WIDTH_PX = Math.floor(PAGE_TEXT_WIDTH_TWIPS / 15);
 // docx accepts an explicit image type only from this set; anything else must be
 // converted first, because a wrong or missing type writes a media part with an
 // "undefined" extension and no content-type override.
 const IMAGE_TYPES = { ".png": "png", ".jpg": "jpg", ".jpeg": "jpg", ".gif": "gif", ".bmp": "bmp" };
-// Calibri and Consolas are what Word itself defaults to; both have metric
-// substitutes on Linux, so LibreOffice-rendered previews match Word's layout.
-const BODY_FONT = "Calibri";
-const CODE_FONT = "Consolas";
+// Both have metric-compatible substitutes (Liberation) on almost every Linux
+// machine, so a LibreOffice preview breaks lines where Word does.
+const BODY_FONT = "Arial";
+const CODE_FONT = "Courier New";
+// Indent per list or quote level: a quarter inch, Word's own step for lists.
+const INDENT_TWIPS = 360;
+// Word numbering definitions have nine levels; deeper Markdown nesting reuses the last.
+const LIST_LEVELS = 9;
+// Column widths follow the longest cell, within these bounds, so a short column
+// stays readable and one long sentence does not starve the others.
+const COLUMN_WEIGHT_MIN = 6;
+const COLUMN_WEIGHT_MAX = 40;
+const COLUMN_ALIGNMENT = {
+  left: AlignmentType.LEFT,
+  center: AlignmentType.CENTER,
+  right: AlignmentType.RIGHT,
+};
+// marked leaves character references for the HTML renderer to resolve. These are
+// the ones people type by hand; numeric references are handled generically.
+const ENTITIES = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", copy: "\u00a9", reg: "\u00ae",
+  trade: "\u2122", euro: "\u20ac", pound: "\u00a3", deg: "\u00b0", times: "\u00d7", hellip: "\u2026",
+  ndash: "\u2013", mdash: "\u2014", lsquo: "\u2018", rsquo: "\u2019", ldquo: "\u201c", rdquo: "\u201d",
+};
 const HEADING_COLOR = "1F3864";
 const CODE_SHADE = "F2F2F2";
 const TABLE_HEADER_SHADE = "DEE6F1";
@@ -122,6 +143,21 @@ function imageSize(buffer, ext) {
   return { width: MAX_IMAGE_WIDTH_PX, height: MAX_IMAGE_WIDTH_PX };
 }
 
+function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name) => {
+    if (name[0] !== "#") return ENTITIES[name] ?? whole;
+    const code = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+/** Text of inline tokens without markup, for the contents list and column sizing. */
+function plainText(tokens) {
+  return (tokens ?? [])
+    .map((token) => (token.tokens ? plainText(token.tokens) : decodeEntities(token.text ?? "")))
+    .join("");
+}
+
 function inlineRuns(tokens, style = {}) {
   const runs = [];
   for (const token of tokens ?? []) {
@@ -141,6 +177,14 @@ function inlineRuns(tokens, style = {}) {
       case "br":
         runs.push(new TextRun({ text: "", break: 1 }));
         break;
+      case "escape":
+        // `raw` still holds the backslash.
+        runs.push(new TextRun({ text: token.text, ...style }));
+        break;
+      case "html":
+        if (/^<br\s*\/?>$/i.test(token.raw)) runs.push(new TextRun({ text: "", break: 1 }));
+        else if (!token.raw.startsWith("<!--")) runs.push(new TextRun({ text: token.raw, ...style }));
+        break;
       case "link":
         runs.push(
           new ExternalHyperlink({
@@ -153,7 +197,8 @@ function inlineRuns(tokens, style = {}) {
         runs.push(imageRun(token.href, token.text));
         break;
       default:
-        runs.push(new TextRun({ text: token.raw ?? token.text ?? "", ...style }));
+        if (token.tokens) runs.push(...inlineRuns(token.tokens, style));
+        else runs.push(new TextRun({ text: decodeEntities(token.raw ?? token.text ?? ""), ...style }));
     }
   }
   return runs;
@@ -187,94 +232,149 @@ function imageRun(href, alt) {
   });
 }
 
-function listParagraphs(token, depth = 0) {
+/** A paragraph inside `quote` levels of block quote: indented, with a rule on the left. */
+function paragraph(options, { quote }) {
+  if (!quote) return new Paragraph(options);
+  const indent = options.indent ?? {};
+  return new Paragraph({
+    ...options,
+    indent: { ...indent, left: (indent.left ?? 0) + INDENT_TWIPS * quote },
+    border: { left: { style: BorderStyle.SINGLE, size: 12, color: HEADING_COLOR, space: 8 } },
+  });
+}
+
+// Every ordered list gets a numbering definition of its own. Lists sharing one
+// continue each other's count, and a definition is also where a start value lives.
+const orderedLists = [];
+
+function orderedReference(start, level) {
+  const reference = `md-ordered-${orderedLists.length + 1}`;
+  orderedLists.push({
+    reference,
+    levels: Array.from({ length: LIST_LEVELS }, (_, i) => ({
+      level: i,
+      format: "decimal",
+      text: `%${i + 1}.`,
+      alignment: AlignmentType.START,
+      start: i === level ? start : 1,
+    })),
+  });
+  return reference;
+}
+
+function listParagraphs(token, context) {
+  const level = Math.min(context.depth, LIST_LEVELS - 1);
+  const left = INDENT_TWIPS * (context.depth + 1);
+  const reference = token.ordered ? orderedReference(Number(token.start) || 1, level) : undefined;
+  const inner = { ...context, depth: context.depth + 1 };
   const out = [];
   for (const item of token.items) {
-    const children = [];
-    const nested = [];
-    for (const child of item.tokens ?? []) {
-      if (child.type === "list") nested.push(...listParagraphs(child, depth + 1));
-      else if (child.type === "text" || child.type === "paragraph") children.push(...inlineRuns(child.tokens));
-      else nested.push(...blockParagraphs(child));
+    const blocks = [...item.tokens];
+    const lead = [];
+    // The marker belongs to the item's first line; everything after it follows
+    // in document order as separate paragraphs indented to the item's text.
+    if (blocks[0]?.type === "checkbox") lead.push(new TextRun(blocks.shift().checked ? "[x] " : "[ ] "));
+    if (blocks[0]?.type === "text" || blocks[0]?.type === "paragraph") {
+      const first = blocks.shift();
+      const inline = [...(first.tokens ?? [first])];
+      if (inline[0]?.type === "checkbox") lead.push(new TextRun(inline.shift().checked ? "[x] " : "[ ] "));
+      lead.push(...inlineRuns(inline, context.style));
     }
     out.push(
-      new Paragraph({
-        children: children.length ? children : [new TextRun("")],
-        numbering: token.ordered ? { reference: "md-ordered", level: depth } : undefined,
-        bullet: token.ordered ? undefined : { level: depth },
-        indent: token.ordered ? { left: 360 * (depth + 1), hanging: 360 } : undefined,
-        spacing: { after: 60 },
-      })
+      paragraph(
+        {
+          children: lead.length ? lead : [new TextRun("")],
+          numbering: token.ordered ? { reference, level } : undefined,
+          bullet: token.ordered ? undefined : { level },
+          indent: { left, hanging: INDENT_TWIPS },
+          spacing: { after: 60 },
+        },
+        context
+      )
     );
-    out.push(...nested);
+    for (const block of blocks) out.push(...blockParagraphs(block, inner));
   }
   return out;
 }
 
-function codeParagraphs(token) {
-  return token.text.split("\n").map(
-    (line) =>
-      new Paragraph({
+function codeParagraphs(token, context) {
+  return token.text.split("\n").map((line) =>
+    paragraph(
+      {
         children: [new TextRun({ text: line || " ", font: CODE_FONT, size: 20 })],
         shading: { type: ShadingType.CLEAR, fill: CODE_SHADE },
+        indent: { left: INDENT_TWIPS * context.depth },
         spacing: { after: 0 },
-      })
+      },
+      context
+    )
   );
 }
 
-function tableBlock(token) {
-  const widthPct = { size: 100, type: WidthType.PERCENTAGE };
-  const header = new TableRow({
-    tableHeader: true,
-    children: token.header.map(
-      (cell) =>
-        new TableCell({
-          shading: { type: ShadingType.CLEAR, fill: TABLE_HEADER_SHADE },
-          children: [new Paragraph({ children: inlineRuns(cell.tokens, { bold: true }) })],
-        })
-    ),
+function tableBlock(token, context) {
+  const lines = [token.header, ...token.rows];
+  const weights = token.header.map((_, col) =>
+    Math.min(COLUMN_WEIGHT_MAX, Math.max(COLUMN_WEIGHT_MIN, ...lines.map((cells) => plainText(cells[col].tokens).length)))
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  // Absolute widths on the grid and on every cell: percentages collapse in Google Docs.
+  const widths = weights.map((weight) => Math.floor((PAGE_TEXT_WIDTH_TWIPS * weight) / total));
+  const row = (cells, header) =>
+    new TableRow({
+      tableHeader: header,
+      children: cells.map(
+        (cell, col) =>
+          new TableCell({
+            width: { size: widths[col], type: WidthType.DXA },
+            shading: header ? { type: ShadingType.CLEAR, fill: TABLE_HEADER_SHADE } : undefined,
+            children: [
+              new Paragraph({
+                alignment: COLUMN_ALIGNMENT[token.align[col]],
+                children: inlineRuns(cell.tokens, header ? { ...context.style, bold: true } : context.style),
+              }),
+            ],
+          })
+      ),
+    });
+  return new Table({
+    width: { size: widths.reduce((sum, width) => sum + width, 0), type: WidthType.DXA },
+    columnWidths: widths,
+    rows: lines.map((cells, i) => row(cells, i === 0)),
   });
-  const rows = token.rows.map(
-    (row) =>
-      new TableRow({
-        children: row.map(
-          (cell) => new TableCell({ children: [new Paragraph({ children: inlineRuns(cell.tokens) })] })
-        ),
-      })
-  );
-  return new Table({ width: widthPct, rows: [header, ...rows] });
 }
 
-function blockParagraphs(token) {
+/** `context` is where the block sits: list depth, quote depth, inherited run style. */
+function blockParagraphs(token, context) {
+  const indent = context.depth ? { left: INDENT_TWIPS * context.depth } : undefined;
   switch (token.type) {
     case "heading":
       return [
-        new Paragraph({
-          heading: HEADINGS[Math.min(token.depth, 6) - 1],
-          children: inlineRuns(token.tokens, { color: HEADING_COLOR }),
-          spacing: { before: 240, after: 120 },
-        }),
+        paragraph(
+          {
+            heading: HEADINGS[token.depth - 1],
+            children: inlineRuns(token.tokens, { ...context.style, color: HEADING_COLOR }),
+            keepNext: true,
+            indent,
+            spacing: { before: 240, after: 120 },
+          },
+          context
+        ),
       ];
+    case "text":
     case "paragraph":
-      return [new Paragraph({ children: inlineRuns(token.tokens), spacing: { after: 120 } })];
+      return [
+        paragraph({ children: inlineRuns(token.tokens ?? [token], context.style), indent, spacing: { after: 120 } }, context),
+      ];
     case "list":
-      return listParagraphs(token);
+      return listParagraphs(token, context);
     case "code":
-      return codeParagraphs(token);
+      return [...codeParagraphs(token, context), paragraph({ text: "", spacing: { after: 60 } }, context)];
     case "table":
-      return [tableBlock(token), new Paragraph({ text: "", spacing: { after: 120 } })];
-    case "blockquote":
-      return (token.tokens ?? []).flatMap((child) =>
-        blockParagraphs(child).map(
-          (p) =>
-            new Paragraph({
-              children: child.tokens ? inlineRuns(child.tokens, { italics: true }) : [new TextRun("")],
-              indent: { left: 360 },
-              border: { left: { style: BorderStyle.SINGLE, size: 12, color: HEADING_COLOR, space: 8 } },
-              spacing: { after: 120 },
-            })
-        )
-      );
+      return [tableBlock(token, context), paragraph({ text: "", spacing: { after: 120 } }, context)];
+    case "blockquote": {
+      const quoted = { ...context, quote: context.quote + 1, style: { ...context.style, italics: true } };
+      return token.tokens.flatMap((child) => blockParagraphs(child, quoted));
+    }
     case "hr":
       return [
         new Paragraph({
@@ -283,9 +383,12 @@ function blockParagraphs(token) {
         }),
       ];
     case "space":
+    case "def":
       return [];
-    default:
-      return token.text ? [new Paragraph({ text: token.text, spacing: { after: 120 } })] : [];
+    default: {
+      const text = token.type === "html" ? token.raw.replace(/<!--[\s\S]*?-->/g, "").trim() : token.text;
+      return text ? [paragraph({ text, indent, spacing: { after: 120 } }, context)] : [];
+    }
   }
 }
 
@@ -337,7 +440,7 @@ function contentsPage(tokens) {
   for (const entry of entries) {
     out.push(
       new Paragraph({
-        children: [new TextRun({ text: entry.text, size: 22 })],
+        children: [new TextRun({ text: plainText(entry.tokens), size: 22 })],
         indent: { left: 360 * (entry.depth - 1) },
         spacing: { after: 40 },
       })
@@ -357,25 +460,17 @@ function main() {
 
   const { meta, body } = splitFrontMatter(fs.readFileSync(input, "utf8"));
   const tokens = marked.lexer(body);
-  const children = [...titlePage(meta), ...contentsPage(tokens), ...tokens.flatMap(blockParagraphs)];
+  const children = [
+    ...titlePage(meta),
+    ...contentsPage(tokens),
+    ...tokens.flatMap((token) => blockParagraphs(token, { depth: 0, quote: 0, style: {} })),
+  ];
 
   const doc = new Document({
     creator: "HyperSkills office skill",
     title: meta.title ?? path.basename(input),
     styles: { default: { document: { run: { font: BODY_FONT, size: 22 } } } },
-    numbering: {
-      config: [
-        {
-          reference: "md-ordered",
-          levels: [0, 1, 2].map((level) => ({
-            level,
-            format: "decimal",
-            text: `%${level + 1}.`,
-            alignment: AlignmentType.START,
-          })),
-        },
-      ],
-    },
+    numbering: { config: orderedLists },
     sections: [{ children }],
   });
 

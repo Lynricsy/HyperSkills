@@ -73,8 +73,8 @@ Rules that hold regardless of palette:
 - Body text needs a contrast ratio of at least 4.5:1 against its background;
   large display text at least 3:1. Grey-on-grey fails on a washed-out
   projector even when it passes on a laptop.
-- Never encode meaning in colour alone — add a label or a shape, or the
-  colour-blind third of the room loses the point.
+- Never encode meaning in colour alone — add a label or a shape. About 1 in 12
+  men has a colour vision deficiency, so most rooms hold someone who misses it.
 - One accent per slide. Two accents mean neither is one.
 
 ## Spacing and alignment
@@ -88,8 +88,8 @@ Rules that hold regardless of palette:
 
 ## Data on slides
 
-- The heading states the conclusion; the chart supports it. "Revenue grew 46%
-  in two quarters" beats "Revenue by quarter".
+- The heading states the conclusion; the chart supports it. "Visits rose 30%
+  after Sunday opening" beats "Visits by month".
 - One chart per slide, one message per chart.
 - Label axes with units. Start value axes at zero for bar charts; a truncated
   axis exaggerates the difference and destroys trust when noticed.
@@ -117,7 +117,7 @@ These are the marks of a deck nobody designed:
   the next).
 - Clip-art icon sets mixed from different visual styles.
 - Every slide titled with a noun phrase, so the deck argues nothing.
-- Nine-digit numbers unformatted (`1200000` instead of `$1.2M`).
+- Long numbers unformatted (`1200000` instead of `$1.2M`).
 - Placeholder text shipped in the final file: "Lorem ipsum", "Your text here",
   "TBD".
 - Invented data. If the number is unknown, the slide says so.

@@ -1,6 +1,6 @@
 # Markdown to Word
 
-Verified against: docx 9.7.1 and marked 18.0 (the scripts lockfile), pandoc 3.13
+Verified against: docx 9.7.1 and marked 18.0 (the scripts lockfile), pandoc 3.15
 
 ## Contents
 
@@ -41,10 +41,10 @@ ignored:
 
 ```markdown
 ---
-title: Vendor Report — Q3 Summary
+title: Volunteer Handbook — Reading Room
 date: 2026-09-10
 version: 1.0
-audience: Finance
+audience: Front desk
 ---
 ```
 
@@ -55,8 +55,14 @@ field, so it is populated in the delivered file instead of waiting for the
 reader to update fields.
 
 Supported: ATX headings, paragraphs with bold, italic, strikethrough, inline
-code and links, bullet and ordered lists including nesting, fenced code blocks,
-pipe tables, block quotes, horizontal rules, and images.
+code and links, bullet, ordered and task lists including nesting and
+multi-paragraph items, fenced code blocks, pipe tables with column alignment,
+block quotes around any of these, horizontal rules, and images. Each ordered
+list keeps its own count and start number. Text is set in Arial and code in
+Courier New, so the render breaks lines where Word will.
+
+Not supported: footnotes come out as literal `[^1]` text and HTML tags other
+than `<br>` as literal tags. Use pandoc for a document that relies on either.
 
 Images are resolved relative to the Markdown file. PNG, JPEG, GIF and BMP are
 embedded with their intrinsic size read from the file header and scaled down to
@@ -64,8 +70,8 @@ the 6.27-inch text width of docx's default A4 page; anything else, including
 SVG, becomes a visible `[unsupported image format]` note rather than a silent
 omission. Convert SVG to PNG first.
 
-To extend the converter, add a `case` to `blockParagraphs` for the token type
-`marked` produces. Print `marked.lexer(text)` for an unfamiliar construct rather
+To extend the converter, add a `case` for the token type `marked` produces, to
+`blockParagraphs` for a block or `inlineRuns` for inline text. Print `marked.lexer(text)` for an unfamiliar construct rather
 than guessing the token shape.
 
 ## Path B: pandoc with a reference document
@@ -85,7 +91,7 @@ Callouts use a div with an explicit style name:
 
 ```markdown
 ::: {custom-style="Warning"}
-Signing before the audit closes carries risk.
+The lift is out of service until Thursday.
 :::
 ```
 
@@ -93,7 +99,7 @@ The style has to exist in the reference document, spelled exactly as in Word,
 including spaces and capitalisation. When it does not, pandoc creates a style of
 that name inheriting from body text and says nothing, so the block renders as
 an ordinary paragraph and the callout appears to have done nothing.
-`[verified: pandoc 3.13]` To tell the two cases apart, look the name up in the
+`[verified: pandoc 3.15]` To tell the two cases apart, look the name up in the
 packed `word/styles.xml`: a style pandoc invented has only `w:name`, `w:basedOn
 w:val="BodyText"` and `w:qFormat`, with none of the shading or border you
 designed.

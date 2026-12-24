@@ -1,6 +1,6 @@
 # Tracked changes and comments in Word documents
 
-Verified against: WordprocessingML (ECMA-376), pandoc 3.13, LibreOffice 26.2
+Verified against: WordprocessingML (ECMA-376), pandoc 3.15, LibreOffice 26.8
 
 ## Contents
 
@@ -30,9 +30,10 @@ Every revision element carries the same three attributes:
 | `w:author` | Shown in the review pane; use one consistent author name |
 | `w:date` | ISO 8601 with `Z`, for example `2026-09-10T00:00:00Z` |
 
-Duplicate `w:id` values are the most common self-inflicted wound: Word groups
-revisions by id, so two unrelated edits sharing an id accept and reject
-together. Allocate ids from one counter above the highest id already present.
+Duplicate `w:id` values are the most common self-inflicted wound: the standard
+defines the attribute as a unique annotation identifier, so what a consumer does
+with two edits sharing one is undefined. Allocate ids from one counter above the
+highest id already present. `[official]`
 
 ## Insertions
 
@@ -41,7 +42,7 @@ still lives in `<w:t>`.
 
 ```xml
 <w:ins w:id="102" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
-  <w:r><w:t>30</w:t></w:r>
+  <w:r><w:t>8</w:t></w:r>
 </w:ins>
 ```
 
@@ -49,13 +50,14 @@ still lives in `<w:t>`.
 
 Wrap the removed runs in `<w:del>` **and** change every `<w:t>` inside them to
 `<w:delText>` (and any field `<w:instrText>` to `<w:delInstrText>`). This is
-the step people miss. A `<w:del>` containing `<w:t>` is contradictory: consumers
-treat the text as still present, so rejecting the revision leaves the text there
-twice and accepting it leaves it there once.
+the step people miss: the standard requires `<w:delText>` for all text inside a
+deleted region. `[official]` pandoc and LibreOffice read a leftover `<w:t>`
+anyway, so the mistake passes every check made with them and surfaces only on the
+reviewer's machine. `[verified: pandoc 3.15, LibreOffice 26.8]`
 
 ```xml
 <w:del w:id="101" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
-  <w:r><w:delText>60</w:delText></w:r>
+  <w:r><w:delText>6</w:delText></w:r>
 </w:del>
 ```
 
@@ -78,7 +80,7 @@ properties:
     </w:rPr>
   </w:pPr>
   <w:del w:id="104" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
-    <w:r><w:delText>Either party may terminate with 30 days written notice.</w:delText></w:r>
+    <w:r><w:delText>Parking behind the building is free on Sundays.</w:delText></w:r>
   </w:del>
 </w:p>
 ```
@@ -115,7 +117,7 @@ the *previous* properties:
       <w:rPr/>
     </w:rPrChange>
   </w:rPr>
-  <w:t>net 30</w:t>
+  <w:t>reading room</w:t>
 </w:r>
 ```
 
@@ -136,37 +138,41 @@ appearance.
 
 ```xml
 <!-- before -->
-<w:r><w:t xml:space="preserve">Payment terms are net 60 from receipt.</w:t></w:r>
+<w:r><w:t xml:space="preserve">The library closes at 6 pm on Fridays.</w:t></w:r>
 
 <!-- after -->
-<w:r><w:t xml:space="preserve">Payment terms are net </w:t></w:r>
+<w:r><w:t xml:space="preserve">The library closes at </w:t></w:r>
 <w:del w:id="101" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
-  <w:r><w:delText>60</w:delText></w:r>
+  <w:r><w:delText>6</w:delText></w:r>
 </w:del>
 <w:ins w:id="102" w:author="Reviewer" w:date="2026-09-10T00:00:00Z">
-  <w:r><w:t>30</w:t></w:r>
+  <w:r><w:t>8</w:t></w:r>
 </w:ins>
-<w:r><w:t xml:space="preserve"> from receipt.</w:t></w:r>
+<w:r><w:t xml:space="preserve"> pm on Fridays.</w:t></w:r>
 ```
 
 ## Verifying revisions
 
 A rendered page is the wrong gate for redlining: LibreOffice draws both the
-deleted and the inserted text, so the preview reads `net 6030` and looks broken
+deleted and the inserted text, so the preview reads `68 pm` and looks broken
 when the markup is in fact correct. `[verified]`
 
 Check the two resolved versions instead — they are the only thing the reviewer
 will ever see:
 
 ```bash
-pandoc --track-changes=reject -f docx -t plain edited.docx   # must read "net 60"
-pandoc --track-changes=accept -f docx -t plain edited.docx   # must read "net 30"
+pandoc --track-changes=reject -f docx -t plain edited.docx   # must read "6 pm"
+pandoc --track-changes=accept -f docx -t plain edited.docx   # must read "8 pm"
 pandoc --track-changes=all    -f docx -t markdown edited.docx  # lists author and date
 ```
 
-If reject does not reproduce the original text, the deletion markup is wrong. If
-accept still shows the old text, the runs were not converted to `<w:delText>`.
-`[verified]`
+If reject does not reproduce the original text or accept still shows the old
+text, a run sits outside the element it belongs to. `[verified]` Neither view
+notices the wrong text element, so check that in the unpacked part:
+
+```bash
+xmllint --xpath 'count(//*[local-name()="del"]//*[local-name()="t"])' work/word/document.xml   # must print 0
+```
 
 ## Comments: the six parts
 
@@ -187,7 +193,7 @@ In the document body, a comment spans a range:
 
 ```xml
 <w:commentRangeStart w:id="1"/>
-<w:r><w:t>net 30</w:t></w:r>
+<w:r><w:t>8 pm</w:t></w:r>
 <w:commentRangeEnd w:id="1"/>
 <w:r>
   <w:rPr><w:rStyle w:val="CommentReference"/></w:rPr>
@@ -201,8 +207,10 @@ Checklist for a first comment:
 - Add a relationship for each new part in `word/_rels/document.xml.rels`.
 - Keep `w:id` consistent across `commentRangeStart`, `commentRangeEnd`,
   `commentReference` and `word/comments.xml`.
-- A missing `commentRangeEnd` or an id that matches nothing makes Word report
-  the file as unreadable and offer to repair it.
+- Write the range start and end as a pair: a document with only one of the two is
+  non-conformant, and a start without an end anchors the comment to a point
+  instead of the text. The same goes for an id with no entry in
+  `word/comments.xml`. `[official]`
 
 Word tolerates `commentsExtended`, `commentsIds`, `commentsExtensible` and
 `people` being absent — they only add threading and identity. Start with
@@ -211,7 +219,7 @@ Word tolerates `commentsExtended`, `commentsIds`, `commentsExtensible` and
 ## Reading a document that already has revisions
 
 Extraction defaults hide pending edits. `pandoc -f docx` behaves as
-`--track-changes=accept`, so a contract with unaccepted redlines reads as if the
+`--track-changes=accept`, so a document with unaccepted redlines reads as if the
 redlines were already agreed. `[verified]` When the point of reading is to
 report what is pending, use `--track-changes=all` and say who proposed what.
 

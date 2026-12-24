@@ -1,6 +1,6 @@
 # Spreadsheets with openpyxl
 
-Verified against: openpyxl 3.1, pandas 2.x, LibreOffice 26.2
+Verified against: openpyxl 3.1, pandas 3.1, LibreOffice 26.8
 
 ## Contents
 
@@ -53,6 +53,10 @@ Verified against: openpyxl 3.1, pandas 2.x, LibreOffice 26.2
   inspect the zip archive for `<xdr:sp ` (with trailing space) inside
   `xl/drawings/*.xml` or any `xl/slicers/` part. If present, warn the user or
   patch the worksheet XML directly instead of round-tripping through openpyxl.
+  A patched cell leaves the cached results of its dependants stale; the
+  recalculation gate checks the new results but does not write them back, so
+  set `fullCalcOnLoad="1"` on `<calcPr>` in `xl/workbook.xml` to make Excel
+  recompute on open.
 - **Mixed inline cell formatting is flattened unless `rich_text=True`.** Plain
   `load_workbook(path)` turns a cell containing partly bold or coloured text
   into a plain `str` and discards its run styles on save. Pass
@@ -83,39 +87,37 @@ from openpyxl.utils import get_column_letter
 
 wb = Workbook()
 ws = wb.active
-ws.title = "Model"
+ws.title = "Plan"
 
 ws["A1"] = "Assumptions"
 ws["A1"].font = Font(bold=True)
-ws["A2"], ws["B2"] = "Growth rate", 0.12
-ws["A3"], ws["B3"] = "COGS % of revenue", 0.40
-for cell in ("B2", "B3"):
-    ws[cell].number_format = "0.0%"
+ws["A2"], ws["B2"] = "Attrition per quarter", 0.08
+ws["A3"], ws["B3"] = "Licence cost per seat", 45
+ws["B2"].number_format = "0.0%"
+ws["B3"].number_format = "#,##0"
 
-ws["A5"] = "Year"
-for i, year in enumerate([2026, 2027, 2028]):
-    ws.cell(row=5, column=2 + i, value=year)
+ws["A5"] = "Quarter"
+for i, quarter in enumerate(["Q1", "Q2", "Q3"]):
+    ws.cell(row=5, column=2 + i, value=quarter)
 
-ws["A6"] = "Revenue"
-ws["B6"] = 1_200_000                       # the only hardcoded figure: the actual
-ws["C6"] = "=B6*(1+$B$2)"                  # everything else derives from B2/B3
-ws["D6"] = "=C6*(1+$B$2)"
+ws["A6"] = "Seats"
+ws["B6"] = 240                             # the only hardcoded figure: the actual
+ws["C6"] = "=B6*(1-$B$2)"                  # everything else derives from B2/B3
+ws["D6"] = "=C6*(1-$B$2)"
 
-ws["A7"] = "COGS"
-ws["A8"] = "Gross profit"
-ws["A9"] = "Gross margin"
+ws["A7"] = "Licence cost"
+ws["A8"] = "Share of Q1 cost"
 for col in "BCD":
     ws[f"{col}7"] = f"={col}6*$B$3"
-    ws[f"{col}8"] = f"={col}6-{col}7"
-    ws[f"{col}9"] = f"={col}8/{col}6"
-    ws[f"{col}9"].number_format = "0.0%"
-    for row in (6, 7, 8):
+    ws[f"{col}8"] = f"={col}7/$B$7"
+    ws[f"{col}8"].number_format = "0.0%"
+    for row in (6, 7):
         ws[f"{col}{row}"].number_format = "#,##0"
 
 ws.freeze_panes = "B6"
 for col in range(1, 5):
     ws.column_dimensions[get_column_letter(col)].width = 22 if col == 1 else 14
-wb.save("model.xlsx")
+wb.save("seats.xlsx")
 ```
 
 Two habits carry most of the value: absolute references (`$B$2`) to the
@@ -130,8 +132,8 @@ loading twice:
 ```python
 from openpyxl import load_workbook
 
-formulas = load_workbook("model.xlsx")                 # cell.value is "=B6*(1+$B$2)"
-values = load_workbook("model.xlsx", data_only=True)   # cell.value is 1344000.0 or None
+formulas = load_workbook("seats.xlsx")                 # cell.value is "=B6*(1-$B$2)"
+values = load_workbook("seats.xlsx", data_only=True)   # cell.value is 220.8 or None
 ```
 
 `values` returns `None` for every formula in a file Excel has never opened.
@@ -146,7 +148,7 @@ formulas, so use it for analysis and openpyxl for the deliverable.
 
 ```python
 ws.merge_cells("A1:C1")
-ws["A1"] = "Quarterly Report"    # anchor only
+ws["A1"] = "Seat plan"    # anchor only
 ws["A1"].alignment = Alignment(horizontal="center")
 ```
 
@@ -192,7 +194,7 @@ from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.chart.axis import DateAxis
 
 chart = BarChart()
-chart.title = "Revenue by year"
+chart.title = "Seats by quarter"
 chart.roundedCorners = False
 chart.title.overlay = False
 chart.legend.overlay = False
@@ -227,7 +229,9 @@ wb.save("tool.xlsm")   # the extension must stay .xlsm
 ```
 
 Without `keep_vba=True` the macros are stripped silently. Saving an `.xlsm`
-workbook under an `.xlsx` name produces a file Excel refuses to open.
+workbook under an `.xlsx` name produces a file Excel refuses to open. The
+recalculation gate accepts `.xlsm` as input; its `--keep` copy has no macros, so
+deliver the original.
 
 ## Large data
 
@@ -239,8 +243,8 @@ streams rows lazily and must be closed with `wb.close()` when done.
 
 ## Delivery gate
 
-1. `uv run scripts/xlsx_recalc.py model.xlsx` — non-zero exit means an error
-   cell or an uncomputed formula. Never deliver on a non-zero exit.
+1. `uv run scripts/xlsx_recalc.py seats.xlsx` — non-zero exit means an error
+   cell, an uncomputed formula or an array cut to its first value. Never deliver on a non-zero exit.
 2. Reopen with openpyxl (no `data_only`) to confirm the formulas are still
    formulas.
 3. Render the sheet and look at it when layout matters: `#####` columns,

@@ -1,6 +1,6 @@
 # Formulas that survive verification
 
-Verified against: openpyxl 3.1, LibreOffice 26.2.5.2
+Verified against: openpyxl 3.1, LibreOffice 26.8
 
 ## Contents
 
@@ -68,14 +68,28 @@ plainly and needs no prefix.
 
 Getting the prefix right is necessary and not sufficient. `FILTER`, `UNIQUE`,
 `SORT` and `SEQUENCE` return arrays that Excel spills into neighbouring cells,
-and spilling requires metadata (`cm`, the array `ref`) that openpyxl does not
-write. The result: the anchor cell gets the first element and the rest of the
+and a formula assigned as a plain string carries none of the array metadata that
+needs. The result: the anchor cell gets the first element and the rest of the
 answer is lost. `=_xlfn.SEQUENCE(3)` recalculates to `1` with the two
 neighbouring cells empty. `[verified]`
 
-This is the worst failure shape in the whole format, because the recalculation
-scan finds zero errors: a truncated array is not an error value. The workbook
-looks verified and is wrong.
+This is the worst failure shape in the whole format, because a truncated array is
+not an error value: a scan for `#…` cells passes a workbook that is wrong.
+`scripts/xlsx_recalc.py` therefore reports a plain formula whose outermost call
+returns an array as `FIRST VALUE ONLY`.
+
+When the size of the result is known and fixed, a legacy array formula over an
+explicit range keeps every value:
+
+```python
+from openpyxl.worksheet.formula import ArrayFormula
+
+ws["E1"] = ArrayFormula("E1:E3", "=_xlfn.SEQUENCE(3)")   # fills E1, E2 and E3
+```
+
+It does not grow: rows beyond the range are cut off without an error. For a
+result whose size depends on the data, use the equivalents below.
+`[verified: openpyxl 3.1.5, LibreOffice 26.8]`
 
 ## Preferred non-spilling equivalents
 
@@ -109,9 +123,9 @@ want to change.
 - Cross-workbook references (`='[other.xlsx]Sheet1'!A1`) do not recalculate
   headlessly and break as soon as the file moves. Copy the values in.
 - Defined names are more readable than raw addresses in a model that people will
-  edit: `wb.defined_names.add(DefinedName("growth", attr_text="Model!$B$2"))`
+  edit: `wb.defined_names.add(DefinedName("attrition", attr_text="Plan!$B$2"))`
   (never prefix `attr_text` with `=`, or Excel offers repair), then
-  `=B6*(1+growth)`. `[verified: openpyxl 3.1.5]`
+  `=B6*(1-attrition)`. `[verified: openpyxl 3.1.5]`
 
 ## Error values and what causes them
 
@@ -147,8 +161,8 @@ Structure that keeps a model auditable:
   Every driver appears there once, with its unit and source.
 - One row per line item, one column per period, no exceptions. A model where
   2027 lives in a different row than 2026 cannot be audited.
-- No hardcoded numbers in calculation cells. `=B6*1.12` is unmaintainable;
-  `=B6*(1+$B$2)` is the same arithmetic and answers "where does 12% come from".
+- No hardcoded numbers in calculation cells. `=B6*0.92` is unmaintainable;
+  `=B6*(1-$B$2)` is the same arithmetic and answers "where does 8% come from".
 - Units and periods in the row labels: "Revenue ($000s)", "Q3 2026". Format
   zeros as `-` (`$#,##0;($#,##0);"-"`) and years as text or `0` (never `2,026`).
 - A check row where it is cheap — assets minus liabilities minus equity, or
@@ -159,17 +173,22 @@ Structure that keeps a model auditable:
 ## The recalculation gate
 
 ```bash
-uv run scripts/xlsx_recalc.py model.xlsx
+uv run scripts/xlsx_recalc.py seats.xlsx
 ```
 
-It converts the workbook with LibreOffice, which recalculates on load, then
-scans every formula cell for an error literal or a missing value and exits
-non-zero if it finds one. `--json` gives machine-readable findings.
+It converts a copy of the workbook with LibreOffice, scans every formula cell for
+an error literal, a missing value or an array cut to one cell, and exits non-zero
+if it finds one. `--json` gives machine-readable findings.
+
+A plain `soffice --convert-to xlsx` is not a substitute for a file that already
+holds cached values (saved by Excel or LibreOffice, then patched as XML): by
+default LibreOffice trusts them and hands the old results back. The script sets
+its profile to always recalculate. `[verified: LibreOffice 26.8]`
 
 Two limits worth knowing:
 
 - A workbook with no formulas verifies nothing; the script says so explicitly.
-- A truncated dynamic array is not an error value, so the gate cannot catch it.
-  That is why the equivalents table above exists.
+- An array function nested inside another call, or an `ArrayFormula` whose range
+  is too small, is not reported. Prefer the equivalents table above.
 
 <!-- sources: openpyxl-docs, libreoffice-docs, anthropic-xlsx -->

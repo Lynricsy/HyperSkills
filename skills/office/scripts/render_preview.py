@@ -29,7 +29,11 @@ DEFAULT_DPI = 100
 # A conversion of a large deck on a cold LibreOffice profile takes ~10-20s;
 # 180s is generous without hanging a pipeline on a wedged process.
 SOFFICE_TIMEOUT = 180
-OFFICE_SUFFIXES = {".docx", ".doc", ".pptx", ".ppt", ".xlsx", ".xls", ".odt", ".odp", ".ods", ".rtf"}
+OFFICE_SUFFIXES = {
+    ".docx", ".docm", ".dotx", ".doc", ".odt", ".rtf",
+    ".pptx", ".pptm", ".potx", ".ppt", ".odp",
+    ".xlsx", ".xlsm", ".xltx", ".xls", ".ods",
+}
 
 
 def need(tool: str, hint: str) -> str:
@@ -68,17 +72,20 @@ def to_pdf(src: Path, workdir: Path) -> Path:
     return out
 
 
-def rasterise(pdf: Path, outdir: Path, dpi: int, first: int | None, last: int | None) -> list[Path]:
+def rasterise(pdf: Path, workdir: Path, outdir: Path, dpi: int, first: int | None, last: int | None) -> list[Path]:
     pdftoppm = need("pdftoppm", "Install poppler-utils (apt install poppler-utils / brew install poppler).")
-    prefix = outdir / pdf.stem
+    # Rasterise into an empty directory first: outdir may still hold pages of an
+    # earlier, longer version, and listing those would pass off a stale render.
+    pages = workdir / "pages"
+    pages.mkdir()
     cmd = [pdftoppm, "-r", str(dpi), "-png"]
     if first:
         cmd += ["-f", str(first)]
     if last:
         cmd += ["-l", str(last)]
-    cmd += [str(pdf), str(prefix)]
+    cmd += [str(pdf), str(pages / pdf.stem)]
     proc = subprocess.run(cmd, capture_output=True, text=True)
-    images = sorted(outdir.glob(f"{pdf.stem}-*.png"))
+    images = [Path(shutil.move(page, outdir / page.name)) for page in sorted(pages.iterdir())]
     if not images:
         detail = (proc.stderr or "").strip()[:500]
         sys.exit(f"error: pdftoppm produced no images for {pdf.name}.\n{detail}")
@@ -109,7 +116,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="render-preview-") as tmp:
         workdir = Path(tmp)
         pdf = src if src.suffix.lower() == ".pdf" else to_pdf(src, workdir)
-        images = rasterise(pdf, outdir, args.dpi, args.first, args.last)
+        images = rasterise(pdf, workdir, outdir, args.dpi, args.first, args.last)
 
     for image in images:
         print(os.fspath(image))

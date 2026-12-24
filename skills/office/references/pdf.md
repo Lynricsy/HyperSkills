@@ -1,6 +1,6 @@
 # PDF reading, writing and manipulation
 
-Verified against: pypdf 6.21, pdfplumber 0.11, reportlab 5.1, qpdf 12.4, poppler 26.07
+Verified against: pypdf 7.4, pdfplumber 0.11, reportlab 5.2, qpdf 12.4, poppler 26.12
 
 ## Contents
 
@@ -43,7 +43,7 @@ pdfplumber reads; mixing writers on one file is how content ends up duplicated.
 - **Merging PDFs that both contain forms collides field names.** Appending the
   same form twice gives two sets of widgets sharing one set of field names, so
   filling one fills both. Four pages, six widgets, three distinct names.
-  `[verified: pypdf 6.21]` Rename fields before merging, or flatten first.
+  `[verified: pypdf 7.4]` Rename fields before merging, or flatten first.
 - **Page indices are zero-based in pypdf and one-based everywhere in the UI.**
   `reader.pages[0]` is what a user calls page 1. Off-by-one here produces a
   plausible-looking wrong document.
@@ -66,18 +66,18 @@ from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
 styles = getSampleStyleSheet()
-doc = SimpleDocTemplate("report.pdf", pagesize=LETTER,
+doc = SimpleDocTemplate("rooms.pdf", pagesize=LETTER,
                         leftMargin=inch, rightMargin=inch,
                         topMargin=inch, bottomMargin=inch)
 story = [
-    Paragraph("Q3 Vendor Report", styles["Title"]),
+    Paragraph("Meeting Rooms", styles["Title"]),
     Spacer(1, 12),
-    Paragraph("Revenue grew 12% quarter over quarter.", styles["BodyText"]),
+    Paragraph("Rooms can be booked up to four weeks ahead.", styles["BodyText"]),
     Spacer(1, 12),
     Table(
-        [["Metric", "Value"], ["Revenue", "1,200,000"]],
+        [["Room", "Seats"], ["Reading room", "48"]],
         style=TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DEE6F1")),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E2EFDA")),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
             ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
         ]),
@@ -90,21 +90,21 @@ Notes that save a rebuild:
 
 - Paragraph text is mini-HTML: `<b>`, `<i>`, `<font color="...">`, `<super>`,
   `<sub>`, `<br/>`. Escape a literal `&`, `<` or `>` (`&amp;`, `&lt;`, `&gt;`):
-  unescaped, `AT&T` prints as `AT&T;`, anything shaped like a tag (`x<y>z`)
+  unescaped, `R&D` prints as `R&D;`, anything shaped like a tag (`x<y>z`)
   vanishes without a word, and an unclosed tag raises `ValueError`.
-  `[verified: reportlab 5.1]`
+  `[verified: reportlab 5.2]`
 - Use plain ASCII hyphens and markup tags for sub/superscripts. Built-in Type 1
   fonts (WinAnsiEncoding) lack Unicode subscript/superscript glyphs (`₀–₉`,
   `⁰¹⁴–⁹`) as well as non-breaking/Unicode/figure hyphens (U+2010–U+2012), so
   raw Unicode characters render as solid black boxes; en and em dashes are fine.
-  Write `H<sub>2</sub>O` and `10<super>4</super> Pa` in `Paragraph` markup (or
-  adjust font size and y-offset manually on a canvas). `[verified: reportlab 5.1]`
+  Write `x<sub>1</sub>` and `s<super>-1</super>` in `Paragraph` markup (or
+  adjust font size and y-offset manually on a canvas). `[verified: reportlab 5.2]`
 - Register a TTF before using a non-standard font
-  (`pdfmetrics.registerFont(TTFont("Inter", "Inter-Regular.ttf"))`); there is
+  (`pdfmetrics.registerFont(TTFont("Lora", "Lora-Regular.ttf"))`); there is
   no fallback, so an unregistered name fails the build — `KeyError` from
   `canvas.setFont`, `ValueError` from a `Paragraph` style. For `<b>`/`<i>`
   inside paragraphs, also map the family's faces with `registerFontFamily`.
-  `[verified: reportlab 5.1]`
+  `[verified: reportlab 5.2]`
 - Page numbers come from an `onPage` callback that draws on the canvas.
 
 ## Merge, split, rotate, reorder
@@ -166,7 +166,7 @@ r = PdfReader("report.pdf")
 print(r.metadata.title, r.metadata.author, len(r.pages))
 
 w = PdfWriter(clone_from="report.pdf")
-w.add_metadata({"/Title": "Q3 Vendor Report", "/Author": "Finance"})
+w.add_metadata({"/Title": "Meeting Rooms", "/Author": "Front desk"})
 w.write("report.pdf")
 ```
 
@@ -179,14 +179,14 @@ leave `/Producer` as the default library string look unfinished.
 stamp = PdfReader("watermark.pdf").pages[0]
 w = PdfWriter(clone_from="report.pdf")
 for page in w.pages:
-    page.merge_page(stamp)          # stamp on top
+    page.merge_page(stamp)               # stamp on top
+    # page.merge_page(stamp, over=False) # stamp underneath the content
     # page.merge_transformed_page(stamp, Transformation().translate(tx=0, ty=0))
 w.write("stamped.pdf")
 ```
 
-`merge_page` draws the stamp over existing content; to put it underneath, merge
-in the other direction — start from the stamp and merge the page onto it. Sizes
-are not reconciled automatically: a Letter stamp on an A4 page lands off-centre,
+An opaque stamp on top hides the page, so give it transparency or pass
+`over=False`. `[verified: pypdf 7.4]` Sizes are not reconciled automatically: a Letter stamp on an A4 page lands off-centre,
 so generate the stamp at the target page size.
 
 ## Encryption
@@ -196,6 +196,10 @@ w = PdfWriter(clone_from="report.pdf")
 w.encrypt(user_password="", owner_password="secret", algorithm="AES-256")
 w.write("protected.pdf")
 ```
+
+AES needs the `cryptography` package, which `pypdf` alone does not install: use
+`pypdf[crypto]`, or `encrypt` fails with `DependencyError`. The same goes for
+reading an AES-encrypted file. `[verified: pypdf 7.4]`
 
 An empty user password with a set owner password gives "opens freely, editing
 restricted". Encryption is advisory: every reader can ignore permission flags.
@@ -221,7 +225,7 @@ image matters more than its bytes.
 qpdf --replace-input broken.pdf
 
 # split into single pages
-qpdf --split-pages=1 in.pdf page.pdf        # -> page-01.pdf, page-02.pdf, ...
+qpdf --split-pages=1 in.pdf page.pdf        # -> page-1.pdf, ... (page-01.pdf from 10 pages up)
 
 # page subset
 qpdf in.pdf --pages . 3-5 -- out.pdf

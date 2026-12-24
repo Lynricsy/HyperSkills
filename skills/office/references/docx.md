@@ -1,6 +1,6 @@
 # Creating Word documents with docx-js
 
-Verified against: docx 9.16.2, python-docx 1.2, LibreOffice 26.8, pandoc 3.14
+Verified against: docx 9.19.0, python-docx 1.2, LibreOffice 26.8, pandoc 3.15
 
 ## Contents
 
@@ -53,21 +53,20 @@ what makes them expensive.
   `style: "Quote"` when no such style is defined leaves the paragraph with
   default formatting and no error. Define custom styles in the `Document`
   constructor, or use the built-in `heading:` property.
-- **Landscape swaps `width` and `height` internally.** To build a US Letter
-  landscape section, pass portrait dimensions (`width: 12240, height: 15840`)
-  together with `orientation: PageOrientation.LANDSCAPE`; docx-js swaps them
-  into `<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>`. Passing
-  `15840 × 12240` with `LANDSCAPE` swaps them back into a portrait frame.
-  `[verified: docx 9.16.2]`
+- **Landscape swaps `width` and `height` internally.** Pass the portrait
+  dimensions of the paper together with `orientation: PageOrientation.LANDSCAPE`.
+  For A4 that is `width: 11906, height: 16838`, which docx-js writes as
+  `<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>`. Dimensions that are
+  already landscape get swapped back into a portrait frame.
+  `[verified: docx 9.19.0]`
 - **Percentage table widths break in Google Docs.** A `Table` without explicit
   DXA sizing collapses in Word or loses proportions in Google Docs. Set dual
   DXA widths — `columnWidths` on the `Table` (populating `<w:tblGrid>`) **and**
   `width: { size, type: WidthType.DXA }` on every `TableCell` — summing to the
-  page's text width (for example, `12960` DXA on US Letter landscape with 1-in
-  margins, or `9360` DXA on Letter portrait).
+  page's text width: page width as laid out, minus both side margins.
 - **`ShadingType.SOLID` renders solid black.** In OOXML shading, `val="solid"`
   paints 100% of the foreground pattern colour (`auto` = black) over the fill.
-  Always use `ShadingType.CLEAR` with `fill: "DEE6F1"`. `[verified: docx 9.16.2]`
+  Always use `ShadingType.CLEAR` and put the colour in `fill`. `[verified: docx 9.16.2]`
 - **Literal `\n` and literal `•` break document structure.** Never embed `\n`
   inside a `TextRun` (use separate `Paragraph` elements, or `break: 1`), and
   never simulate bullets with literal `•` characters (define a `numbering`
@@ -86,7 +85,7 @@ import fs from "node:fs";
 
 const doc = new Document({
   creator: "Reporting",
-  title: "Q3 Vendor Report",
+  title: "Volunteer Handbook",
   // Arial, Times New Roman and Courier New have metric-compatible substitutes
   // on Linux, so a LibreOffice render matches Word's line breaks.
   styles: { default: { document: { run: { font: "Arial", size: 22 } } } },
@@ -96,21 +95,21 @@ const doc = new Document({
       children: [
         new Paragraph({
           heading: HeadingLevel.HEADING_1,
-          children: [new TextRun({ text: "Q3 Vendor Report", color: "1F3864" })],
+          children: [new TextRun({ text: "Volunteer Handbook", color: "0F5132" })],
         }),
-        new Paragraph({ children: [new TextRun("Revenue grew 12% quarter over quarter.")] }),
+        new Paragraph({ children: [new TextRun("The reading room opens at nine.")] }),
       ],
     },
   ],
 });
 
-fs.writeFileSync("report.docx", await Packer.toBuffer(doc));
+fs.writeFileSync("handbook.docx", await Packer.toBuffer(doc));
 ```
 
 Units are the ones Word uses, and they differ per property: `size` is
 half-points (22 = 11 pt), margins and indents are twentieths of a point
-(1440 = 1 inch), and image transformations are pixels at 96 per inch
-(624 = 6.5 inches) — not points. `[verified: docx 9.15.1]`
+(1440 = 1 inch), and image transformations are pixels at 96 per inch, not
+points. `[verified: docx 9.19.0]`
 
 ## Headings and styles
 
@@ -141,27 +140,27 @@ Then `new Paragraph({ style: "Callout", children: [...] })`. The `id` is what
 ## Tables
 
 ```js
-// US Letter portrait with 1-in margins leaves 9360 DXA (6.5 in) of text width.
+// A4 portrait with 1-in margins leaves 11906 - 2 * 1440 = 9026 DXA of text width.
 // Setting table width, columnWidths, and every cell width in DXA keeps layout
 // identical across Word and Google Docs (WidthType.PERCENTAGE breaks in Docs).
-const COL = [4680, 4680];
+const COL = [6000, 3026];
 new Table({
-  width: { size: 9360, type: WidthType.DXA },
+  width: { size: 9026, type: WidthType.DXA },
   columnWidths: COL,
   rows: [
     new TableRow({
       tableHeader: true, // repeats the row when the table breaks across pages
-      children: ["Metric", "Value"].map(
+      children: ["Room", "Capacity"].map(
         (t, i) =>
           new TableCell({
             width: { size: COL[i], type: WidthType.DXA },
-            shading: { type: ShadingType.CLEAR, fill: "DEE6F1" }, // never SOLID
+            shading: { type: ShadingType.CLEAR, fill: "E2EFDA" }, // never SOLID
             children: [new Paragraph({ children: [new TextRun({ text: t, bold: true })] })],
           })
       ),
     }),
     new TableRow({
-      children: ["Revenue", "1,200,000"].map(
+      children: ["Reading room", "48"].map(
         (t, i) =>
           new TableCell({
             width: { size: COL[i], type: WidthType.DXA },
@@ -188,9 +187,9 @@ new Paragraph({
   children: [
     new ImageRun({
       type: "png",
-      data: fs.readFileSync("chart.png"),
-      altText: { name: "chart", description: "Revenue by quarter", title: "chart" },
-      transformation: { width: 600, height: 333 }, // pixels at 96 per inch, not points
+      data: fs.readFileSync("floorplan.png"), // 1200 x 900 px
+      altText: { name: "floorplan", description: "Ground floor plan", title: "floorplan" },
+      transformation: { width: 480, height: 360 }, // 5 in wide: 5 * 96 px, not 5 * 72 pt
     }),
   ],
 });
@@ -199,9 +198,9 @@ new Paragraph({
 Compute the height from the real pixel dimensions instead of guessing, or the
 image is stretched. With no `size` in the section properties docx writes an A4
 page, and its 1-inch default margins leave 9026 twips (about 6.27 in, 601 px)
-of text width; a Letter page (`size: { width: 12240, height: 15840 }`) leaves
-6.5 in = 624 px. Sizing in points instead (468 for 6.5 in) yields an image a
-quarter narrower than intended. `[verified: docx 9.15.1]`
+of text width. US Letter (12240 x 15840 twips) has to be asked for with `size`.
+For a full-width image divide the text width in twips by 15 to get pixels; a
+size worked out in points comes out a quarter too narrow. `[verified: docx 9.19.0]`
 
 ## Page breaks, sections, headers and footers
 
@@ -226,7 +225,7 @@ That is expected, not a defect. `[verified: docx 9.15.1]`
 When the contents list must carry page numbers without user interaction, pass
 `pageNumbers: estimatePageNumbers` (from `docx/layout`) to the `Document`,
 which lays the pages out as Word would and writes the numbers into the field;
-a number it cannot work out stays blank. `[verified: docx 9.15.1]`
+a number it cannot work out stays blank. `[verified: docx 9.19.0]`
 
 ## Reading a document
 

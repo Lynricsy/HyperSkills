@@ -8,7 +8,8 @@
 openpyxl writes formula strings without evaluating them, so a workbook it
 produced carries no cached values at all: every formula is unverified until
 something recalculates it. This converts the file with LibreOffice (which
-recalculates on load) and scans the result for error values.
+recalculates on load) and scans the result for error values, and for
+array-returning functions whose result was cut to one cell.
 
 Exit codes: 0 clean, 1 errors or uncomputed formulas found, 2 tooling problem.
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +26,7 @@ import tempfile
 from pathlib import Path
 
 from openpyxl import load_workbook
+from openpyxl.worksheet.formula import ArrayFormula
 
 # Every Excel error literal a recalculation can leave in a cell. #SPILL! and
 # #CALC! only appear for dynamic-array formulas; the rest predate Excel 2007.
@@ -41,6 +44,26 @@ ERROR_VALUES = frozenset(
         "#GETTING_DATA",
     }
 )
+# Functions that return a range. As the outermost call of an ordinary formula
+# cell only the first value is kept, which is not an error value, so the scan
+# has to look for the formula itself. An ArrayFormula with a ref keeps them all.
+ARRAY_RESULT = re.compile(
+    r"=(?:_xlfn\.)?(?:_xlws\.)?(?:FILTER|UNIQUE|SORT|SORTBY|SEQUENCE|RANDARRAY|TEXTSPLIT|VSTACK|HSTACK"
+    r"|TOCOL|TOROW|WRAPROWS|WRAPCOLS|TAKE|DROP|EXPAND|CHOOSECOLS|CHOOSEROWS)\(",
+    re.IGNORECASE,
+)
+MACRO_FREE = ".xlsx"
+SUFFIXES = {MACRO_FREE, ".xlsm"}
+# LibreOffice trusts cached values in an .xlsx by default, so a file whose XML was
+# patched by hand, or last saved by Excel, would be scanned with its old results.
+# 0 is "always recalculate" for Excel 2007 and later files.
+ALWAYS_RECALCULATE = """<?xml version="1.0" encoding="UTF-8"?>
+<oor:items xmlns:oor="http://openoffice.org/2001/registry">
+<item oor:path="/org.openoffice.Office.Calc/Formula/Load">
+<prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop>
+</item>
+</oor:items>
+"""
 # See render_preview.py: a private LibreOffice profile is the difference between
 # a real conversion and a silent no-op when another soffice is already running.
 PROFILE_ENV = "-env:UserInstallation=file://{path}"
@@ -58,7 +81,9 @@ def recalculate(src: Path, workdir: Path) -> Path:
         )
         raise SystemExit(2)
     profile = workdir / "lo-profile"
-    profile.mkdir(parents=True, exist_ok=True)
+    (profile / "user").mkdir(parents=True)
+    (profile / "user" / "registrymodifications.xcu").write_text(ALWAYS_RECALCULATE, encoding="utf-8")
+    outdir = workdir / "out"
     cmd = [
         soffice,
         PROFILE_ENV.format(path=profile),
@@ -67,7 +92,7 @@ def recalculate(src: Path, workdir: Path) -> Path:
         "--convert-to",
         "xlsx",
         "--outdir",
-        str(workdir),
+        str(outdir),
         str(src),
     ]
     try:
@@ -75,7 +100,7 @@ def recalculate(src: Path, workdir: Path) -> Path:
     except subprocess.TimeoutExpired:
         print(f"error: LibreOffice did not finish recalculating within {SOFFICE_TIMEOUT}s.", file=sys.stderr)
         raise SystemExit(2) from None
-    out = workdir / (src.stem + ".xlsx")
+    out = outdir / (src.stem + MACRO_FREE)
     if not out.exists():
         detail = (proc.stderr or proc.stdout or "").strip()[:500]
         print(f"error: LibreOffice produced no output for {src.name}.\n{detail}", file=sys.stderr)
@@ -93,7 +118,8 @@ def scan(recalced: Path) -> tuple[list[dict[str, str]], int]:
         vsheet = values[name]
         for row in fsheet.iter_rows():
             for cell in row:
-                formula = cell.value
+                spilled = isinstance(cell.value, ArrayFormula)
+                formula = cell.value.text if spilled else cell.value
                 if not isinstance(formula, str) or not formula.startswith("="):
                     continue
                 formula_count += 1
@@ -119,22 +145,34 @@ def scan(recalced: Path) -> tuple[list[dict[str, str]], int]:
                             "result": "NOT COMPUTED",
                         }
                     )
+                elif not spilled and ARRAY_RESULT.match(formula):
+                    findings.append(
+                        {
+                            "sheet": name,
+                            "cell": cell.coordinate,
+                            "formula": formula,
+                            "result": "FIRST VALUE ONLY",
+                        }
+                    )
     return findings, formula_count
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("file", help=".xlsx workbook to recalculate")
+    ap.add_argument("file", help=".xlsx or .xlsm workbook to recalculate")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
-    ap.add_argument("--keep", help="also write the recalculated copy here")
+    ap.add_argument("--keep", help="also write the recalculated copy here, as .xlsx without macros")
     args = ap.parse_args()
 
     src = Path(args.file).expanduser()
     if not src.exists():
         print(f"error: {src} does not exist.", file=sys.stderr)
         return 2
-    if src.suffix.lower() != ".xlsx":
-        print(f"error: expected an .xlsx file, got '{src.suffix}'.", file=sys.stderr)
+    if src.suffix.lower() not in SUFFIXES:
+        print(f"error: expected one of {', '.join(sorted(SUFFIXES))}, got '{src.suffix}'.", file=sys.stderr)
+        return 2
+    if args.keep and Path(args.keep).suffix.lower() != MACRO_FREE:
+        print(f"error: --keep writes a macro-free workbook, so its name must end in {MACRO_FREE}.", file=sys.stderr)
         return 2
 
     with tempfile.TemporaryDirectory(prefix="xlsx-recalc-") as tmp:

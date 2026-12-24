@@ -1,6 +1,6 @@
 # PDF forms, tables and OCR
 
-Verified against: pypdf 6.21, pdfplumber 0.11, tesseract 5.5, poppler 26.07
+Verified against: pypdf 7.4, pdfplumber 0.11, tesseract 5.5, poppler 26.12
 
 ## Contents
 
@@ -19,19 +19,26 @@ Verified against: pypdf 6.21, pdfplumber 0.11, tesseract 5.5, poppler 26.07
 whether the file has an AcroForm. Find out first:
 
 ```bash
-uv run scripts/pdf_form_fields.py list intake.pdf
+uv run scripts/pdf_form_fields.py list permit.pdf
 ```
 
 ```
-intake.pdf: 3 field(s), 2 page(s)
-  vendor_name  [text]  value=''
-  amount  [text]  value=''
-  approved  [button]  value='/Off'  states=['/Off', '/Yes']
+permit.pdf: 4 field(s), 1 page(s)
+  holder.name  [text]  value=''
+  holder.zone  [choice]  value='A'  options=['A', 'B', 'C']
+  resident  [button]  value='/Off'  states=['/Off', '/On']
+  duration  [button]  value=None  states=['/Off', '/day', '/month', '/year']
 ```
 
-No output rows means no AcroForm, and the overlay path below is the only option.
+When it reports no AcroForm fields, the overlay path below is the only option.
 The equivalent in code is `PdfReader(path).get_fields()`, which returns `None`
-or an empty dict for a flat document.
+or an empty dict for a flat document. It also lists the grouping nodes of a
+nested form, which have no type and take no value.
+
+Names are fully qualified: a field `name` inside a group `holder` is
+`holder.name`. Forms built in Acrobat or LiveCycle nest several levels
+(`form1[0].Page1[0].f1_01[0]`), while the widget's own `/T` holds only the last
+part, so matching widgets by `/T` finds nothing. `[verified: pypdf 7.4]`
 
 Field types come from `/FT`: `/Tx` text, `/Btn` button (checkbox, radio, push),
 `/Ch` choice (dropdown, list), `/Sig` signature.
@@ -39,35 +46,31 @@ Field types come from `/FT`: `/Tx` text, `/Btn` button (checkbox, radio, push),
 ## Filling text fields
 
 ```bash
-uv run scripts/pdf_form_fields.py fill intake.pdf filled.pdf \
-  --set vendor_name="Acme Ltd" --set amount=42000
+uv run scripts/pdf_form_fields.py fill permit.pdf filled.pdf \
+  --set holder.name="Riverside Club" --set duration=/month
 ```
 
-The script rejects a field name that does not exist and prints the available
-names, because pypdf's own behaviour is to accept the unknown key and write
-nothing. It also re-reads the output and fails if a value did not stick.
+The script rejects a field name, button state or list choice that does not exist
+and prints the valid ones, because pypdf's own behaviour is to accept the unknown
+name and write nothing. It also re-reads the output and fails if a value did not
+stick.
 
 In code:
 
 ```python
-from pypdf import PdfReader, PdfWriter
+from pypdf import PdfWriter
 
-writer = PdfWriter(clone_from="intake.pdf")
-for page in writer.pages:
-    names = {a.get_object().get("/T") for a in (page.get("/Annots") or [])}
-    subset = {k: v for k, v in updates.items() if k in names}
-    if subset:
-        writer.update_page_form_field_values(page, subset, auto_regenerate=False)
+writer = PdfWriter(clone_from="permit.pdf")
+writer.update_page_form_field_values(None, updates, auto_regenerate=False)
 writer.write("filled.pdf")
 ```
 
-Two details matter. `update_page_form_field_values` only touches widgets on the
-page it is given, so passing every page a full update dict logs a warning per
-page that owns none of the fields. And pass `auto_regenerate=False`: pypdf
-writes each widget's appearance stream itself, while the default `True` sets
-`/NeedAppearances`, which makes the viewer re-render the fields and may raise a
-"save changes" dialog when the recipient opens the file — pypdf's own forms
-guide recommends `False`. `[verified: pypdf 6.21]`
+`None` as the page means every page; passing a single page fills only the widgets
+on that one. And pass `auto_regenerate=False`: pypdf writes each widget's
+appearance stream itself, while the default `True` sets `/NeedAppearances`, which
+makes the viewer re-render the fields and may raise a "save changes" dialog when
+the recipient opens the file — pypdf's own forms guide recommends `False`.
+`[verified: pypdf 7.4]`
 
 ## Checkboxes and radio groups
 
@@ -76,11 +79,12 @@ appearance-state name **including the leading slash**. Read the states from
 `/AP /N`, then use one of them.
 
 ```python
-annot.get("/AP").get("/N").keys()   # dict_keys(['/Off', '/Yes'])
+annot.get("/AP").get("/N").keys()   # dict_keys(['/Off', '/On'])
 ```
 
-`True`, `"Yes"`, `"1"` and `"/1"` all leave the box at `/Off` with no error
-raised. `"/Yes"` sets both `/V` and the widget's `/AS`. `[verified: pypdf 6.21]`
+A boolean, the state name without its slash, or another widget's state all leave
+the box at `/Off` with no error raised. The exact name sets both `/V` and the
+widget's `/AS`. `[verified: pypdf 7.4]`
 
 The on-state name is per widget: `/Yes`, `/On`, `/1` and `/Choice1` are all
 common. Radio groups work the same way — one field, one on-state per button,
@@ -89,27 +93,37 @@ and setting the field to a state selects the matching button.
 ## Flattening
 
 A filled form still is a form: the recipient can edit it. To hand over
-something fixed, flatten it: pypdf turns field values into page content and
-then drops the widgets.
+something fixed, flatten it, which turns each field's appearance into page
+content and drops the widgets:
+
+```bash
+qpdf --flatten-annotations=all filled.pdf flat.pdf
+```
+
+From Python alone, pypdf does the same in three steps, except for radio groups:
 
 ```python
-writer = PdfWriter(clone_from="filled.pdf")
-for page in writer.pages:
-    names = {a.get_object().get("/T") for a in (page.get("/Annots") or [])}
-    subset = {k: v for k, v in values.items() if k in names}
-    if subset:
-        writer.update_page_form_field_values(page, subset, auto_regenerate=False, flatten=True)
+reader = PdfReader("filled.pdf")
+writer = PdfWriter(clone_from=reader)
+# None as a value draws what the field already holds; name every field, because
+# one left out here disappears with its widget
+current = dict.fromkeys(reader.get_fields())
+writer.update_page_form_field_values(None, current, auto_regenerate=False, flatten=True)
 writer.remove_annotations(subtypes="/Widget")
 del writer.root_object["/AcroForm"]   # its /Fields now point at removed widgets
 writer.write("flat.pdf")
 ```
 
-The text stays selectable and `get_fields()` on the result returns `None`.
-Without the last deletion the file still opens, but `qpdf --check` and poppler
-warn about field references to objects that no longer exist.
-`[verified: pypdf 6.21]` Render the result: a field whose appearance pypdf
-cannot draw well (an unusual font, a comb field) is better drawn as content
-from the start (overlay path below), or rasterised with
+- Radio groups lose their selection in the pypdf version: the buttons of a group
+  share one name, so all of them are drawn in the same state and the only hint is
+  an `XObject '/Fm_…' already added` warning. Use qpdf for a form that has any.
+- Without the `/AcroForm` deletion the file still opens, but `qpdf --check` and
+  poppler warn about field references to objects that no longer exist.
+
+Either way the text stays selectable and `get_fields()` on the result returns
+`None`. `[verified: pypdf 7.4, qpdf 12.4]` Render the result: a field whose
+appearance is drawn badly (an unusual font, a comb field) is better drawn as
+content from the start (overlay path below), or rasterised with
 `scripts/render_preview.py filled.pdf --dpi 200` and rebuilt from the page
 images at the cost of selectable text.
 
@@ -190,7 +204,7 @@ from pypdf import PdfReader, PdfWriter
 
 c = canvas.Canvas("overlay.pdf", pagesize=(page.width, page.height))
 c.setFont("Helvetica", 10)
-c.drawString(160, page.height - 62.48 - 10, "Acme Ltd")
+c.drawString(160, page.height - 62.48 - 10, "Riverside Club")
 c.save()
 
 writer = PdfWriter(clone_from="flat.pdf")
