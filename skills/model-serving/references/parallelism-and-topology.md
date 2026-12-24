@@ -78,23 +78,28 @@ Under DP all GEMM weights are **replicated** per card while the KV cache is
 
 TP shards attention `num_heads` and the surrounding GEMM weights evenly, so **TP
 size must divide the head count.** [official]
+In vLLM's standard QKV linear layer the KV split must also be integral:
+either TP divides the KV head count or the KV head count divides TP.
+Rounding up in a sizing estimate does not make an unsupported split valid.
 
-The trap: when `num_heads < tensor_parallel_size` — routine with GQA, MQA and MLA
-— the KV cache is **no longer sharded but replicated in full on every card**. Any
-memory estimate that still divides KV by TP is wrong, and wrong in the direction
-that OOMs at start-up. [official]
+The trap: a rank cannot hold less than one KV head. When `num_key_value_heads <
+tensor_parallel_size`, each KV head is replicated on `TP / num_key_value_heads`
+ranks, so per-card KV stops shrinking once TP reaches the KV head count. MQA (one
+KV head) and MLA (compressed KV, no split by head) keep the full KV on every card
+at any TP. An estimate that keeps dividing by TP is too low, which is the
+direction that OOMs at start-up. [verified]
 
 ## Sizing arithmetic
 
 Per-token KV size: [official]
 
 ```
-GQA:  2 × num_attention_layers × (num_key_value_heads / TP) × head_dim × dtype_bytes
+GQA:  2 × num_attention_layers × ceil(num_key_value_heads / TP) × head_dim × dtype_bytes
 MLA:      num_attention_layers × (kv_lora_rank + qk_rope_head_dim) × dtype_bytes
 ```
 
-MLA carries no TP divisor. With attention-DP enabled, use a divisor of 1 for GQA
-because KV is replicated per rank.
+MLA carries no TP divisor. With attention-DP enabled, use a divisor of 1 for GQA:
+each rank stores all KV heads, but only for the requests routed to it.
 
 Concurrency ceiling: [official]
 
@@ -122,7 +127,7 @@ it will OOM during activation profiling — do not start it.**
 ## Attention-DP and ragged padding
 
 Attention-DP's memory cost scales with attention type: small for MLA's compressed
-KV, large for GQA's full replication. Lower the KV memory fraction when enabling
+KV, large for GQA, whose KV heads are no longer split. Lower the KV memory fraction when enabling
 it; MoE combined with attention-DP is the configuration most prone to OOM.
 [official]
 
@@ -266,14 +271,15 @@ per-feature checklist. Known incompatibilities in one engine's matrix:
   choose PP.
 - PP × chunked prefill = **Untested**.
 - Logits post-processor × disaggregated serving = **No**.
-- LoRA × EP / attention-DP / disaggregated serving = **Untested** — multi-LoRA
+- LoRA × EP / attention-DP / disaggregated serving / speculative decoding =
+  **Untested** — multi-LoRA
   together with large-scale parallelism or P/D separation is unvalidated
   territory.
 
 vLLM recipe JSON (`recipes.vllm.ai/<HF id>.json`) carries a reading trap:
 `hardware_profile.gpu_count` describes the hardware SKU — the GPUs in one node
-of that profile — not the GPUs the command uses. A single-node recipe can show
-`gpu_count: 8` next to `--tensor-parallel-size 1`. Read the real demand from the
+of that profile — not the GPUs the command uses. A process may use only part
+of a node. Read the real demand from the
 command itself: the parallel flags (TP × PP × DP), `--nnodes` / `node_count`,
 and every entry of `worker_commands`. A multi-node command object has
 `head_command` and `worker_commands` and no flat `command`; that is a schema

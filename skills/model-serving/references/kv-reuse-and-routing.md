@@ -232,7 +232,7 @@ policies: [official]
 |---|---|
 | `fcfs` (default, with priority boosting) | tail TTFT |
 | `wspt` (weighted shortest processing time, Smith's rule) | mean TTFT |
-| `lcfs` | — |
+| `lcfs` | nothing; reverse order for comparison runs only |
 
 **Deeper waiting adds no capacity.** It only re-expresses overload as latency.
 

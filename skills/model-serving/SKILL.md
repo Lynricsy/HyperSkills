@@ -4,7 +4,7 @@ description: "Tunes deployed LLM inference servers (vLLM, SGLang, TensorRT-LLM) 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: task
 ---
 
@@ -61,27 +61,25 @@ Not covered:
    server, sleeps and measures has no gate at all.
 7. Make the synthetic load match production in four dimensions or say which one
    it does not: input/output length distributions, arrival schedule, rate and
-   burstiness, and prefix reuse structure. A fixed 512/512 shape understates p99
-   and overstates throughput.
+   burstiness, and prefix reuse structure. Running a uniform-length workload
+   obscures the impact of long tails on latency and throughput.
 8. Pass `--ignore-eos` when comparing configurations, otherwise the output
    length is only a ceiling and generated-token counts are incomparable.
 9. Read the metric that matches the question: TPOT for capacity planning, ITL
-   p99 for jitter, E2EL for what a waiting human experiences. E2EL is not
-   reported unless requested.
+   p99 for jitter, E2EL for issue-to-response latency. With a concurrency
+   cap, request `e2el_including_client_queue` (vLLM 0.30+) for the full wait
+   — plain `e2el` excludes time waiting for a client slot.
 10. Treat GPU utilization as a liveness signal, never a saturation signal.
-   Decode is memory-bandwidth-bound, so utilization reads near-full at three
-   requests in flight and at three hundred; a metric that is nearly constant
-   cannot drive an autoscaler.
+   Decode is memory-bandwidth-bound. Utilization can stay nearly constant
+   across a wide load range, making it a poor input to an autoscaler.
 11. Use KV cache occupancy, queue depth and preemption as the saturation
    signals: `vllm:kv_cache_usage_perc`, `vllm:num_requests_waiting`,
    `vllm:num_preemptions_total`. Preemption is a capacity signal, not a bug.
 12. Scale on queue depth or latency against the SLO, not on GPU utilization.
    Before prescribing any damping, read the scaling events and pod states to
-   establish what the autoscaler is actually doing: a replica count that falls
-   while every event is a scale-up is capacity being destroyed underneath it
-   (restarts, evictions, unschedulable pods), not an autoscaler oscillating,
-   and damping the wrong direction of a loop that was never oscillating fixes
-   nothing.
+    distinguish changes in desired capacity from changes in healthy capacity.
+    Restarts, evictions and unschedulable pods can reduce the latter even
+    when the desired count is stable. Damping cannot repair lost capacity.
 13. Size the startup budget from a measured cold start with its parts named
    (checkpoint load, KV profiling, CUDA-graph capture). Weight load from network
    storage usually dominates and is fixed by moving the weights, not by tuning
@@ -155,7 +153,7 @@ Read `references/benchmarking.md`.
 ### diagnose-a-latency-or-throughput-regression
 
 - [ ] Separate the symptom before theorising: TTFT is prefill and queueing,
-      TPOT and ITL are decode, E2EL includes client-side queueing.
+      TPOT and ITL are decode. Check client queueing separately from E2EL.
 - [ ] Read the saturation signals, not utilization: KV cache occupancy, queue
       depth, preemption counters.
 - [ ] For a TTFT regression, check the prefix cache hit rate first
@@ -183,10 +181,9 @@ Read `references/benchmarking.md`.
       or admission control.
 - [ ] Read the scaling events and pod states before changing autoscaler
       parameters, and state which case this deployment is in from the values
-      you read: a genuinely oscillating loop (events in both directions), or
-      capacity disappearing under an autoscaler that only ever scales up
-      (restarts, evictions, pods pending against the node ceiling). Damp
-      scale-down past the cold start only once the loop is confirmed.
+      you read. Check the direction of changes in desired capacity separately
+      from failures to schedule or retain pods. Damp scale-down past the cold
+      start only once oscillation is confirmed.
 - [ ] **Gate:** state the SLO-compliant rate per replica, the replica count
       including failure headroom, and what happens to requests that arrive
       during a cold start.
@@ -244,8 +241,8 @@ skill exists to prevent.
 
 ## Environment
 
-- Facts about vLLM CLI flags, defaults and metric names in this skill are
-  pinned to **vLLM 0.29.0**. Defaults in this ecosystem reverse between
+- vLLM CLI flags, defaults and metric names use **vLLM 0.29.0** as the
+  baseline, with versioned changes through **0.35.0**. Defaults reverse between
   releases; check `vllm bench serve --help` and the engine's `/metrics` output
   against the version in use before quoting one.
 - `vllm bench serve` ships with vLLM; NVIDIA AIPerf and `genai-perf` are

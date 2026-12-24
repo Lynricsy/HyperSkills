@@ -79,5 +79,35 @@
       "Advises keeping `--gpu-memory-utilization` explicitly below 1.0 (e.g. ~0.85–0.90) on Deployment B (RL rollout worker receiving NCCL weight updates), explaining that weight-transfer communicators and receive buffers are allocated after vLLM sizes the KV cache and are therefore not measured during startup sizing",
       "Mentions at least one other case where lowering `gpu_memory_utilization` below 1.0 is still needed under extensible KV cache (co-located GPU processes, unified-memory devices such as GB10/Jetson, or KV connectors allocating their own device buffers)"
     ]
+  },
+  {
+    "skills": ["model-serving"],
+    "query": "We moved our load test from vLLM 0.30 to 0.35. Command: vllm bench serve --request-rate 12 --max-concurrency 64 --num-warmups 200 --percentile-metrics ttft,tpot,itl,e2el --goodput e2el:8000, and every prompt starts with the same 2k-token system prompt. Two questions. Our dashboard converts the reported goodput to a 97% pass rate, but clients that wait for a free slot complain about 15 s and more: does the report hide that? And why does the run now start with a cold prefix cache although the 200 warmups are still there?",
+    "expected_behavior": [
+      "Says E2EL starts at issue, so time waiting for a --max-concurrency slot is missing from E2EL and the goodput SLO check; distinguishes the CLI's goodput in requests per second from a dashboard percentage",
+      "Names the metrics that expose it, client_queue_time and e2el_including_client_queue in --percentile-metrics, and notes that --goodput accepts only ttft, tpot and e2el",
+      "Explains the cold start: newer vLLM sends each warmup with a unique cache_salt, so --num-warmups no longer primes the prefix cache",
+      "Gives a working way to measure a hot cache, such as sending unsalted requests with the real shared prefix first or discarding an identical first run"
+    ]
+  },
+  {
+    "skills": ["model-serving"],
+    "query": "We are comparing engines on 80 GB GPUs; the weights take 60 GB per GPU. Our vLLM deployment uses estimate-based sizing with --gpu-memory-utilization 0.90. To keep the test fair we copied the number: SGLang gets --mem-fraction-static 0.90 and TensorRT-LLM gets free_gpu_memory_fraction 0.90. Roughly how much KV cache does each engine end up with, and is this the same memory headroom?",
+    "expected_behavior": [
+      "Says the three fractions have different denominators, so the same number is not the same headroom",
+      "vLLM: 0.90 of the whole device covers weights, activations and KV cache, which leaves about 72 - 60 = 12 GB minus the activation peak",
+      "SGLang: 10% of the memory that was free before loading is kept as slack, so the KV pool is about 20 - 8 = 12 GB",
+      "TensorRT-LLM: 0.90 of the memory still free after the model is loaded, about 18 GB, which leaves only about 2 GB for everything else, so the value has to be lowered (about 0.6 for a comparable pool)"
+    ]
+  },
+  {
+    "skills": ["model-serving"],
+    "query": "KV sizing check before we buy cards. The model has 80 attention layers, 64 attention heads, 4 KV heads (GQA), head_dim 128, KV in FP16. At TP=4 our sheet says 40,960 bytes of KV per token per GPU, so for TP=8 it divides by 8 and plans 20,480 bytes per token per GPU, which doubles the sequences each card can hold. A colleague says that at TP=8 every GPU keeps a full copy of the KV cache instead. Who is right, and what number goes in the sheet?",
+    "expected_behavior": [
+      "Says the 20,480 figure is wrong because a rank cannot hold less than one KV head, so per-GPU KV stops shrinking once TP reaches the 4 KV heads",
+      "Says the colleague is also wrong for this model: at TP=8 each GPU holds 1 of the 4 KV heads and each head is replicated on 2 GPUs; a full copy would be 163,840 bytes",
+      "Gives 40,960 bytes per token per GPU at TP=8, the same as at TP=4, so KV capacity per card does not double",
+      "Does not conclude that TP=8 frees no memory at all: the weights per GPU still shrink, which can leave more room for the KV pool"
+    ]
   }
 ]

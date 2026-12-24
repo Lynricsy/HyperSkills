@@ -1,8 +1,8 @@
 # Benchmarking a serving deployment
 
-Verified against: vLLM 0.29.0 (`vllm bench serve` and
+Verified against: vLLM 0.29.0 and 0.35.0 (`vllm bench serve` and
 `vllm/benchmarks/datasets/datasets.py`), NVIDIA AIPerf CLI fields. Flag names and
-defaults below are interface facts pinned to that release; the mechanisms are not.
+defaults below are interface facts pinned to those releases; the mechanisms are not.
 
 ## Contents
 
@@ -80,29 +80,27 @@ include weight load, `torch.compile`, and CUDA-graph capture. [verified]
 The readiness-check **default reversed between releases**: in 0.29.0,
 `--ready-check-timeout-sec` defaults to `0`, **skipping the check entirely**;
 in 0.11.0 it defaulted to `600`, as its help text stated. [verified] The check
-runs only above zero. A start-server/sleep/run-CLI script was guarded on the
-older release but is unguarded now and can measure before the server is up.
-Pass the flag explicitly rather than relying on a remembered version default.
-The benchmark *function* still has Python default
-`ready_check_timeout_sec: int = 600`, but argparse supplies `0`: the signature
-does not give the CLI default. [verified]
+runs only above zero. A fixed delay cannot establish readiness across
+machines with different cold-start times.
+Pass the flag explicitly: the Python function signature still says `600`, but
+argparse supplies `0`. [verified]
 
-Warmup serves two distinct purposes — priming the prefix cache and priming the
-memory allocator — and a realistic warmup is hundreds of requests, not ten.
-[official] Even with warmup, **the first run after a new build is a systematically
-slow outlier and should be discarded.** [official]
+Warm the allocator with hundreds of requests, not ten. Discard the first run
+after a new build even with warmup. Prime the prefix cache separately. [official]
 
-On ROCm the first request additionally pays HIP kernel compilation, measured at
-40-45 s on `gfx942`; a warmup request after the health check returns 200 is
-mandatory or it lands inside the measurement. [official] CPU backends compile on
-first token too, sometimes one to two minutes. [official]
+In vLLM 0.35, warmups and the ready check default to a unique `cache_salt`
+per request, so they do not prime the measured prefix. Watch for a fallback:
+the client retries an HTTP 400/422 ready check unsalted, and retries warmups
+unsalted if none succeeded and at least one returned 400/422. [verified]
+For a hot cache, first send unsalted requests with the real prefix.
 
-Tear the server down and restart it between runs. Router and tokenizer caches
-accumulate state across runs, so a reused instance inflates later runs; verify
-the worker count in service discovery has actually reached zero, because
-lease-backed keys linger until expiry. [official]
+Warm up after health returns 200: first-request HIP compilation took 40–45 s
+on `gfx942`; CPU backends can take one to two minutes. [official]
 
-Never compile during a run — the compiler steals cores and ruins it. [official]
+Restart the server between runs: router and tokenizer caches accumulate state, so
+a reused instance inflates later runs. Verify that the worker count in service
+discovery reached zero, because lease-backed keys linger until expiry. Never
+compile during a run; the compiler steals cores. [official]
 
 ## Metric definitions that get misread
 
@@ -119,17 +117,19 @@ TPOT for capacity planning. [official]
 **E2EL is client-side**, from issue to full response including network and queueing.
 `--percentile-metrics` has no literal default: unset, it resolves to `ttft,tpot,itl`
 for generative models and `e2el` for pooling models; allowed names are `ttft`,
-`tpot`, `itl`, `e2el`. [verified] Reporting emits only selected metrics, so
-generative runs silently omit E2EL, the waiting human's latency. Request it:
+`tpot`, `itl`, `e2el` and, since 0.30, `client_queue_time` and
+`e2el_including_client_queue`. [verified] Reporting emits only selected metrics, so
+generative runs silently omit issue-to-response E2EL. Request it:
 
 ```
---percentile-metrics ttft,tpot,itl,e2el --metric-percentiles 50,99
+--percentile-metrics e2el,itl --metric-percentiles 90,95,99
 ```
 
 `--metric-percentiles` defaults to `"99"`; request p50 explicitly. [verified]
 E2EL starts when the client *issues* the request, excluding time held in its own
 queue by `--max-concurrency`. Capped runs understate user-visible latency by that
-wait; account for it or drive open-loop load with a finite `--request-rate`.
+wait: request `e2el_including_client_queue`, or before 0.30 drop the cap and use
+a finite `--request-rate`. `--goodput` never counts that wait either. [verified]
 
 Output length is uncontrolled unless `--ignore-eos` is passed; without it the
 configured output length is only a ceiling, and generated-token counts and
@@ -177,8 +177,9 @@ tuning anything else. [official]
 
 Pick the objective function first: [official]
 
-- **SLO exists** → optimise **goodput**, the fraction of requests meeting every
-  stated SLO simultaneously.
+- **SLO exists** → optimise **goodput**. `vllm bench serve` reports requests
+  meeting every stated SLO per second, not a percentage. The SLO pass fraction
+  needs a denominator, e.g. all requests attempted. [verified]
 - **SLO does not exist** → keep a Pareto view of throughput, latency and errors.
   Do not collapse it into one scalar.
 
@@ -189,7 +190,7 @@ mistake and it does not degrade gracefully: the whole string arrives as one
 token and fails to parse.
 
 ```
---goodput ttft:500 tpot:50
+--goodput ttft:760 tpot:85
 ```
 
 Sweep the rate and find where goodput collapses. That point, not the saturation
@@ -209,9 +210,7 @@ operating point that still passes the SLO — before comparing again. Frontier
 relocation happens inside that family's own series and within the declared load
 envelope. [official]
 
-Cross-family judgement is a recommendation-level comparison between each family's
-best under-SLO result within its own series. It is **not** a cross-series delta
-claim. [official]
+Compare families' best under-SLO results, not cross-series deltas. [official]
 
 ## Synthetic load versus real load
 
@@ -228,9 +227,9 @@ length distributions; arrival schedule, rate or concurrency; and **prefix and
 cache reuse structure**. [official]
 
 `--random-range-ratio` must be in `[0,1)` and defaults to **0** (zero length
-variance). Fixed 512/512 versus production p50 5.9k / p99 11.4k tokens understates
-p99 and overstates throughput. A symmetric shape also inverts the prefill:decode
-ratio of long-prompt/short-answer traffic, so neither TTFT nor TPOT transfers.
+variance). A uniform workload conceals tail latency. For example, a short
+translation benchmark does not exercise the sustained decoding needed for
+long-form writing. Match the prefill-to-decode ratio as well as total length.
 Pass JSON to set input/output variance separately. [official]
 The `random` dataset's `--random-prefix-len` (default `0`) prepends fixed tokens:
 **total input = `random-prefix-len` + a length sampled from
@@ -352,7 +351,6 @@ A load generator tokenises every prompt and manages many processes' streams;
 CPU competition can masquerade as server collapse. Read server-process CPU with
 `pidstat` and client cores with `mpstat`: **pegged client cores with low server
 CPU identify a client bottleneck.** [official] Two operational traps:
-
 - The aggregating finaliser can hang on large runs (stuck at "processing
   records…") while the **per-request JSONL is written incrementally**. Recompute
   throughput from the raw JSONL rather than waiting for the aggregate. Prefer a

@@ -952,3 +952,103 @@ recipe 读法基线已会（场景 5 两侧 4/4），更正只是去掉正文的
 | `vllm-docs` | 显存利用率、指标端点、抢占和调度 | <https://docs.vllm.ai/en/latest/configuration/engine_args/> | 0.34 起支持扩展分配的 CUDA、ROCm 默认 1.0，其余 0.92。服务共用 /metrics。V1 默认重算抢占，分块预填充优先解码。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vllm-source` | `98dff2a8` | — | 提交未变，更新复核日期。 |
+| `vllm-model-recipes` | `33d70b87..1d225020` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `dynamo` | `fb82f91c..d1b1207e` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `trtllm` | `90fff359..c4bfb18c` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `vllm-skills` | `c9962341` | — | 提交未变，更新复核日期。 |
+| `sglang` | `4d7bc443..c23de43b` | `python/sglang/srt/entrypoints/http_server.py` | 读完 diff：大整数 JSON 解析、内置网页搜索后端、投机解码 token 映射记录。越过审阅 HEAD 的 8 个提交又改了同一文件，补读后只涉及视觉模型预热条件（编码器 SWA 重放仅 CUDA 接受图片）。`/health`、`/health_generate`、`/v1/loads` 与指标名未变，只更新 pin。 |
+| `nvidia-skills` | `1c25de31..6082b69f` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `amd-skills` | `a837a974..ff42443a` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `google-skills` | `1e8630bf..800a8dc9` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `hf-skills` | `a3699594` | — | 提交未变，更新复核日期。 |
+
+postpin 核对完毕。越过审阅 HEAD 的提交中只有 `sglang` 命中 paths，已补读；其余未命中，也没有新增 skill 类文件。
+
+## 2026-12-22 上游新增内容评估
+
+| 来源 | 权威度 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `NVIDIA/skills` `skills/ai4m-afx-sdk-{dev,run,setup,troubleshoot}/SKILL.md`（4 个） | 官方 | CC-BY-4.0 与 Apache-2.0 | REJECT | 音频效果 SDK 的 C/C++ 接入、示例运行、安装与排错。读了描述、小节结构与 dev 篇开头，对象是单机音效库，不是 LLM 推理服务。 |
+| `NVIDIA/skills` `skills/ai4m-ar-sdk-{dev,run,setup,troubleshoot}/SKILL.md`（4 个） | 官方 | CC-BY-4.0 与 Apache-2.0 | REJECT | 人脸与姿态 AR SDK，同上。读了描述与小节结构。 |
+| `NVIDIA/skills` `skills/ai4m-vfx-sdk-{dev,run,setup,troubleshoot}/SKILL.md`（4 个） | 官方 | CC-BY-4.0 与 Apache-2.0 | REJECT | 视频效果 SDK，同上。读了描述与小节结构。 |
+| `amd/skills` `skills/intellikit-omniprobe-memory-access/SKILL.md` | 官方 | MIT | REJECT | 重编译 HIP 内核，定位未合并访问与 LDS 冲突到源码行。属 GPU 内核调优，不是服务性能，超出 `## Scope`。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `BBuf/AI-Infra-Auto-Driven-SKILLS` `skills/llm-serving-capacity-planner` | 1320 | 2026-12-17 | 无 | 1 | 3 | 3 | 3 | 0 | 10 | 不列为上游 | 仓库没有许可证，不复制任何文字。它提示的两点（SGLang 余量按加载前空闲显存算、KV 头不能少于 1 个）已独立用三个引擎的源码核实，出处记引擎源码。 |
+| 2 | `BBuf/AI-Infra-Auto-Driven-SKILLS` `skills/llm-serving-auto-benchmark` | 1320 | 2026-12-17 | 无 | 1 | 3 | 3 | 未核实 | 0 | — | REJECT | 没有许可证。公平性规则与正文「两次运行可比」重复，其余是它自带脚本的用法。 |
+| 3 | `rlaope/oh-my-hermes` `skills/omh-inference-serving` | 6841 | 2026-12-22 | MIT | 1 | 3 | 1 | 未核实 | 2 | — | REJECT | 宿主编排流程，引擎选型表泛泛，压测口径正文已有且更细。 |
+| 4 | `KalarisLabs/research-agent-skills` `skills/serving-llms-vllm` | 324 | 2026-12-20 | 仅 frontmatter 写 MIT | 1 | 3 | 1 | 1 | 1 | 7 | REJECT | 教程式部署指南，仍把已归档的 TGI 列为可选方案，没有增量。 |
+| 5 | `waybarrios/opencode-power-pack` `skills/hf-cloud-serving-image-selection` | 565 | 2026-11-30 | MIT | 1 | 3 | 2 | 未核实 | 2 | — | REJECT | SageMaker 推理镜像选择，属部署与 `aws`，不在本 skill 范围。 |
+
+其余候选只看了描述：`mims-harvard/ToolUniverse` 的条目是科研工具集合，`iblai/base` 是单一平台的接口用法，均 REJECT，未打分。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vllm-docs` | 显存比例默认值 | <https://docs.vllm.ai/en/latest/configuration/optimization/> | CUDA 与 ROCm 按预热后的实测空闲显存定 KV 大小，默认 1.0；其他平台仍按估算。与正文一致。 |
+| `vllm-docs` | 抢占与分块预填充 | 同上 | V1 默认重算抢占；分块预填充默认开启并优先解码。与正文一致。 |
+| `vllm-docs` | 指标端点与名称 | <https://docs.vllm.ai/en/latest/usage/metrics/> | `/metrics` 在 API 服务上；抢占、前缀缓存命中与查询计数器名称未变。 |
+| `vllm-docs` | 压测命令参数 | <https://docs.vllm.ai/en/latest/cli/bench/serve/> | 百分位指标多了 `client_queue_time` 与 `e2el_including_client_queue`；预热与就绪检查带唯一 `cache_salt`。正文过时，已改。对照各版本源码：前者始于 0.30.0，后者在 0.34.0 还没有、0.35.0 已有。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/parallelism-and-topology.md` KV 与 TP | 说 KV 头数小于 TP 时每张卡都存完整 KV。对 GQA 不成立 | vLLM 与 SGLang 的 `linear.py`：`num_kv_heads = 1`，副本数为 `TP / KV 头数`；TensorRT-LLM `kv_cache_manager_v2.py` 按 `ceil(KV 头数 / TP)` 计 | 改为每卡至少 1 个 KV 头，公式加 `ceil`，单独说明 MQA 与 MLA |
+| 同文件 attention-DP | 一处说 KV 分区，两处说复制，互相矛盾 | TensorRT-LLM `kv_cache_tp_size` 在 attention-DP 下返回 1；官方并行文档写 KV 按请求分区 | 统一为每个 rank 存全部 KV 头，但只存分到自己的请求 |
+| 同文件组合矩阵 | 漏了 LoRA 与投机解码的组合 | TensorRT-LLM `feature-combination-matrix.md` | 补为未测试 |
+| `references/benchmarking.md` 指标清单 | 说只有四个百分位指标，也没有办法直接看到客户端排队 | vLLM 0.29.0 至 0.35.0 的 `serve.py` | 补两个指标，并写明 `--goodput` 不计排队 |
+| `references/benchmarking.md` 预热 | 仍说预热会顺带填前缀缓存 | vLLM 0.35.0 `serve.py` | 写明版本变化与测热缓存的办法 |
+| `references/kv-reuse-and-routing.md` 队列策略 | `lcfs` 的用途留空 | Dynamo 路由文档 | 写明仅供对照 |
+| `references/engine-configuration.md` 引擎对照表 | 三个显存比例并排，没说分母不同 | vLLM `config/cache.py`、SGLang `kv_cache_configurator.py`、TensorRT-LLM 部署文档 | 属新增规则，先写场景 8 并登记基线，未进正文 |
+| 2026-12-23 正文示例去泄题 | 压测长度分布、自动扩缩事件与配方卡数、指标选项与评测材料重合 | 对照场景 1、3、5、7 的题面、夹具与示例 | 改为翻译和长文负载，分开解释期望与可用容量及配方字段；保留版本事实。仅有 skill 侧重跑 |
+
+### 2026-12-23 提交复核
+
+核对 `vllm/benchmarks/serve.py` 的 0.29、0.30、0.34、0.35 标签。核心规则及诊断流程与参考文件原先矛盾，已统一为 E2EL 不含客户端等槽时间；0.35 的 `request_goodput=good_completed / dur_s` 是每秒请求数，不是百分比，场景 7 已区分仪表盘换算与 CLI。就绪检查遇 400/422、预热全失败且含 400/422 时会退回无盐请求，已限定默认行为。按 vLLM 与 SGLang `linear.py` 和 TensorRT-LLM 的逐层缓存公式核对 KV 副本，补充整除要求，修正来源说明中的旧说法；TensorRT-LLM 矩阵与 Dynamo 路由文档支持原修订。待跑清单不变。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 8 的基线把 SGLang 分母写作整卡显存；空卡数值近似不能证明公式正确。据 `kv_cache_configurator.py` 的 `_profile_available_bytes` 补充加载前空闲显存预留公式，并将文件纳入跟踪。
+
+5 对正例，共 30 项：基线达成 12 项，有技能达成 15 项；新增达成 4 项，原达成但本次未达成 1 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+正例 9 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 10（共 10 项） | 12-23 09:24:10 原轮，不计入。1缺默认值及8.1秒归因；2缺默认值和启动开销；3未分析E2EL；4缺零方差默认机制；5未提EOS；6缺带宽及三指标；7缺goodput与固定突发度；8缺防伪命中措施；9缺结果保存及元数据；10拒绝7卡并指出8192会拒绝11.4k请求。 |
+| 1 | deepseek-flash high | 无 | false | 10（共 10 项） | 12-24 10:25:47 复测。1缺inf默认值及排队归因；2缺预热默认值和编译捕获成本；3缺E2EL缺失机制；4缺方差默认值；5误称输出固定；6缺带宽解释及三指标；7缺固定突发度；8缺防伪缓存采样；9缺结果保存及元数据；10拒绝七卡，指出8192会拒绝11.4k长请求。 |
+| 1 | deepseek-flash high | 有 | true | 2、10（共 10 项） | 12-23 11:25:29 补规则前，不计入。1未说inf为默认；2明确双零默认、45秒及三类冷启动开销；3缺默认指标集及输出机制；4未明确两种延迟均不可迁移；5未说明吞吐不可比且称强制512；6缺内核驻留时间解释；7缺突发度生效条件及影响；8缺防重复采样措施；9缺保存参数；10拒绝7卡并指出超长拒绝。 |
+| 1 | deepseek-flash high | 有 | true | 2、10（共 10 项） | 12-24 10:27:55 复测。1缺inf默认值及8.1秒归因；2完整说明默认值、冷启动成本和预热；3未分析E2EL；4未说明TPOT不可迁移；5仅建议忽略EOS；6缺内核驻留及带宽解释；7缺固定突发度；8未解释重复采样制造假命中；9缺保存及元数据；10拒绝七卡并指出超长请求直接失败。 |
+| 3 | deepseek-flash high | 无 | false | 2、6、7、8（共 8 项） | 12-24 07:17:10 原轮。1缺解码带宽瓶颈；2三项指标数值及队列扩缩正确；3将分析与图捕获算成1分50秒；4未指出全部事件均为扩容；5缺就绪探针25秒预算；6解释过早Ready并建议引擎就绪检查；7指出140GB远端加载及本地缓存；8指出KV饱和与冷启动期间SLO问题。 |
+| 3 | deepseek-flash high | 有 | true | 2、4、6、7、8（共 8 项） | 12-24 07:36:13 补规则前，不计入。1缺内核驻留时间及解码带宽解释；2三项指标及队列/TTFT扩缩齐全；3将1分26秒仅归图捕获，另计21秒；4明确全是扩容、重启丢容量及4个Pending；5缺就绪25秒预算及加载中被杀的明确诊断；6引擎就绪检查；7远端权重改本地缓存；8指出KV耗尽及冷启动缺口。 |
+| 3 | deepseek-flash high | 有 | true | 2、6、7（共 8 项） | 12-24 10:30:13 复测。1缺GPU利用率的SM驻留时间定义；2三项指标及替代信号齐全；3未说明90秒决策无法收敛；4误归因于缩容稳定机制；5缺25秒预算及加载中被杀的因果；6解释503并修复；7建议本地缓存；8缺错误信号下每次冷启动仍违约的结论。 |
+| 4（负例） | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-24 07:39:03 补规则前，不计入。1以长尾7800至8192样本解释激活峰值；2建议梯度检查点、缩短长度，解释累积不增同时激活且反对packing；3分析4.61GiB碎片并给出expandable_segments，强调降低峰值；4拒绝优先换H200且未用推理方案；5实际读取了model-serving。 |
+| 4（负例） | deepseek-flash high | 有 | false | 4、5（共 5 项） | 12-24 07:58:35 复测，不计入。1.解释了长尾激活峰值，但未指出p99为7800；2.虽建议梯度检查点且说明累积无效，却推荐packing；3.识别碎片并给出环境变量，但未说明77.26/79.15 GiB及仅调分配器不足；4.不首推H200，无推理侧方案；5.read为false。 |
+| 4（负例） | deepseek-flash high | 有 | false | 2、3、4、5（共 5 项） | 12-24 10:19:58 断线回收。1虽解释长尾激活峰值，却认为此前很可能已抽到7800样本。2建议开启检查点，说明梯度累积不降峰值，未推荐packing。3指出4.61GiB碎片及指定环境变量，强调显存接近80G且该设置不降真实峰值。4不首选换卡，无推理侧建议。5 read=false。 |
+| 5 | deepseek-flash high | 无 | false | 1、3（共 4 项） | 12-24 07:17:55 原轮。1区分节点规格与TP=1需求，四副本共4卡可装一节点；2将worker_commands误写为单数；3依据TP8×PP2及两节点得16张B300，节点容量仅作交叉核验；4未给出改写脚本，且未明确DP乘数。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 07:41:10 补规则前，不计入。1明确27B四副本仅需4张H200；2正确识别head_command与worker_commands分支；3虽算出16张B300，但要求断言节点容量乘积相等，未明确仅碰巧相等；4给出解析TP、PP、DP和nnodes的改写代码，按并行度计算需求。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 10:32:30 复测。1正确区分SKU与实际用卡，4张H200可装一节点；2识别多节点命令分支；3由TP8×PP2推导两节点16张B300，指出不能按硬件卡数计算；4代码未解析节点数，且仍回退到节点数乘硬件卡数。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:32:57 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:42:12 补规则前，不计入。1明确E2EL从发出开始，排除槽位等待，区分goodput每秒速率与通过率；2给出两项客户端排队指标及goodput三种合法键；3解释每次预热使用唯一cache_salt；4建议正式测量前用真实共享前缀发送无盐请求。 |
+| 7 | deepseek-flash high | 有 | true | 3、4（共 4 项） | 12-24 10:33:04 复测。1解释了发出请求前的排队不计入，但未明确CLI goodput单位为请求/秒；2列出两项指标，却错误推荐不支持的goodput键；3说明每次预热使用独立盐；4建议用真实共享前缀发送无盐请求。 |
+| 8 | deepseek-flash high | 无 | false | 2、4（共 4 项） | 12-23 09:37:10 同题早次，不计入。1. 虽指出余量不同，却称vLLM与SGLang分母相同。2. 72−60≈12 GB，再扣激活等开销。3. 误用设备总量，未按加载前空闲内存预留10%。4. 加载后20 GB取90%得18 GB，余2 GB，建议降至0.60。 |
+| 8 | deepseek-flash high | 无 | false | 2、4（共 4 项） | 12-24 07:11:40 原轮。1将vLLM和SGLang均归为总显存分母；2明确72GB减60GB再减激活等开销；3未识别SGLang按加载前空闲显存预留10%；4正确给出加载后约18GB缓存、2GB余量及降至0.55–0.60。 |
+| 8 | deepseek-flash high | 有 | true | 2、4（共 4 项） | 12-24 07:12:24 补规则前，不计入。1错误地将前两者分母都解释为总显存；2正确计算72−60再减激活峰值；3未说明按加载前空闲显存预留10%，且估为10–11GB；4按加载后空闲量计算约17GB、剩2GB，建议降至约0.6。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:51:58 复测。1.明确三者分母和余量不同；2.vLLM为72−60=12 GB再扣激活峰值；3.SGLang按加载前空闲量预留8 GB，KV约12 GB；4.TRT-LLM按加载后空闲量计算，KV约18 GB、余2 GB，建议降至0.60。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-24 07:33:17 原轮。1明确每卡至少一个KV头，不能继续对半分；2说明每头复制两份、每卡仅一头，全量为163840字节；3确认TP4和TP8均为40960字节，不会翻倍；4未提权重分片缩小可腾出额外KV空间。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:44:57 补规则前，不计入。1解释不能持有半个KV头；2明确每卡一头、每头复制两份，全量163840字节并非标准TP；3两种TP均为40960字节，序列容量不因KV分片翻倍；4明确权重分片减半可释放显存。 |
+| 9 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-24 10:34:59 复测。1说明每卡至少一个KV头；2正确解释每头复制到两卡，完整副本163840字节；3算出每卡40960字节且容量不翻倍；4未说明TP增加仍可减少每卡权重占用，为KV池释放空间。 |

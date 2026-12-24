@@ -1,6 +1,6 @@
 # Engine configuration and capacity
 
-Verified against: vLLM 0.29.0 source (`vllm/config/cache.py`,
+Verified against: vLLM 0.29.0 and 0.35.0 source (`vllm/config/cache.py`,
 `vllm/config/scheduler.py`, `vllm/engine/arg_utils.py`,
 `vllm/v1/core/sched/scheduler.py`), TensorRT-LLM and SGLang documentation.
 Defaults below are interface facts pinned to that release; the mechanisms are
@@ -57,7 +57,7 @@ surfacing as preemption rather than as an error.
 
 `--max-model-len` is not "how long a prompt we allow". It sets the ceiling the
 scheduler reserves against, out of the same pool that serves concurrency.
-Declaring 128k for a workload whose prompts top out at 12k spends the KV cache
+Declaring 96k for a workload whose prompts top out at 7k spends the KV cache
 on capacity nobody uses, and the symptom is low concurrency with constant
 preemption — never an error mentioning length.
 
@@ -228,7 +228,15 @@ The mechanisms transfer; the names and the failure modes do not.
 | Batched-token budget | `--max-num-batched-tokens` | `--chunked-prefill-size` | `max_num_tokens` |
 | Prefix reuse | on by model support; `vllm:prefix_cache_*` | RadixAttention; `sglang:cache_hit_rate` | KV cache reuse, block reuse settings |
 
-Two differences worth knowing before porting a configuration:
+Compare bytes, not equal fractions. With estimate-based sizing, vLLM applies
+its fraction to device capacity and subtracts weights and profiled non-KV
+use. SGLang reserves `(1 - mem_fraction_static) × free bytes before loading`
+as runtime slack; subtract that reserve from the bytes free after loading.
+A partly occupied device makes the difference visible. TensorRT-LLM applies
+its KV fraction to the free bytes **after** loading. Check both KV capacity
+and headroom in each engine's startup logs.
+
+Two other differences worth knowing before porting a configuration:
 
 - SGLang exposes cache hit rate as a first-class metric and a `/v1/loads`
   field, which makes hit-rate regressions easier to see than in vLLM, where it
