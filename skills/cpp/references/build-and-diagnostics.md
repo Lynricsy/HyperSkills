@@ -1,6 +1,6 @@
 # Build interfaces and diagnostic evidence
 
-Verified against: CMake 4.4.4 documentation (examples require CMake 3.20+),
+Verified against: CMake 4.5.2 documentation (examples require CMake 3.20+),
 Clang sanitizer documentation, and C++17/20/23 language floors.
 Build and instrumentation claims are [official]; test staging is [community].
 
@@ -28,20 +28,23 @@ implementation switch can be `PRIVATE`. Link dependency propagation for static
 archives has additional rules: do not infer that `PRIVATE` erases all downstream
 link dependencies merely because compile usage requirements stay private.
 
-For a library whose public headers require C++17 and the specified packet layout,
-use a target-level definition, not duplicate flags on the one executable:
+State each requirement once, on the target that creates it. This header-only
+matrix library needs C++20 in every user and a threads library at link time, while
+its test program keeps its own warning policy:
 
 ```cmake
 cmake_minimum_required(VERSION 3.20)
-project(packet_example LANGUAGES CXX)
-add_library(packet packet.cpp)
-target_compile_features(packet PUBLIC cxx_std_17)
-target_compile_definitions(packet PUBLIC PACKET_WIDE=1)
-target_include_directories(packet PUBLIC
+project(matrix_example LANGUAGES CXX)
+find_package(Threads REQUIRED)
+add_library(matrix INTERFACE)
+target_compile_features(matrix INTERFACE cxx_std_20)
+target_link_libraries(matrix INTERFACE Threads::Threads)
+target_include_directories(matrix INTERFACE
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include>")
-add_executable(client client.cpp)
-target_link_libraries(client PRIVATE packet)
+add_executable(matrix_test matrix_test.cpp)
+target_compile_options(matrix_test PRIVATE -Wall -Wextra)
+target_link_libraries(matrix_test PRIVATE matrix)
 ```
 
 This is a build excerpt requiring the named project files, not a downloadable

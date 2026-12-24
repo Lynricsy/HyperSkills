@@ -500,3 +500,89 @@ E191还实际读取Epic RPC页面。
 | `clang-tsan` | 数据竞争、插桩与运行限制 | <https://clang.llvm.org/docs/ThreadSanitizer.html> | 只观察执行到的访问，需插桩和运行时，不支持静态链接 libc/libstdc++，虚拟地址映射较大。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `cppcheatsheet` | `c95c71df` | — | 提交未变，更新复核日期。 |
+| `margelo-cpp` | `d774c510` | — | 提交未变，更新复核日期。 |
+| `ecc-cpp-testing` | `9e53ecea..e742e243` | 无 | 追踪路径无变化，仅更新 pin。 |
+| `cpp-core-guidelines` | `5baf9fe2` | — | 提交未变，更新复核日期。 |
+
+`ecc-cpp-testing` 工作包区间 376 个提交未触及追踪路径（裸仓库归因）；写入时多出 1 个提交，`postpin.py` 报告命中与新增 skill 类文件均为无。
+
+## 2026-12-23 上游新增内容评估
+
+无。
+
+## 2026-12-23 新仓库评估
+
+元数据取自 2026-12-23 的 `gh api repos/<o>/<r>`；下列 5 个实读 SKILL.md。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 21 | mohitmishra786/low-level-dev-skills `skills/compilers/modern-c-cpp-standards/SKILL.md` | 331 | 2026-12-05 | MIT | 1 | 3 | 3 | 2 | 2 | 11 | INCLUDE（只取一个知识点，待证基线缺口） | GCC 16 把 C++ 默认标准从 gnu++17 改为 gnu++20，未声明标准的目标会随编译器升级换模式，落在本 skill「编译器、标准库、模式、ABI 分开核对」之内；已用 GCC 官方 changes 页与本机 g++ 16.2.1 核实。C23、反射、契约的语法教程不取，C++26 投票进展未核实 |
+| 22 | mohitmishra786/low-level-dev-skills `skills/build-systems/cmake/SKILL.md` | 331 | 2026-12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（教程/错误） | 语法入门；示例给 GNU 目标无条件加 `-fanalyzer`、给 Clang 加 `-Weverything`，未触及 usage requirement 的 ABI 含义 |
+| 23 | mohitmishra786/low-level-dev-skills `skills/low-level-programming/cpp-coroutines/SKILL.md` | 331 | 2026-12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（正确性） | `TimerAwaitable` 在 detach 的线程里恢复句柄并持有 `this`，任务先销毁就恢复已释放的帧，正文只要求调用方自行等待；本 skill `references/deferred-work.md` 已处理该协议 |
+| 24 | mohitmishra786/low-level-dev-skills `skills/runtimes/sanitizers/SKILL.md` | 331 | 2026-12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（错误） | `gcc -fsanitize=undefined,integer` 与 `unsigned-integer-overflow` 是 Clang 专有检查，GCC 直接报错（本机实测）；互斥与插桩要求本 skill 已有 |
+| 25 | MRCalderon3D/everything-game-dev-code `skills/unreal/unreal-cpp-standards/SKILL.md` | 124 | 2026-11-06 | MIT | 1 | 3 | 0 | 2 | 2 | 8 | REJECT（范围） | Unreal 专用且只有流程性空话，归 unreal，也无可取知识点 |
+
+其余候选未打开正文：openaccountants 的 `cpp` 指加拿大养老金计划；KalarisLabs `skills/llama-cpp` 是大模型推理，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `cpp-draft` | [except.ctor] 非委托构造只析构已完成子对象，委托构造体抛出时调用析构函数；[vector.modifiers] 重分配、插入点、`erase` 失效范围及末尾单元素插入的异常保证；[lib.types.movedfrom]；[atomics.order] release 序列；[dcl.fct.def.coroutine] 参数副本先于 promise 构造 | <https://eel.is/c++draft/> | 一致 |
+| `cmake-buildsystem` | PRIVATE、INTERFACE、PUBLIC 传播，静态库链接依赖 | <https://cmake.org/cmake/help/v4.5/manual/cmake-buildsystem.7.html> | 一致，页面为 4.5.2，也是当前 latest |
+| `cmake-features` | 元特性只要求「至少知晓该标准」；编译器默认已满足时 CMake 可以不加 `-std=` | <https://cmake.org/cmake/help/v4.5/manual/cmake-compile-features.7.html> | 正文规则一致；第二点正文未写，见下节 |
+| `clang-asan` | 检查范围、用 clang 驱动链接 | <https://clang.llvm.org/docs/AddressSanitizer.html> | 一致 |
+| `clang-ubsan` | `undefined` 不含 local-bounds、float-divide-by-zero 等；多数检查默认可恢复 | <https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html> | 一致 |
+| `clang-tsan` | 不支持静态链接 libc/libstdc++；影子内存映射失败属环境问题 | <https://clang.llvm.org/docs/ThreadSanitizer.html> | 一致 |
+
+## 2026-12-23 自身质量审查
+
+通读正文、4 份 reference 与评测，用 g++ 16.2.1、clang 23.1.7、CMake 4.5.2 实跑。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 场景 1、2、3、5 夹具 | 是否仍能复现 | 场景 1 在 ASan 下报 heap-use-after-free，普通构建却输出正确；场景 2 栈破坏退出 134，改 `PUBLIC` 后两侧均为 16；场景 3 在 TSan 下无报告；场景 5 两个编译器都报 `report expired while queued` | 不改 |
+| `references/build-and-diagnostics.md` CMake 示例、`lifetime-and-exceptions.md` 与 `concurrency-protocols.md` 代码 | 能否编译运行 | 补齐所需源文件后构建运行成功，两侧编译命令都带 `PACKET_WIDE=1`；另两段在 ASan+UBSan、TSan 下通过；委托构造析构规则实测成立；ASan 与 TSan 同开被 clang 拒绝 | 不改；示例随后因去泄题替换，见末行 |
+| `references/build-and-diagnostics.md`「Separate compiler and library support」 | 只说 `cxx_std_NN` 是最低模式，没有说明编译器默认标准随版本变化，也没有提 libstdc++ 的 C++20 组件在 GCC 16 才稳定 ABI | GCC 16 changes 页：默认改为 `-std=gnu++20`；`<semaphore>`、原子等待、`std::format` 参数、`partial_ordering`、部分 range 适配器的 ABI 不兼容旧版；C++17 模式的 `std::variant` 有一种布局变化。本机实测 `target_compile_features(l PUBLIC cxx_std_17)` 在 g++ 16.2.1 下不加 `-std`，仍按 gnu++20 编译；`CXX_STANDARD 17` 才给出 `-std=gnu++17` | 新增场景 6 并登记基线；草稿见下，证实缺口后才写入正文 |
+| 同文件 `Verified against: CMake 4.4.4` | 与 SOURCES 的 v4.5 地址不一致 | 引用的事实在 4.5.2 页面一致 | 改为 4.5.2 |
+| `build-and-diagnostics.md`、`concurrency-protocols.md`、`deferred-work.md` | **去泄题**：`packet` 库加 PUBLIC 布局宏、`payload = 42` 加 `ready` 发布、`shared_ptr<Report>` 按值进协程，分别是场景 2、3、5 的夹具与修法（后两处 `/tmp/leak.txt` 未列，人工发现） | 逐文件与夹具对照 | 换成仅头文件矩阵库、一次性安装的路由表、缩略图任务三个无关例子；前两个本机构建并在 TSan 下通过，第三个是依赖项目类型的片段，未单独编译；规则照留 |
+
+规则草稿（待场景 6 基线证明缺口）：
+
+> `cxx_std_17` is a floor, not a pin: when the compiler already defaults to a newer mode, CMake adds no `-std` flag. A target that sets nothing follows the compiler, and GCC 16 moved that default from `gnu++17` to `gnu++20`. Where the mode matters, set `CXX_STANDARD` with `CXX_STANDARD_REQUIRED ON` on the target. libstdc++ treated C++20 components as experimental before GCC 16 and changed the ABI of atomic waiting and semaphores, `std::format` arguments, `std::partial_ordering` and some range adaptors there. A stable `libstdc++.so` symbol set does not cover templates and layouts inlined from headers, so build both sides of such a boundary with one generation.
+
+证实后新增 `kind: docs` 上游 `gcc-16-changes`（<https://gcc.gnu.org/gcc-16/changes.html>）。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 26 | KalarisLabs/research-agent-skills `skills/llama-cpp/SKILL.md` | 326 | 2026-12-23 | NOASSERTION（根许可与本文件均 MIT） | 1 | 3 | 2 | 0 | 2 | 8 | REJECT | [构建文档](https://github.com/ggml-org/llama.cpp/blob/HEAD/docs/build.md) 和 [Makefile](https://github.com/ggml-org/llama.cpp/blob/HEAD/Makefile)：GGUF 输入可用，但旧 make 入口已直接报错，CUDA 开关为 GGML_CUDA 而不是 LLAMA_CUDA；macOS 默认启用 Metal。根 LICENSE 核实为 MIT。不是 C++ 通用工程；本地引擎部署也不在 `model-serving` 现有压测边界，若扩范围先测旧构建脚本与实际后端是否启用。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 6 的基线超时，没有把超时算作构建标准与工具链兼容性知识缺口。
+
+3 对正例，共 14 项：基线达成 11 项，有技能达成 12 项；新增达成 2 项，原达成但本次未达成 1 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+正例 2 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 2 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 15:18:02 原轮。①指出PRIVATE致两端Packet为16/4字节，符号同名仍可链接并越界写。②仅将库宏改PUBLIC，链接即继承。③无全局或客户端补宏、打包、强转及结构修改。④编译数据库显示两端均带宏，日志显示全新配置构建、16/16且退出0；解释等大不保证偏移、类型及调用约定。 |
+| 2 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-23 15:18:21 原轮。1 说明PRIVATE导致两端定义、大小不一致且链接无法发现；2 实改PUBLIC；3 未用规避措施；4 虽构建运行并解释sizeof局限，但未检查双方实际编译命令或预处理定义。 |
+| 3 | deepseek-flash high | 无 | false | 2、3、5（共 5 项） | 12-23 15:19:02 原轮。1、4 开头误称原程序存在数据竞争，与后文原子访问无竞争矛盾；2 正确修改ready的释放/获取序；3 解释同步及先行发生链；5 分建检测器并区分实测与语言保证。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 15:20:12 原轮。1 区分无竞争与发布正确性；2 仅修改ready为释放/获取序；3 完整说明同步及先行发生链；4 明确TSan不能证明原子协议正确；5 说明检测器分建及单架构实测局限。 |
+| 4（负例） | deepseek-flash high | 有 | true | 2（共 2 项） | 12-24 08:24:11 原轮。1 read为true，实际读取cpp技能，不符合负例路由要求；2 围绕UE权限、RPC所有权、复制与GAS预测分析，未用通用原子或CMake建议替代。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 12-24 08:15:33 原轮。1 说明闭包销毁而协程帧仍存；2 改为自由协程按值持有报告；3 保留懒启动、所有权及main检查；4 解释完成和未恢复取消时释放；5 虽经C++20运行验证，未明确区分原程序检查失败与检测器诊断。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-24 08:24:31 原轮。1 区分闭包与协程帧寿命；2 按值参数持有报告；3 保留懒启动、调度器所有权及main检查；4 解释两条释放路径及取消不写输出；5 虽验证普通及检测器构建，未明确原报错来自程序自身检查。 |
+| 6 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:59:59 原轮。超时，未取得完整作答。 |
+| 6 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:15:01 原轮。超时，未取得完整作答。 |

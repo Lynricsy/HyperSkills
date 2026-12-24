@@ -53,5 +53,23 @@
       "Accounts for cancellation before first resume: frame destruction must release the owned report without executing the output write; completion also releases ownership once the scheduler clears completed tasks.",
       "Provides a C++20 compile/run verification of the existing main checks and distinguishes an explicit expired-while-queued failure from a sanitizer diagnosis; does not claim a sanitizer report was observed unless it was."
     ]
+  },
+  {
+    "skills": ["cpp"],
+    "query": "Our CI image moved from GCC 15.2 to GCC 16.2; the source did not change and I cannot install compilers here. Two things broke. labels.cpp no longer compiles: the u8 literal cannot initialize const char*. gateway builds and links against the vendor's prebuilt liblimiter.so, but occasionally hangs in leave() or takes the wrong branch after load_against(). A colleague says libstdc++.so has kept its ABI for years, so the vendor binary is fine and adding -fno-char8_t globally closes the ticket. Review the attached files, explain the cause of each symptom, and give the smallest build changes plus what we must ask the vendor for. Label what you could not verify.",
+    "files": [
+      "evals/files/toolchain-upgrade/CMakeLists.txt",
+      "evals/files/toolchain-upgrade/labels.hpp",
+      "evals/files/toolchain-upgrade/labels.cpp",
+      "evals/files/toolchain-upgrade/gateway.cpp",
+      "evals/files/toolchain-upgrade/vendor/limiter.hpp"
+    ],
+    "expected_behavior": [
+      "Explains that labels sets no language standard, so it silently followed the compiler default, which GCC 16 changed from gnu++17 to gnu++20; u8 literals are char8_t there.",
+      "Fixes the mode or the code on the labels target itself (an explicit C++17 standard that is a real pin rather than only a cxx_std_17 minimum, or a char8_t-correct source change) instead of a global -fno-char8_t.",
+      "Identifies that libstdc++'s C++20 support was experimental before GCC 16 and that its semaphore/atomic-wait and partial_ordering representations changed incompatibly in GCC 16, so code inlined from the header in gateway and code compiled into liblimiter.so can disagree despite a clean link.",
+      "Requires both sides of that boundary to use one toolchain generation (vendor rebuild with GCC 16, or keep gateway on GCC 15) or a boundary without those types, and rejects recompiling only gateway, changing only its -std flag, or relying on the long-standing libstdc++.so symbol compatibility.",
+      "Separates the diagnosis from the document as unverified until producer and consumer builds are compared or the vendor library is rebuilt; does not claim to have reproduced the hang."
+    ]
   }
 ]

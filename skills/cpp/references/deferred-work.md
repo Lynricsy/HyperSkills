@@ -38,18 +38,18 @@ Moving a capture into a local at the top of the body can also be too late: lazy
 `initial_suspend` occurs before the body executes.
 
 Use a named coroutine with owning by-value parameters. This is a C++20 integration
-excerpt using the project's existing `Task` and `Report`, not a standalone task
+excerpt using the project's existing `Task` and `Thumbnailer`, not a standalone task
 implementation:
 
 ```cpp
-Task render_report(std::shared_ptr<Report> report) {
-    co_await report->wait_until_ready();
-    report->render();
+Task resize(Thumbnailer& shared, std::vector<std::byte> image) {
+    co_await shared.next_slot();
+    shared.encode(image);
 }
 
-// The owning parameter enters coroutine state before lazy initial suspension.
-auto task = render_report(std::move(report));
-queue.submit(std::move(task));
+// `image` moves into coroutine state before lazy initial suspension.
+// `shared` is still a borrow: the service must outlive every submitted task.
+pool.spawn(resize(service, std::move(pixels)));
 ```
 
 The project must guarantee that the awaitable, task, and executor support the

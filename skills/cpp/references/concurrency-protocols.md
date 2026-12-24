@@ -44,26 +44,23 @@ The core one-shot shape in C++17 is:
 ```cpp
 #include <atomic>
 
-int payload = 0;
-std::atomic<bool> ready{false};
+struct RouteTable { int hops[16]; };
+std::atomic<const RouteTable*> active{nullptr};
 
-void publish() {               // exactly one publisher, called once
-    payload = 42;
-    ready.store(true, std::memory_order_release);
+void install(const RouteTable* built) {   // one installer; table never edited again
+    active.store(built, std::memory_order_release);
 }
-bool try_consume(int& out) {   // no payload access until publication observed
-    if (!ready.load(std::memory_order_acquire)) return false;
-    out = payload;
-    return true;
+int hops_to(int node) {                    // -1 until a table has been installed
+    const RouteTable* t = active.load(std::memory_order_acquire);
+    return t ? t->hops[node] : -1;
 }
 ```
 
-This requires the globals to outlive all calls and no later payload writes.
-The payload write is sequenced before release; acquire reading that publication
-synchronizes with it; the payload read follows acquire. That chain orders the
-non-atomic accesses. Making both accesses relaxed removes the publication edge.
-If payload were atomic too, relaxed accesses could remove the data race without
-establishing the promised relationship between the two variables.
+This requires each installed table to outlive all readers and never change after
+installation. Filling the table is sequenced before release; acquire reading that
+pointer synchronizes with it; the element read follows acquire. That chain orders
+the non-atomic accesses. A relaxed pair has no such edge, and making the data
+itself atomic would only remove the data race, not restore the relationship.
 
 Do not generalize this one-shot flag to reusable mailboxes. Resetting a flag does
 not prove the consumer finished reading before a producer overwrites the payload.
