@@ -1,0 +1,12 @@
+2026-12-21 02:00:00.114 INFO  [batch-1] c.s.b.NightlyInvoiceJob - 1204 orders to invoice
+2026-12-21 02:00:03.871 ERROR [batch-1] c.s.b.NightlyInvoiceJob - invoice run aborted
+java.lang.IllegalStateException: invoice run failed for order 88213
+	at com.shop.billing.NightlyInvoiceJob.run(NightlyInvoiceJob.java:41)
+	at com.shop.billing.BatchRunner.execute(BatchRunner.java:19)
+	at com.shop.billing.BatchRunner.main(BatchRunner.java:11)
+Caused by: java.lang.NullPointerException
+	at com.shop.billing.TaxTable.rateFor(TaxTable.java:27)
+	at com.shop.billing.InvoiceBuilder.taxLine(InvoiceBuilder.java:58)
+	at com.shop.billing.InvoiceBuilder.build(InvoiceBuilder.java:33)
+	at com.shop.billing.NightlyInvoiceJob.run(NightlyInvoiceJob.java:38)
+	... 2 more

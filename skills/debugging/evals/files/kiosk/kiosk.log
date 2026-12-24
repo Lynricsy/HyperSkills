@@ -1,0 +1,10 @@
+2026-12-14 07:02:11 INFO  boot kioskd 5.8.1 station=NORTH-07 config=/etc/kiosk/kiosk.toml
+2026-12-14 07:02:13 INFO  printer ready
+2026-12-14 07:02:14 INFO  cardreader ready fw=2.11
+2026-12-19 16:40:52 INFO  sale 5521 started
+2026-12-19 16:41:07 INFO  sale 5521 card approved
+2026-12-19 16:41:09 INFO  sale 5521 ticket printed
+2026-12-19 16:43:30 WARN  cardreader keepalive late 31s (limit 30s)
+2026-12-19 16:43:31 INFO  cardreader keepalive ok
+2026-12-19 16:44:18 INFO  sale 5522 started
+2026-12-20 06:58:03 INFO  boot kioskd 5.8.1 station=NORTH-07 config=/etc/kiosk/kiosk.toml

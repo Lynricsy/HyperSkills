@@ -44,18 +44,19 @@ that carry the finding, with secrets as `<REDACTED>` (core rule 3).
 
 - **Self time and total time answer different questions.** The frame with the most
   self samples is often a builtin or native frame with no source URL
-  (`NumberFormat`, `JSON.parse`, a regex engine). That is where the cost lands, not
+  (`localeCompare`, `JSON.parse`, a regex engine). That is where the cost lands, not
   where it is caused: walk parent links up to the first frame the application owns,
   and report that caller and the statement in it that makes the call.
-- **V8 line and column numbers are 0-based.** `callFrame.lineNumber` 3 is line 4 in
-  the editor. Convert before quoting a location.
+- **V8 call-frame line and column numbers are 0-based.** `callFrame.lineNumber` 41
+  is line 42 in the editor. Convert before quoting a location. `positionTicks[].line` in
+  the same file is already 1-based: quote it unchanged.
 - **A frame's line is where the function starts,** not the hot statement. Open the
   body at that line to find the statement, or use per-line ticks
   (`positionTicks`) when the profile has them.
 - **Sampling misses short functions.** A function absent from the samples may still
   run; absence at the sampling interval is not proof.
 - **The `(garbage collector)` share points at allocation,** not at a culprit. A
-  hot path that allocates per call (a formatter, a regex, a closure built in a loop)
+  hot path that allocates per call (a regex, a closure or a temporary array built in a loop)
   shows up twice: in its own frames and in GC.
 - **Minified or stripped frames need a map.** Resolve bundle positions through the
   source map and native addresses through the symbol file. Without one, list the

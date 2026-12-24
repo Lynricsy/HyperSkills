@@ -20,21 +20,23 @@
 #
 # Anything the person pastes ends up on your screen and in your transcript. Do
 # not ask for tokens, cookies or auth headers; if an answer might contain one,
-# ask for the shape ("does it start with acmepay_live?") instead of the value.
+# ask for the shape ("does it start with tok_?") instead of the value.
 
 set -euo pipefail
 
 # Prompts must reach the human even when this script's stdout is captured by
-# the caller, so read from the controlling terminal rather than stdin.
-if [ ! -r /dev/tty ]; then
+# the caller, so read from the controlling terminal rather than stdin. Open the
+# device to test it: its permission bits say readable even with no terminal.
+if ! { : </dev/tty; } 2>/dev/null; then
   echo "error: no controlling terminal. Run this script directly in the" >&2
   echo "       person's terminal, not through a pipe or a background job." >&2
   exit 1
 fi
 
 # Names of every variable filled in by `capture`, in order, so the summary
-# needs no maintenance when steps are added or removed.
-CAPTURED_VARS=()
+# needs no maintenance when steps are added or removed. A plain string, because
+# bash before 4.4 (macOS ships 3.2) treats an empty array as unset under `set -u`.
+CAPTURED_VARS=""
 
 step() {
   printf '\n>>> %s\n' "$1" >/dev/tty
@@ -48,13 +50,13 @@ capture() {
   printf '    > ' >/dev/tty
   read -r answer </dev/tty
   printf -v "$var" '%s' "$answer"
-  CAPTURED_VARS+=("$var")
+  CAPTURED_VARS="$CAPTURED_VARS $var"
 }
 
 summary() {
   printf '\n--- Captured ---\n'
   local var
-  for var in "${CAPTURED_VARS[@]}"; do
+  for var in $CAPTURED_VARS; do
     printf '%s=%s\n' "$var" "${!var}"
   done
 }

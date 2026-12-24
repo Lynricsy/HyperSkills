@@ -44,9 +44,14 @@ correlation id across it rather than declaring the far side innocent.
 ## Reading the stack in the right direction
 
 Know which end of the printed trace is the innermost frame in this language
-before you draw conclusions: Python and Java print the innermost frame last,
-V8 and Go print it first. Naming a "top frame" without knowing the convention
-is how the wrong function gets blamed.
+before you draw conclusions: Python prints the innermost frame last; Java, V8
+and Go print it first. Naming a "top frame" without knowing the convention is
+how the wrong function gets blamed.
+
+Chained exceptions have an order of their own. Java prints the outermost wrapper
+first and the original exception last, under the final `Caused by:`; Python
+prints the original first and the wrapper last. Start from the original
+exception, not from whichever block is nearest the end of the log.
 
 Then read the whole trace, not the innermost frame:
 

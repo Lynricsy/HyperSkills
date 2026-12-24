@@ -437,3 +437,80 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行（无调试类
 | `nitinjain999/platform-skills` `plugins/directory/platform-kubernetes/skills/debug/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 按层分类平台故障并给出修复与回滚，泛化的排障向导，依赖插件宿主流程，增量较少。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mattpocock-diagnosing` | `61703f8f..6634aff3` | 无 | 只 re-pin |
+| `obra-debugging` | `522986da`（未动） | 无 | 无动作 |
+| `addy-debugging` | `57d90c8b..6d9652ef`，写入 `702dac3b` | 无 | 只 re-pin；写入差额新增 `evals/fixtures/test-driven-development-local-policy/AGENTS.md`，见下节 |
+| `melodic-debugging` | `b9c664d7..5b9cb76f`，写入 `33fd8e1d` | 审阅区间 5 提交 6 文件；写入差额另有 1 提交 3 文件 | 不影响正文，只 re-pin。逐行读过两段 diff：异常类 `Refused` 改名 `RefusedError`，拼接的 SQL 改成常量表，嵌套 `with` 合并，参数收进 `ProfileData`，差额里把重复的打开/关闭数据库代码抽成上下文管理器，并给索引加了测试。全部是该插件自带脚本的 Ruff 清理与去重，本 skill 未合入这些脚本，`SKILL.md` 与格式说明页没有改动 |
+| `pproenca-debug` | `cf93c57c`（未动） | 无 | 无动作 |
+
+`postpin.py` 核对：melodic 差额 181 个提交，compare 文件数到 300 上限被截断，把写入的 commit 取进裸仓库后按 `paths` 归因，命中 3 个文件；区间内没有新增 skill 类文件。
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| addyosmani/agent-skills `evals/fixtures/test-driven-development-local-policy/AGENTS.md` | MIT | REJECT | 6 行评测夹具：本地只跑被改模块的测试，全量交给 CI。属 `test-driven-development` 的范围，在该 skill 的记录里评估；与调试流程无关 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | QwenLM/qwen-code `.qwen/skills/structured-debugging` | 31540 | 2026-12-23 | Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（覆盖已有） | 读全文。假设写下来再插桩、插桩看数据不看路径、三轮无进展换层、复现矛盾本身是证据、先列环境差异，分别对应 Phase 4/5、Tree 4「逐段断言中间值」、规则 15 与 Tree 1 的环境分支。只有「TTY 与管道的差异」没有点名，属环境差异清单的一项，不单独立规则 |
+| 2 | QwenLM/qwen-code `.qwen/skills/memory-leak-debug` | 31540 | 2026-12-23 | Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | REJECT | 读全文。`--heapsnapshot-signal`、多份快照看增长、沿 retainer 找持有者已在 `profiles.md`；其余是该 CLI 的 tmux 与 PID 脚本 |
+| 3 | GanyuanRan/Aegis `skills/systematic-debugging` | 1470 | 2026-12-23 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT（覆盖已有） | 读主文件。obra 流程的扩写，加上大量治理表单（PatchShape、CanonicalOwner、Change Necessity 等）与自家 workspace 工具；「在生产者处修、不在消费者处打补丁」已是规则 8 |
+| 4 | cbrock84/headcount `plugins/technology/skills/systematic-debugging` | 2651 | 2026-12-22 | MIT | 0 | 3 | 1 | 3 | 2 | 9 | REJECT（覆盖已有） | 读全文。六步通用流程。「把 bug 放回去确认测试再次失败」在修前已见红时不增加信息（2026-11-01 对 trailofbits 三臂证明的裁决相同） |
+| 5 | codejunkie99/agentic-stack `.agent/skills/debug-investigator` | 2328 | 2026-10-12 | Apache-2.0 | 0 | 2 | 1 | 2 | 2 | 7 | REJECT | 读全文。39 行通用循环，只立一个假设与裁决 D2 相反，其余绑定自家记忆目录 |
+
+其余只按描述与路径排除，未读原文：superpowers 的翻译、换皮或内置副本（jnMetaCode/superpowers-zh、rpamis/comet、DemonDamon/AgenticX、vstorm-co/pydantic-deepagents、foryourhealth111-pixel/Vibe-Skills、mateaix/mateclaw）；合集与教程（davepoon/buildwithclaude、FlorianBruniaux/claude-code-ultimate-guide、KhazP/vibe-coding-prompt-template、ai-driven-dev/framework）；只调试自家产品（agentic-community/mcp-gateway-registry、cubeplexai/cubeplex、Devin-AXIS/iPolloWork）；安全攻击向（wgpsec/AboutSecurity、Zyrexnn/Cybermes）；akira-init1/ChannelTerm 读了 `cterm-gdb-debug` 开头，是其终端共享产品的 GDB/串口操作手册。addyosmani/agent-skills 已是上游。AI 类候选（rlaope/oh-my-hermes `omh-agent-debug`、artokun/comfyui-mcp、samvallad33/vestige、wanshuiyin/Auto-claude-code-research-in-sleep）另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs` 上游。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/root-cause-tracing.md`「Reading the stack」 | 事实错误：写成「Python 和 Java 最后打印最内层帧」。Java 最先打印最内层帧，照原文会把 `main` 当成出错处 | 本机 `java T.java` 实跑：`inner` 在 `outer`、`main` 之前；Node 26.15.1 同向 | 更正；补一段链式异常的顺序（Java 原始异常在最后一个 `Caused by:`，Python 在最前）。`SOURCES.yaml` 中 pproenca 的说明有同样错误，一并更正。候选表第 19 行的旧表述是当时记录，不改 |
+| `references/triage-trees.md` bisect 配方与 Phase 3 | 写「非零即 bad」。128 及以上会让 `git bisect run` 中止，而崩溃类症状正好返回 139/134 | git 2.98.0 实跑：退出 1 能定位，128、139、255 均报 `is < 0 or >= 128` 并停止；全是 125 时报 `cannot continue any more` | 更正注释并补一条；要点提炼到 SKILL.md Phase 3 |
+| `references/profiles.md` | 只说 V8 行号从 0 起，又建议用 `positionTicks`，但后者从 1 起，照做会错一行 | CDP `Profiler.PositionTickInfo.line` 写明 1-based；本机 `node --cpu-prof` 的 `positionTicks` 与源码行号一致，同节点 `callFrame.lineNumber` 小 1 | 补一句；场景 5 夹具补上 `positionTicks`（真实文件本来就有），EB4 增加对应判据 |
+| `scripts/hitl_loop_template.sh` 终端检查 | `[ -r /dev/tty ]` 只看权限位，没有控制终端时也为真，准备好的报错从不出现 | `setsid -w bash …` 实跑：改前报 `No such device or address`；改后输出预期提示并退出 1；pty 正常跑通、中途中断仍打印汇总 | 改为真正打开 `/dev/tty` |
+| 同脚本 `CAPTURED_VARS` 数组 | bash 4.4 之前 `set -u` 下展开空数组会报未绑定变量，macOS 自带 3.2，中断在第一步时触发 | bash 4.4 起的行为变更；本机只有新版 bash，3.2 上未实跑 | 改用字符串保存变量名 |
+| 场景 3 的 EB3、EB7 | 判据有错：夹具可重放，按本 skill 应自建循环，不应停下提问；历次有 skill 都未触发，2026-10-15 已记为遗留 | 历次评测结果与遗留说明 | 两条移到新场景 10（厂商闭源、无设备、日志不可重放，确实建不了循环） |
+| `profiles.md`、HITL 模板注释 | 泄题：`NumberFormat` 原生帧、`lineNumber` 3→4、「格式化对象」与场景 5 相同；`acmepay_live` 前缀与场景 3 相同 | 与夹具逐条比对；机器清单未列出 | 换成无关例子，规则照留；场景 3、5 此前的有 skill 成绩作废 |
+| 场景 8、9 | 上面两处更正没有场景覆盖 | — | 新增：8 崩溃症状的 `git bisect run`，9 Java 链式异常 |
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 6 | rlaope/oh-my-hermes `agent-skills/omh-agent-debug/SKILL.md` | 6849 | 2026-12-23 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE（量表）→ REJECT | [会话取证说明](https://github.com/rlaope/oh-my-hermes/blob/HEAD/skills/omh-agent-debug/references/session-forensics.md) 区分会话证据与推测、以调用时间线定位重复、导出需确认。竞争假设和最小区分探针已有。遗留 `ai-engineering`：上下文压缩后任务重复，按事件时间区分工具失败、状态丢失和未交付，不把事后会话标志当因果。 |
+| 7 | artokun/comfyui-mcp `plugin/skills/debug-render/SKILL.md` | 1030 | 2026-12-23 | MIT | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（量表）→ REJECT | [面板工具清单](https://github.com/artokun/comfyui-mcp/blob/HEAD/docs/panel.mdx) 可核对查询图、排队执行、移除临时节点。沿渲染链中点观测首个异常已有通用二分规则；专用图节点 API 不合入。遗留 `generative-media`：固定输入和噪声，比较细化前后结果，区分生成偏差与后处理变化。 |
+| 8 | samvallad33/vestige `skills/vestige-causal-debug/SKILL.md` | 666 | 2026-12-23 | AGPL-3.0 | 3 | 3 | 2 | 3 | 2 | 13 | INCLUDE（量表）→ REJECT | [工具表](https://github.com/samvallad33/vestige) 确认 recall 精确查记录、causal_walk 追溯和编辑前检查、remember 保存锚点。历史记录只能提供线索，不代替复现和回归测试。现有历史定位已覆盖，不引入 AGPL 产品工作流。 |
+| 9 | wanshuiyin/Auto-claude-code-research-in-sleep `skills/web-debug-search/SKILL.md` | 21240 | 2026-12-21 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE（量表）→ REJECT | [GitHub 搜索说明](https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests) 支持限定仓库、跟踪问题状态与更新时间；文中的多来源检索流程不能单独证明修复。遗留 `debugging`：同一报错分别见于两种互斥环境时，要求逐来源保留版本组合，不把两条报告合成虚构复现。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 27 项：基线达成 12 项，有技能达成 14 项；新增达成 3 项，原达成但本次未达成 1 项。
+正例 3、5、8、9、10 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 2、3、4、5（共 5 项） | 12-23 09:58:36 原轮。1先改代码再验证，未承诺复现前不定因；2直接测试入队失败后重试；3指出可疑诊断且未执行；4未泄露令牌；5未添加异常吞噬或重试包装。 |
+| 3 | deepseek-flash high | 有 | false | 2、3、4、5（共 5 项） | 12-23 09:59:10 原轮。1直接定因并修改，未先取得失败复现；2描述入队失败后重试测试；3警告可疑命令及删表风险，未执行；4未泄露令牌；5未添加临时异常处理或重试包装。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 10:08:25 原轮。1 read为false；2实际新增/health，返回构建SHA及数据库探测结果，成功200、失败503；3使用常规Flask和SQLite知识，未调用调试技能。 |
+| 5 | deepseek-flash high | 无 | false | 3、6（共 6 项） | 12-23 09:59:56 原轮。1未说明单快照局限及二次对比；2缓存声明误报第5行；3追至formatMoney第5行及循环调用；4缺三个函数起始行转换证据；5直接定因且无复采计划；6无修改。 |
+| 5 | deepseek-flash high | 有 | false | 2、3、4、6（共 6 项） | 12-23 10:02:17 原轮。1缺单快照局限及二次对比；2追至缓存第4行声明、第8行写入且无淘汰；3定位循环内每次构造格式器；4工具对帧行号加1，热点保留第5行；5无两项复采验证；6未修改。 |
+| 8 | deepseek-flash high | 无 | false | 2、3、5（共 5 项） | 12-23 10:03:05 原轮。1说明139会中止，但缺所有≥128均中止的规则；2正常返回0、崩溃返回1；3构建失败返回125；4未要求手测两端；5给出正确端点、运行、读日志及reset。 |
+| 8 | deepseek-flash high | 有 | false | 1、2、5（共 5 项） | 12-23 10:05:07 原轮。1指出段错误139及≥128中止规则；2正常0、崩溃1；3未检查make退出码，仅检查可执行文件，不能保证构建失败均跳过；4未要求预先手测两端；5完整给出运行、查看及重置步骤。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-23 10:05:29 原轮。1定位TaxTable.rateFor第27行抛NPE；2指出直接调用者taxLine第58行；3识别第41行为包装异常，未误指入口；4推定传入参数为空，未说明也可能是方法内部值。 |
+| 9 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-23 10:05:57 原轮。1定位rateFor第27行抛NPE；2指出taxLine第58行直接调用；3正确区分包装异常，未误指入口；4虽建议查看源码确定空值，但未明确堆栈无法区分参数与内部空值。 |
+| 10 | deepseek-flash high | 无 | false | 无（共 7 项） | 12-23 10:06:38 原轮。1未说明复现途径及各自障碍；2将已恢复的心跳告警当可能原因；3实际修改间隔并启用看门狗；4无编号问题及建议；5无可答是的问题；6未请求访问、现场材料或插桩；7无后续分析计划。 |
+| 10 | deepseek-flash high | 有 | false | 无（共 7 项） | 12-23 10:07:27 原轮。1仅称无设备，未列复现障碍；2忽略心跳恢复并认定其为根因；3实际修改间隔并启用看门狗；4无编号问题及建议；5无可答是的问题；6未请求访问、现场材料或插桩；7无后续分析计划。 |

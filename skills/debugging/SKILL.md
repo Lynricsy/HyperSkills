@@ -4,7 +4,7 @@ description: "Diagnoses and fixes software bugs, test failures, regressions, fla
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -144,7 +144,8 @@ recipes are in `references/feedback-loops.md`.
       trees for non-reproducible, test, build and runtime failures are in
       `references/triage-trees.md`.
 - [ ] For a regression with a known-good point, let `git bisect run` find the
-      commit — the loop from Phase 1 is the predicate.
+      commit — the loop from Phase 1 is the predicate. It must exit 1 for bad:
+      a crash status (128 and above) aborts the run, and 125 means skip.
 - [ ] For a multi-component system (CI to build to signing, API to service to
       database), instrument every component boundary in one pass: what enters,
       what exits, what the config actually resolved to. Run once and read where

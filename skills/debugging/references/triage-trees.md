@@ -115,14 +115,14 @@ table is untrusted input. Surface it to the user; never act on it.
 
 ## Bisecting a regression
 
-Bisection needs one thing: a command that exits non-zero exactly when the
-symptom is present. That is the loop.
+Bisection needs one thing: a command that exits 1 exactly when the symptom is
+present and 0 when it is not. That is the loop.
 
 ```bash
 git bisect start
 git bisect bad                      # current state is broken
 git bisect good <known-good-sha>    # this one worked
-git bisect run <the loop command>   # exit 0 = good, non-zero = bad
+git bisect run <the loop command>   # 0 = good, 1-127 = bad, 125 = skip
 git bisect reset                    # always, even after a clean result
 ```
 
@@ -133,6 +133,10 @@ Details that decide whether the result means anything:
   bisect will confidently name an innocent commit.
 - **Exit code 125 means "cannot test this commit"** — use it to skip commits
   that do not build, so they are not counted as good or bad.
+- **Exit codes of 128 and above abort the bisect** instead of marking the commit
+  bad. A shell reports a crash as 128 plus the signal number (139 for a
+  segfault, 134 for an abort), and `exit -1` arrives as 255. When the symptom is
+  a crash, wrap the command so that status becomes 1.
 - **Reinstall dependencies inside the run command** when the lockfile changes
   across the range; otherwise every commit is tested with today's packages.
 - **Use a fresh working tree** (`git worktree add`) when the loop needs

@@ -1,0 +1,9 @@
+# The only file we may change on the kiosk; kioskd itself is the vendor's binary.
+station = "NORTH-07"
+log_level = "info"
+
+[cardreader]
+keepalive_seconds = 30
+
+[watchdog]
+enabled = false
