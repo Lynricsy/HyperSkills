@@ -5,9 +5,9 @@ frontmatter fields; every field below belongs to one host and is ignored — or
 occasionally rejected — everywhere else. A skill meant to be portable uses none
 of them.
 
-Verified against: the Claude Code, Cursor and Codex skill documentation, and the
-`npx skills` installer README and its `docs/` reference pages, as published at
-the time of writing.
+Verified against: the Claude Code, Cursor (now published as Grok Build, Agents
+Window; same directories and fields) and Codex CLI 0.179.0 skill
+documentation, and the `npx skills` 1.12.2 installer docs.
 
 ## Contents
 
@@ -20,6 +20,7 @@ the time of writing.
 - Discovery paths per host
 - Collision precedence
 - Listing truncation budgets
+- What survives compaction
 - Capability differences worth knowing
 
 ## Why extensions are a trap
@@ -181,13 +182,21 @@ Tier-1 metadata is a shared budget, and hosts enforce it differently:
 
 | Host | Budget | Behaviour when exceeded |
 |---|---|---|
-| Codex | 2% of the context window, or 8,000 characters when the window is unknown; changed with `skills.max_context_tokens` (up to 10,000 tokens) | Shortens descriptions first; may omit skills entirely and warn |
+| Codex | **Names and locations only by default since CLI 0.176.0.** 2% of the context window, or 8,000 characters when the window is unknown; changed with `skills.max_context_tokens` (up to 10,000 tokens) | Shortens descriptions first, if they are enabled; may omit skills entirely and warn |
 | Claude Code | Whole listing defaults to 1% of the context window, changed with `skillListingBudgetFraction` or a fixed `SLASH_COMMAND_TOOL_CHAR_BUDGET`. Per entry, `description` plus `when_to_use` defaults to 1,536 characters (`skillListingMaxDescChars`) | Each entry is cut at its cap. Over the whole budget, every name stays but whole descriptions are dropped, starting with the least-invoked skills |
 | omp (oh-my-pi 19.8.1) | No per-entry cut in the system prompt renderer | The renderer collapses whitespace and shows the complete authored description without model compression |
 
 Per-entry caps cut from the end. This is the entire justification for
 front-loading the key use case and the trigger words — text at the tail of a
 long description may never reach the model that has to choose.
+
+Codex CLI 0.175.0 included descriptions by default. Since 0.176.0, a skill
+whose purpose is clear only from its description can still be installed and
+callable by name but go unselected. Rename the skill and its directory so the
+name states the task, mention it explicitly with `$name`, or set
+`omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`
+and restart on each machine. This puts descriptions back on the same listing
+budget. The picker shows `description` when no short description is set.
 
 Claude Code's whole-listing overflow is different: a rarely invoked skill keeps
 its name and loses its entire description, so the model can still call it by
@@ -199,6 +208,25 @@ low-priority skills `"name-only"` in `skillOverrides` so they stop spending
 budget. Marketplace plugin skills ignore `skillOverrides`. Manage those through
 `/plugin`. `/doctor` estimates the listing's cost, `/context` reports its size after
 the budget is applied, and a debug-log warning records the overflow.
+
+## What survives compaction
+
+A skill's body enters the conversation once, when it is invoked. When a long
+session is auto-compacted, Claude Code re-attaches the most recent invocation
+of each skill after the summary, but only its **first 5,000 tokens**, and all
+re-attached skills share **25,000 tokens**, filled from the most recently
+invoked; older ones can be dropped entirely. The symptom is a skill that is
+followed early on and then loses its last sections, and recovers for a while
+when invoked again.
+
+- Put must-hold rules and mandatory checks near the top of `SKILL.md`.
+- Get the body under about 5,000 tokens by moving detail into `references/`
+  files read at the step that needs them. Re-reading a file after compaction
+  works; recalling a truncated section does not.
+- Re-invoking the skill restores the full text. It is a stopgap, because the
+  next compaction cuts it again.
+- A step that must happen every time belongs in a hook, which the host runs
+  whether or not the model still remembers the skill.
 
 ## Capability differences worth knowing
 

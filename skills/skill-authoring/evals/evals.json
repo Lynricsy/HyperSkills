@@ -115,5 +115,16 @@
       "Explains that marketplace plugin skills ignore skillOverrides, so changing that entry cannot reduce their listing cost.",
       "Points to /plugin to manage those plugins or the listing budget setting if they must stay enabled."
     ]
+  },
+  {
+    "skills": [
+      "skill-authoring"
+    ],
+    "query": "Our team keeps about 30 skills in .agents/skills/ and everyone uses Codex CLI. After this week's CLI upgrade (0.174 to 0.179) several of them stopped being picked up on their own: `release`, which writes our release notes, and `helper`, which builds SQL migrations. Typing $release still works, and `write-api-tests` is still picked up as before. No SKILL.md changed and the descriptions are good; they name the task and the trigger words. A colleague wants to rewrite the descriptions to be more forceful. Will that help, and what should we do?",
+    "expected_behavior": [
+      "Says rewriting the descriptions will not help here, because since 0.176.0 Codex CLI omits skill descriptions from the model's initial skill list by default and shows only names and locations",
+      "Recommends renaming the affected skills so the name itself states the task (e.g. `write-release-notes`, `build-sql-migrations`), changing the directory and the frontmatter `name` together",
+      "Gives the setting that restores descriptions: `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`, followed by a restart, and notes that it is per machine or that explicit `$name` mentions are the other workaround"
+    ]
   }
 ]

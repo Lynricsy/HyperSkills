@@ -4,7 +4,7 @@ description: "Authors, reviews, audits and evaluates Agent Skills and SKILL.md f
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: meta
 ---
 
@@ -56,7 +56,9 @@ Violations of these are bugs, not preferences.
 2. `name` is 1–64 characters of lowercase letters, digits and single hyphens,
    never leading, trailing or doubled, never containing an XML tag or a vendor
    reserved word, and identical to its directory name. Hosts key a skill's
-   identity to the directory holding `SKILL.md`.
+   identity to the directory holding `SKILL.md`. Make it say the job on its
+   own: `plot-contours`, not `maps`. Codex CLI 0.176.0+ shows only
+   names and locations by default; the model may never see the description.
 3. Write the description in two layers, in English and the third person: a
    first sentence naming what the skill does, its domain and its key
    technology or artifact, then `Use when` with three to six concrete
@@ -81,7 +83,11 @@ Violations of these are bugs, not preferences.
    framework, the package manager and the standard library; keep the edge cases,
    the silent failures, the project's own invariants. Every paragraph answers
    "is this worth its tokens".
-8. Keep the body under 500 lines. Past that, move material into `references/`
+8. Keep the body under 500 lines and about 5,000 tokens, with the rules that
+   must hold all session near the top. After auto-compaction Claude Code
+   restores only the first 5,000 tokens per skill, 25,000 total, most recently
+   invoked first. A check in the last section can vanish mid-session;
+   re-invocation is a stopgap. Move detail into `references/`
    and leave a pointer — never shrink by deleting the project-specific parts,
    which are the only parts that were carrying weight.
 9. Every reference file is one level deep from `SKILL.md`, is introduced there
@@ -225,9 +231,13 @@ worked query set in `references/description-optimization.md`.
 - [ ] Write the two-layer description under rules 3–5. Read the first sentence
       alone: if it does not name the domain, a host that shows only it cannot
       route. Replace vague words rather than accumulating clauses.
-- [ ] Before rewording a skill that is never loaded, check whether the agent
-      consulted the skill list at all. If it never looked, the lever is a host
-      or context-file rule that forces a skill check, not the wording.
+- [ ] Before rewording a skill that is never loaded, check what the host put in
+      front of the model. If it lists names only (Codex CLI 0.176.0+) or
+      dropped this description for budget, no wording can help: fix the name,
+      setting or budget (`references/client-extensions-and-paths.md`).
+- [ ] Then check whether the agent consulted the skill list at all. If it never
+      looked, the lever is a host or context-file rule that forces a skill
+      check, not the wording.
 - [ ] Build roughly twenty realistic queries, split between should-trigger and
       should-not-trigger, with the concrete texture of real requests — file
       names, job context, column names, typos.
@@ -254,7 +264,8 @@ Report findings in the output format below.
       procedure, capability or version list, no capitalised emphasis. Detailed
       coverage and exclusions stay in `## Scope`.
 - [ ] Budgets: body line count, each reference's line count, `## Contents` on
-      the long ones.
+      the long ones. No must-hold rule or gate sits only at the end of a body
+      over about 5,000 tokens.
 - [ ] Content that the model already knows, and content that is specific to the
       project. Cut the first, keep the second.
 - [ ] Navigation: reference depth, a read-when condition per reference, no
@@ -334,7 +345,7 @@ collection. Full rubric, pinning commands and threat classes in
 | Topic | Read when | File |
 |---|---|---|
 | Frontmatter fields, limits, directories, disclosure budgets, validation | Always, before touching frontmatter | `references/spec-reference.md` |
-| Host-specific frontmatter, discovery paths, listing truncation | A skill targets one host, or a field is not in the spec | `references/client-extensions-and-paths.md` |
+| Host-specific frontmatter, discovery paths, what each host lists, what survives compaction | A skill targets one host, a field is not in the spec, a skill is missing from selection, or it stops being followed late in a session | `references/client-extensions-and-paths.md` |
 | Two-layer description, host previews, undertriggering versus activation, trigger query sets, held-out scoring | Writing or fixing a description, or a skill is never loaded | `references/description-optimization.md` |
 | Sections, naming, budgets, freedom, disclosure and guidance patterns, anti-patterns, when a script earns its place | Drafting or restructuring a body | `references/structure-and-writing.md` |
 | Evaluation files, baselines, grading, multi-model runs, pre-release checklist | Proving or measuring a skill | `references/evaluation.md` |
@@ -350,53 +361,36 @@ than describing it.
 
 ### SKILL.md
 
-**Line 3 — the description is first person and leaves the widget task vague.
-Name the task and identifying technology in a first sentence that stands
-alone, then the concrete situations that should load it.**
+**Line 27 — the export step gives no way to detect a partial file.**
 
-```yaml
-# Before
-description: I can help you build widgets with our design system.
+Before: “Export the measurements and finish.”
 
-# After
-description: Builds UI widgets with the acme design system in React and TypeScript. Use when adding or changing a component under src/widgets/, choosing design tokens or props, or a widget renders off-brand, including one-line style fixes.
-```
+After: “Export to a temporary CSV. Compare the number of data rows with the
+instrument's sample count. Rename the file only on a match; otherwise report
+both counts and keep the original.”
 
-**Line 5 — `paths` and `metadata.promptSignals` are one host's fields; other
-hosts ignore them, so activation is unhandled.** Delete both and put the
-triggering into the description.
+### units.md (bundled reference)
 
-**Lines 152–831 — the component catalogue is 680 lines of body.** Move it to
-`references/` as a table of name, purpose, props and file, and point at it from
-the body with a read-when condition: read it before writing any component, to
-check whether one already exists.
+**Line 14 — two spellings for the same unit break the downstream importer.**
 
-### advanced.md (bundled reference)
+Before: “Write the temperature in C or Celsius.”
 
-**Line 23 — links to a second reference, so the deeper file gets previewed
-rather than read.** Promote it to a sibling of `SKILL.md` and point at both
-from the body.
+After: “Use `temperature_c` as the header and write decimal numbers without
+a suffix.”
 
 ### Summary
 
-1. **Triggering (high):** the description cannot match anything; nothing else
-   in the file matters until it does.
-2. **Navigation (high):** an 842-line body and a two-level reference chain
-   together guarantee partial reads.
-3. **Portability (medium):** the generator command and the injected registry
-   file work in one host only.
+1. **Data loss (high):** an interrupted export can replace a complete file.
+2. **Interoperability (medium):** a single unit convention keeps the export
+   readable by the importer.
+
 
 When the user asked for changes rather than a review, apply the same checks and
 edit the files directly instead of returning a report.
 
 ## Environment
 
-- Validate a skill's frontmatter and naming with the reference validator:
-  `skills-ref validate ./<skill-dir>`, or the equivalent check in the
-  repository that holds the skill. Line budgets are a `wc -l` away and belong
-  in the same check.
-- Install and update skills with `npx skills@latest`; its subcommands and its
-  repository scan rules are in `references/publishing.md`.
-- This skill bundles no scripts. Evaluation runners are host-specific, so
-  `references/evaluation.md` describes the steps and the judging criteria and
-  leaves the mechanics to whatever runner the repository already has.
+- Validate frontmatter and naming with `skills-ref validate ./<skill-dir>` or
+  the repository's own equivalent, and check line budgets with `wc -l`.
+- Install and update skills with `npx skills@latest` (`references/publishing.md`).
+- Run evaluations with whatever runner the repository already has.

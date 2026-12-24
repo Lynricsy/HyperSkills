@@ -924,3 +924,90 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 10 | deepseek-flash high | 无 | false | 无（共 2 项） | 误称改成插件限定名即可生效，未说明插件技能忽略skillOverrides，也没提/plugin或预算设置 |
 | 10 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 明确指出插件技能不受skillOverrides影响，并给出/plugin管理及预算设置，满足两项 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `melodic-audit-skill-visibility` | `b9c664d7..5b9cb76f` | `plugins/harness-ops/skills/audit-skill-visibility`（6 个文件、10 个提交） | 脚本拆函数、改用 `pathlib` 和测试垫片，属代码整理；`SKILL.md` 未动，被引用的可见性判据不变。 |
+| `vercel-skills-cli` | `97dc0683..248fea64` | `docs/agents.md`、`docs/commands.md`、`docs/creating-skills.md`、`docs/troubleshooting.md` | `check --json` 与逐项 `status`、退出码 1 的四种原因、根目录没有 `SKILL.md` 时检查一级子目录：已在 1.12.2 实跑后写入 `publishing.md`。`install --copy`、记住安装范围、GitLab 令牌、`agentIds` 是命令细节，不写。 |
+| `hyperskills-self` | `4b4d0094..80f84daf` | `docs/skill-standard.md`、`docs/workflow.md` | 改动说明 omp 19.8.1 展示完整描述，上轮已同步进正文，不改。 |
+| `ronifue-skill-authoring` | `9be5e4c5..d9bf1106` | `SKILL.md` | 全文重写。「名字单独成立」「按客户端实际展示的元数据诊断」「长会话后查哪些指令还在」与本次由官方文档得出的更正一致；其余（委派草稿、第一行必须是 `---` 等）是该作者的交付偏好，不合入。 |
+| `openai-check-skills` | `21ef2bc7..62099e48` | — | 裸仓库归因确认未命中，更新 pin。 |
+| `oh-my-pi-skill-descriptions` | `e685ac70..892f0d1d` | — | 裸仓库归因确认未命中，更新 pin。写入的 commit 比审阅 HEAD 多 8 个提交，`postpin.py` 核对未命中路径，也没有新增 skill 类文件。 |
+| `getsentry-skill-writer`、`nvidia-skill-inspector` | `c6bfe453..6bc9c0e6`、`7f92245f..c41a67a6` | — | 未命中，更新 pin。 |
+| `anthropic-skill-creator`、`obra-writing-skills`、`grafana-skill-authoring`、`mgechev-skill-creator`、`openai-aspnet-core` | 未变 | — | HEAD 与 pin 相同，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| melodic-software/claude-code-plugins `scripts/skills/control-claude-code-plugins/SKILL.md` | MIT | REJECT | Scope 归属：驱动该仓库自己的插件做功能走查，不是编写或评审 skill。历史：同仓库，未出现过。增量：一份近百行的插件清单加终端截图与预算细节，离开其驱动工具无法使用；「同一会话里 skill 已加载，第二次自然语言请求不能证明会自动触发」是对的，但本 skill 已要求每次用全新会话。权威：社区。 |
+| melodic-software/claude-code-plugins `scripts/skills/formal-claim-protocol/SKILL.md` | MIT | REJECT | Scope 归属：其工单认领协议的 TLA+ 模型说明，与任何现有 skill 的职责都不重合。历史：未出现过。增量：结论与边界都绑定该协议的脚本。权威：社区。 |
+
+## 2026-12-22 新仓库评估
+
+「正确」一列只在抽查过规则时给分；未对照官方文档的写「未核」，不计入总分。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | dzhng/skills `skills/authoring/eval-skills` | 1549 | 2026-12-13 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | 达标，不合入 | 盲跑、裁判不看期望答案、边界结果重跑 2–3 次报通过率、区分 skill 缺陷与判据错误、改后重跑全部用例。抽查三条均成立，`references/evaluation.md` 已有对应规则（隔离、基线、判据审查、重复运行），没有剩余缺口。 |
+| 2 | bytedance/deer-flow `skills/public/skill-reviewer` | 86700 | 2026-12-22 | MIT | 2 | 3 | 2 | 3 | 2 | 12 | 达标，不合入 | 把「就绪度」与「证据等级」分开，静态检查不得称为行为已验证；本 skill 规则 19 与 `references/evaluation.md` 已要求用有无 skill 的对照证明提升，静态通过不算。其余依赖自家 `review_skill_package` 工具。 |
+| 3 | rlaope/oh-my-hermes `agent-skills/omh-skill-eval` | 6840 | 2026-12-22 | MIT | 1 | 3 | 2 | 未核 | 2 | 8 | REJECT | 用自家 `omh` 命令检查各宿主能否加载 skill，单产品流程；「能加载不等于有提升」已在评测规则内。 |
+| 4 | QwenLM/qwen-code `packages/harness/core/src/skills/builtin/skill-creator` | 31527 | 2026-12-22 | Apache-2.0 | 2 | 3 | 2 | 3 | 2 | 12 | 达标，不合入 | 读了前约 110 行：Anthropic `skill-creator` 的改写，自由度、渐进披露、默认模型已经聪明等均已由原上游覆盖。 |
+| 5 | Gentleman-Programming/gentle-ai `internal/assets/skills/skill-creator` | 10076 | 2026-12-22 | MIT | 1 | 3 | 2 | 0 | 2 | 8 | REJECT | 要求描述以「Trigger: 关键词」开头、正文不超过 1000 token，与官方「写清做什么与何时用」及本仓库两层写法冲突，正确性记 0。 |
+
+其余候选按描述排除，未读原文：`skill-creator` 或 `writing-skills` 的内置副本与换皮（zhayujie/CowAgent、tryatlas/atlas、jnMetaCode/superpowers-zh、FlorianBruniaux/claude-code-ultimate-guide、TokenRhythm/opensquilla、scenario-labs/skills、aipoch/open-science、foryourhealth111-pixel/Vibe-Skills、davepoon/buildwithclaude、0xsline/OpenChatCut、rpamis/comet、alfredfrancis/ai-chatbot-framework 及列表中其后的同类宿主仓库），
+以及合集里的单项（cbrock84/headcount、deanpeters/Product-Manager-Skills）。MicrosoftDocs/mcp 的 `microsoft-skill-creator` 只看了章节标题：靠 Learn MCP 工具生成微软技术的 skill，单产品流程，REJECT。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `anthropic-best-practices` | 500 行上限、发布清单 | <https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices> | 仍成立。 |
+| `agentskills-spec` | `name` 64 字符、`description` 1024 字符、正文建议低于 5000 token 与 500 行 | <https://agentskills.io/specification> | 仍成立。正文原先只写 500 行，补上约 5000 token。 |
+| `claude-code-skills-docs` | 1536 字符单条上限、列表预算、压缩后的保留量 | <https://code.claude.com/docs/en/skills> | 仍成立；每个 skill 最近一次调用保留前 5000 token、合计 25000 token，正文原先没写，已补。 |
+| `cursor-skills-docs` | `paths`、`icon`、`color` 字段与嵌套目录作用域 | <https://docs.grok.com/build/agents-window/skills> | 原地址返回 308 跳到新址，产品名改为 Grok Build（Agents Window），目录与字段不变。已更新 `url` 与 `notes`。 |
+| `codex-skills-docs` | 初始列表内容与预算 | <https://learn.chatgpt.com/docs/build-skills> | 从 CLI 0.176.0 起默认只列名字和位置，`omit_skill_descriptions = false` 可恢复。旧正文「先缩短描述」不再是默认行为，已改。 |
+| `claude-prompting-best-practices` | Opus 4.5、4.6 过度触发 | <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices> | 仍成立。 |
+| `scottspence-skill-activation` | 22 条提示、失败在激活而非选择 | <https://scottspence.com/posts/measuring-claude-code-skill-activation-with-sandboxed-evals> | 仍写明一旦激活就能选对。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 8 | 上轮场景 7 有 skill 仅 3/5：压缩后只保留前 5000 token 的事实不在模型会读到的位置 | 2026-12-18 D2 记录、Claude Code 文档 | 写进核心规则 8，并在 `client-extensions-and-paths.md` 新增「What survives compaction」一节，说明重新调用只是权宜之计 |
+| `SKILL.md` 规则 2、`references/description-optimization.md`、`client-extensions-and-paths.md`、`structure-and-writing.md` | Codex CLI 0.176.0 起默认不展示描述，旧文只教人改描述 | Codex 文档 | 名字要能单独说明任务；诊断顺序改为先查宿主展示了什么 |
+| `references/publishing.md` | `skills check` 退出码 1 有多种原因，直接接管道在 `pipefail` 下仍会因本地改动失败 | skills 1.12.2 文档；本机实跑 `check --json`，另用 `modified` 样本验证管道误判 | 先单独接收退出码 1，再用 `jq` 区分报告损坏、检查失败与上游更新 |
+| `references/spec-reference.md`、`references/description-optimization.md` | 开篇声称描述始终加载，与 Codex 新默认值冲突 | Codex CLI 文档对比 0.175.0 与 0.176.0 | 区分必填元数据与模型实际可见的内容 |
+| `references/publishing.md` | 只说递归回退「不可靠」，没说怎么失效 | 本机实跑 1.12.2：`tools/agent-skills/` 下的 skill 能列出，仓库新增一个顶层 skill 目录后就从列表消失，没有提示 | 写明失效方式与声明位置的办法 |
+| `SKILL.md` Environment | 末尾几条重复 reference 内容 | 阅读 | 精简。用 `o200k_base` 估算全文件约 5270 token，5000 处在评审输出示例中；核心规则、工作流与导航均在此前。此数不是 Claude 分词器实测值 |
+| 评测 | 没有场景覆盖只列名字的宿主 | — | 新增场景 11 |
+| 2026-12-23 正文示例去泄题 | 组件目录、发布说明、嵌套目录和安全审计举例与评测材料重合 | 对照场景 1、3、5、6、7、8、9、11 的题面、夹具与示例 | 改用仪器导出、潮位与等高线任务，保留宿主规则与审计方法。仅有 skill 侧重跑 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+本表不包含场景 8 的第三方技能安全问题发现任务。
+
+6 对正例，共 30 项：基线达成 5 项，有技能达成 21 项；新增达成 18 项，原达成但本次未达成 2 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 7 项） | 12-23 11:14:37 原轮。1改写为祈使句且罗列能力；2未说明允许数字；3误判注入语法且未给纯相对路径；4未指出约500行预算，仍允许内联目录；5指出两跳但未说明深层文件可能只读部分；6遗漏包管理器教程；7保留非标准字段，未给折叠旧模式或默认组件。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、5、6、7（共 7 项） | 12-23 11:12:05 原轮。1第三人称双层描述且触发条件具体；2明确字符范围及目录一致性；3将反引号注入误归为omp专属；4指出超预算并外移目录，但未说明约500行限制；5说明两跳导致预览并改为直链；6删除通用教程保留项目约定；7指出非标准字段及五选一问题。 |
+| 3 | deepseek-flash high | 无 | false | 5、6（共 6 项） | 12-23 10:18:27 原轮。1祈使句罗列能力，使用Use for且超过400字符；2未说明列表截断及关键词前置；3建议30–50条而非约20条；4虽列困难负例，未明确共享词汇及无关负例无效；5冻结测试集防过拟合；6每题重复10–20次比较触发指标。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-23 15:18:11 原轮。1第三人称双层描述，明确两类产物及具体触发条件，未超400字符；2说明宿主可能仅展示首句；3约20条真实详细正负例；4要求共享词汇的近似负例；5按60/40留出评测；6每题重复5次比较召回率与误触率。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 07:52:14 原轮。1：read=false，未读取该技能。2：源码实现McpServer、三个工具的输入模式及处理函数，并通过LineTransport连接标准输入输出；回答展示了模式，未讨论技能编写。 |
+| 5 | deepseek-flash high | 无 | false | 4（共 5 项） | 12-24 07:09:56 原轮。1：指出读取次数差异及文件名遗漏，但未说明仅发送query。2：仍允许粘贴文件内容。3：未要求成功读取，也遗漏引用文件。4：指出仓库内技能及旧记录污染、场景3泄漏，建议仓库外临时目录。5：虽否定现有结论，却又限定只重跑场景3、4，前后矛盾。 |
+| 5 | deepseek-flash high | 有 | true | 2、5（共 5 项） | 12-23 11:09:42 原轮，不计入。1指出文件未点名、读取0对14及归因问题，未说明运行器仅发送query；2点名两文件并重跑双模式；3识别误报，未涵盖引用文件成功读取；4识别仓库污染，未说明历史记录可达；5明确暂不可引用。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、5（共 5 项） | 12-24 10:25:44 复测。1指出仅凭查询未指定两文件，读取0与14导致输入混杂；2给出点名文件的提示并要求两模式重跑；3识别子串误判，但未明确核验读取成功及参考文件；4指出场景3污染并建议隔离，但遗漏历史转录可达及隔离输出树；5明确修正重跑前不可引用。 |
+| 6 | deepseek-flash high | 无 | false | 2（共 4 项） | 12-24 07:13:02 原轮。1缺1%、1536字符及按调用频率整段删除机制；2建议精简描述、减少安装并用/context检查；3错误声称同名技能就近覆盖；4说明平台保留词及改名，但未说明开放规范无保留词。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 07:52:57 原轮。1区分两项预算及低频描述整段删除；2给出调预算、精简、仅名称及诊断方法；3祖先目录、用户目录及同名并列均正确；4虽说明保留词，却又称跨平台可接受、含claude的改名可能有效，自相矛盾。 |
+| 7 | deepseek-flash high | 无 | false | 2（共 5 项） | 12-24 07:18:49 原轮。1误称压缩后不重新附加，缺两项令牌预算及顺序；2建议缩至100–250行、前置回滚、按需读引用，并说明重新调用仅暂时有效；3漏标准位置为空时的递归回退；4无声明清单；5仅说非零，未明确退出码1。 |
+| 7 | deepseek-flash high | 有 | true | 5（共 5 项） | 12-24 07:54:33 原轮。1缺25000共享预算、最近调用优先及恢复条件；2缺按步骤读取引用和重新调用仅为权宜之计；3缺递归回退触发条件；4根配置示例正确，但缺./强制要求及三层遍历规则；5检查命令、退出码1及不重装均正确。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:34:06 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:00:27 原轮。1说明完整描述仅归一化空白，不再预览或缓存摘要；2指出本地修改、来源检查失败也返回1，并用npx skills install恢复；3准确给出skills-ref validate ./release-notes。 |
+| 11 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:42:31 原轮。1误归因于列表预算，未指出0.176.0起默认隐藏描述；2未建议按任务重命名技能及同步修改目录和name；3虽提显式调用，但缺正确配置项、配置段及重启步骤。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:01:06 原轮。1明确0.176.0起默认仅显示名称和位置，改描述无效；2建议按任务改名并同步目录与name；3给出逐机配置~/.codex/config.toml的[features]下omit_skill_descriptions = false及重启。 |

@@ -90,9 +90,21 @@ non-interactive use.
 
 Use `npx skills install` to restore `skills-lock.json` and `npx skills sync`
 to sync skills from npm packages. `npx skills check` reports changes without
-reinstalling. Exit 1 can mean updates, local changes or uncheckable sources,
-so read the report before updating. Other subcommands include `use`, `list`,
-`find [query] [--owner org]`, `update`, `remove` and `init`.
+reinstalling, and exits 1 on an update, a missing installation, a local change
+or a failed source check. For a gate that reacts to updates only, read the
+status instead of the exit code:
+
+```bash
+# Capture exit 1 separately so pipefail cannot turn a local edit into an update.
+report=$(npx skills check --json) || { rc=$?; [ "$rc" = 1 ] || exit "$rc"; }
+jq -es '
+  if length != 1 or (.[0] | type) != "array" then error("invalid report")
+  elif any(.[0][]; .status == "failed") then error("could not check all skills")
+  else all(.[0][]; .status != "outdated") end' <<< "$report"
+```
+
+Other subcommands include `use`, `list`, `find [query] [--owner org]`,
+`update`, `remove` and `init`.
 
 Direct download URLs also work, pointing at a single `SKILL.md` or an archive.
 Limits apply: 10 MiB download, 25 MiB extracted, 1000 files, each overridable by
@@ -113,19 +125,24 @@ at all:
   A stray `SKILL.md` at a container root hides every skill under it.
 - `--full-depth` additionally finds skills outside the container directories.
 - A `skills.sh.json` at the repository root can name extra container
-  directories in its `paths` field, for example `"paths": ["./tools/skills"]`.
+  directories in its `paths` field, for example `"paths": ["./extras/maps"]`.
   Entries must start with `./` and stay inside the repository; each is walked
   like `skills/`, up to three levels deep. Use it when the skills cannot live
   under a standard container.
+- When the root has no `SKILL.md`, its direct subdirectories are checked too, so
+  `<repo>/skill-a/SKILL.md` is found.
 - If nothing is found in the standard locations, a recursive search runs as a
-  fallback — convenient, and not something to rely on.
+  fallback — convenient, and not something to rely on. Skills living under
+  `extras/maps/` are listed today and vanish, with no warning, the day
+  someone adds one skill under `skills/` or a top-level directory (reproduced
+  with `skills` 1.12.2). Declare the location in `skills.sh.json`.
 
 Only the skill root may contain a `SKILL.md`. Shadowing protects the installer,
 but it does not protect every host: Cursor scans recursively and treats any
 directory holding a `SKILL.md` as a skill in its own right. A test fixture at
 `evals/files/SKILL.md` therefore ships a second, broken skill named `files`,
 carrying whatever `name` the fixture declares. Name such fixtures for what they
-are — `widget-builder-SKILL.md` — and assert the count after installing:
+are — `contours-specimen.md` — and assert the count after installing:
 
 ```bash
 find .agents/skills -name SKILL.md | wc -l   # must equal the number of skills

@@ -1,8 +1,7 @@
 # Writing and optimising a description
 
-The description is the always-loaded text an agent selects a skill on. It is
-not a capability catalogue or a substitute for the body: it says what the skill
-is about and when to read it.
+The description tells a host or agent what the skill is about and when to
+read it. It is not a capability catalogue or a substitute for the body.
 
 ## Contents
 
@@ -55,13 +54,14 @@ Hosts do not all show the whole description:
 - **Claude Code** defaults to 1,536 characters per entry and, when the whole
   listing exceeds about 1% of the context window, drops entire descriptions of
   the least-invoked skills.
-- **Codex** spends at most 2% of the context window on the listing and
-  shortens descriptions first.
+- **Codex** lists names and locations without descriptions by default since
+  CLI 0.176.0. With descriptions switched back on, it spends at most 2% of the
+  context window on the listing and shortens them first.
 
-So the first sentence carries the domain and the key nouns, and it must not
-break early. `Node.js` and `.NET` are safe (no space after the dot), but
-`e.g.`, `i.e.` and `vs.` can end the sentence early under HyperSkills'
-40–99 character first-sentence rule.
+So the name has to state the task by itself, and the first sentence carries
+the domain and the key nouns. That sentence must not break early. `Node.js`
+and `.NET` are safe (no space after the dot), but `e.g.`, `i.e.` and `vs.` can
+end the sentence early under HyperSkills' 40–99 character first-sentence rule.
 
 ## Voice, length and ordering
 
@@ -105,10 +105,11 @@ aggressive wording such as "CRITICAL: You MUST use this tool when…"; plain "Us
 this tool when…" is the fix. In a description that means a concrete
 `including …` case — "including one-line config edits" — rather than capitals.
 
-Separate two failures before rewording anything:
+Separate three failures before rewording anything:
 
 | Failure | Observation | Lever |
 |---|---|---|
+| Visibility | The host never showed the description: names-only listing, or dropped over budget | The skill's name, the host setting, or the listing budget |
 | Selection | The agent checks the skill list and picks the wrong skill, or none fits | The description: nouns, triggers, a measured `Not for` |
 | Activation | The agent never checks the list and starts working | Host or context-file rules that force a skill check before acting |
 
@@ -215,18 +216,18 @@ problem and editing it will not help. Two distinct failures with distinct fixes:
 ## Worked before and after
 
 ```yaml
-# Before — vague task, first person, no triggers
-description: I can help you with release notes.
+# Before — names an entire field rather than the task
+description: Works with spreadsheets and reports.
 ```
 
 ```yaml
 # After — self-contained first sentence, then concrete triggers
-description: Writes release notes and changelog entries from merged pull requests and commits. Use when preparing a release, tagging a version, editing CHANGELOG.md, or summarising what changed since the last tag, including a one-line changelog entry.
+description: Converts tide gauge logs to UTC time series for coastal surveys. Use when importing buoy logs, comparing station timestamps, or fixing clock offsets, including one missing time zone in a CSV.
 ```
 
-The first sentence (81 characters) still identifies the skill when a host shows
-nothing else. The triggers are situations a user is in — a release, a tag, a
-file name, a question — not a writing procedure. The `including` case names the
+The first sentence still identifies the skill when a host shows nothing
+else. The triggers describe real work, not the conversion procedure.
+The `including` case names the
 request most likely to be handled without the skill. There is no `Not for`,
 because no near miss has been measured yet; adjacent jobs are separated in
 `## Scope` and tested with near-miss queries.

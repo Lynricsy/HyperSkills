@@ -52,7 +52,10 @@ both are acceptable:
 - Domain noun for ecosystem and platform skills: `postgres`, `react`, `apple`.
   The domain *is* the trigger, and a verb adds nothing.
 
-Avoid: vague names (`helper`, `utils`, `tools`), over-general ones (`documents`,
+Test the name with the description covered up. Would a cartographer looking
+for a way to turn elevation data into lines pick `plot-contours` or `maps`?
+
+Avoid: vague names (`general`, `utils`, `tools`), over-general ones (`documents`,
 `data`, `files`), vendor reserved words, and — worst — a naming pattern that
 differs from the rest of the collection it ships in.
 
@@ -66,6 +69,11 @@ differs from the rest of the collection it ships in.
 
 Word counts scale with load frequency: a skill that loads in every session
 should be under a couple of hundred words, and `wc -w` is the check.
+
+Order matters as much as length. In a long session a host may keep only the
+start of the body (Claude Code: the first 5,000 tokens after compaction), so a
+mandatory last step is stated near the top as a rule and only detailed at the
+end.
 
 At the limit, the failure mode is deleting the wrong thing. The parts that
 survive a length cut must be the project-specific invariants and the gotchas —
@@ -170,8 +178,7 @@ never opened.
 
 Every reference gets an entry in the router with an *observable* trigger. "Read
 when working on advanced topics" is not observable — the agent cannot tell
-whether its task is advanced. "Read before changing anything under
-`src/registry/`" is.
+whether its task is advanced. "Read when the contour interval changes" is.
 
 Past roughly ten reference files, add an index file that the router points at
 first. A working shape for that index: a short "start here" list of ordered

@@ -85,14 +85,14 @@ risk.
 
 Anthropic's platform also rejects vendor reserved words (`anthropic`,
 `claude`), because a skill named after the model provider cannot be
-distinguished from a first-party one; `anthropic-helper` is invalid there. The
+distinguished from a first-party one; `anthropic-atlas` is invalid there. The
 specification itself does not list reserved words, but a portable skill avoids
 them anyway.
 
 ## The `description` field
 
-The description is the always-loaded routing text. Use it to select the skill,
-not to reproduce its capability catalogue or procedure.
+The description is required routing metadata. Not every host shows it to the
+model. Use it for selection, not to reproduce a capability catalogue or procedure.
 
 - Write two layers in English and the third person: a first sentence naming
   what the skill does, its domain and its key technology or artifact, then
@@ -143,7 +143,7 @@ Three tiers, loaded at three different times:
 
 | Tier | Content | Loaded | Budget |
 |---|---|---|---|
-| 1 | `name` + `description` | At startup, for every installed skill | ~100 tokens each |
+| 1 | `name` + `description` | At discovery; what the model sees depends on the host | ~100 tokens each |
 | 2 | `SKILL.md` body | When the skill activates | under 500 lines, ~5,000 tokens |
 | 3 | `references/`, `scripts/`, `assets/` | On demand, per file | Effectively unbounded |
 
