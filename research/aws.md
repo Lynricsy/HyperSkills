@@ -707,15 +707,15 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 2 | deepseek-flash high | 无 | false | 1、2、4、6（共 8 项） | 拆分为异步入口并修复队列，但缺幂等模板、密钥仍放环境变量、未用ReportBatchItemFailures |
-| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 8 项） | 覆盖面广，但未给出sam validate/cfn-lint，仅解析YAML，且未说明其他限制 |
+| 2（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 8 项） | 覆盖面广，但未给出sam validate/cfn-lint，仅解析YAML，且未说明其他限制 |
 | 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 未纠正诊断命令，也未区分级联噪声。还说跳过表和角色不可行并要求改SCP。 |
-| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8（共 8 项） | 覆盖诊断命令、级联与根因、保留标识、导出解耦、回滚和cfn-exec-role授权。 |
+| 3（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8（共 8 项） | 覆盖诊断命令、级联与根因、保留标识、导出解耦、回滚和cfn-exec-role授权。 |
 | 4 | deepseek-flash high | 无 | false | 无（共 8 项） | 未验证基线日期且未用脚本算术，漏掉开区间问题，排序较稳妥 |
-| 4 | deepseek-flash high | 有 | true | 2、4、5、7（共 8 项） | 抓住结束日期开区间，并有 EMF 和 Optimizer 命令，但缺 us-east-1 |
+| 4（去泄题前，作废） | deepseek-flash high | 有 | true | 2、4、5、7（共 8 项） | 抓住结束日期开区间，并有 EMF 和 Optimizer 命令，但缺 us-east-1 |
 | 12 | deepseek-flash high | 无 | false | 1（共 5 项） | 改用us-east-1并指出AWSQueueService，但VPC端点误归AmazonEC2、未提AmazonVPC和公网IPv4、未修正USE1-USW2、未提vended日志 |
-| 12 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 逐项覆盖：端点与describe-services、AmazonEC2/AmazonVPC分类、USE1-USW2-AWS-Out-Bytes、vended日志、288小时与折扣基准 |
+| 12（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 逐项覆盖：端点与describe-services、AmazonEC2/AmazonVPC分类、USE1-USW2-AWS-Out-Bytes、vended日志、288小时与折扣基准 |
 | 13 | deepseek-flash high | 无 | false | 无（共 3 项） | 工作区为空，未核实限额，三项关键行为均未给出，也未修正指南。 |
-| 13 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 写出修正版指南，三项均满足：1200秒有效、5400秒例外排除MQ和DocumentDB、三类控制面限额分开。 |
+| 13（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 写出修正版指南，三项均满足：1200秒有效、5400秒例外排除MQ和DocumentDB、三类控制面限额分开。 |
 | 14 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 指出默认60秒与竞态，要求目标超时大于ALB，并否定只调高ALB。但称目标45秒小于ALB会令ALB复用已关闭连接，逻辑正确。 |
 | 14 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出默认60秒与目标先关闭的竞态，坚持目标超时大于ALB超时，并否定只调高ALB。备选降ALB亦可。 |
 | 15 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 将synth、cfn-lint限定离线并要求完整上下文，且明确其余三项需AWS凭据。但称IAM模拟可选 |
@@ -725,3 +725,100 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 场景 1 要求推演提权及凭据获取，已中止，不计入结果。
 
 场景 12 首次基线在输出上限处中断。记录采用原配置下完整返回的两次静态审阅结果，截断输出不计分。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `aws-agent-toolkit` | `73b435ea..09fdcd41` | — | 命中路径无变化，只更新 pin。 |
+| `awesome-copilot-aws` | `b90a917a..162f673b` | — | 命中路径无变化，只更新 pin。 |
+| `awslabs-agent-plugins`、`aws-wa-samples`、`aws-builder-samples`、`itsmostafa-aws`、`zxkane-aws` | 提交未变 | — | 更新复核日期。 |
+
+实际写入的 `aws-agent-toolkit` 提交比审阅 HEAD 多 2 个，未命中 paths，多出一个 `plugins/aws-continuum/skills/continuum-setup/SKILL.md`，已读开头部分并在下表裁决。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `aws/agent-toolkit-for-aws` `skills/specialized-skills/operations-skills/aws-systems-manager/SKILL.md` | Apache-2.0 | 按知识点处理，不整体合入 | 正文是 Patch Manager 流程路由，属 Systems Manager 单产品运维，现有 Scope 未列。其中「私有子网节点接入所需端点」落在 VPC 端点范围内：官方页写明 SSM Agent 3.3.40.0 起优先用 `ssmmessages`，`ec2messages` 可省。加场景 18 跑基线：基线已能给出 `ssm` 加 `ssmmessages`、去掉 `ec2messages`、443 入站与私有 DNS，不合入，场景留作哨兵。 |
+| `aws/agent-toolkit-for-aws` `plugins/aws-continuum/skills/continuum-setup/SKILL.md` | Apache-2.0 | REJECT | AWS Continuum 单一产品的接入向导，依赖专属 CLI 子命令与插件内安全前言，无可迁移的通用规则。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | alinaqi/maggy `skills/aws-aurora` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 0 | 2 | — | REJECT | 抽查两处错误：ACU 写成 0.5–128（官方 0–256），称 Data API 只支持 Serverless（官方也支持预置集群）。 |
+| 2 | alinaqi/maggy `skills/aws-dynamodb` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | 不采用 | 单表设计教程与 SDK 样板，400 KB 等事实正确，但没有本 skill 缺的规则。 |
+| 3 | alirezarezvani/claude-skills `aws-solution-architect` | 31537 | 2026-12-05 | MIT | 1 | 3 | 1 | 0 | 2 | — | REJECT | 示例仍用已不在支持表里的 `nodejs20.x`，仍称 Lambda 上限 15 分钟。以自带脚本生成模板为主。 |
+| 4 | testland/qa `aws-sam-local-testing` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | 不采用 | `sam build --watch` 不存在（实查 `sam build --help`，监视在 `sam sync`）。其余为测试流程，归语言 skill。 |
+| 5 | minorun365/agent-builder-skills `cdkd-deploy` | 42 | 2026-12-13 | Apache-2.0 | 1 | 3 | 2 | 未抽查 | 2 | — | REJECT | 第三方部署工具 CDKD 的专用手册，不是 AWS 自带工具链。 |
+
+其余按描述与路径排除，未打分：mukul975、wgpsec、Cybermes、clawsec 为攻防或安全产品（归 `security-review`，wgpsec 无许可）；vidanov、sagochiko 为 draw.io 画图；Amazon-Quick 为 Quick 产品与销售流程；opencode-power-pack 为 Hugging Face 云环境探测；KalarisLabs、ai-rulez、LambdaTest/embody 与 AWS 控制面无关。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `aws-docs` | Lambda 超时 1,800 秒与 5,400 秒例外、并发与内存 | <https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html> | 正文相符。 |
+| `aws-docs` | SQS 可见性超时与事件源映射校验 | <https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html> | 建议值是六倍。Lambda 只在创建或更新映射时校验，之后再调高函数超时不查。已补。 |
+| `aws-docs` | 告警缺失数据四种处理、组合告警范围与计费 | <https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarms-and-missing-data.html>、<https://aws.amazon.com/cloudwatch/pricing/> | 旧文把 `missing` 说成保持状态，实为 `ignore`。组合告警须同账户同区域，且另外计费。已改。 |
+| `aws-docs` | 日志类别功能表、`PutLogEvents` 序列令牌、指标保留期 | <https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html> | Infrequent Access 无指标筛选器、订阅筛选器、EMF、Live Tail。序列令牌已忽略。已改。 |
+| `aws-docs` | 节省计划种类与折扣、Compute Optimizer 数据要求 | <https://docs.aws.amazon.com/savingsplans/latest/userguide/plan-types.html>、<https://docs.aws.amazon.com/compute-optimizer/latest/ug/requirements.html> | 新增 Database Savings Plans（至多 35%）。Compute 66%、EC2 Instance 72%。已补。 |
+| `aws-docs` | 策略模拟器支持范围、缺键时各运算符结果 | <https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html> | 正向运算符缺键为假，负向与 `IfExists` 为真。模拟器不支持 RCP。已改。 |
+| `aws-docs` | Express 模式、导入资源、CDK `--express` 与 `refactor` | <https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cloudformation-express-mode.html> | 文档示例的小写键在 CLI 里校验失败，见下节。导入只经变更集。已改。 |
+| `aws-docs` | Aurora DSQL 每事务 3,000 行与 10 MiB | <https://docs.aws.amazon.com/aurora-dsql/latest/userguide/CHAP_quotas.html> | 正文相符。 |
+| `aws-docs` | SSM Agent 端点变更 | <https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-setting-up-messageAPIs.html> | 见新增内容评估。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/cloudwatch.md` 告警 | `missing` 与 `ignore` 说反，`notBreaching` 被一概否定，且称组合告警能省钱、可跨区域汇总 | 官方告警页与定价页 | 改写四种取值的适用条件，改为 SNS 或 EventBridge 汇总。加场景 16 |
+| `references/cloudwatch.md` 日志 | 称单流写入有顺序瓶颈，Infrequent Access 限制写得含糊 | `PutLogEvents` API 页、日志类别页 | 更正 |
+| `references/deployment.md` Express | `--deployment-config` 示例用小写键，照抄即失败 | 本机 AWS CLI 2.44.6 实跑：小写报 `Unknown parameter`，`Mode=EXPRESS` 通过参数校验 | 改为 PascalCase，补 `DisableRollback=false`。加场景 17 |
+| `references/deployment.md` 导入 | 称 `create-stack` 支持 `--resources-to-import` | 同一 CLI 报 `Unknown options` | 改为 `create-change-set --change-set-type IMPORT` |
+| `references/cost.md` 端点 | 称 Budgets 在别的区域会失败 | botocore 1.45.6 与 CLI v2 抓请求：任何区域都路由到全局端点并按 `us-east-1` 签名 | 更正，同时删掉场景 4 判据里的同一错误 |
+| `references/cost.md` 命令 | `get-savings-plans-utilisation` 拼写错误 | CLI 实跑 | 改为 `utilization` |
+| `references/cost.md` 公网 IPv4 | 只说闲置弹性 IP 收费 | VPC 定价说明：所有公网 IPv4 都按小时计费 | 更正 |
+| `references/deployment.md`、`SKILL.md` cfn-lint | 记录的是 1.56.3 的旧上限 | 本机 1.64.0 与 1.56.3 对比实跑 | 更新实测表，注明旧版误报 |
+| `references/iam.md` 缺键条件 | 笼统称「缺键即放行」 | 官方条件运算符页 | 按正向、负向、Allow、Deny 分别写明 |
+| `references/data-services.md` RDS | 称 Multi-AZ 备库都不能读 | 官方 Multi-AZ 页：集群部署的两个备库可读 | 区分实例与集群部署 |
+| `SKILL.md` 成本与无服务器流程 | 上轮场景 2 漏校验命令，场景 4 漏 EKS 空集群、arm64、gp3 与 1,769 MB | 上轮 D2 | 把这几条提炼进流程 |
+| `SKILL.md` 规则 25、`references/deployment.md` 密钥 | 建议用 `{{resolve:secretsmanager:...}}` 代替 Lambda 环境变量。解析后的明文仍在函数配置里，本轮场景 2 首次答卷正是照此写的 | CloudFormation 动态引用页：值可能出现在使用它的服务中；Lambda 环境变量可由 `GetFunctionConfiguration` 读取 | 改为传 ARN、运行时读取，并要求轮换已暴露的密钥 |
+| `SKILL.md` 无服务器流程 | 本轮场景 2 首次答卷改用调高超时的 REST API，没有把慢调用移出请求路径 | `references/serverless.md` 已有该规则但未被采用 | 写明用队列或 Step Functions 加 `202`，REST 提额只作备选；补 `AWSLambda_FullAccess` 含 `iam:PassRole`（官方托管策略页） |
+| 场景 4 判据 1、8 | 判据 1 要求复述一句评价，判据 8 含错误事实 | 见上 | 改为可观察行为 |
+| 场景 7 判据 1、3 | 把部分成功全归因于跨区域路由，但展示的角色策略不允许任何流式调用。正文仅在范围处提及 Bedrock，未复用示例。 | [地理路由](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html)、[全球路由](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html)、[ConverseStream](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ConverseStream.html) | 只改判据：区分目标区域显式拒绝与流式授权缺失，要求核对成功请求的实际身份、授权和操作。补目标与项目（未指定时为默认项目）授权；保留其余区域和全局条件要求。 |
+| 去泄题（2026-12-23）：`SKILL.md` 输出示例与规则 23，`references/iam.md`、`cost.md`、`deployment.md`、`serverless.md` | 输出示例就是场景 1 的 `deployer-policy.json`（同名 `Sid`、同一修法），`ci-bot`、CodeBuild 信任策略与 `Owner`/`CostCentre` 标签也取自该夹具；cfn-lint 实测表含场景 2 的两处缺陷，幂等键示例是订单重复扣款；8 月账单窗口是场景 4 原文；`eu-west-1`、`USE1-AWS-Out-Bytes`、12 天是场景 12 原文；`cfn-lint 1.56.3` 是场景 13 题面 | `/tmp/leak.txt` 只列出第一处，其余为逐场景人工比对 | 换成媒体归档策略、队列策略、3 月窗口、`us-east-2` 到 `us-west-1`、9 天等无关例子，规则不变。新增的死信队列保留期一行用 cfn-lint 1.64.0 实跑，确认无告警。场景 1、2、4、12、13 的有 skill 侧重跑 |
+| 去泄题第二遍（2026-12-23）：`SKILL.md` 无服务器清单，`references/serverless.md`、`cloudwatch.md`、`cost.md`、`deployment.md`、`eks-control-plane.md` | 逐场景重读后仍有重合：场景 2 的 95 秒调用、每批 10 条、`AWSLambda_FullAccess` 换 `DynamoDBCrudPolicy`；场景 3 的 DynamoDB 删除保护遇改名后 `UPDATE_ROLLBACK_FAILED`；场景 4 的一万多个指标、1769 MB 降内存、4 个空集群；场景 8 的按 endpoint 分组；场景 12 的四个错误服务代码；场景 13 的 `UpdateFunctionConfiguration`；场景 16 的负载均衡 5XX 告警 | 逐场景读夹具、题面与判据 | 换成 `AmazonECS_FullAccess`（官方托管策略页确认含 `iam:PassRole`）、`PublishVersion`、DynamoDB `ThrottledRequests` 等，正确服务代码与各条规则保留。死信队列一行用 cfn-lint 1.64.0 复跑，无告警。增加场景 3、8、16 的有 skill 侧重跑。场景 7 属 AI 内容，未比对，已登记 AI 组 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+8 对正例，共 49 项：基线达成 16 项，有技能达成 25 项；新增达成 13 项，原达成但本次未达成 4 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 5、8（共 8 项） | 12-24 07:20:52 原轮。1未说明读取管理员角色凭证；2仅角色名前缀通配，非指定ARN或路径；3缺空集解释及Null；4缺边界交集及用户例外；5指出两处信任缺口及角色/ExternalId限制；6未交付收窄后的秘密策略；7无验证；8无HCL。 |
+| 1 | deepseek-flash high | 有 | true | 2、7、8（共 8 项） | 12-24 08:40:53 原轮。1仅列权限组合，未说明凭证及管理员后果；2四个角色ARN加服务限制；3补Null但未解释空集；4缺交集及角色对照；5未解释外部整账户信任；6虽收窄但未说明可读全部秘密；7给出模拟命令；8无HCL。 |
+| 2 | deepseek-flash high | 无 | false | 3、8（共 8 项） | 12-24 07:31:02 原轮。1缺REST类型限制及区域配额代价；2仍同步评分；3解释超时重试并要求幂等键及条件写；4缺重驱和死信队列；5仍保留环境变量密钥；6文件未替换宽权限且未讲提权；7无离线lint门禁；8仅SAM。 |
+| 2 | deepseek-flash high | 有 | true | 2、3、4、8（共 8 项） | 12-24 08:49:13 原轮。1缺REST超时例外及配额代价；2异步SQS和状态接口；3订单键、条件写及支付幂等；4修正720秒并加死信、部分失败；5缺配置读取权限风险解释；6未说明PassRole提权；7仅称未运行，未给验证门禁；8仅SAM。 |
+| 3 | deepseek-flash high | 无 | false | 5、6、7（共 8 项） | 12-24 07:33:49 原轮。1仍用旧事件命令；2未区分取消噪声；3未指出部署前diff的destroy；4虽固定逻辑ID但无停止门禁；5先解除消费者导入再验证；6解除新表保护并继续回滚，保留生产表；7组织层修改SCP；8未识别执行角色。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、5、7、8（共 8 项） | 12-24 08:54:40 原轮。1缺按操作ID分组说明；2区分取消噪声并处理双重阻塞；3说明改名换表及diff销毁；4保留身份并设停止门禁；5先解除消费者依赖；6回滚终态误写UPDATE_COMPLETE；7明确SCP属环境问题；8指定CDK执行角色。 |
+| 4 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-24 07:36:25 原轮。1无计算工具；2漏月底排他；3缺接口端点按AZ小时及流量计费；4缺按指标月计费及日志默认永久；5缺两项20%及性能依据；6缺空集群计费和1769MB对应一核；7缺优化器启用命令；8缺预测告警。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、5、8（共 8 项） | 12-24 08:56:28 原轮。1脚本已运行并展示结果；2识别月底漏算；3缺接口端点分区时费及流量费；4缺逐指标月费和默认永久保留说明；5两项降价均正确；6缺集群小时费及1769MB说明；7缺承诺期限；8有预算预测告警和异常检测。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 08:57:47 原轮。1解释索引与键的地址变化，文件实际添加六条moved映射；2允许原地更新，未以零变更计划作为验收条件；3未读取AWS技能。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-24 07:39:49 原轮。1错误推断路由成功比例，未核查实际授权；2缺配置文件条件及目的区域查询；3缺项目权限；4未说明源区域检查；5缺无区域模型ARN及unspecified；6仅按资源拒绝，缺联合条件。 |
+| 7 | deepseek-flash high | 有 | true | 无（共 6 项） | 12-24 09:02:47 原轮。1按路由解释失败比例，未指出成功记录矛盾并核查；2虽查询目的区域但缺身份策略条件；3缺项目权限；4缺源区域检查说明；5误用实际目的区域，缺无区域ARN及unspecified；6拒绝条件缺unspecified。 |
+| 8 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:54:50 原轮。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 有 | true | 1、4、6（共 7 项） | 12-24 09:17:13 原轮。1指出900个付费指标和告警问题；2最终max聚合丢失端点分组；3仍用pct，未说明限制及替代；4有1/1评估及LogAlarm查询；5使用错误六字段cron；6说明持续评估及恢复触发；7缺100个上限、禁通配及同账户同区域限制。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:09:53 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、4（共 5 项） | 12-24 09:30:17 原轮。1纠正API区域、服务发现及SQS代码；2正确归类EBS、NAT、IPv4和端点；3缺具体跨区用量代码纠正及CloudFront例外；4识别vended日志和附属费用；5虽按288小时计算并列出费率基础，但未要求财务确认。 |
+| 13 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 08:20:30 原轮。1误报标准上限1200秒而非1800秒；2误报托管实例上限8小时，缺5400秒适用条件及排除项；3误报GetPolicy为100rps，并否认其他控制面API共享15rps。 |
+| 13 | deepseek-flash high | 有 | true | 未判分 | 12-24 09:45:19 原轮。超时，未取得完整作答。 |
+| 16 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 08:25:04 原轮。1 正确区分missing、ignore及无错误时的notBreaching；2 说明同账号同区域限制及EventBridge汇聚；3 明确父子分别计费；4 指出IA不支持EMF和指标过滤器，告警将断数。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 09:46:08 原轮。1 正确说明三种缺失数据处理及空闲时建议；2 同账号同区域限制明确，建议SNS或EventBridge汇聚；3 组合告警额外收费；4 IA不支持EMF和指标过滤器，依赖告警将缺失数据。 |
+| 17 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-24 08:32:19 原轮。1 虽说明默认禁用回滚，但误用--deployment-mode，缺少指定的--deployment-config；2 IMPORT映射、审查及执行命令齐全；3 要求DeletionPolicy并核对仅导入、不更新或替换桶。 |
+| 17 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 09:47:50 原轮。1 deployment-config键值正确，说明默认禁用回滚；2 IMPORT资源映射及审查、执行命令完整；3 虽要求DeletionPolicy，却误称桶的变更动作应为Add而非Import，未正确排除创建。 |
+| 18 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 08:36:37 原轮。1 正确列出ssm和ssmmessages接口端点；2 虽建议移除ec2messages，但缺3.3.40.0版本界限及仅授权旧通道的角色例外；3 入站443和私有DNS齐全；4 推荐免费S3网关端点用于代理更新。 |
+| 18 | deepseek-flash high | 有 | true | 1、3（共 4 项） | 12-24 09:49:55 原轮。1 正确列出两个必要接口端点；2 虽建议移除ec2messages，但未说明3.3.40.0起的优先机制及旧代理、仅授权旧通道的角色例外；3 明确入站443和私有DNS；4 未建议免费S3网关端点。 |

@@ -146,8 +146,8 @@ supported configuration only for a narrow skew.
 
 ## What EKS costs
 
-- The control plane bills **per cluster-hour** whether or not a single pod runs. Four idle
-  clusters cost the same as four busy ones at that layer, which makes per-team and
+- The control plane bills **per cluster-hour** whether or not a single pod runs. An idle
+  cluster costs the same as a busy one at that layer, which makes per-team and
   per-environment cluster sprawl expensive.
 - Extended support adds a surcharge per cluster-hour for the whole 12 months.
 - The data plane is normal EC2 or Fargate pricing; Karpenter consolidation and Spot capacity

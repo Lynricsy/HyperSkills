@@ -34,13 +34,13 @@ for a mature account; new accounts start lower and AWS raises them with usage.
 | Control-plane API calls | `GetFunction` 100 rps, `GetPolicy` 15 rps, remaining control-plane APIs share a separate 15 rps | no |
 
 The last row is the one that breaks automation: a deployment loop that calls
-`UpdateFunctionConfiguration` for forty functions will throttle. `[official]`
+`PublishVersion` for forty functions will throttle. `[official]`
 
-Two consequences people miss. First, CPU scales with memory. Dropping from 1,769 MB to
-1,024 MB leaves about 58% of the CPU allocation. Measure duration because the extra time
-can erase the savings. Second, the 6 MB response ceiling is why "return the report" becomes "return a
-presigned S3 URL" at some size, and response streaming (200 MB) changes that ceiling only for
-Function URLs and compatible integrations.
+Two consequences people miss. First, CPU scales with memory. Halving the memory halves the
+CPU allocation. Measure duration because the extra time can erase the savings. Second, the 6 MB
+response ceiling is why "return the report" becomes "return a presigned S3 URL" at some size,
+and response streaming (200 MB) changes that ceiling only for Function URLs and compatible
+integrations.
 
 ## Concurrency, scaling and throttling
 
@@ -82,14 +82,16 @@ batching and what happens to a failure.
 | DynamoDB Streams / Kinesis | per shard | `BisectBatchOnFunctionError`, `MaximumRetryAttempts`, `MaximumRecordAgeInSeconds`, on-failure destination |
 | Kafka / MSK | per partition | `ReportBatchItemFailures`, consumer-group lag alarm |
 
-The visibility timeout rule is the most frequently violated: if it is shorter than the
-function timeout, SQS makes the message visible again while the first invocation is still
-running and a second consumer picks it up. AWS's guidance is a visibility timeout of about six
-times the function timeout. The symptom is duplicated side effects with no error anywhere.
+If the visibility timeout is shorter than the function timeout, SQS makes the message visible
+again while the first invocation is still running and a second consumer picks it up. AWS's
+guidance is six times the function timeout. Lambda validates the pair only when the event
+source mapping is created or updated, and returns an error then. Raising the function timeout
+afterwards is not checked, so the usual cause is a later timeout bump, and the symptom is
+duplicated side effects with no error anywhere. Raise the queue's timeout first. `[official]`
 
-Without `ReportBatchItemFailures`, one poison record in a batch of ten causes all ten to be
-redelivered, forever, until the message ages out — and the nine good records are processed
-again each time.
+Without `ReportBatchItemFailures`, one poison record causes its whole batch to be redelivered,
+again and again until the message ages out — and the good records in it are processed again
+each time.
 
 For streams, a rising `IteratorAge` means the consumer is falling behind; the levers are
 `BatchSize`, `ParallelizationFactor` and the shard count, in that order of cheapness.
@@ -104,8 +106,9 @@ idempotency key. Three workable implementations:
   duplicate waits rather than double-executing.
 - **A conditional write** — `PutItem` with `attribute_not_exists(pk)` — where the business
   operation is itself a single DynamoDB write.
-- **The downstream system's own idempotency key** (payment providers all have one). Pass the
-  order id, not a generated UUID, or the retry generates a new key and charges twice.
+- **The downstream system's own idempotency key**, where its API accepts one. Pass the business
+  id (a shipment number, a ticket id), not a generated UUID, or the retry generates a new key
+  and repeats the effect.
 
 The key must come from the *request*, not from the invocation: a Lambda request id is
 different on every retry.
@@ -141,8 +144,9 @@ for edge-optimized ones; AWS notes that raising it above 29 s may require a redu
 account's Region-level throttle quota. The HTTP API quota table lists a 30 s maximum marked
 not increasable. `[official]`
 
-A 95-second operation exceeds the HTTP API limit. A Regional or private REST API would
-need a sufficient approved timeout. For the HTTP API, take the work off the request path:
+An operation slower than the limit cannot stay synchronous on an HTTP API. A Regional or
+private REST API would need a sufficient approved timeout. For the HTTP API, take the work off
+the request path:
 
 - accept, enqueue to SQS or EventBridge, return `202` with a status URL;
 - or start a Step Functions execution and poll or push the result;

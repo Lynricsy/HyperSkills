@@ -26,7 +26,7 @@ skill's job. Where a local failure can be reproduced, that is the `debugging` sk
 
 1. **Custom metrics**, charged per *distinct metric* per month, where a distinct metric is a
    unique combination of namespace, metric name and dimension values. This is the line that
-   surprises people, because nobody publishes "eleven thousand metrics" on purpose.
+   surprises people, because nobody publishes tens of thousands of metrics on purpose.
 2. **Logs ingestion**, charged per GB ingested — the dominant cost for a chatty application.
 3. **Logs storage**, charged per GB per month, **forever by default**, because a log group
    created without a retention setting never expires.
@@ -44,9 +44,9 @@ Every distinct dimension value creates a new metric. Dimensions that are safe: e
 service, region, instance type, status class. Dimensions that are not: request id, user id,
 session id, pod name, full URL path, customer id in a multi-tenant system.
 
-The arithmetic is multiplicative. Ten metric names, times four environments, times three
-hundred pod names, is twelve thousand billable metrics for what a human would describe as
-"ten metrics".
+The arithmetic is multiplicative. Six metric names, times five environments, times two
+hundred pod names, is six thousand billable metrics for what a human would describe as
+"six metrics".
 
 Fixes, in order:
 
@@ -78,9 +78,9 @@ the cost you were avoiding, just from inside a log line.
 
 - Standard resolution is one-minute; high resolution is one-second and costs more per metric
   and per alarm.
-- Data is rolled up as it ages: one-second data is kept for hours, one-minute for days,
-  five-minute and one-hour data for months. Metrics older than 15 months are removed. An
-  investigation into something that happened a year ago will find hourly granularity at best.
+- Data is rolled up as it ages: sub-minute data is kept for 3 hours, one-minute for 15 days,
+  five-minute for 63 days and one-hour for 455 days. An investigation into something that
+  happened three months ago will find hourly granularity at best. `[official]`
 - A metric only exists once something publishes it. A dashboard or alarm referencing a metric
   that has never been published shows "no data" rather than an error, which is why
   `INSUFFICIENT_DATA` alarms so often turn out to be typos in a dimension value.
@@ -92,13 +92,13 @@ the cost you were avoiding, just from inside a log line.
   create it implicitly — an implicitly created group has no retention and no tags, and it
   survives stack deletion.
 - **Log classes.** Standard supports all features; Infrequent Access costs less to ingest but
-  supports a reduced feature set (no Live Tail, no metric filters, no subscription filters in
-  the same way). It is the right class for logs kept for compliance rather than for
-  investigation — check the current feature matrix before moving an operational log group.
+  has no Live Tail, metric filters, subscription filters or embedded metric format. Sending an
+  EMF or metric-filter workload to it silently ends the metrics its alarms depend on. It is
+  the right class for logs kept for compliance rather than for investigation. `[official]`
 - **Metric filters** turn a log pattern into a metric without changing the application. That
   is the cheap way to alarm on "ERROR appeared in the log" — but the resulting metric is a
   custom metric and bills like one, and a high-cardinality field used as a dimension
-  multiplies it. When the condition is naturally a query — "per endpoint", "per tenant" — use
+  multiplies it. When the condition is naturally a query — "per tenant", "per device" — use
   a log alarm instead (see Alarms).
 - **Subscription filters** stream log events to Kinesis, Firehose or Lambda in near real time.
   This is how logs leave CloudWatch for a data lake or a third-party backend; there is a
@@ -137,14 +137,17 @@ Operational notes:
 ## Alarms
 
 - An alarm has three states, and `INSUFFICIENT_DATA` is not a failure. Choose
-  `TreatMissingData` deliberately: `missing` (keep the current state) is right for a metric
-  that is genuinely sparse; `breaching` is right when absence of data is itself the incident
-  (a heartbeat); `notBreaching` hides real outages and is almost always wrong on an error
-  metric.
+  `TreatMissingData` deliberately. `missing` is the default and moves the alarm to
+  `INSUFFICIENT_DATA` once every point in the range is missing; it does not hold the state.
+  `ignore` holds the current state. `notBreaching` is right for a metric that is published only
+  when an error occurs (DynamoDB `ThrottledRequests`), and wrong for one that should report
+  continuously. `breaching` is right when absence of data is itself the incident
+  (a heartbeat). `[official]`
 - `M out of N` datapoints suppresses single-sample noise without lengthening the period.
 - **Composite alarms** are how you stop an incident producing forty pages: alarm on the
-  composite, keep the children for diagnosis. They are also cheaper than an alarm per child
-  with its own action.
+  composite, keep the children for diagnosis. A composite is billed in addition to its
+  children, so it buys fewer pages, not a smaller bill. All underlying alarms must be in the
+  same account and Region as the composite. `[official]`
 - **Anomaly detection** bands fit a model to the metric's own history and are the right tool
   for "unusual for this time of day" where a static threshold would fire every Monday.
 - Alarm on the signal a user would notice — error rate, latency percentile, queue age — not
@@ -195,8 +198,9 @@ rather than as application errors.
   dashboard with hundreds of widgets throttles itself.
 - Dimensions per metric, alarms per account, and log groups per account are all bounded and
   all adjustable. Check with Service Quotas rather than discovering it at scale.
-- CloudWatch Logs has a per-log-stream sequencing model; a very high write rate to one stream
-  is slower than the same volume spread over streams.
+- `PutLogEvents` is throttled per account and Region, not per stream, and sequence tokens are
+  ignored, so parallel writes to one stream are fine and sharding streams buys nothing.
+  `[official]`
 
 ## Cross-account and cross-region
 
@@ -206,7 +210,8 @@ organisation level rather than per account, and remember that it is a read path:
 move data, and the source account still pays for ingestion and storage.
 
 Dashboards can span regions; alarms cannot. An alarm evaluates a metric in its own region,
-so a multi-region workload needs the alarm replicated per region, with a composite or an
-SNS fan-in if you want a single notification.
+so a multi-region workload needs the alarm replicated per region, with an SNS or EventBridge
+fan-in if you want a single notification. A composite alarm cannot do it: it only combines
+alarms from its own account and Region.
 
 <!-- sources: awesome-copilot-aws, aws-agent-toolkit, aws-docs -->

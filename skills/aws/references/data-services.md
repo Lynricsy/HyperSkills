@@ -65,8 +65,9 @@ whether or not traffic arrives.
 - **Aurora Serverless v2** scales capacity in ACUs and can scale to zero after an idle period,
   which makes it the right shape for development and spiky internal tools. Cold resume adds
   latency — do not put a user-facing synchronous path behind a scale-to-zero cluster.
-- Multi-AZ is availability, not backup, and not read scaling. An RDS Multi-AZ standby serves
-  no traffic; Aurora replicas do. A failover is measured in tens of seconds and drops every
+- Multi-AZ is availability, not backup. The single standby of an RDS Multi-AZ *instance*
+  deployment serves no reads; the two standbys of a Multi-AZ *cluster* deployment and Aurora
+  replicas do. A failover is measured in tens of seconds and drops every
   open connection, so the application needs reconnect logic regardless.
 - Storage autoscaling has a ceiling you set. Hitting it is an outage; alarm on free storage,
   not just on CPU.

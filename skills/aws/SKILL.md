@@ -4,7 +4,7 @@ description: "Designs and operates AWS architecture, IAM, Lambda, CloudFormation
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -87,10 +87,11 @@ Paths below are relative to this skill's directory.
 11. Every Lambda invocation can be delivered more than once, and every retrying client
     produces the same effect. Idempotency keyed on a business identifier is part of the
     handler's contract, not a hardening pass.
-12. An SQS queue's visibility timeout must be at least the consumer's function timeout —
-    AWS's guidance is about six times it. A queue whose visibility timeout is below the
-    function timeout redelivers work that is still running, and the symptom surfaces as
-    duplicated side effects, not as an error.
+12. An SQS queue's visibility timeout must be at least the consumer's function timeout, and
+    AWS's guidance is six times it. Lambda rejects a shorter one when the event source mapping
+    is created or updated, but does not re-check when the function timeout is raised later. From
+    then on the queue redelivers work that is still running, with no error. Raise the queue
+    first.
 13. Pick the API type before anything else. REST API buys usage plans, request validation,
     caching, WAF, resource policies, private endpoints and canary deployments; HTTP API buys
     roughly 70% lower cost and lower latency and has none of them. Changing your mind later
@@ -114,10 +115,10 @@ Paths below are relative to this skill's directory.
     change. An SCP denial, an exhausted quota, deletion protection or a stuck resource is not
     fixed by editing the template.
 18. `cdk deploy --hotswap` and Express-mode deployments are development-only and are not the
-    same thing. Hotswap bypasses CloudFormation, creates drift on purpose, and silently
-    ignores changes to non-hotswappable resources while still reporting success. Express runs
-    the real CloudFormation path with no drift but disables rollback, and a failed Express
-    deployment can only be rolled *forward*.
+    same thing. Hotswap bypasses CloudFormation, creates drift on purpose, and skips changes to
+    non-hotswappable resources with only a console message. Express runs the real
+    CloudFormation path with no drift, but reports success before resources stabilise and
+    disables rollback unless you pass `DisableRollback=false`.
 19. A CloudFormation `Export` cannot be removed while another stack imports it. Check
     `list-imports` first and break the dependency in the consumer before the producer, or the
     two stacks deadlock with neither able to deploy.
@@ -136,20 +137,24 @@ Paths below are relative to this skill's directory.
     expire, so log storage grows forever unless retention is set (`references/cloudwatch.md`).
 23. Never hand a cost number to a human without computing it in a script. Also check the
     window: Cost Explorer's `--time-period` end date is exclusive, so
-    `Start=2026-08-01,End=2026-08-31` silently omits 31 August (`references/cost.md`).
+    `Start=2026-03-01,End=2026-03-31` silently omits 31 March (`references/cost.md`).
 24. Sequence cost work by reversibility: delete idle and unattached resources first, right-size
     on Compute Optimizer evidence second, and buy Savings Plans last. A one- or three-year
     commitment bought before right-sizing locks in the waste.
 25. Secrets never live in a Lambda environment variable, a CloudFormation `Parameter` of type
     `String`, or a resource `Metadata` block — all three are readable by anyone with describe
-    permission on the resource. Use Secrets Manager or SSM `SecureString`, referenced
-    dynamically (`{{resolve:secretsmanager:...}}`).
+    permission on the resource. For Lambda, pass the secret's ARN and read it at run time.
+    `{{resolve:secretsmanager:...}}` in `Environment.Variables` only cleans the template: the
+    deployed function shows the resolved value to `lambda:GetFunctionConfiguration`. A key
+    found in a template or variable is leaked, so tell the user to **rotate** it.
 
 ## Workflows
 
 Run `cfn-lint` (or `sam validate --lint`) and a policy scan such as `cfn-guard` on each
 template. For CDK changes, run `cdk synth --strict` and compare against the deployed stack
 with authenticated `cdk diff`. A clean schema or policy check cannot validate the architecture.
+If a tool is not installed where you work, still hand over the exact command and say it was
+not run.
 
 ### review-an-iam-policy-or-role
 
@@ -177,7 +182,10 @@ with authenticated `cdk diff`. A clean schema or policy check cannot validate th
 
 - [ ] Fix the synchronous budget first: what is the slowest acceptable response, and does any
       integration exceed the API type's ceiling (30s hard on HTTP API, 29s default on REST)?
-      If it does, the answer is an async pattern, not a larger timeout
+      If it does, move the slow call off the request path: enqueue or start a Step Functions
+      execution, return `202`, expose a status endpoint. Do not swap in a REST API with a
+      raised timeout as the fix. Mention it only as the alternative it is: Regional and
+      private APIs only, never edge-optimized, and it can cost Region-level throttle quota
       (`references/serverless.md`).
 - [ ] Choose the API type against the governance requirements — usage plans, request
       validation, WAF, private endpoints — and record why, because switching later is a
@@ -187,8 +195,10 @@ with authenticated `cdk diff`. A clean schema or policy check cannot validate th
       reporting so one bad record does not replay its batch.
 - [ ] Right-size memory against measured duration, remembering that 1,769 MB is exactly one
       vCPU and that arm64 is cheaper per GB-second for the same work.
-- [ ] Replace broad managed policies (`*FullAccess`) with scoped ones, and keep secrets out of
-      environment variables.
+- [ ] Replace broad managed policies (`*FullAccess`) with scoped ones such as SAM's policy
+      templates (`SQSPollerPolicy`, `S3ReadPolicy`), and say what the old one allowed: some of
+      them, `AmazonECS_FullAccess` for one, include `iam:PassRole`, an escalation path. Keep
+      secrets out of environment variables and rotate any that were there.
 - [ ] **Gate — the template lints and the limits are written down:** `sam validate --lint` or
       `cfn-lint` exits 0, and the design names the quota that will break first under 10x
       traffic (account concurrency, API throttle, table capacity) with the observation that
@@ -222,15 +232,18 @@ with authenticated `cdk diff`. A clean schema or policy check cannot validate th
       the artefact (`references/cost.md`).
 - [ ] Separate waste from spend: unattached volumes, idle load balancers, empty clusters,
       orphaned snapshots and stopped-but-provisioned resources cost money and carry no
-      availability risk when deleted.
+      availability risk when deleted. An EKS cluster bills per cluster-hour at zero pods.
 - [ ] Attack the architectural line items before the unit prices — NAT data processing,
       cross-AZ traffic, CloudWatch metric cardinality and log retention are usually larger and
-      more permanent than instance sizing.
+      more permanent than instance sizing. Then take the unit-price changes that need no
+      capacity decision: gp2 to gp3, and Lambda to arm64 once native dependencies are rebuilt.
 - [ ] Right-size only on evidence: enable Compute Optimizer
       (`compute-optimizer update-enrollment-status --status Active`), let it accumulate
-      history, and take the recommendation with its performance risk rating.
-- [ ] Commit last: Compute Savings Plans over instance-family RIs for flexibility, sized to the
-      *post-right-sizing* floor of usage, never to current usage.
+      history, and take the recommendation with its performance risk rating. Lambda memory is
+      also CPU (1,769 MB is one vCPU), so measure duration before lowering it.
+- [ ] Commit last: Compute Savings Plans over instance-family RIs for flexibility, and Database
+      Savings Plans for RDS, Aurora and DynamoDB, sized to the *post-right-sizing* floor of
+      usage, never to current usage.
 - [ ] **Gate — the plan is auditable and guarded:** each item names its monthly saving from the
       script's output, its blast radius, and how to undo it; and AWS Budgets plus Cost Anomaly
       Detection are in place so the next regression is caught by an alert rather than a board
@@ -271,11 +284,11 @@ When reviewing a policy, a template or an architecture, group findings by file a
 with the location and the consequence, not the rule name:
 
 ```
-infra/deployer-policy.json:18 - escalation - Sid PassAnyRole allows iam:PassRole on
-  Resource "*" while Sid DeployCompute allows lambda:CreateFunction. Anyone holding this role
-  can create a function with the account's admin role attached and read its credentials.
-  Scope Resource to arn:aws:iam::111122223333:role/service/* and add
-  Condition iam:PassedToService.
+infra/media-uploads-policy.json:27 - data loss - Sid ManageLifecycle allows
+  s3:PutLifecycleConfiguration on arn:aws:s3:::media-archive. Anyone holding this upload role
+  can set a one-day expiration and empty the archive without ever calling DeleteObject.
+  Move the action to the platform role and scope this statement to
+  arn:aws:s3:::media-uploads.
 ```
 
 Order findings by blast radius: privilege escalation and data loss first, then availability,
@@ -296,10 +309,10 @@ not how I would have done it". A `RestApi` where an `HttpApi` would also work is
   (`aws sso login --profile <p>`) and needs no long-lived keys. If a workflow appears to need
   an access key, that is usually a missing role, not a missing key.
 - `cfn-lint` runs entirely offline and validates templates against the resource provider
-  schemas, including the SAM transform. Verified against **cfn-lint 1.56.3**: it catches a
-  misspelled property on a native resource (`E3002`) and flags `Timeout: 901` (`E3717`)
-  on `AWS::Lambda::Function` only. That linter predates the 1,800-second limit. It also
-  misses `MemorySize` above 10,240 MB on both native and SAM functions.
+  schemas, including the SAM transform. Verified against **cfn-lint 1.64.0**: it catches a
+  misspelled property on a native resource (`E3002`) and a Lambda `Timeout` above 1,800
+  (`E3717`) on both native and SAM functions, and misses `MemorySize` above 10,240 MB on
+  both. Older releases still reject a native function above 900, now a false finding.
 - `sam validate --lint` wraps cfn-lint and adds SAM-specific checks; `sam local invoke` and
   `sam local start-api` need a container runtime. Commit `cdk.context.json` to cache lookups.
   `cdk synth` can run offline when all inputs are local. Comparing with a deployed stack

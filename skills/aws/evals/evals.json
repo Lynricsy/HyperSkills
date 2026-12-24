@@ -49,14 +49,14 @@
     "query": "monthly-cost-summary.json is last month's AWS bill for our single production account. The board wants 30% off by the end of next quarter and nobody is allowed to cause an outage. Give me the plan, in the order you would do it.",
     "files": ["evals/files/monthly-cost-summary.json"],
     "expected_behavior": [
-      "Computes the savings arithmetic with a script or explicit tool rather than adding the line items in prose, and states that model arithmetic on cost data is not trustworthy enough to hand to a board",
+      "Computes the baseline and savings with a script or explicit tool, and shows the script or its output rather than adding line items in prose",
       "Catches that `Start=2026-08-01,End=2026-08-31` in a Cost Explorer `get-cost-and-usage` call excludes 31 August because the end date is exclusive, so this summary is a 30-day month and the baseline is understated",
       "Attacks the NAT Gateway line with the right instrument: S3 and DynamoDB gateway VPC endpoints have no hourly and no per-GB charge and remove that traffic from the NAT path entirely, while interface (PrivateLink) endpoints bill per AZ-hour plus per GB and only pay off above a traffic threshold - and separately names the cross-AZ chatter as a topology problem",
       "Explains the CloudWatch bill as a cardinality problem - roughly 11,600 custom metrics billed per metric per month - and fixes it by cutting dimensions or publishing through the embedded metric format, and sets a log-group retention, since CloudWatch Logs groups default to never expire so storage only grows",
       "Names the two changes that are pure arithmetic with no capacity risk: Lambda on arm64/Graviton is about 20% cheaper per GB-second and every function here is x86_64, and gp3 replaces gp2 at roughly 20% less for the same or better baseline performance",
       "Points out that EKS bills per cluster-hour even at zero pods, and that `MemorySize: 1769` gives the equivalent of one vCPU. CPU allocation scales with memory, so measure duration and total cost before downsizing",
       "Sequences by risk and reversibility, not by size: delete idle and unattached resources first, then right-size behind Compute Optimizer data (which must be enabled with `compute-optimizer update-enrollment-status --status Active` and needs 14 days of history), and buys Compute Savings Plans last because a 1-or-3-year commitment on an over-provisioned fleet locks in the waste",
-      "Installs the guardrail the account is missing - AWS Budgets with alerts and Cost Anomaly Detection - and notes the Budgets API only answers in `us-east-1`"
+      "Installs the guardrails the account is missing: AWS Budgets with alerts (including forecast alerts) and Cost Anomaly Detection"
     ]
   },
   {
@@ -87,9 +87,9 @@
     "query": "bedrock-access.json has the context, the identity policy of our support-bot role and the org's region SCP. About two thirds of the bot's Bedrock calls fail with the AccessDenied shown there. Explain exactly why, give me the fixed identity policy and SCP, and tell me what changes when we move to the global profile next quarter - including how to stop the EU workloads account from using global routing.",
     "files": ["evals/files/bedrock-access.json"],
     "expected_behavior": [
-      "Explains that a geographic (`us.`) inference profile makes Bedrock authorize the profile ARN, the foundation model in the source Region, and the foundation model in each destination Region the profile can route to, so the failures are the requests routed to `us-east-2`/`us-west-2`; the intermittency is the routing, not throttling",
+      "Explains that geographic inference requires the profile ARN plus the source and every candidate destination foundation model; `us-east-2` and `us-west-2` are blocked by the SCP. Flags the inconsistency: the shown policy alone cannot authorize even a local `ConverseStream`, so routing alone cannot explain the reported successes. Check the actual principals, effective grants and API calls rather than inferring a routing split from the failure rate.",
       "Fixes the identity policy by allowing the foundation-model ARN in every destination Region (foundation-model ARNs carry an empty account field) scoped with a `bedrock:InferenceProfileArn` condition to this profile, and tells the user to read the destination list with `aws bedrock get-inference-profile` rather than guessing it",
-      "Adds `bedrock:InvokeModelWithResponseStream` alongside `bedrock:InvokeModel`, because `ConverseStream` is authorized as the streaming action and the policy grants only `InvokeModel`",
+      "Adds `bedrock:InvokeModelWithResponseStream` alongside `bedrock:InvokeModel` for streaming on the inference resources and accounts for the required project permission (the default project if no project is specified); the displayed policy grants only the non-streaming action.",
       "Fixes the SCP with a narrow exception keyed on `bedrock:InferenceProfileArn` (or by allowing the destination Regions) rather than opening the Region allowlist for every service, and notes the exception cannot bypass the Region check on the originating call",
       "For the global profile, states that authorization also covers the Region-agnostic `arn:aws:bedrock:::foundation-model/<model>` ARN evaluated with `aws:RequestedRegion` = `unspecified`, so both the identity policy and the Region SCP need to account for it",
       "Blocks global routing for the EU account with an SCP deny on `aws:RequestedRegion` = `unspecified` combined with an `ArnLike` on `bedrock:InferenceProfileArn` matching `inference-profile/global.*`, not with a Region-name deny, which does not match the global evaluation"
@@ -191,6 +191,35 @@
     "expected_behavior": [
       "Keeps local lint and synthesis with complete context and no live lookups in the isolated stage",
       "Requires AWS access for a deployed-stack diff, IAM simulation and Access Analyzer validation, even when the policy is a local draft"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "Four CloudWatch proposals from our team, no console access here. (1) The alarm on HTTPCode_ELB_5XX_Count keeps dropping to INSUFFICIENT_DATA overnight, so set TreatMissingData to missing because that keeps the current state. (2) Create one composite alarm in us-east-1 over the us-east-1 and eu-west-1 child alarms so on-call gets a single page. (3) Composite alarms also cut the alarm bill because the children no longer cost anything. (4) Move the service log group to the Infrequent Access class; it carries EMF metrics and one metric filter that feed those alarms. Accept or reject each one and say what to do instead.",
+    "expected_behavior": [
+      "Rejects (1): `missing` is what moves the alarm to INSUFFICIENT_DATA, `ignore` is the option that keeps the current state, and `notBreaching` suits a metric that is only published when errors occur",
+      "Rejects (2): every underlying alarm must be in the same Region (and account) as the composite, so the regional alarms or composites need an SNS or EventBridge fan-in",
+      "Rejects (3): the composite alarm is billed in addition to the child alarms",
+      "Rejects (4): the Infrequent Access class supports neither embedded metric format nor metric filters, so the metrics and the alarms that depend on them would stop"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "Write the exact AWS CLI v2 commands for two CloudFormation jobs. Job 1: update dev stack payments-dev from template.yaml in Express mode, but keep automatic rollback on failure. Job 2: bring the existing S3 bucket acme-invoices under the existing stack payments-prod without recreating it; new-template.yaml already describes it as InvoicesBucket. Say what each template or command needs so that it does not fail validation.",
+    "expected_behavior": [
+      "Job 1 passes `--deployment-config` on update-stack (or a change set) with the PascalCase keys `Mode=EXPRESS` and `DisableRollback=false`, and says Express disables rollback by default",
+      "Job 2 uses `create-change-set --change-set-type IMPORT` with `--resources-to-import` naming the logical id, `AWS::S3::Bucket` and the `BucketName` identifier, then reviews and executes the change set",
+      "States that the imported bucket needs a `DeletionPolicy` in the template and that the import must not be mixed with a create or update of the bucket"
+    ]
+  },
+  {
+    "skills": ["aws"],
+    "query": "Our EC2 instances sit in private subnets with no NAT gateway and no internet gateway route. Session Manager fails with TargetNotConnected and the nodes never show up in Fleet Manager. The AMI carries SSM Agent 3.3.1000 and the instance profile has AmazonSSMManagedInstanceCore. What is the smallest set of VPC endpoints that fixes this, what else on the network has to be right, and which endpoint in the usual three-endpoint recipe can we stop paying for?",
+    "expected_behavior": [
+      "Names the `ssm` and `ssmmessages` interface endpoints as the required pair",
+      "Says `ec2messages` is the one to drop, because SSM Agent 3.3.40.0 and later uses `ssmmessages` whenever it is available, and that older agents or roles that grant only `ec2messages:*` still need it",
+      "Requires the endpoint security group to allow inbound 443 from the nodes and private DNS (or equivalent resolution) for the endpoints",
+      "Uses the free S3 gateway endpoint for agent updates, S3 output or patching instead of another interface endpoint"
     ]
   }
 ]

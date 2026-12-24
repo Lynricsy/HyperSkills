@@ -27,7 +27,7 @@ Two failures make cost analysis worse than useless, because the output looks aut
   as the artefact so someone can re-run it next month.
 - **Analysing the wrong window.** Establish today's date from the system rather than
   assuming, and remember that Cost Explorer's `--time-period` **end date is exclusive**.
-  `Start=2026-08-01,End=2026-08-31` returns 30 days and silently omits 31 August. For a full
+  `Start=2026-03-01,End=2026-03-31` returns 30 days and silently omits 31 March. For a full
   month, the end is the first of the next month. `[official]`
 
 ## Pre-launch cost estimation and Price List API traps
@@ -35,24 +35,23 @@ Two failures make cost analysis worse than useless, because the output looks aut
 When pricing an architecture before launch with the AWS Price List Query API:
 
 - **Endpoint region vs priced region.** The Pricing API endpoints live in `us-east-1`,
-  `ap-south-1`, and `eu-central-1` — calling `--region eu-west-1` fails. Pass
+  `ap-south-1`, and `eu-central-1` — any other `--region` fails. Pass
   `--region us-east-1` for the API endpoint and filter the target workload region inside
   `--filters` (`regionCode`). `[official]`
 - **Never guess `serviceCode`.** Run
   `aws pricing describe-services --region us-east-1 --query 'Services[].ServiceCode' --output json`
   first; a guessed code returns an empty `PriceList` without error. Common surprises:
-  - SQS is `AWSQueueService` (not `AmazonSQS`).
-  - EBS volumes/snapshots and NAT Gateway hours/bytes bill under `AmazonEC2` (not `AmazonEBS`
-    or `AmazonNATGateway`).
+  - SQS is `AWSQueueService`.
+  - EBS volumes/snapshots and NAT Gateway hours/bytes bill under `AmazonEC2`.
   - Public IPv4 addresses (including a NAT Gateway's public IPv4) and VPC interface endpoints
-    bill under `AmazonVPC` (not `AmazonVPCEndpoints`).
+    bill under `AmazonVPC`.
   - Data transfer bills under `AWSDataTransfer` (CloudFront prices its own egress). `[official]`
 - **Avoid data-transfer double-counting and wrong usage types.** Take cross-AZ, internet
   egress, and inter-region lines exclusively from `AWSDataTransfer`; never add `AmazonEC2`
   transfer lines on top. Match the exact `usageType` pattern:
-  - Named inter-region transfer: `<from>-<to>-AWS-Out-Bytes` (e.g., `USE1-USW2-AWS-Out-Bytes`
-    for `us-east-1` → `us-west-2`). `USE1-AWS-Out-Bytes` has no destination region and represents
-    inter-region peering, not transfer to a named region.
+  - Named inter-region transfer: `<from>-<to>-AWS-Out-Bytes` (e.g., `USE2-USW1-AWS-Out-Bytes`
+    for `us-east-2` → `us-west-1`). `<from>-AWS-Out-Bytes` has no destination region and
+    represents inter-region peering, not transfer to a named region.
   - Cross-AZ: `DataTransfer-Regional-Bytes` (keep companion `-xAZ-In-Bytes`/`-xAZ-Out-Bytes`
     lines, which price at `$0`).
   - Internet egress: `DataTransfer-Out-Bytes` (prefixed outside `us-east-1`, e.g.,
@@ -63,7 +62,7 @@ When pricing an architecture before launch with the AWS Price List Query API:
   directly to S3 or Firehose. Include mandatory companions for every primary service (root EBS
   on EC2, public IPv4 on NAT Gateway, CloudWatch Logs storage retention). `[official]`
 - **Match the billing period and state the rate basis explicitly.** Use 730 hours only for a
-  full steady-state month; for a partial launch or migration month (such as 12 days = 288 hours),
+  full steady-state month; for a partial launch or migration month (such as 9 days = 216 hours),
   price each hourly/GB-month resource for the hours it actually exists. Confirm the rate basis —
   `BEFORE_DISCOUNTS` (public on-demand), `AFTER_DISCOUNTS` (EDP/PPA), or
   `AFTER_DISCOUNTS_AND_COMMITMENTS` (plus Savings Plans / RIs) — rather than silently presenting
@@ -73,7 +72,7 @@ When pricing an architecture before launch with the AWS Price List Query API:
 
 ```bash
 aws ce get-cost-and-usage \
-  --time-period Start=2026-08-01,End=2026-09-01 \
+  --time-period Start=2026-03-01,End=2026-04-01 \
   --granularity MONTHLY \
   --metrics UnblendedCost \
   --group-by Type=DIMENSION,Key=SERVICE
@@ -108,14 +107,15 @@ get expensive enough to appear in next month's bill.
 
 ## Budgets and anomaly detection
 
-- AWS Budgets is a **global** service whose API answers in `us-east-1`. Calls from another
-  region fail; set `--region us-east-1`. `[official]`
+- AWS Budgets, Cost Explorer and Savings Plans are global services. The CLI and SDKs route to
+  the one endpoint and sign for `us-east-1` whatever region is configured, so a failure there
+  is not a region problem. The Price List API is the exception: it is regional. `[verified]`
 - A budget alert at 100% of the expected spend is a post-mortem. Set thresholds on *forecast*
   as well as actual, so the alert arrives while there is still a month to act in.
 - Cost Anomaly Detection is the complement: it learns the pattern per service or per account
   and alerts on deviation, which catches the class of spike no static threshold anticipates.
-- Both are free to run. An account with neither has no cost feedback loop at all, and that is
-  a finding in its own right.
+- Monitoring budgets and anomaly detection are free. An account with neither has no cost
+  feedback loop at all, and that is a finding in its own right.
 
 ## Compute Optimizer
 
@@ -125,8 +125,9 @@ risk rating.
 
 - It must be opted in: `aws compute-optimizer update-enrollment-status --status Active`.
   Until then every call returns "account not registered". `[official]`
-- It needs history. A freshly enrolled account has no recommendations, and a recently changed
-  workload has misleading ones.
+- It needs history: EC2 and RDS need at least 30 hours of metrics in the past 14 days, Lambda
+  at least 50 invocations in the past 14 days. A recently changed workload has misleading
+  recommendations. `[official]`
 - Enhanced infrastructure metrics (memory utilisation) require the CloudWatch agent on EC2.
   Without it, recommendations are CPU- and network-based only, which under-sizes
   memory-bound workloads.
@@ -138,8 +139,13 @@ risk rating.
 | | Compute Savings Plan | EC2 Instance Savings Plan | Reserved Instance |
 |---|---|---|---|
 | Flexibility | any region, family, size, OS, tenancy; covers EC2, Fargate and Lambda | one family in one region | one family, often one region/AZ |
-| Discount | lowest of the three | higher | highest for Standard RIs |
+| Discount | up to 66% | up to 72% | up to 72% Standard, up to 66% Convertible |
 | Resale | no | no | Standard RIs can be sold on the marketplace |
+
+None of these covers a managed database. **Database Savings Plans** (up to 35%) apply across
+Aurora, RDS, DynamoDB, ElastiCache, OpenSearch Service and other database services, but only
+to current-generation usage; check eligibility before moving an older instance family onto one.
+`[official]`
 
 Default to Compute Savings Plans. The extra few percent from an instance-family commitment is
 rarely worth losing the freedom to move a workload to Graviton, to Fargate, or to a different
@@ -152,7 +158,7 @@ Three rules that prevent expensive mistakes:
 2. Buy in layers — several smaller commitments with staggered end dates — rather than one
    large one, so the renewal decision is never all-or-nothing.
 3. Check existing coverage and utilisation first (`ce get-savings-plans-coverage`,
-   `get-savings-plans-utilisation`). Unused commitment is a pure loss and is common after a
+   `ce get-savings-plans-utilization`). Unused commitment is a pure loss and is common after a
    migration.
 
 Note that `--billing-view-arn` is accepted by `get-cost-and-usage`, `get-cost-forecast`,
@@ -171,7 +177,8 @@ coverage/utilisation calls; passing it there returns `ValidationException`. `[of
 | S3 | storage class minimum durations; requests; versioned noncurrent objects | lifecycle rules, Intelligent-Tiering, expire noncurrent versions |
 | EKS | per cluster-hour for the control plane regardless of workload, plus extended-support surcharge | consolidate clusters; stay inside standard support |
 | RDS/Aurora | provisioned instances bill while idle; snapshots persist after deletion | schedule non-production shutdown, Serverless v2 for spiky workloads |
-| Elastic IPs and idle load balancers | hourly while unattached or unused | delete them |
+| Public IPv4 addresses | hourly for every address, attached or idle, Elastic IP or auto-assigned | release idle ones, put instances in private subnets, use IPv6 |
+| Idle load balancers | hourly with zero targets | delete them |
 
 Two of these are pure arithmetic with no capacity risk and are the easiest wins in any
 account: moving Lambda functions to `arm64`, and migrating gp2 volumes to gp3.

@@ -1,8 +1,8 @@
 # Deployment: CloudFormation, SAM and CDK
 
 Verified against: CloudFormation User Guide and API reference, AWS SAM developer guide, and
-CDK CLI documentation. Local checks were run with **cfn-lint 1.56.3** and are marked
-`[verified]`.
+CDK CLI documentation. Local checks were run with **cfn-lint 1.64.0** and AWS CLI 2.44.6 and
+are marked `[verified]`.
 
 ## Contents
 
@@ -42,8 +42,8 @@ CloudFormation tracks resources by **logical id**. A changed logical id is a dif
 resource: CloudFormation creates the new one and deletes the old one. Most production
 accidents in this area are a rename nobody thought was a rename.
 
-- In plain CloudFormation the logical id is the YAML key. Renaming `EventsTable` to
-  `OrdersTable` destroys the table.
+- In plain CloudFormation the logical id is the YAML key. Renaming `MediaBucket` to
+  `ArchiveBucket` destroys the bucket.
 - In CDK the logical id is derived from the construct **path** — the construct id plus every
   parent id, hashed. Renaming a construct, moving it into a different parent, or moving it to
   another stack all change it.
@@ -69,19 +69,18 @@ Run three layers; they catch different classes of error.
 3. **Pre-deployment — a change set.** Shows what CloudFormation will actually do, including
    replacements. This is the only layer that sees the current stack.
 
-What layer 1 does not catch, measured with **cfn-lint 1.56.3** `[verified]`:
+What layer 1 does not catch, measured with **cfn-lint 1.64.0** `[verified]`:
 
 | Template | Result |
 |---|---|
 | `AWS::S3::Bucket` with `BucketNam` (typo) | `E3002 Additional properties are not allowed … Did you mean 'BucketName'?` |
-| `AWS::Lambda::Function` with `Timeout: 901` | `E3717 901 is greater than the maximum of 900 for functions without 'CapacityProviderConfig'` |
-| `AWS::Serverless::Function` with `Timeout: 901` | **no finding** |
-| `AWS::Lambda::Function` with `MemorySize: 12000` (ceiling is 10,240) | **no finding** |
-| A SAM template whose HTTP API timeout is unreachable and whose SQS visibility timeout is below the consumer's function timeout | **no finding** |
+| `AWS::Lambda::Function` or `AWS::Serverless::Function` with `Timeout: 1900` | `E3717 1900 is greater than the maximum of 1800 for functions without 'CapacityProviderConfig'` |
+| Either function type with `MemorySize: 12000` (ceiling is 10,240) | **no finding** |
+| A dead-letter queue that keeps messages for one day behind a source queue that keeps them for 14 | **no finding** |
 
-The `901` finding above reflects that linter version's old 900-second check. Lambda now
-accepts up to 1,800 seconds on standard functions. Check the service quota before rejecting
-a value on the strength of an older schema.
+An older linter carries older limits: releases built before a quota was raised still reject the
+new values, for example `AWS::Lambda::Function` above 900 seconds. Check the service quota
+before rejecting a value on the strength of a schema.
 
 So a clean `cfn-lint` run means "the schema is satisfied". It is a precondition for review,
 never a substitute for one.
@@ -165,8 +164,9 @@ late binding, so the producer can change without coordinating a three-step dance
 - A non-empty S3 bucket will not delete. In CDK that needs both `removalPolicy: DESTROY` and
   `autoDeleteObjects: true`; on a versioned bucket, delete markers survive what looks like a
   successful emptying.
-- DynamoDB deletion protection blocks the delete half of a replacement, which is how a rename
-  turns into `UPDATE_ROLLBACK_FAILED` rather than silent data loss. That is the good outcome.
+- Deletion protection (RDS, DynamoDB, Cognito user pools, load balancers) blocks the delete
+  half of a replacement, so a mistake becomes a stuck stack rather than silent data loss. That
+  is the good outcome.
 
 ## Fast deployment modes are development-only
 
@@ -176,14 +176,17 @@ They are not the same mechanism and they fail differently.
 |---|---|---|
 | Path | direct service APIs, bypassing CloudFormation | real CloudFormation, faster completion |
 | Drift | creates it deliberately | none |
-| Non-hotswappable changes | silently skipped, still reports success | n/a |
-| Rollback | n/a | disabled by default; a failed deployment cannot be rolled back |
-| Recovery | `cdk deploy --revert-drift` | fix and roll *forward* with another Express deployment |
+| Non-hotswappable changes | skipped with only a console message; `--hotswap-fallback` runs a full deployment instead | n/a |
+| Rollback | none | disabled by default; `DisableRollback=false` turns it back on |
+| Recovery | `cdk deploy --revert-drift` | with rollback disabled, fix and roll *forward* with another Express deployment |
 
 Express mode completes as soon as resource configuration is applied, while resources continue
 stabilising in the background — so it is wrong for anything that must serve traffic the moment
-the stack reports complete. `aws cloudformation deploy` does not support it; use
-`create-stack`/`update-stack` with `--deployment-config '{"mode": "EXPRESS"}'`.
+the stack reports complete. In CDK it is `cdk deploy --express`. `aws cloudformation deploy`
+has no option for it; use `create-stack`, `update-stack` or `create-change-set` with
+`--deployment-config Mode=EXPRESS,DisableRollback=false`. The keys are PascalCase: the
+lowercase `{"mode": "EXPRESS"}` printed in the user guide fails CLI parameter validation.
+`[verified]`
 
 Both belong behind an IAM or pipeline control that makes them impossible in production, not
 behind a convention.
@@ -192,7 +195,9 @@ behind a convention.
 
 Prefer declarative adoption that leaves a reviewable artefact:
 
-- CloudFormation: `IMPORT` change sets, or `create-stack` with `--resources-to-import`.
+- CloudFormation: `create-change-set --change-set-type IMPORT --resources-to-import <json>`,
+  then `execute-change-set`. This covers new and existing stacks; `create-stack` has no import
+  option. Every resource being imported needs a `DeletionPolicy` in the template.
 - CDK: `cdk import` (interactive, or `--resource-mapping` for CI), or
   `cdk deploy --import-existing-resources` when the template already describes them.
 - The IaC generator can produce a first-draft template from existing resources; treat its
@@ -231,9 +236,13 @@ more reason to keep hotswap out of shared environments.
 
 - Never a plain `String` parameter and never a Lambda environment variable. Both are readable
   by anyone with describe permission.
-- Use dynamic references: `{{resolve:secretsmanager:<secret>:SecretString:<key>}}` or
-  `{{resolve:ssm-secure:<name>:<version>}}`. They are resolved at deployment and not stored in
-  the template.
+- Use dynamic references where the target property is itself write-only, such as an RDS
+  `MasterUserPassword`: `{{resolve:secretsmanager:<secret>:SecretString:<key>}}`, or
+  `{{resolve:ssm-secure:<name>:<version>}}` on the few resource properties that support it.
+  CloudFormation does not log the value, but it can show up in the service that receives it. A
+  Lambda environment variable is that case: the resolved secret is readable through
+  `GetFunctionConfiguration`. Pass the ARN and fetch the value at run time instead.
+  `[official]`
 - Never write secrets or personal data into a resource's `Metadata`: it is unencrypted and
   returned by the CloudFormation APIs.
 - Template bodies are limited to 1,048,576 bytes (51,200 inline). Approaching the limit is a

@@ -51,12 +51,12 @@ consequences that catch people:
 - Whether a resource-based policy escapes the boundary depends on **which kind of ARN** it
   names as `Principal`, and conflating the three is how audits go wrong. Within the same
   account: an **IAM user ARN** is not limited by an implicit deny in that user's identity
-  policy or permissions boundary — a bucket policy granting `s3:*` to
-  `arn:aws:iam::111122223333:user/ci-bot` works even if `ci-bot`'s boundary excludes S3. An
+  policy or permissions boundary — a queue policy granting `sqs:SendMessage` to
+  `arn:aws:iam::111122223333:user/kiosk-7` works even if `kiosk-7`'s boundary excludes SQS. An
   **IAM role session ARN** (`arn:aws:sts::111122223333:assumed-role/<role>/<session>`) is
   likewise not limited, because the grant lands on the session. But an **IAM role ARN** is
   still limited by an implicit deny in a permissions boundary or session policy, so naming
-  `arn:aws:iam::111122223333:role/ci-role` does *not* bypass that role's boundary. An
+  `arn:aws:iam::111122223333:role/kiosk-role` does *not* bypass that role's boundary. An
   explicit `Deny` anywhere always wins, in all three cases. `[official]`
 - Boundaries are commonly used as a *delegation* control: give a team `iam:CreateRole` only
   with `iam:PermissionsBoundary` conditioned to your boundary policy, so they can create roles
@@ -118,17 +118,18 @@ The repair is a `Null` check on the same context key, in the same `Condition` bl
 
 ```json
 "Condition": {
-  "ForAllValues:StringEquals": { "aws:TagKeys": ["Owner", "CostCentre"] },
+  "ForAllValues:StringEquals": { "aws:TagKeys": ["Project", "Stage"] },
   "Null": { "aws:TagKeys": "false" }
 }
 ```
 
 Two more condition traps:
 
-- A condition on a context key the calling service never populates silently allows
-  everything, because a condition on an absent key with a non-`Null` operator is not
-  evaluated as false in the way people expect. Check the service authorization reference for
-  which keys a given action supports.
+- When a context key is absent, a positive operator (`StringEquals`, `ArnLike`) is false and a
+  negated one (`StringNotEquals`, `ArnNotLike`) or any `...IfExists` is true. So a condition on
+  a key the service never populates makes a positive `Allow` never apply, a positive `Deny`
+  never fire, and a negated `Deny` hit every request. Check the service authorization
+  reference for which keys a given action supports. `[official]`
 - `StringLike` with `*` inside an ARN is fine; `StringEquals` with a `*` in the value is a
   literal asterisk and will never match.
 
@@ -138,10 +139,10 @@ A role's trust policy is a resource-based policy whose only action is `sts:Assum
 recurring holes:
 
 - **Service principal without source conditions.** `"Principal": {"Service":
-  "codebuild.amazonaws.com"}` means *any* CodeBuild project, in any account, that the service
-  chooses to act for. Add `aws:SourceAccount` (your account id) and, where the service
-  supports it, `aws:SourceArn` (the specific project or resource ARN).
-- **Account root principal.** `"Principal": {"AWS": "arn:aws:iam::444455556666:root"}` trusts
+  "scheduler.amazonaws.com"}` means *any* EventBridge Scheduler schedule, in any account, that
+  the service chooses to act for. Add `aws:SourceAccount` (your account id) and, where the
+  service supports it, `aws:SourceArn` (here, the schedule group ARN).
+- **Account root principal.** `"Principal": {"AWS": "arn:aws:iam::<account-id>:root"}` trusts
   every principal in that account which is *itself* permitted `sts:AssumeRole` on this role.
   That is a delegation to the other account's administrators, not to one role. Name the
   specific role ARN, and for third-party (vendor) access require `sts:ExternalId`.
@@ -197,8 +198,9 @@ resource, and increasingly say *why*:
 
 Then confirm with `aws iam simulate-principal-policy --policy-source-arn <role-arn>
 --action-names <action> --resource-arns <arn>`, which evaluates identity policies, boundaries
-and SCPs without making the real call. For resource-based policies, pass them explicitly with
-`--resource-policy`, because the simulator does not fetch them.
+and SCPs without making the real call. It does not support RCPs, so an RCP denial still
+simulates as allowed. For resource-based policies, pass them explicitly with
+`--resource-policy`, because the simulator does not fetch them. `[official]`
 
 ## Quotas and other sharp edges
 
