@@ -1,6 +1,6 @@
 # Aggregation pipelines and bulk writes
 
-Verified against: MongoDB 8.3.9.
+Verified against: MongoDB 8.3.9 (measurements), 8.0.40 and 9.0.9 (behaviour).
 
 ## Contents
 
@@ -88,9 +88,9 @@ Filter before it so the `$match` can use an index, and filter again after it to 
 elements you do not want:
 
 ```javascript
-[ { $match: { "items.category": "electronics" } },   // indexed, drops whole documents
-  { $unwind: "$items" },
-  { $match: { "items.category": "electronics" } } ]  // drops the other elements
+[ { $match: { "attendees.role": "speaker" } },   // indexed, drops whole documents
+  { $unwind: "$attendees" },
+  { $match: { "attendees.role": "speaker" } } ]  // drops the other elements
 ```
 
 `$unwind` followed by `$group` back to `_id` is almost always a mistake — `$filter`,
@@ -148,17 +148,24 @@ Sort exceeded memory limit of 104857600 bytes, but did not opt in to external so
 Fixes, in order: an index that provides the sort order, an earlier and more selective
 `$match`, `$limit` adjacent to the `$sort`, and only then more memory.
 
+On 9.0+ the whole operation has a ceiling as well: 1 GB or 20% of the memory available to the
+server, whichever is larger. Single stages still spill at 100 MB, but an operation whose total
+passes the ceiling fails with `ExceededMemoryLimit`, so a pipeline that merely ran hot on 8.0
+can start erroring after the upgrade.
+
 ## `$out`, `$merge` and materialised views
 
-- `$out` replaces the target collection atomically at the end. It drops the target's
-  indexes with it, and must be the last stage.
+- `$out` replaces the target collection's documents atomically at the end and must be the
+  last stage. It rebuilds the target's existing indexes on the new data, so output that
+  violates a unique index fails the whole pipeline and leaves the old collection in place. A
+  search index on the target has to be dropped and re-created.
 - `$merge` (4.2+) upserts into the target and keeps its indexes, so it is what incremental
   materialisation needs. `on` must be backed by a unique index.
 - A read-only view (`db.createView`) stores a pipeline, not data: every query against it
   runs the pipeline, and only the pipeline's own first `$match` can use an index.
 
 Re-running an expensive report pipeline into a `$merge` target on a schedule beats
-optimising it past a point — say so instead of tuning a 22-minute pipeline to 11 minutes.
+optimising it past a point — say so instead of halving a run time nobody waits for.
 
 ## Update operators and oplog cost
 

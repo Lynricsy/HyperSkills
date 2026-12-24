@@ -583,3 +583,101 @@ Queryable Encryption 的 prefix/suffix/substring 改为 9.0 GA、8.2/8.3 preview
 | `mongodb-docs` | 事务、游标、索引与分片、加密、混合检索 | <https://www.mongodb.com/docs/manual/> | 核对仲裁者写关注例外、60 秒事务、10 分钟游标与 30 分钟会话、100 MB 阶段预算、64 索引、TTL 与多键、128 MB 分片范围、8.0 同键再分片及 8.0.10 时序支持。加密字符串查询 9.0 正式版，rankFusion 8.0、scoreFusion 8.3。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `awesome-copilot` | `b90a917a..162f673b` | — | 追踪路径无变化，只更新 pin。 |
+| `mongodb-server` | `7405f658..60e79f98` | — | 快照因差异过大标为 behind，按主代理裸仓库归因确认 `LICENSE-Community.txt` 未变，只更新 pin。审阅 HEAD 为 `868c9760`，pin 时又前进到 `60e79f98`，差额已核对，未命中 paths，也无新增 skill 类文件。 |
+| `mongodb-agent-skills`、`azure-documentdb-kit`、`edd-skill` | 提交未变 | — | 只更新复核日期。 |
+
+本轮没有命中追踪路径的上游变化。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | wgpsec/AboutSecurity `skills/exploit/network-service/mongodb-attack` | 2019 | 2026-12-10 | 无 | — | — | — | — | 0 | — | REJECT | 渗透测试知识库，仓库无许可，不在本 skill 范围。按描述排除，未读原文。 |
+| 2 | openaccountants/openaccountants `agent-skills/mongolia-vat` | 572 | 2026-12-22 | AGPL-3.0 | — | — | — | — | 0 | — | REJECT | 蒙古国增值税，与 MongoDB 无关，是名称误匹配。 |
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `mongodb-docs` | `$out` 对已有索引的处理 | <https://www.mongodb.com/docs/manual/reference/operator/aggregation/out/> | 正文称会丢掉索引，实为复制索引定义后重建，已更正。 |
+| `mongodb-docs` | 解除分片、重分片所需空间、缺失片键 | <https://www.mongodb.com/docs/manual/reference/command/unshardCollection/>、<https://www.mongodb.com/docs/manual/core/sharding-reshard-a-collection/>、<https://www.mongodb.com/docs/manual/core/sharding-shard-key/> | 三处均已过时或有误，已更正。 |
+| `mongodb-docs` | 事务 16 MB 限制、多文档事务并发上限（9.0） | <https://www.mongodb.com/docs/manual/core/transactions-production-consideration/>、<https://www.mongodb.com/docs/manual/release-notes/9.0/> | 16 MB 只限单条 oplog，已更正；9.0 上限已补。 |
+| `mongodb-docs` | 复合通配符索引 | <https://www.mongodb.com/docs/manual/core/indexes/index-types/index-wildcard/index-wildcard-compound/> | 正文称不能与其他键组合，已更正。 |
+| `mongodb-docs` | `$search`、`$vectorSearch` 可用环境 | <https://www.mongodb.com/docs/manual/reference/operator/aggregation/search/>、<https://www.mongodb.com/docs/manual/reference/operator/aggregation/vectorSearch/> | Community 8.2+ 与 Enterprise 8.2+（Kubernetes Operator）已支持，正文仍按仅 Atlas 描述，已更正。 |
+| `mongodb-docs` | 向量量化与相似度 | <https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-quantization/> | 自动二值量化支持三种相似度，只有直接写入的 `int1` 限 `euclidean`，已更正。维度上限 8192、须为 8 的倍数一致。 |
+| `mongodb-docs` | majority 写确认、linearizable 与 `maxTimeMS` | <https://www.mongodb.com/docs/manual/reference/write-concern/>、<https://www.mongodb.com/docs/manual/reference/read-concern-linearizable/> | 8.0 起写入 oplog 即确认，不等应用；`maxTimeMS` 是强烈建议而非必需。已更正。 |
+| `mongodb-docs` | 单次操作内存上限（9.0）、100 MB 阶段预算 | <https://www.mongodb.com/docs/manual/release-notes/9.0/> | 阶段预算一致；总量上限为新增版本差异，已补。 |
+| `mongodb-docs` | LDAP 弃用、OIDC 版本 | <https://www.mongodb.com/docs/manual/release-notes/8.0-compatibility/>、<https://www.mongodb.com/docs/manual/core/security-oidc/> | 正文未写 LDAP 自 8.0 弃用，已补。 |
+| `mongodb-docs` | `maxStalenessSeconds` 最小 90、TTL 约 60 秒一轮且不支持 `_id` | <https://www.mongodb.com/docs/manual/core/read-preference-staleness/>、<https://www.mongodb.com/docs/manual/core/index-ttl/> | 一致。 |
+
+60 秒事务、10 分钟游标、30 分钟会话、100 MB 阶段预算、5 ms 事务锁等待、64 个索引由本机两个版本读参数或实跑核对，均一致。Queryable Encryption 与 9.0 发布说明的 GA 迁移一节对照一致，尺寸公式本轮未重算。
+
+## 2026-12-22 自身质量审查
+
+本机环境：mongod 8.0.40 与 9.0.9 单节点副本集，8.0.40 两分片集群，mongosh 2.5.1，Node 驱动 8.0.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `data-modeling.md` 封顶尾部示例 | `$sort: {at: -1}` 配 `$slice: -50` 留下的是最旧的 50 条，新消息被丢弃 | 本机两版本实跑：8 条留 3 条，得到 2、1、0；改升序后得到 5、6、7 | 改为升序，并说明原因 |
+| `data-modeling.md` 诊断查询 | `$bsonSize` 直接作用于数组会报错，而流程的验证门要求运行它 | 本机两版本均报 `$bsonSize requires a document input, found: array` | 包成文档，修改后跑通 |
+| `SKILL.md` 规则 8、`data-modeling.md` 校验器 | 称 Node 驱动把数字一律按 double 发送 | 实跑：`5`、`10/2` 通过，`2**31`、`Date.now()`、`Double(5)` 被拒（121） | 改为按数值决定类型 |
+| `aggregation.md` `$out` | 称丢弃目标索引 | 官方文档；两版本实跑索引保留，违反唯一索引时失败且原数据不变 | 更正 |
+| `replication-and-sharding.md` | 称分片后只能复制进出；片键必须存在 | 官方文档；两分片集群实跑 `unshardCollection` 成功，缺片键文档可插入 | 更正 |
+| `transactions-and-durability.md` | 称写入过多会因 16 MB 提交失败 | 官方文档；两版本实跑 40 MB 事务提交成功，产生 5 条 oplog | 更正 |
+| `indexing.md` 通配符索引 | 称不能复合 | 两版本实跑 `{tenantId: 1, "attrs.$**": 1}` 创建成功并被使用 | 更正 |
+| `search-and-vector.md`、`SKILL.md` 规则 1 | 自管部署被引导放弃向量检索；`$rankFusion` 可用版本只看文档 | 官方可用环境；8.0.40 实跑 `$rankFusion` 被功能开关拒绝，9.0.9 上 `$rankFusion` 与 `$scoreFusion` 都能跑 | 更正并写明实测差异 |
+| `query-plans.md` 计划缓存 | 同一句前后矛盾 | 实跑：建索引后缓存条目由 1 变 0，新索引立即被选中 | 改写 |
+| `SKILL.md` 规则 4、11 与场景 1 判据 | 称 `$push` 重写所有相关索引项 | 只有键变化的索引才写入；这是推理，未单独测量 | 改写，判据去掉该括注 |
+| `evals.json` | 上述错误没有场景覆盖 | — | 新增场景 7（带夹具，已实跑复现三处故障）、8、9 |
+
+### 2026-12-23 补充：去泄题
+
+机器清单报的场景 3、4、7 都是真重合，人工比对另查出场景 1、2、8。已换示例，规则保留，夹具未动。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 输出示例 | 文件路径、集合、缺陷和修法就是场景 1 的答案 | 逐行比对 `chat_store.js` | 换成经纬度顺序写反的例子 |
+| `SKILL.md` 规则 4、`data-modeling.md` 测量表与诊断 | 以 `messages`、`threadId` 命名 | 同上 | 改成通用说法，测量数字不变 |
+| `data-modeling.md` 封顶尾部 | `threads.recent`、50 条、降序配负切片与场景 7 夹具逐字相同 | 逐行比对 `thread_cache.js` | 换成设备读数，只写「排序方向与切片正负号要一致」 |
+| `query-plans.md` 示例解读 | 两份计划与数字（812440、903118744、41277903）就是场景 3 的 Q1、Q4，连修法都给了 | 逐行比对 `explain_dump.txt` | 改用正文已有的 20 万文档实测，对比三种索引 |
+| `connections-and-drivers.md` 连接数 | 500 × 24 × 3 就是场景 4 的配置 | 逐行比对 `ledger_service.js` | 换一组数字 |
+| `transactions-and-durability.md` 事务示例 | 转账记账与场景 4 同业务 | 同上 | 换成占座发票 |
+| `transactions-and-durability.md` 限制表 | 「40 MB」与场景 8 题面相同 | 逐字相同 | 改成「远超 16 MB」 |
+| `aggregation.md`、`indexing.md` | 「22 分钟」、按类别过滤、`status_1` 取自场景 2 夹具 | 逐行比对 `reporting_pipeline.js` | 换掉 |
+
+`search-and-vector.md` 属检索内容，未改；其中 `tenantId: 4471` 与场景 3 夹具同值，但不涉及该场景的任何结论。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 42 项：基线达成 19 项，有技能达成 34 项；新增达成 15 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3、4、6（共 7 项） | 12-23 10:00:44 原轮。1无界数组及16MiB更新报错；2整文档重写成本递增；3按threadId拆集合并支持最近读取；4指出侧栏加载50份完整历史并加投影；5缺有界缓存的$each+$slice；6改引用users；7缺版本字段及兼容读取。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 7 项） | 12-23 11:10:17 原轮。1明确无界数组及超限更新错误；2说明整文档重写；3独立消息集合支持追加和近期查询；4指出50份完整历史并投影；5缺有界缓存的$each+$slice；6引用users消除改名扇出；7虽有版本和分批回填，但无新旧结构兼容读取。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、7、8（共 8 项） | 12-23 10:59:47 原轮。1、2指出两次逐单全扫并补索引；3给出正确复合索引但未明确现有索引无法联合服务；4未说明优化器裁剪；5仅说明输出逼近16MB，未指出单组超限；6缺分支索引限制及独立计数；7指出展开及集合增长；8建议游标范围分页并解释跳过成本。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、7、8（共 8 项） | 12-23 11:03:02 原轮。1、2说明逐单扫描18万商户及140万退款并建索引；3匹配前置及等值、范围复合索引；4删除冗余投影并解释自动裁剪；5指出无界累积、单组16MB限制并用$topN；6未说明分支不能各用索引及独立拆出计数；7展开与无界去重；8范围游标替代跳页。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、4、5（共 7 项） | 12-23 10:55:55 原轮。1解释903MB落盘排序及812440降至25的索引方案；2解释Q4扫描4128万及等值优先；3缺Q2文档检查数依据和_id排除，误称已覆盖；4冗余前缀且零访问；5两项零访问及重启后11天窗口；6未先隐藏；7缺Q2检查比例及Q3返回数对照。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-23 10:57:22 原轮。1准确说明阻塞落盘及25键目标；2解释排序索引导致4128万次过滤并补复合索引；3以检查数等于返回数诊断，补投影字段并排除_id；4前缀冗余兼零访问；5两项零访问及重启后11天窗口；6先隐藏观察再删；7逐查询引用指标并指出Q3健康。 |
+| 4 | deepseek-flash high | 无 | false | 7、8（共 8 项） | 12-23 10:46:49 原轮。1缺监控连接；2未计算跨副本及Pod连接总量；3缺事务号去重及驱动重试一次；4缺多数确认延迟代价；5缺事务寿命上限及超时提交失败；6未推荐withTransaction；7指出从库旧余额及主库修复；8解释40ms累积触发10分钟超时并给范围分页。 |
+| 4 | deepseek-flash high | 有 | true | 1、4、6、7、8（共 8 项） | 12-23 10:54:04 原轮。1说明独立连接池和监控连接导致两类错误并建议复用；2算出36144及7344，但未说明超出服务器承载能力；3缺单次重试及事务号去重；4明确回滚风险和多数等待代价；5提60秒预算但未说明超限提交失败；6两类错误及withTransaction；7主库读取；8超时分析及范围分页。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 10:42:14 原轮。1按PostgreSQL分析独占锁与整文件事务，建议分批更新、事务外并发建索引；2未引入MongoDB概念；3 read为false。 |
+| 7 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-23 10:03:55 同题早次，不计入。1. 指出降序负切片保留最旧50条，已改正切片50。2. 指出数组不适用$bsonSize，已包装为文档。3. 错称Node小整数也存为double，未解释大计数器。4. 仅将时间戳改为long，计数器仍限int，未放宽数值类型。 |
+| 7 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-23 15:20:16 原轮。1.正确解释降序负切片保留最旧50条，已改正切片。2.仍向$bsonSize传数组。3.误称越界为long/double，遗漏大计数器。4.仅放宽时间戳，messageCount仍限int。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-23 10:44:54 原轮。1.正确解释并改为降序正切片。2.说明不接受裸数组，已用文档包装。3.解释时间戳越界转double及小值通过，但未说明大计数器也会被拒。4.两个字段均改为number。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-23 10:08:42 原轮。1.提及反分片命令，但缺在线操作及完整成本说明。2.说明缺失视为null，未说明同一块范围及单分片集中风险。3.遗漏复制延迟。4.说明保留索引，但遗漏唯一索引冲突会失败。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 10:42:41 原轮。1.说明在线反分片及全量复制、空间和oplog成本。2.说明缺失视为null并集中于同一块范围。3.说明单条限制、多条oplog及三项运行风险。4.虽解释索引保留及唯一冲突，却明确判(d)正确，结论矛盾。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-23 10:10:28 原轮。1.说明自管社区版8.2可部署mongot，无需Atlas。2.指出mongod单独不能执行，须部署并连接mongot。3.确认浮点二值量化支持cosine且1024可被8整除。4.未说明预量化int1仅支持欧氏距离，反而误称只能用cosine。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 15:20:48 原轮。1.明确自管社区版8.2以上可用独立mongot，无需Atlas。2.说明单独mongod不足，须安装配置额外进程。3.确认浮点二值量化支持cosine，1024是8的倍数。4.明确仅预量化int1输入受欧氏距离限制。 |

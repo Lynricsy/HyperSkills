@@ -1,6 +1,7 @@
 # Replica sets and sharding
 
-Verified against: MongoDB 8.0 / 8.3 documentation and an 8.3.9 single-node replica set.
+Verified against: MongoDB 8.0 – 9.0 documentation, an 8.3.9 single-node replica set and an
+8.0.40 two-shard cluster.
 
 ## Contents
 
@@ -82,8 +83,10 @@ Do not shard to fix a bad index, a bad model or a bad query — sharding multipl
 three. Vertical scaling, archiving cold data with a TTL index, and fixing the working set
 are cheaper, and reversible.
 
-Sharding is close to irreversible in practice: a sharded collection cannot be unsharded
-without copying it out and back.
+Undoing it is possible but not cheap. `sh.unshardCollection(ns, shard)` (8.0+) moves a
+collection back onto one shard online, at the price of a full copy, the oplog growth that
+goes with it, and a shard large enough to hold everything; it is not available for Queryable
+Encryption collections. Before 8.0 the only way back is to copy the collection out and in.
 
 ## Choosing a shard key
 
@@ -102,8 +105,9 @@ The usual answer is a compound key that leads with the tenant, customer or devic
 queries filter on and trails with something that spreads within it. Hashed keys spread
 perfectly and give up range queries and sorts on that field.
 
-The shard key must be present in every document and, once chosen, is in every index that
-must be unique: a unique index on a sharded collection has to be prefixed by the shard key.
+Documents may lack the shard key fields; they are treated as `null` and all land in the same
+chunk range, so a field that is often missing is a frequency problem. A unique index on a
+sharded collection has to be prefixed by the shard key.
 
 ## Targeted versus broadcast operations
 
@@ -133,8 +137,9 @@ The balancer migrates ranges in the background and competes for I/O; it has a wi
 
 - `refineCollectionShardKey` appends fields to an existing key, improving cardinality
   without moving data. Cheap, and usually enough for a jumbo-chunk problem.
-- `reshardCollection` rewrites the collection under a new key. It needs roughly 1.2× the
-  collection's size free on each shard and runs for as long as the copy takes. Since 8.0 it
+- `reshardCollection` rewrites the collection under a new key. Each shard needs
+  `(collection storage + indexes) × 2 / shard count` free, and it runs for as long as the copy
+  takes. Since 8.0 it
   can also redistribute onto the same key (`forceRedistribution: true`) to fill new shards;
   since 8.0.10 it works on time-series collections.
 

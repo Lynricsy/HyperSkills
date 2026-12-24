@@ -1,6 +1,6 @@
 # Document modelling
 
-Verified against: MongoDB 8.3.9 (measurements), MongoDB 8.0 (version gates).
+Verified against: MongoDB 8.3.9 (measurements), 8.0.40 and 9.0.9 (behaviour).
 
 ## Contents
 
@@ -59,12 +59,12 @@ tool, not a request-path tool.
 ## Array growth is the decision that ages worst
 
 Every update to a document rewrites the document, so appending to an embedded array costs
-more the longer the array is. Measured on 8.3.9, appending 20 000 messages:
+more the longer the array is. Measured on 8.3.9, appending 20 000 elements:
 
 | Write path | Time | Result |
 |---|---|---|
-| `updateOne({_id}, {$push: {messages: m}})` | 38 526 ms | final `$bsonSize` 977 805 bytes |
-| `insertOne({threadId, ...m})` into a child collection | 5 393 ms | — |
+| `$push` into one document's array | 38 526 ms | final `$bsonSize` 977 805 bytes |
+| `insertOne` into a child collection | 5 393 ms | — |
 
 Seven times slower at 20 000 elements, and the ratio keeps growing. The 16 MB limit is the
 end state, not the problem.
@@ -89,14 +89,15 @@ The three fixes, in the order to consider them:
    One read returns one page and the document count drops by the bucket factor. Do not
    bucket when items are randomly accessed by their own id, or when their sizes vary wildly.
 3. **Capped tail.** `$push` with `$each` and `$slice` keeps a bounded cache of the most
-   recent items beside the authoritative child collection. Verified: 5 000 pushes with
-   `$slice: -50` leave exactly 50 elements.
+   recent items beside the authoritative child collection. The sort runs before the slice,
+   and a negative `$slice` keeps the *end* of the array, so the sort direction and the sign of
+   the slice have to agree. When they do not, the wrong end is kept and the length still looks
+   right, so check the contents, not the count.
 
    ```javascript
-   db.threads.updateOne(
-     { _id: threadId },
-     { $push: { recent: { $each: [msg], $slice: -50, $sort: { at: -1 } } },
-       $inc: { messageCount: 1 } }
+   db.devices.updateOne(
+     { _id: deviceId },
+     { $push: { lastReadings: { $each: [reading], $sort: { ts: 1 }, $slice: -20 } } }
    )
    ```
 
@@ -183,12 +184,13 @@ On an existing collection start at `moderate` / `warn` (existing invalid documen
 alone and violations are logged), then tighten to `strict` / `error` once the backfill is
 done.
 
-The trap: `bsonType: "int"` means BSON int32 and rejects a double even when the value is
-integral. Verified on 8.3.9 — `insertOne({age: 5})` from `mongosh` passes because the shell
-narrows integral JS numbers to int32, while `insertOne({age: Double(5)})` is rejected with
-`"reason":"type did not match"`. The Node driver sends JS numbers as doubles, so a validator
-that passes in the shell fails from the application. Use `"number"`, or list the BSON types
-you accept.
+The trap: `bsonType: "int"` means BSON int32 and nothing else. `mongosh` and the Node driver
+choose the type from the *value*: an integral JS number that fits becomes int32, anything
+fractional or beyond ±2³¹ becomes a double. Verified with Node driver 8.0 on 9.0.9 — `5` and
+`10 / 2` pass, `2 ** 31`, `Date.now()` and `Double(5)` are rejected with code 121. The
+validator therefore survives testing and fails on the first large value. Drivers with real
+integer types send int64 for a long, which `"int"` also rejects. Use `"number"`, or list the
+BSON types you accept.
 
 Rejections come back in `errInfo.details.schemaRulesNotSatisfied`, which names the operator
 and the offending property; log that field rather than the bare error message.
@@ -229,8 +231,9 @@ db.coll.aggregate([
 db.coll.aggregate([
   { $project: {
       total: { $bsonSize: "$$ROOT" },
-      arrayLen: { $size: { $ifNull: ["$messages", []] } },
-      arraySize: { $bsonSize: { $ifNull: ["$messages", []] } } } },
+      arrayLen: { $size: { $ifNull: ["$items", []] } },
+      // $bsonSize takes a document, never a bare array, hence the wrapper
+      arraySize: { $bsonSize: { v: { $ifNull: ["$items", []] } } } } },
   { $match: { arrayLen: { $gt: 100 } } },
   { $sort: { arrayLen: -1 } }, { $limit: 10 }
 ])

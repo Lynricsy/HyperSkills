@@ -1,6 +1,6 @@
 # Reading plans and finding the slow thing
 
-Verified against: MongoDB 8.3.9.
+Verified against: MongoDB 8.3.9 (measurements), 8.0.40 and 9.0.9 (behaviour).
 
 ## Contents
 
@@ -89,27 +89,26 @@ and the plan has a `SORT` stage, no index is providing the ordering.
 
 ## Worked example
 
-```
-nReturned: 25   totalKeysExamined: 812440   totalDocsExamined: 812440
-LIMIT -> SORT { createdAt: -1 } usedDisk: true, totalDataSizeSorted: 903118744
-      -> FETCH -> IXSCAN { tenantId: 1, type: 1 }
-```
-
-The index served both equality predicates (keys = docs, so the `FETCH` added no filter),
-but nothing served the ordering, so the server sorted 812 440 documents — 903 MB, spilled —
-to return 25. The fix is the sort field appended to the same index:
-`{tenantId: 1, type: 1, createdAt: -1}`, after which the plan is `LIMIT → FETCH → IXSCAN`
-with 25 keys and no `SORT`.
-
-The mirror image is a plan that has no `SORT` and still takes seconds:
+`find({status, region}).sort({date: -1}).limit(20)` on 200 000 documents, measured with three
+different indexes:
 
 ```
-nReturned: 100   totalKeysExamined: 41277903   totalDocsExamined: 41277903
-LIMIT -> FETCH filter: { type: { $eq: 'payment.failed' } } -> IXSCAN { createdAt: -1 }
+{ status: 1 }                      nReturned: 20   keys: 50000   docs: 50000
+{ date: -1, status: 1, region: 1 } nReturned: 20   keys: 319     docs: 319
+{ status: 1, region: 1, date: -1 } nReturned: 20   keys: 20      docs: 20
 ```
 
-Here the planner used the ordering index to avoid a sort and then filtered 41 M documents.
-The `filter` inside `FETCH` names the missing leading field: `{type: 1, createdAt: -1}`.
+Read each line the same way: which part of the query did the index not express, and which
+stage paid for it?
+
+- First: the residual `region` predicate becomes a `filter` inside `FETCH`, and the ordering
+  becomes a blocking `SORT`. Both are visible in the stage tree; `keys / nReturned` is the size
+  of the bill.
+- Second: no `SORT`, and the numbers look fine, but the scan walks in date order until it has
+  found 20 matches. Its cost depends on how common the value is: with a value matching one
+  document, the same plan examined all 200 000 keys. A plan without a `SORT` is therefore not
+  proof of a good index; test a rare value too.
+- Third: every counter equals `nReturned`, whatever the value.
 
 ## The plan cache
 
@@ -117,8 +116,9 @@ The server caches a winning plan per query shape. Consequences:
 
 - A query can be fast for most parameter values and slow for one, because the cached plan
   was chosen for a different selectivity.
-- A newly created index does not take effect for a cached shape until the cache entry is
-  evicted (it is, on index creation, on restart, and when the plan's performance degrades).
+- Creating or dropping an index clears the collection's cached plans, so a new index is
+  considered at once. Entries also go on restart and when a cached plan starts doing far more
+  work than when it was chosen.
 
 ```javascript
 db.coll.getPlanCache().list()

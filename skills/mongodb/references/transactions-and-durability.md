@@ -1,6 +1,6 @@
 # Transactions, concurrency and durability
 
-Verified against: MongoDB 8.3.9.
+Verified against: MongoDB 8.3.9, 8.0.40 and 9.0.9.
 
 ## Contents
 
@@ -31,9 +31,10 @@ common, the model is the problem.
 const session = client.startSession();
 try {
   await session.withTransaction(async () => {
-    await accounts.updateOne({ _id: from }, { $inc: { cents: -n } }, { session });
-    await accounts.updateOne({ _id: to },   { $inc: { cents:  n } }, { session });
-    await entries.insertOne({ from, to, n, at: new Date() }, { session });
+    const seat = await seats.updateOne(
+      { _id: seatId, heldBy: null }, { $set: { heldBy: guestId } }, { session });
+    if (seat.modifiedCount !== 1) throw new Error("seat already held");
+    await passes.insertOne({ seatId, guestId, issuedAt: now }, { session });
   }, { readConcern: { level: "snapshot" },
        writeConcern: { w: "majority" },
        readPreference: "primary" });
@@ -78,7 +79,8 @@ transactions and spread the contention rather than raising timeouts.
 | Limit | Default | Symptom |
 |---|---|---|
 | Runtime (`transactionLifetimeLimitSeconds`) | 60 s (verified) | the transaction is expired and aborted by the periodic cleanup |
-| Oplog entry | 16 MB per entry | a transaction writing too much fails to commit |
+| Total size | none — the 16 MB limit applies to each oplog entry, and a transaction uses as many as it needs | verified: inserts well past 16 MB committed as several oplog entries; replication lag and cache pressure are the real bound |
+| Open transactions (9.0+) | 10 000 (`maxConcurrentMultiDocumentTransactions`) | `TooManyOpenTransactions` |
 | WiredTiger cache pressure | — | `TransactionTooLargeForCache`, or a write-conflict abort |
 | Lock acquisition | 5 ms | `WriteConflict` |
 
@@ -122,7 +124,7 @@ db.adminCommand({ getDefaultRWConcern: 1 })
 |---|---|---|
 | `w: 0` | fire and forget | errors are invisible, including duplicate-key |
 | `w: 1` | the primary has it in memory | an election can roll it back |
-| `w: "majority"` | a majority has it durably in their oplog | one extra network round trip to the slowest of the majority |
+| `w: "majority"` | a majority has it durably in their oplog, though from 8.0 not necessarily applied yet — a plain secondary read right after can still miss it | one extra network round trip to the slowest of the majority |
 | `j: true` | written to the on-disk journal | a disk sync per write |
 
 `w: "majority"` is the right default for anything a user has been told happened. `w: 1` is
@@ -138,7 +140,7 @@ a deliberate choice for data that is reconstructible. `wtimeout` bounds the wait
 | `available` | same, minus orphan filtering on shards | lowest latency, sharded, tolerant of duplicates |
 | `majority` | data that cannot be rolled back | reads that must agree with an acknowledged write |
 | `snapshot` | a single point in time across the whole read | multi-statement transactions, consistent reports |
-| `linearizable` | reflects all majority-acknowledged writes | single-document reads that must be up to date; requires `maxTimeMS` and only works on the primary |
+| `linearizable` | reflects all majority-acknowledged writes | single-document reads that must be up to date; set `maxTimeMS` or it can block indefinitely; only works on the primary |
 
 Reading your own write from a secondary is the classic bug: `secondaryPreferred` after a
 write can return the pre-write value. Fix it with `primary` for that read, or with causal

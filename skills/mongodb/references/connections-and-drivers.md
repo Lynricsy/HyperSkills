@@ -36,8 +36,9 @@ The `+2` is the monitoring connections each client keeps per member; they are no
 the pool and are easy to forget. Each connection costs roughly 1 MB of server RAM even
 while idle.
 
-A concrete failure: `maxPoolSize: 500`, 24 pods, 3 members → 36 144 potential connections
-against a server that will not accept them. Confirm the ceiling from the other side:
+Even defaults add up: `maxPoolSize: 100` on 10 instances against 5 members allows 5 100
+connections. Compute the product before raising any factor, then confirm the ceiling from the
+other side:
 
 ```javascript
 db.serverStatus().connections   // current, available, totalCreated, active

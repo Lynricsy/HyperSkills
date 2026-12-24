@@ -1,6 +1,6 @@
 # Search and vector retrieval
 
-Verified against: MongoDB 8.3.9 (availability tests), MongoDB 8.0/8.3 documentation
+Verified against: MongoDB 8.0.40, 8.3.9 and 9.0.9 (availability tests), current documentation
 (version gates).
 
 ## Contents
@@ -16,24 +16,28 @@ Verified against: MongoDB 8.3.9 (availability tests), MongoDB 8.0/8.3 documentat
 
 ## First: is this deployment even capable?
 
-`$search`, `$vectorSearch` and `$searchMeta` are served by `mongot`, which ships with Atlas
-and with an Atlas CLI local deployment. On a plain `mongod` they do not exist. Verified on
-a self-managed 8.3.9:
+`$search`, `$vectorSearch` and `$searchMeta` are served by `mongot`, a separate process. It is
+present on Atlas and in an Atlas CLI local deployment, and can be deployed beside self-managed
+**Community 8.2+**, or Enterprise 8.2+ through the Kubernetes Operator. A `mongod` without
+`mongot` rejects the stages, whatever its version:
 
 ```
 Using $search and $vectorSearch aggregation stages requires additional configuration.
 Please connect to Atlas or an AtlasCLI local deployment to enable.
 ```
 
-So the first question is always which deployment the user has. If it is self-managed and
-will stay that way, the honest answers are `$text` with its limits, a collation index for
-case-insensitive matching, or a dedicated search engine — not an Atlas Search pipeline that
-cannot run.
+So the first question is always which deployment the user has. The error text only mentions
+Atlas, but for a self-managed 8.2+ the fix can be deploying `mongot`. Below 8.2, or when
+nobody will operate a second process, the honest answers are `$text` with its limits, a
+collation index for case-insensitive matching, or a dedicated search engine — not a pipeline
+that cannot run.
 
-`$rankFusion` and `$scoreFusion` are ordinary aggregation stages and *do* exist on a plain
-`mongod` (verified: `$rankFusion` ran over plain sub-pipelines on 8.3.9), but
-`$scoreFusion` requires every sub-pipeline to begin with `$search`, `$vectorSearch` or a
-custom `$score`, so it is Atlas-bound in practice.
+`$rankFusion` and `$scoreFusion` are ordinary aggregation stages and do run on a plain
+`mongod` from 8.3 (verified: `$rankFusion` on 8.3.9 and 9.0.9, `$scoreFusion` over `$score`
+sub-pipelines on 9.0.9).
+The documented floor for `$rankFusion` is 8.0, but a self-managed 8.0.40 rejects it with *"not
+allowed with the current configuration … feature flag"*, so run it once on the target before
+designing around it.
 
 ## Choosing between the three
 
@@ -93,8 +97,8 @@ Index definition:
 | Parameter | Rule |
 |---|---|
 | `numDimensions` | Must equal the model's output exactly; ≤ 8192; cannot be changed without dropping the index |
-| `similarity` | `dotProduct` if the model emits normalised vectors (cheapest), `cosine` if it does not, `euclidean` when using binary quantisation |
-| `quantization` | `scalar` (4×) is the usual balance past ~1 M vectors; `binary` needs `numDimensions` divisible by 8 and `euclidean` |
+| `similarity` | `dotProduct` if the model emits normalised vectors (cheapest), `cosine` if it does not; pre-quantised `int1` vectors accept only `euclidean` |
+| `quantization` | `scalar` (4×) is the usual balance past ~1 M vectors; `binary` needs `numDimensions` divisible by 8 and works with all three similarities |
 | `type: "filter"` fields | Any field used in `$vectorSearch.filter` must be declared here |
 
 Query:
@@ -159,8 +163,8 @@ with something else).
 
 ## `$text` on a self-managed deployment
 
-`$text` exists everywhere and is the only built-in option off Atlas. Verified on 8.3.9 —
-it works, and its limits are real:
+`$text` exists everywhere and is the only built-in option without `mongot`. Verified on
+8.3.9 — it works, and its limits are real:
 
 - **One text index per collection.** A second `createIndex` with text fields is rejected
   against the existing one, because the index key is the synthetic `_fts`/`_ftsx` pair.

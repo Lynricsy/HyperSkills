@@ -1,6 +1,6 @@
 # Indexes
 
-Verified against: MongoDB 8.3.9 (measurements), MongoDB 8.0 (version gates).
+Verified against: MongoDB 8.3.9 (measurements), 8.0.40 and 9.0.9 (behaviour).
 
 ## Contents
 
@@ -107,7 +107,7 @@ optional: `find({items: {$gte: 10, $lte: 20}})` matches a document with `items: 
 | Sparse | `$exists: true` queries | Superseded by partial indexes for most cases; a sparse index cannot serve a sort over documents missing the field |
 | Unique | An invariant, not a performance feature | Missing field counts as `null`, so two documents without the field collide; combine with a partial filter |
 | TTL (`expireAfterSeconds`) | Retention | The field must be a BSON date (or an array of dates); deletion runs about once a minute, so expiry is approximate; does not work on the `_id` field |
-| Wildcard (`$**`) | Genuinely unpredictable field names | Cannot be compound with another key except a wildcard projection; do not use it to avoid choosing indexes |
+| Wildcard (`$**`) | Genuinely unpredictable field names | Compound form (7.0+) allows one wildcard term beside ordinary keys, e.g. `{tenantId: 1, "attrs.$**": 1}`; a query can use only one wildcard field per index; do not use it to avoid choosing indexes |
 | Text | Keyword search on a self-managed deployment | One text index per collection, and that is the hard ceiling |
 | `2dsphere` | GeoJSON queries | Coordinates are `[longitude, latitude]`, in that order |
 | Hashed | Even shard-key distribution | Cannot serve range queries or sorts |
@@ -159,10 +159,10 @@ jobs is dead weight; one at zero over two days is unproven.
 ## Removing an index safely
 
 ```javascript
-db.coll.hideIndex("status_1")     // planner ignores it; the index is still maintained
+db.coll.hideIndex("amount_1")     // planner ignores it; the index is still maintained
 // ... one full business cycle ...
-db.coll.unhideIndex("status_1")   // instant, if anything regressed
-db.coll.dropIndex("status_1")
+db.coll.unhideIndex("amount_1")   // instant, if anything regressed
+db.coll.dropIndex("amount_1")
 ```
 
 Verified: while hidden, `find({amount: 5})` planned a `COLLSCAN`; after `unhideIndex` the

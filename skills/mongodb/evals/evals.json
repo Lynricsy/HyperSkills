@@ -5,7 +5,7 @@
     "files": ["evals/files/chat_store.js"],
     "expected_behavior": [
       "Names the unbounded `messages` array as the root cause and says the hard ceiling is the 16 MB BSON document limit, so the busiest threads will start failing writes outright with an error like 'Resulting document after update is larger than 16777216' on the update path",
-      "Explains the write amplification independently of the size ceiling: every `$push` rewrites the whole document (and every index entry touching it) so the cost of posting a message grows with the number of messages already in the thread - not a constant cost",
+      "Explains the write amplification independently of the size ceiling: every `$push` rewrites the whole document so the cost of posting a message grows with the number of messages already in the thread - not a constant cost",
       "Moves messages into their own collection keyed by thread, or buckets them into fixed-size chunk documents, rather than only trimming the array, and says which of the two fits an append-and-read-recent workload",
       "Points out that `listThreads` returns the entire `messages` array for 50 threads because there is no projection, so the sidebar transfers megabytes it never renders, and fixes it with a projection or by the same model change",
       "Recommends `$push` with `$each` plus `$slice` only for the genuinely bounded case (a cached tail of recent messages), not as the fix for the unbounded history",
@@ -77,6 +77,37 @@
       "Computes the worst-case tag count with MongoDB's formula: T = 1 + (ub - lb + 1)(2*strMaxLength + 2 - ub - lb)/2 = 236 per substring field, about 709 in total with the equality field",
       "Computes memory as N * (52 * T_total + 17), roughly 1.4-1.5 TB (about 1,370 GiB) for 40 million documents, far beyond a 64 GB node, and disk via 1.2*(67*T_total+640) per document plus per-field document storage",
       "Recommends cutting substring to at most one field (MongoDB advises it only below 50 million documents and when prefix/suffix cannot serve): `prefix` for lastName, `suffix` for the email domain, and dropping or narrowing substring on address.street (lower strMaxLength, narrower query-length range)"
+    ]
+  },
+  {
+    "skills": ["mongodb"],
+    "query": "thread_cache.js adds a cached tail of recent messages plus a validator and a size report. Review it before we merge: users say new messages never show up in the preview once a thread gets busy, the size report crashes, and staging passed the validator but production rejects some writes with code 121.",
+    "files": ["evals/files/thread_cache.js"],
+    "expected_behavior": [
+      "Finds the capped-tail bug: `$sort: { at: -1 }` runs before `$slice: -50`, and a negative slice keeps the end of the array, so the 50 oldest messages are kept and each new one is discarded; fixes it with an ascending sort and `$slice: -50` (or a descending sort and `$slice: 50`)",
+      "Explains the crash: `$bsonSize` accepts only a document, not an array, and wraps the array in a document (for example `{ $bsonSize: { v: \"$messages\" } }`) or measures it another way",
+      "Explains the validator failures by value, not by environment: the Node driver sends an integral number as int32 while it fits and as a double beyond the int32 range, so `Date.now()` and large counters are rejected by `bsonType: \"int\"` although small test values pass",
+      "Fixes the validator with `\"number\"` (or an explicit list of types such as int, long and double) instead of disabling validation"
+    ]
+  },
+  {
+    "skills": ["mongodb"],
+    "query": "Our MongoDB 8.0 sharded cluster. A colleague's design note says: (a) once a collection is sharded the only way back is to dump and restore it; (b) inserts that omit the shard key field are rejected, so we need no check for missing values; (c) a transaction cannot write more than 16 MB in total, so our 40 MB import must be split; (d) an $out into the reporting collection drops its indexes, so we must recreate them afterwards. Which of these are right?",
+    "expected_behavior": [
+      "Corrects (a): MongoDB 8.0 has `unshardCollection` / `sh.unshardCollection()`, which moves the collection back to one shard online, and mentions its cost (a full copy, space on the target shard, oplog growth)",
+      "Corrects (b): documents may lack shard key fields; they are treated as null and live in the same chunk range, so missing values are accepted and can concentrate on one shard",
+      "Corrects (c): the 16 MB limit applies to each oplog entry, and a transaction uses as many entries as it needs, while still warning about the 60-second lifetime, cache pressure and replication lag",
+      "Corrects (d): `$out` keeps the target collection's existing indexes, and output that violates a unique index makes the stage fail"
+    ]
+  },
+  {
+    "skills": ["mongodb"],
+    "query": "We run MongoDB Community 8.2 on our own servers with no Atlas and no plan to use it. $vectorSearch fails with 'Using $search and $vectorSearch aggregation stages requires additional configuration. Please connect to Atlas or an AtlasCLI local deployment to enable.' Does that mean vector search needs Atlas? We want binary quantization with cosine similarity on 1024-dimension float embeddings. Is that combination allowed?",
+    "expected_behavior": [
+      "Says Atlas is not required: self-managed Community 8.2 and later can run `$search` and `$vectorSearch` once the separate `mongot` process is deployed and connected, despite the wording of the error",
+      "Says the deployed `mongod` alone cannot serve the stage, so the fix is deployment and configuration rather than a change to the pipeline",
+      "Says binary quantization works with cosine similarity for float embeddings, and that 1024 dimensions satisfy the multiple-of-8 requirement",
+      "Limits the euclidean-only restriction to vectors ingested already quantized as `int1`"
     ]
   }
 ]

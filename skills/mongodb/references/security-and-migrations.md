@@ -26,8 +26,8 @@ reachable from a network is an open database.
 - X.509 certificates for service-to-service, and for replica-set member authentication
   (`clusterAuthMode`), which is separate from client auth. Internal member auth must be
   enabled, or any host that can reach the port can join the set.
-- Kerberos and LDAP are Enterprise features; OIDC is available for workforce/workload
-  identity on current versions.
+- On self-managed servers Kerberos, LDAP and OIDC need Enterprise. LDAP is deprecated from 8.0, so a new
+  integration should use OIDC workforce or workload identity (7.0.11+).
 - Credentials belong in the connection string's source, not in the code. A URI with the
   password in it ends up in logs, in `ps`, and in the error messages the driver prints.
 

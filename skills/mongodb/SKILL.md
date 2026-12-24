@@ -4,7 +4,7 @@ description: "Designs and tunes MongoDB document models, aggregation pipelines, 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -19,8 +19,8 @@ search, driver-side connection and cursor behaviour, and authentication, authori
 encryption at the database level.
 
 The body is written against **MongoDB 8.0** (long-term support). Rules that need a later
-release carry a gate such as `(8.3+)` or `(9.0+)`; every measurement quoted below was taken on
-8.3.x. MongoDB 9.0 is generally available, but nothing here assumes it unless the rule is
+release carry a gate such as `(8.3+)` or `(9.0+)`; measurements quoted below were taken on
+8.3.x, and version-sensitive behaviour was spot-checked on 8.0.40 and 9.0.9. MongoDB 9.0 is generally available, but nothing here assumes it unless the rule is
 gated.
 
 Not covered:
@@ -44,18 +44,19 @@ Not covered:
 
 1. Establish the deployment before quoting anything version- or platform-gated:
    `db.version()` and `db.hello()` (is it a replica set? a `mongos`?), plus whether it is
-   Atlas. `$search` and `$vectorSearch` do not exist outside Atlas or an `mongot`-equipped
-   deployment — on a self-managed 8.3.9 they fail with *"Using $search and $vectorSearch
-   aggregation stages requires additional configuration. Please connect to Atlas…"*.
+   Atlas. `$search` and `$vectorSearch` need `mongot`: Atlas, or self-managed 8.2+ with
+   `mongot` deployed (Community, or Enterprise through the Kubernetes Operator). A plain
+   `mongod` rejects them with *"… requires additional configuration. Please connect to
+   Atlas…"*.
 2. Model from the read and write paths, not from the entities. List what each endpoint
    returns and what each write touches, then shape documents so the hot path is one
    document. Entity diagrams reproduce the relational model and lose to it.
 3. Embed only when you can name the bound on the array. "Usually small" is not a bound;
    product rules ("at most 10 addresses"), enforced by `$jsonSchema maxItems`, are.
-4. Every `$push` rewrites the entire document and every index entry that covers it, so the
-   cost of appending grows with what is already there. Measured on 8.3.9: 20 000 messages
-   appended to one document took 38.5 s against 5.4 s for 20 000 inserts into a child
-   collection, and the ratio widens as the array grows.
+4. Every `$push` produces a new version of the entire document, so the cost of appending
+   grows with what is already there; an index on the array adds one entry per element.
+   Measured on 8.3.9: 20 000 elements appended to one document took 38.5 s against 5.4 s for
+   20 000 inserts into a child collection, and the ratio widens as the array grows.
 5. 16 MB is a hard BSON limit and the two failure paths read differently — on insert
    `object to insert too large. size in bytes: 16777241, max size: 16777216`, on update
    `Resulting document after update is larger than 16777216`. The update form names no
@@ -65,10 +66,10 @@ Not covered:
 7. Copying a field into many documents (extended reference, denormalised counts) is a
    decision to accept staleness. Write down the refresh path at the same time, or the
    rename that touches every copy becomes an outage.
-8. `$jsonSchema` with `bsonType: "int"` rejects a BSON double even when the value is
-   integral. `mongosh` narrows integral JS numbers to int32 while the Node driver sends
-   doubles, so the validator passes in the shell and fails from the application. Use
-   `"number"`, or list the types you accept.
+8. `$jsonSchema` with `bsonType: "int"` accepts only int32. `mongosh` and the Node driver
+   both send an integral JS number as int32 while it fits and as a double beyond ±2³¹, so
+   the validator passes in tests and rejects the first `Date.now()` or large total; other
+   drivers send int64 for a long. Use `"number"`, or list the types you accept.
 9. Order a compound index Equality → Sort → Range. Measured on 200k documents for
    `find({status, region}).sort({date:-1}).limit(20)`: `{status:1, region:1, date:-1}`
    examined 20 keys and 20 documents; `{date:-1, status:1, region:1}` examined 319; with a
@@ -78,7 +79,8 @@ Not covered:
     and `{region:1}` both present the planner picked one and filtered the rest — 50 000
     keys and 50 000 documents — against 12 500/12 500 for `{status:1, region:1}`.
 11. An index on `{a:1}` is redundant once `{a:1, b:1}` exists, because a B-tree serves any
-    leftmost prefix. Every surviving index is write amplification on each insert and update.
+    leftmost prefix. Every surviving index is write amplification on each insert, delete and
+    update of its keys.
 12. A covered query needs the projection to exclude `_id` explicitly. Same query, same
     index: `{date:1}` examined 20 documents, `{_id:0, date:1}` examined none.
 13. One compound index may contain at most one array field, and the failure surfaces on the
@@ -104,7 +106,8 @@ Not covered:
     defaults to true (6.0+), so the usual symptom is not an error but a spill — treat
     `usedDisk: true` as the signal and fix it with an index or an earlier `$match`. With
     `allowDiskUse: false` the same condition raises *"Sort exceeded memory limit of
-    104857600 bytes, but did not opt in to external sorting"*.
+    104857600 bytes, but did not opt in to external sorting"*. On 9.0+ a whole operation is
+    also capped (1 GB or 20% of memory, whichever is larger) and fails outright.
 20. `$push` and `$addToSet` inside `$group` are unbounded accumulators, and the group's
     result is a single document subject to the same 16 MB limit. Use `$topN`/`$firstN` when
     you want a sample.
@@ -240,7 +243,7 @@ Paths below are relative to this skill's directory.
 | Sessions, `withTransaction` and the retry contract, transaction limits, retryable writes and reads, read and write concern, causal consistency, change streams and resume tokens | Writes must survive a failover, or a multi-document invariant is at stake | `references/transactions-and-durability.md` |
 | Replica-set roles and elections, read preference and staleness, oplog window, shard-key selection, targeted versus broadcast queries, chunk and jumbo behaviour, resharding | Deciding read routing, or the deployment is sharded or about to be | `references/replication-and-sharding.md` |
 | Pool sizing and the connection arithmetic, timeouts, serverless and short-lived runtimes, cursor lifetime and batch size, bulk writes, the driver error taxonomy, ODM pitfalls | Connections exhaust, a cursor dies, or the driver behaves unexpectedly | `references/connections-and-drivers.md` |
-| Atlas Search index definitions and query operators, `$vectorSearch` and index parameters, hybrid `$rankFusion`/`$scoreFusion`, what is available off Atlas, `$text` and its limits | Building search or semantic retrieval on MongoDB | `references/search-and-vector.md` |
+| Search index definitions and query operators, `$vectorSearch` and index parameters, hybrid `$rankFusion`/`$scoreFusion`, what is available off Atlas (Community 8.2+ with `mongot`), `$text` and its limits | Building search or semantic retrieval on MongoDB | `references/search-and-vector.md` |
 | Authentication and role design, network and TLS, field-level and queryable encryption, auditing, and the online procedure for schema, index and field changes | Hardening a deployment, or changing a collection that is in use | `references/security-and-migrations.md` |
 
 ## Output format
@@ -249,10 +252,9 @@ When reviewing a model, a pipeline or driver code, group findings by file and le
 the location:
 
 ```
-services/chat/store.js:28 - unbounded - $push into threads.messages rewrites the whole
-  document per message and has no ceiling; the busiest threads fail at 16 MB. Move messages
-  to their own collection keyed by {threadId, at}; keep a $slice-capped tail if the sidebar
-  needs one.
+lib/geo/nearby.js:41 - correctness - coordinates are stored [latitude, longitude]; GeoJSON
+  and 2dsphere read [longitude, latitude], so every distance is wrong and points beyond
+  ±90 are rejected. Swap them on write and backfill the existing documents.
 ```
 
 Order findings by blast radius: writes that will start failing outright, then correctness
@@ -267,8 +269,8 @@ finding, quote the plan evidence — `totalKeysExamined`, `totalDocsExamined`, `
   `docker run -d --rm -p 27017:27017 mongo:8.3 --replSet rs0 --bind_ip_all`, then
   `mongosh --eval 'rs.initiate()'`. Settling a version-gated question by running it beats
   quoting a blog post.
-- `$search`, `$vectorSearch` and automated embedding need Atlas or a deployment with
-  `mongot`; a plain `mongod` rejects those stages. Say which the user has before writing a
+- `$search`, `$vectorSearch` and automated embedding need Atlas or a self-managed 8.2+
+  deployment with `mongot`; a plain `mongod` rejects those stages. Say which the user has before writing a
   search pipeline.
 - Any MongoDB documentation page serves Markdown by appending `.md` to its path
   (`https://www.mongodb.com/docs/manual/reference/write-concern.md`), which is the cheapest
