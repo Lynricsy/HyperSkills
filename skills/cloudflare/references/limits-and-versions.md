@@ -85,7 +85,7 @@ uncompressed number is what the 64 MiB limit measures; the `gzip` figure is info
 | Key size | 512 bytes | 1,024 bytes | n/a | n/a | n/a |
 | Metadata | 1,024 bytes | 8,192 bytes | n/a | n/a | ~100 bytes internal, counts to message size |
 | Total size | 1 GB Free / unlimited Paid | unlimited | 500 MB Free / **10 GB Paid, not raisable** | 10 GB per object | 25 GB backlog per queue |
-| Count | 1,000 namespaces Free; Paid default 1,000, raisable at $0.10/month each above | default 100,000 buckets/account, raisable at $0.10/month each above | 10 DBs Free; Paid 1,000,000 (first 100,000 included, $0.10/month each above) | unlimited objects; 100/500 classes | 10,000 queues Free; Paid default 10,000, raisable at $0.10/month each above |
+| Count | 1,000 namespaces Free; Paid default 1,000, raisable at $0.10/month each above | default 1,000,000 buckets/account (first 100,000 included, $0.10/month each above) | 10 DBs Free; Paid 1,000,000 (first 100,000 included, $0.10/month each above) | unlimited objects; 100/500 classes | 10,000 queues Free; Paid default 10,000, raisable at $0.10/month each above |
 | Per-invocation ops | 1,000 external-service ops | counts as subrequests | 50 Free / 1,000 Paid queries | n/a | n/a |
 
 Other numbers worth having exact:
@@ -94,10 +94,11 @@ Other numbers worth having exact:
   optimisation.
 - KV Free write allowance is 1,000 writes/day **to different keys**; the same-key 1/second cap
   applies on both plans.
-- D1: 100 columns per table, 100 KB SQL statement, 100 bound parameters, 32 function
-  arguments, 50-byte `LIKE`/`GLOB` pattern, 30 s query duration (which also caps a `batch()`).
-  Each database is one Durable Object and processes one query at a time; ~1,000 queries/second
-  at 1 ms each, ~10/second at 100 ms each, then `overloaded`.
+- D1: 100 columns per table and per result, 100 KB SQL statement, 100 bound parameters, 127
+  function arguments (32 in Durable Object SQLite), 5 `SELECT` terms per compound statement,
+  50-byte `LIKE`/`GLOB` pattern, 50 MB query result, 30 s query duration (which also caps a
+  `batch()`). Each database is one Durable Object and processes one query at a time; ~1,000
+  queries/second at 1 ms each, ~10/second at 100 ms each, then `overloaded`.
 - Durable Objects: ~1,000 requests/second soft limit per individual object, then `overloaded`.
   Exceeding 10 GB fails writes with `database or disk is full: SQLITE_FULL` while reads and
   deletes keep working. Key-value-backed objects (legacy) cap keys at 2 KiB and values at
@@ -128,7 +129,9 @@ limited to 1,000 characters.
 |---|---|
 | Wrangler 4.153+ | dotenv files passed to `--secrets-file` (`deploy`, `versions upload`, `preview`) expand `$VAR`/`${VAR}`; an unset reference becomes an empty string and process environment values override file keys, so a secret containing a literal `$` is silently truncated unless escaped (`\$`) or supplied as JSON (`references/wrangler.md`) |
 | Wrangler 4.150+ | `wrangler deploy`, `versions upload` and `preview` stop when `.cloudflare/output` exists (a project that builds for `cf`) and point at `cf deploy`; delete a stale directory to deploy with Wrangler again (`references/cf-cli.md`) |
-| `cf migrate` with the Wrangler bundler | install the latest Wrangler in the project before migration |
+| Wrangler 4.177+ | `wrangler init` prints setup instructions instead of scaffolding, because Create Cloudflare is retired; use `cf init <directory>`. `wrangler init --from-dash <worker>` still imports |
+| Wrangler 4.163+ | what `cf` 1.3.0 requires before `cf dev`, `build` or `deploy` will use Wrangler as the project's bundler; install the latest release when migrating |
+| Worker versions | the 100 most recent can be deployed or rolled back to; retention is 30 days, longer for those 100 and for deployed versions |
 | Wrangler 4.135+ | Workers Previews (`wrangler preview`, the `previews` block): isolated per-branch/PR environments under one Worker, the replacement for aliased Version URLs. Open beta since 4.134.0; an older pin labels the commands private beta, so upgrade the project's wrangler instead of building per-PR environments |
 | Wrangler 4.107+ | declarative Durable Object `exports` lifecycle map |
 | Wrangler 3.73+ | versions/gradual-deployment commands without the `--x-versions` flag |

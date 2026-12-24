@@ -35,8 +35,8 @@ be consistent with itself:
 
 | Requirement | Object per | Not |
 |---|---|---|
-| Chat room membership and history | room | one `ChatService` |
-| Per-team API quota | team | one `QuotaService` |
+| Bids and the current price of a lot | lot | one `AuctionService` |
+| Per-customer rate limit | customer | one `RateLimiter` |
 | Seat inventory for an event | event | one `Inventory` |
 | Per-user session state | user | one `Sessions` |
 
@@ -50,14 +50,14 @@ storage) rather than hoping.
 
 ```ts
 // Deterministic, derived from a name — the default choice
-const stub = env.ROOM.getByName("room-123");
+const stub = env.AUCTION.getByName("lot-123");
 
 // Equivalent long form
-const id = env.ROOM.idFromName("room-123");
-const stub = env.ROOM.get(id);
+const id = env.AUCTION.idFromName("lot-123");
+const stub = env.AUCTION.get(id);
 
 // Unique id — you must persist the string yourself or the object is unreachable
-const id = env.ROOM.newUniqueId();
+const id = env.AUCTION.newUniqueId();
 await env.INDEX.put(key, id.toString());
 ```
 
@@ -71,12 +71,12 @@ Call RPC methods on the stub rather than routing through `fetch()`; this needs
 ```ts
 import { DurableObject } from "cloudflare:workers";
 
-export class Room extends DurableObject<Env> {
-  async join(playerId: string): Promise<number> {
+export class Auction extends DurableObject<Env> {
+  async watch(bidderId: string): Promise<number> {
     this.ctx.storage.sql.exec(
-      "INSERT INTO players (id) VALUES (?) ON CONFLICT(id) DO NOTHING", playerId);
+      "INSERT INTO watchers (id) VALUES (?) ON CONFLICT(id) DO NOTHING", bidderId);
     return this.ctx.storage.sql.exec<{ n: number }>(
-      "SELECT count(*) AS n FROM players").one().n;
+      "SELECT count(*) AS n FROM watchers").one().n;
   }
 }
 ```
@@ -106,7 +106,7 @@ Create the schema once, in the constructor, guarded by `blockConcurrencyWhile`:
 constructor(ctx: DurableObjectState, env: Env) {
   super(ctx, env);
   ctx.blockConcurrencyWhile(async () => {
-    this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY)`);
+    this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS watchers (id TEXT PRIMARY KEY)`);
   });
 }
 ```
@@ -155,7 +155,7 @@ Three properties decide whether an alarm design is correct:
    incoming request pushes the deadline out forever, which reads as "the alarm never fires".
 2. **At-least-once.** A throwing handler is retried with backoff and starts from the top, so a
    loop that emits side effects will re-emit the ones it already did. Record progress — a
-   `settled_at`, a cursor, a per-item marker — in the same storage write as the side effect's
+   `closed_at`, a cursor, a per-item marker — in the same storage write as the side effect's
    precondition, and make the handler a no-op on replay.
 3. **15 minutes of wall time** per alarm invocation, with the usual CPU budget. Long work gets
    chunked across re-armed alarms or handed to a Queue.
@@ -167,11 +167,11 @@ Idempotency across a queue boundary cannot be achieved by storage alone: send an
 
 Use the Hibernation API, not `ws.accept()`. With hibernation the object is evicted from memory
 while idle without disconnecting clients, and **Billable Duration charges stop accruing** — for
-a chat room that is idle most of the day, that is the difference between a viable design and a
+an auction that is idle most of the day, that is the difference between a viable design and a
 bill. `[official]`
 
 ```ts
-export class Room extends DurableObject<Env> {
+export class Auction extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);   // not pair[1].accept()

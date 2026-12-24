@@ -81,10 +81,10 @@ needs a declaration whose name matches exactly, case-sensitively.
       "dead_letter_queue": "jobs-dlq"
     }]
   },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "AUCTION", "class_name": "Auction" }] },
+  "exports": { "Auction": { "type": "durable-object", "storage": "sqlite" } },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id>" }],
-  "services": [{ "binding": "AUTH", "service": "auth-worker" }],
+  "services": [{ "binding": "GEO", "service": "geo-worker" }],
   "tail_consumers": [{ "service": "log-collector" }],
   "vars": { "API_BASE_URL": "https://api.example.com" }
 }
@@ -135,19 +135,19 @@ not have them. A top-level configuration that works proves nothing about staging
 {
   "name": "app",
   "vars": { "API_HOST": "dev.example.com" },
-  "kv_namespaces": [{ "binding": "SESSIONS", "id": "<dev-id>" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "<dev-id>" }],
   "env": {
     "production": {
       "routes": ["example.com/*"],
       "vars": { "API_HOST": "example.com" },
-      "kv_namespaces": [{ "binding": "SESSIONS", "id": "<prod-id>" }]
+      "kv_namespaces": [{ "binding": "CACHE", "id": "<prod-id>" }]
     }
   }
 }
 ```
 
 A service binding aimed at a specific environment must name the target's environment-suffixed
-Worker: `"service": "auth-worker-staging"`, not `"auth-worker"`. With the Cloudflare Vite
+Worker: `"service": "geo-worker-staging"`, not `"geo-worker"`. With the Cloudflare Vite
 plugin the environment is selected at dev/build time through `CLOUDFLARE_ENV`; passing an
 environment at deploy time does not retarget an already-flattened build.
 
@@ -218,15 +218,15 @@ routes changed in the dashboard, so a dashboard-only hotfix disappears on the ne
     "logs": { "enabled": true, "head_sampling_rate": 1 },
     "traces": { "enabled": true, "head_sampling_rate": 0.1 }
   },
-  "assets": { "directory": "./dist/client", "not_found_handling": "single-page-application" },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
+  "assets": { "directory": "./build", "not_found_handling": "single-page-application" },
+  "durable_objects": { "bindings": [{ "name": "AUCTION", "class_name": "Auction" }] },
+  "exports": { "Auction": { "type": "durable-object", "storage": "sqlite" } },
   "env": {
     "production": {
       "routes": ["app.example.com/*"],
       "observability": { "enabled": true, "traces": { "enabled": true } },
-      "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
-      "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } }
+      "durable_objects": { "bindings": [{ "name": "AUCTION", "class_name": "Auction" }] },
+      "exports": { "Auction": { "type": "durable-object", "storage": "sqlite" } }
     }
   }
 }
@@ -343,8 +343,8 @@ across every route immediately. Rolling back from a split deployment collapses i
 version at 100%. The constraints are what make rollback a weaker safety net than it sounds:
 `[official]`
 
-- Choose a previously deployed version that still exists. Versions are kept for 30 days from
-  creation. Older versions survive while deployed or among the 100 most recent.
+- **Only the 100 most recent versions can be deployed or rolled back to**, though older ones are
+  retained for 30 days. Beyond 100, deploy the old commit as a new version.
 - **Connected resources are not rolled back.** Old code against a migrated schema is its own
   outage.
 - A rollback is rejected if bindings were deleted or modified between the two versions.
@@ -360,7 +360,7 @@ immediately**. In a gradual-deployment workflow that is an unplanned full rollou
 staged form: `[official]`
 
 ```sh
-npx wrangler versions secret put API_KEY     # creates a version only
+npx wrangler versions secret put MAIL_TOKEN  # creates a version only
 npx wrangler versions deploy                 # then assign traffic deliberately
 ```
 

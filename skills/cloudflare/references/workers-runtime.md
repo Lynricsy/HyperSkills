@@ -26,13 +26,14 @@ and almost every "it works locally" incident is one of them.
 fine; a `let` assigned inside a handler is shared with every later request the isolate serves.
 
 ```ts
-// Anti-pattern — the first user's session is served to everyone after them
-let cachedUser: User | null = null;
+// Anti-pattern — a concurrent request overwrites the value while this one awaits
+let locale = "en";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (!cachedUser) cachedUser = await env.SESSIONS.get(token, "json");
-    return Response.json(cachedUser);
+    locale = request.headers.get("accept-language")?.slice(0, 2) ?? "en";
+    const page = await env.PAGES.get(new URL(request.url).pathname);
+    return new Response(translate(page, locale));
   },
 };
 ```
@@ -65,24 +66,25 @@ runtime may cancel it when the response completes, and its rejection is swallowe
 
 ```ts
 // Correct — the result is needed before responding
-const res = await fetch(url, { method: "POST", body });
+const place = await env.GEO.lookup(ip);
 
 // Correct — fire-and-forget work that must still finish
-ctx.waitUntil(recordUsage(env, payload));
+ctx.waitUntil(env.THUMBS.put(key, resized));
 
 // Anti-pattern — cancelled on response, error invisible
-fetch(webhookUrl, { method: "POST", body });
+env.AUDIT.send({ action: "rename", key });
 ```
 
 `ctx.waitUntil()` buys up to 30 seconds after the response is sent or the client disconnects.
 It is for analytics, cache fills and webhooks — not for work whose result the caller needs.
 
-Never destructure `ctx`: the methods validate their receiver.
+Never destructure a method off `ctx` or a binding: the methods validate their receiver, so call
+`ctx.waitUntil(p)` on the object itself.
 
 ```ts
-const { waitUntil } = ctx;   // later: "Illegal invocation" [verified]
-ctx.waitUntil(p);            // correct
-const waitUntil = ctx.waitUntil.bind(ctx);  // correct if a bare function is genuinely needed
+const { put } = env.THUMBS;                     // later: "Illegal invocation" [verified]
+await env.THUMBS.put(key, resized);             // correct
+const put = env.THUMBS.put.bind(env.THUMBS);    // correct if a bare function is genuinely needed
 ```
 
 ## Streaming and memory
@@ -148,14 +150,14 @@ credential, and type-safe RPC.
 ```ts
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-export class AuthService extends WorkerEntrypoint<Env> {
-  async verify(token: string): Promise<{ userId: string } | null> {
-    return this.env.SESSIONS.get(token, "json");
+export class GeoService extends WorkerEntrypoint<Env> {
+  async lookup(ip: string): Promise<{ city: string } | null> {
+    return this.env.RANGES.get(ip, "json");
   }
 }
 
 // caller
-const session = await env.AUTH.verify(token);
+const place = await env.GEO.lookup(ip);
 ```
 
 Calling another Worker on the same zone through global `fetch()` without a service binding
@@ -177,8 +179,8 @@ Structured-clone support in one API says nothing about another. Check the specif
 
 ## Crypto and secret comparison
 
-`Math.random()` is not cryptographically secure — not for tokens, share links, upload keys or
-IDs. Use `crypto.randomUUID()` or `crypto.getRandomValues()`.
+`Math.random()` is not cryptographically secure — not for tokens, invitation codes or any ID that
+must not be guessed. Use `crypto.randomUUID()` or `crypto.getRandomValues()`.
 
 Secret comparison needs constant time **and** equal lengths, because `timingSafeEqual` rejects
 mismatched lengths and a length check of your own leaks the length:
@@ -219,10 +221,14 @@ origin is the case where failing open is the correct product decision.
 - Cron Triggers invoke `scheduled` with a 15-minute wall-time budget. Free allows 5 triggers
   per account and 10 ms CPU. Paid allows 1,000 triggers and 30 s CPU by default (up to 5 min)
   for intervals under an hour, or 15 min CPU at or above an hour.
+- `wrangler dev` does not fire Cron Triggers on a timer. On Wrangler 4.117+,
+  request `/cdn-cgi/local/scheduled` with an optional URL-encoded `cron` parameter
+  and check a log or state change from `scheduled()`. A 200 from `/__scheduled`
+  can come from the ordinary `fetch` handler instead. `[verified]`
 - Placement runs a Worker near its back end instead of near the user. It is a `placement`
   config field, not a default, and its options are mutually exclusive. For one single-homed
   database or service in a known cloud region — the usual Hyperdrive case — set a Placement
-  Hint such as `"placement": { "region": "aws:us-east-1" }` (`gcp:` and `azure:` regions work
+  Hint such as `"placement": { "region": "gcp:europe-west4" }` (`aws:` and `azure:` regions work
   the same way); outside the three clouds, `host` (TCP probe) or `hostname` (HTTP probe), which
   are experimental; for several or unknown back ends, `"mode": "smart"`, which learns from
   traffic and needs steady traffic from several locations. A Hyperdrive binding pools

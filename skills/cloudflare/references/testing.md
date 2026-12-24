@@ -1,8 +1,10 @@
 # Testing Workers
 
 Verified against: the official documentation for `@cloudflare/vitest-plugin` (v1) and the
-integration test harness, re-read 2026-09. The local runtime facts (`.wrangler/state`
-persistence, read-after-write local KV) were reproduced on workerd 1.20260910.1.
+integration test harness, re-read 2026-12. The setup, handler, `exports` and Durable Object
+examples were run with plugin 1.13.2 and Vitest 5.1.2. The local runtime facts
+(`.wrangler/state` persistence, read-after-write local KV) were reproduced on workerd
+1.20261217.1.
 
 ## Contents
 
@@ -55,10 +57,11 @@ as a rename to apply, not a decision to make.
 ## Setup
 
 Requirements: `compatibility_date` 2022-10-31 or later, an ES-modules Worker, and Vitest 4.1
-or later.
+or later. `package.json` needs `"type": "module"`: the plugin is ESM only, and without it
+Vitest stops with `Failed to resolve "@cloudflare/vitest-plugin"`. `[verified]`
 
 ```sh
-npm i -D vitest@^4.1.0 @cloudflare/vitest-plugin
+npm i -D vitest @cloudflare/vitest-plugin   # peer range: vitest ^4.1.0 || ^5.0.0
 ```
 
 ```ts
@@ -80,7 +83,9 @@ export default defineConfig({
 Reusing the project's `wrangler.jsonc` through `wrangler.configPath` is the point: the test
 bindings are the real bindings, so a renamed binding breaks the suite instead of production.
 
-For TypeScript, run `wrangler types` first and give the test directory its own tsconfig:
+For TypeScript, run `wrangler types` first and give the test directory its own tsconfig. The
+include must point at the generated file, which `wrangler types` writes next to the Wrangler
+configuration, not under `src/`:
 
 ```jsonc
 // test/tsconfig.json
@@ -90,7 +95,7 @@ For TypeScript, run `wrangler types` first and give the test directory its own t
     "moduleResolution": "bundler",
     "types": ["@cloudflare/vitest-plugin/types"]
   },
-  "include": ["./**/*.ts", "../src/worker-configuration.d.ts"]
+  "include": ["./**/*.ts", "../worker-configuration.d.ts"]
 }
 ```
 
@@ -124,13 +129,9 @@ it("caches the rendered page", async () => {
 });
 ```
 
-Type `env` once with an ambient module declaration:
-
-```ts
-declare module "cloudflare:workers" {
-  interface ProvidedEnv extends Env {}
-}
-```
+`env` needs no ambient declaration: `wrangler types` already types it through `Cloudflare.Env`.
+The `ProvidedEnv` interface in older examples belonged to `env` from `cloudflare:test`.
+`[verified]`
 
 ## Integration tests inside the runtime
 
@@ -161,22 +162,22 @@ import { env } from "cloudflare:workers";
 import { runInDurableObject, runDurableObjectAlarm, evictDurableObject } from "cloudflare:test";
 
 it("survives an eviction", async () => {
-  const stub = env.ROOM.getByName("room-1");
-  await stub.join("alice");
+  const stub = env.AUCTION.getByName("lot-1");
+  await stub.watch("alice");
 
   // Inspect and drive the instance directly
-  await runInDurableObject(stub, async (instance: Room, state) => {
-    expect(await state.storage.get("players")).toEqual(["alice"]);
+  await runInDurableObject(stub, async (instance: Auction, state) => {
+    expect(state.storage.sql.exec("SELECT id FROM watchers").one().id).toBe("alice");
   });
 
   // Tear down in-memory state and prove the object rebuilds from storage
   await evictDurableObject(stub);
-  expect(await stub.playerCount()).toBe(1);
+  expect(await stub.watcherCount()).toBe(1);
 });
 
-it("settles on the alarm", async () => {
-  const stub = env.ROOM.getByName("room-2");
-  await stub.scheduleSettlement();
+it("closes on the alarm", async () => {
+  const stub = env.AUCTION.getByName("lot-2");
+  await stub.scheduleClose();
   expect(await runDurableObjectAlarm(stub)).toBe(true);   // runs it now, returns false if none
 });
 ```
@@ -203,7 +204,7 @@ a test that depends on another file's writes, which is the bug.
 
 ## The nodejs_compat trap
 
-`@cloudflare/vitest-plugin` 1.13.0 forces Node.js compatibility v2 in its test runner,
+`@cloudflare/vitest-plugin` forces Node.js compatibility v2 in its test runner,
 even when the project opts out. This can hide an unresolved `node:*` import or missing
 global in the deployed Worker. From `compatibility_date` 2026-08-04, Workers enable
 Node.js compatibility by default. Earlier projects can still need `nodejs_compat`.

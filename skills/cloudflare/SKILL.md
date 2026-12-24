@@ -4,7 +4,7 @@ description: "Builds on Cloudflare Workers, Durable Objects, KV, R2, D1, Queues 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: platform
 ---
 
@@ -20,11 +20,13 @@ on consistency and quota grounds, Workers static assets and the migration off Pa
 Cloudflare's own observability surface, Workers testing, and Cloudflare One — Access, Gateway,
 the device client and Tunnel.
 
-Verified against **wrangler 4.131.0** with **workerd 1.20260910.1**. Rules that need a newer
+Verified against **wrangler 4.131.0** with **workerd 1.20260910.1**; core rules 3, 5, 16 and
+21 were re-run on wrangler 4.177.0 with workerd 1.20261217.1. Rules that need a newer
 tool than the 4.x line carry a gate such as `(Wrangler 4.107+)`. Limits and defaults were
 re-read from the official documentation rather than recalled; every claim is marked
 `[verified]` (reproduced locally, see `## Environment`), `[official]` (documentation only) or
-`[community]`. Guidance for `cf` 1.0 is `[official]` and was not tested locally.
+`[community]`. Project setup, migration and builds with `cf` were run on **cf 1.3.0** without
+an account; anything that needs a login is `[official]`.
 
 Not covered:
 
@@ -60,16 +62,20 @@ output are a stale limit or a retired plan name, not a wrong API call.
 
 ## Core rules
 
-1. Establish the toolchain before quoting anything. A project with `wrangler.jsonc`,
-   `wrangler.json` or `wrangler.toml` and no `cloudflare.config.ts` is a Wrangler project: read
-   its own wrangler version (`npx wrangler --version`), its `compatibility_date` and
-   `compatibility_flags`, and `node_modules/wrangler/config-schema.json` — a field that is not
-   in the installed schema does not exist for this project, whatever the docs say. A new
-   project, one with no Cloudflare configuration, or one with `cloudflare.config.ts` uses the
-   Cloudflare CLI `cf` 1.0. Find commands with `cf cli search`. In a Wrangler project,
-   `cf dev`, `cf build` and `cf deploy` require migration. They offer it interactively
-   for a single config and stop without editing files in CI
-   (`references/cf-cli.md`).
+1. Decide the toolchain from the files present, before writing any configuration:
+   - **No Cloudflare configuration yet, or `cloudflare.config.ts` present: use the Cloudflare
+     CLI `cf`, not Wrangler.** Configuration is `cloudflare.config.ts`, sign-in is
+     `cf auth login`, and `cf` goes in `devDependencies`. Do not write `wrangler.jsonc`, add
+     `wrangler`, or run `npm create cloudflare` for a new project. Read
+     `references/cf-cli.md` first: it has a tested starter, and most of the Wrangler syntax
+     you remember does not apply.
+   - **`wrangler.jsonc`, `wrangler.json` or `wrangler.toml` without `cloudflare.config.ts`: a
+     Wrangler project.** Read its own version (`npx wrangler --version`), its
+     `compatibility_date` and flags, and `node_modules/wrangler/config-schema.json` — a field
+     missing from the installed schema does not exist for this project. `cf dev`, `cf build`
+     and `cf deploy` stop there until `cf migrate` has run, so never swap them in for the
+     wrangler commands; migration is the user's decision. Resource commands such as
+     `cf d1 list` work alongside.
 2. Prefer retrieval over recall for API surface and limits. Cloudflare ships runtime changes
    several times a week; the installed `wrangler --help` and the generated
    `worker-configuration.d.ts` are the project's truth, and `developers.cloudflare.com` is the
@@ -81,7 +87,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 4. Every promise is awaited, returned, or handed to `ctx.waitUntil()`. A floating promise is
    cancelled when the response completes and its rejection is swallowed. `waitUntil` extends
    execution for up to 30 seconds after the response or a client disconnect `[official]`.
-5. Never destructure `ctx`. `const { waitUntil } = ctx` loses the receiver and throws
+5. Never destructure a method off `ctx` or a binding. It loses its receiver and throws
    `Illegal invocation` at call time `[verified]`.
 6. CPU time is not wall time, and the numbers are: Workers Free is fixed at 10 ms; Workers
    Paid defaults to 30 s and can be raised to 5 minutes with `limits.cpu_ms: 300000`. Time
@@ -112,9 +118,9 @@ output are a stale limit or a retired plan name, not a wrong API call.
     not have them. An environment also deploys a *separate* Worker named
     `<name>-<environment>`, so a service binding aimed at an environment must name
     `<target>-<environment>` `[official]`.
-14. Generate `Env` with `wrangler types`, never by hand. It writes
-    `worker-configuration.d.ts` from the configuration plus the runtime types for the
-    configured compatibility date and flags, and re-running it is how a renamed binding
+14. Generate `Env` with `wrangler types` (`cf workers types` in a `cf` project), never by hand.
+    It writes `worker-configuration.d.ts` from the configuration plus the runtime types for
+    the configured compatibility date and flags, and re-running it is how a renamed binding
     becomes a type error instead of a runtime `undefined` `[verified]`.
 15. Declare resource ids explicitly. An omitted id can trigger automatic provisioning, which
     creates a *new* empty resource instead of binding the existing one `[official]`.
@@ -127,7 +133,8 @@ output are a stale limit or a retired plan name, not a wrong API call.
     consistent read cache: a write is usually visible immediately where it was made but takes
     **up to 60 seconds or more** elsewhere, negative lookups are cached the same way, and the
     same key accepts **1 write per second**. It cannot implement a counter, a lock or a queue
-    (`references/storage-selection.md`).
+    (`references/storage-selection.md`). It is still the right store for a read-heavy lookup
+    that tolerates staleness: use it there and state the delay, rather than rejecting it.
 18. Anything needing atomicity or ordering goes to a Durable Object, sharded by the entity it
     coordinates. One object is single-threaded and serialises its own requests; it has a soft
     limit of about 1,000 requests per second and returns `overloaded` beyond that, so the shard
@@ -163,9 +170,10 @@ output are a stale limit or a retired plan name, not a wrong API call.
 
 ### prepare-a-release
 
-- [ ] Check that the rollback target was deployed and retained. Versions are kept for 30 days,
-      longer if deployed or among the newest 100. Rollback leaves connected data untouched
-      and cannot cross a Durable Object lifecycle change.
+- [ ] Check that the rollback target is among the Worker's **100 most recent versions**. Older
+      ones cannot be deployed or rolled back to, even inside the 30-day retention window:
+      rebuild that commit and deploy it as a new version. Rollback leaves connected data
+      untouched and cannot cross a Durable Object lifecycle change.
 - [ ] Enable observability before the incident. `observability.enabled` leaves traces off
       unless you set `observability.traces.enabled`. Log structured JSON for queries
       (`references/observability.md`).
@@ -211,7 +219,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 - [ ] Eliminate on quota second: KV value 25 MiB, D1 database 10 GB and one query at a time,
       Durable Object 10 GB per object with key+value ≤ 8 MB, R2 object 5 TiB but 1 write per
       second to the same key, Queues message 128 KB.
-- [ ] Pick the shard key before the product. "One Durable Object per team" and "one D1 per
+- [ ] Pick the shard key before the product. "One Durable Object per document" and "one D1 per
       tenant" are the designs that scale; one global instance of either is the design that
       returns `overloaded`.
 - [ ] Keep the read-heavy configuration lookups in KV where it is genuinely the right tool,
@@ -222,7 +230,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 
 ### add-or-change-a-durable-object-class
 
-- [ ] Identify the coordination atom and make it the object: a room, a match, a tenant, a
+- [ ] Identify the coordination atom and make it the object: a document, an auction lot, a
       user. Not a service (`references/durable-objects.md`).
 - [ ] Decide the lifecycle route explicitly. A Worker already on `migrations` either stays
       there or converts the whole map to `exports` — the conversion needs no data migration but
@@ -235,7 +243,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 - [ ] Make alarms idempotent and re-arm them in one place. Re-arming on every incoming request
       pushes the deadline out forever, because `setAlarm()` replaces rather than adds.
 - [ ] For WebSockets, use the Hibernation API (`ctx.acceptWebSocket()`,
-      `ctx.getWebSockets()`, `serializeAttachment`) so an idle room stops accruing duration
+      `ctx.getWebSockets()`, `serializeAttachment`) so an idle object stops accruing duration
       charges, and keep the constructor cheap because hibernation re-runs it.
 - [ ] **Gate — lifecycle changes go out alone:** `wrangler deploy` (not
       `wrangler versions upload`, which refuses lifecycle changes), one lifecycle change per
@@ -260,8 +268,8 @@ output are a stale limit or a retired plan name, not a wrong API call.
 - [ ] Add `.assetsignore` for anything that must not be uploaded — a `_worker.js` inside the
       asset directory, plus the `node_modules`, `.git` and `.DS_Store` entries Pages excluded
       for you.
-- [ ] Re-declare bindings and `vars` for every environment: they do not inherit, so a Pages
-      project that only set `env.preview.vars` loses its other bindings in preview.
+- [ ] Re-declare bindings and `vars` for every environment: they do not inherit, so an
+      environment block has only the keys written inside it.
 - [ ] **Gate — the acceptance criteria are exercised, not assumed:** run `wrangler dev` and
       curl an asset path, a deep SPA route, each redirect, and a protected path with and
       without credentials, asserting the headers and status codes you claimed.
@@ -296,7 +304,7 @@ output are a stale limit or a retired plan name, not a wrong API call.
 |---|---|---|
 | Every quota, default and version gate in one table: CPU and wall time, memory, subrequests, asset and store limits, the wrangler/compat-date gates, retired names | Before quoting any number or any "since version X" claim | `references/limits-and-versions.md` |
 | Isolate lifecycle, request-scoped I/O, `waitUntil` and `passThroughOnException`, streaming, crypto, service bindings and RPC, placement (region hints and Smart Placement), Cron Triggers, `nodejs_compat` | Writing or reviewing Worker code, or explaining a runtime error | `references/workers-runtime.md` |
-| Wrangler or `cf` for this project, `cf` setup and login, what changes (modes, IDs, remote-by-default data), why `cf dev`/`build`/`deploy` must not run before `cf migrate`, the migration steps | Starting a new project, a project with `cloudflare.config.ts`, or a request to use or switch to `cf` | `references/cf-cli.md` |
+| Wrangler or `cf` for this project, a tested starter for a new `cf` project, `cf` setup and login, what changes (modes, IDs, remote-by-default data), why `cf dev`/`build`/`deploy` must not run before `cf migrate`, the migration steps | Starting a new project, a project with `cloudflare.config.ts`, or a request to use or switch to `cf` | `references/cf-cli.md` |
 | Configuration shape and schema, compatibility dates and flags, binding declarations, environments and non-inheritable keys, secrets and `.dev.vars`/`.env`, `limits`, `observability`, `wrangler types`, auto-provisioning | Editing `wrangler.jsonc`/`wrangler.toml` or adding a binding | `references/wrangler.md` |
 | Local versus remote dev and where state lives, data commands, `deploy --dry-run`, versions and gradual deployments, rollback constraints, secret commands, Workers roles and API token scope for deploys, diagnostics | Running wrangler, deploying, setting up CI credentials, or recovering a deployment | `references/wrangler.md` |
 | Durable Object modelling and sharding, stub creation, SQLite and key-value storage APIs, input/output gates and `blockConcurrencyWhile`, alarms, WebSocket hibernation, RPC | Writing or reviewing Durable Object code | `references/durable-objects.md` |
@@ -313,13 +321,14 @@ When reviewing Worker code or configuration, group findings by file and lead wit
 consequence, not the rule name:
 
 ```
-src/index.ts:10 - cross-request leak - `let cachedUser` is module scope, so the isolate
-  serves the first user's session to every later request it handles. Measured locally:
-  /cache?u=alice then ?u=bob both return {"id":"alice"}. Move it inside fetch().
+wrangler.jsonc:31 - message loss - the `thumbnails` consumer has no dead_letter_queue, so a
+  message that keeps failing is deleted for good. Measured locally: with a handler that always
+  throws, wrangler dev reports "Dropped message ... after 3 failed attempts".
+  Add "dead_letter_queue": "thumbnails-dlq" and a consumer that records what lands there.
 
-wrangler.toml:11 - throughput - limits.cpu_ms = 50 caps CPU at 50 ms against a Paid default
-  of 30000 ms, so /report terminates with exceededCpu (Error 1102) as the table grows.
-  Remove the override or raise it; the 5 min ceiling is 300000.
+src/album.ts:58 - quota ceiling - one invocation reads each photo's metadata with its own KV
+  get(), so an album of more than 1,000 photos hits the 1,000-operation limit and fails
+  part-way. Pass get() an array of up to 100 keys; each bulk read counts as one operation.
 ```
 
 Order findings by blast radius: data leaks and credential exposure first, then anything that

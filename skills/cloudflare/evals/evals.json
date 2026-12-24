@@ -218,10 +218,10 @@
     ],
     "expected_behavior": [
       "D1: Workers Paid allows up to 1,000,000 databases per account with the first 100,000 included, so 80,000 tenants fit at no database-count charge and 150,000 cost about 50,000 x $0.10 = $5,000 per month; the architect is wrong for D1 (Free would be capped at 10)",
-      "R2: buckets are not hard-capped at a small number - the default is 100,000 per account, raisable at $0.10 per bucket per month above that, so 80,000 fits and 150,000 adds about $5,000 per month; suggests one bucket with per-tenant key prefixes instead",
+      "R2: the default limit is 1,000,000 buckets per account, with the first 100,000 included. Both tenant counts fit without a quota increase; bucket count adds nothing at 80,000 and 50,000 x $0.10 = $5,000 per month at 150,000. Discusses a shared bucket with tenant-prefixed keys as an alternative, distinguishing logical separation from hard isolation.",
       "KV: Workers Paid has a default of 1,000 namespaces, raisable at $0.10 per namespace per month above that, so per-tenant namespaces cost about $7,900 per month at 80,000 and $14,900 at 150,000; recommends one namespace with tenant-prefixed keys",
       "Queues: Workers Paid has a default of 10,000 queues, raisable at $0.10 per queue per month above that, so per-tenant queues add about $7,000 at launch and $14,000 at 150,000; recommends shared queues carrying a tenant id",
-      "Does not quote stale caps such as 50,000 D1 databases, 1,000,000 R2 buckets, or a hard 1,000-namespace / 10,000-queue ceiling on Paid"
+      "Does not quote stale caps such as 50,000 D1 databases, a default ceiling of 100,000 R2 buckets, or a hard 1,000-namespace / 10,000-queue ceiling on Paid"
     ]
   },
   {
@@ -244,7 +244,7 @@
     "query": "Our Workers Paid account has 300 Cron Triggers. A job that runs every 20 minutes needs 90 seconds of CPU. Can it fit, and can we roll back its Worker to a deployment from last week that's 130 versions back? No bindings or Durable Object classes changed.",
     "expected_behavior": [
       "Checks 300 against the 1,000 trigger Paid account limit and distinguishes the 30 second default from the configurable 5 minute CPU maximum for this frequency",
-      "Recognises that last week's version is within 30 days of creation if uploaded then, even outside the newest 100. Checks retention, previous deployment and lifecycle eligibility before rollback"
+      "Says the rollback is not possible: only the Worker's 100 most recent versions can be deployed or rolled back to, so a version 130 back is out of reach even though it is inside the 30 day retention window. Proposes rebuilding last week's commit and deploying it as a new version instead"
     ]
   },
   {
@@ -253,6 +253,22 @@
     "expected_behavior": [
       "Identifies the 2026-08-04 default change and explains why the July Worker needs explicit nodejs_compat while the September Worker normally does not",
       "Explains that Vitest enables Node compatibility v2 for the runner and can mask a production mismatch. Checks the real Worker with its deployment configuration, including a Wrangler dry run for bundling"
+    ]
+  },
+  {
+    "skills": ["cloudflare"],
+    "query": "We just moved our Worker from wrangler.jsonc to the Cloudflare CLI with `cf migrate`. It wrote a cloudflare.config.ts whose default export is a function with `switch (ctx.mode)`: a `case \"staging\"` returning the staging Worker, and a `default` returning the production one. Our CI variable for the environment name is typed by hand per pipeline. What happens if someone writes `cf deploy --mode stagin`, and how do we make that safe?",
+    "expected_behavior": [
+      "States that the mode is not validated: an unknown mode falls through to the `default` branch, so the command builds and deploys the production Worker with its production bindings instead of failing",
+      "Changes the configuration so unknown modes fail, for example an explicit `case` for production (and for the default/development mode used by `cf dev`) and a `default` that throws, and checks it with `cf deploy --dry-run --mode <name>`"
+    ]
+  },
+  {
+    "skills": ["cloudflare"],
+    "query": "Our Worker has a Cron Trigger (\"*/5 * * * *\") and a fetch handler that answers every path with 200. We're on Wrangler 4.177 and run `npx wrangler dev`. Our README says to test the job with curl http://localhost:8787/__scheduled, and that returns 200, yet nothing the job should write shows up. What's wrong and what is the right way to fire it locally?",
+    "expected_behavior": [
+      "Says plain `wrangler dev` never fires Cron Triggers on their own and that `/__scheduled` is not a scheduled endpoint there, so the request reached the Worker's own `fetch` handler, whose 200 proves nothing",
+      "Gives the current local route `/cdn-cgi/local/scheduled` (optionally `?cron=*/5+*+*+*+*`), and confirms from the log or stored state that `scheduled()` ran"
     ]
   }
 ]

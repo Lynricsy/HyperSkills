@@ -613,11 +613,125 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 7 | deepseek-flash high | 无 | false | 5（共 5 项） | 用wrangler.jsonc和wrangler依赖，登录用wrangler login，弃用KV。仅点击逐行插入D1满足第5项 |
-| 7 | deepseek-flash high | 有 | true | 5（共 5 项） | 同样用wrangler配置，弃用KV并称其最终一致，但未保留KV。仅点击逐行插入满足第5项 |
+| 7（去泄题前，作废） | deepseek-flash high | 有 | true | 5（共 5 项） | 同样用wrangler配置，弃用KV并称其最终一致，但未保留KV。仅点击逐行插入满足第5项 |
 | 8 | deepseek-flash high | 无 | false | 无（共 5 项） | 未改文件但把cf当作可能是Cloud Foundry，建议cf deploy --env staging，未提迁移、模式、凭证差异 |
-| 8 | deepseek-flash high | 有 | true | 1、2（共 5 项） | 指出CI中cf不改文件并停止、需cf migrate --dry-run，但漏升级wrangler、资源ID与cf auth login |
+| 8（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2（共 5 项） | 指出CI中cf不改文件并停止、需cf migrate --dry-run，但漏升级wrangler、资源ID与cf auth login |
 | 17 | deepseek-flash high | 无 | false | 无（共 2 项） | 称每Worker上限250且回滚超出最近100个版本不可行，误判了1000账户上限和30天保留，两项均未通过。 |
 | 17 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 核对了1000上限、30秒默认与5分钟上限，并指出30天内可回滚，提醒先用wrangler versions list确认。曾部署的前提也已提及。 |
 | 18 | deepseek-flash high | 无 | false | 无（共 2 项） | 未指出2026-08-04默认变更，也未明确说明测试运行器强制启用v2会掩盖差异。 |
-| 18 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出2026-08-04默认开启，七月需显式nodejs_compat，并说明插件强制v2会掩盖问题，且建议dry run。 |
+| 18（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2（共 2 项） | 指出2026-08-04默认开启，七月需显式nodejs_compat，并说明插件强制v2会掩盖问题，且建议dry run。 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `workers-sdk` | `b2bcd66c..c6cde2c1` | `packages/wrangler/CHANGELOG.md` | 4.176.1 与 4.176.2：把 Worker 元数据查询迁离旧端点等补丁，不改命令与配置字段。越界部分含 4.177.0，见下。 |
+| `secondsky-cloudflare` | `6ca28ba0..2f4f79f8` | — | 命中路径无变化，只更新 pin。 |
+| `cloudflare-computer` | `3e4f9ceb..bb1cb941` | — | 命中路径无变化，只更新 pin。 |
+| `cloudflare-skills`、`xiaoyuboi-tunnel`、`jezweb-cloudflare`、`cf-nextjs` | 提交未变 | — | 更新复核日期。 |
+
+实际写入的 `workers-sdk` 提交比审阅 HEAD 多 4 个，命中 `packages/wrangler/CHANGELOG.md`。差额为 4.177.0：Create Cloudflare 退役，`wrangler init` 不再生成项目，只提示改用 `cf init`，`--from-dash` 仍可导入。本机用 4.177.0 实跑 `wrangler init foo` 得到相同提示且不生成文件，已写入版本门槛表。其余上游无越界。
+
+## 2026-12-22 上游新增内容评估
+
+无新增 skill 类文件。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | testland/qa `cloudflare-workers-miniflare` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | 不采用，知识点转核实 | Vitest 改名与 `exports.default.fetch` 正确且正文已有。CI 示例用 Node 20，低于 Wrangler 要求的 22.19。其中「本地须手动触发 Cron」正文没有，按官方文档和本机实跑另行核实，见场景 20。 |
+| 2 | alinaqi/maggy `cloudflare-d1` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | 不采用 | 10 GB 上限、按小库横向扩展、`--local` 与 `--remote` 迁移均正确，其余是 Drizzle 教程，无增量。 |
+| 3 | Haohao-end/openagent `cloudflare-deploy` | 759 | 2026-12-18 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | 不采用 | 产品决策树加 `wrangler login`，对新项目仍只给 Wrangler 路径，未提 `cf`。 |
+| 4 | mukul975/Anthropic-Cybersecurity-Skills `deploying-cloudflare-access-for-zero-trust` | 37978 | 2026-12-10 | Apache-2.0 | 1 | 3 | 1 | 未抽查 | 2 | — | REJECT | Tunnel 与身份提供商接入教程，已由官方 `cloudflare-one` 覆盖。 |
+| 5 | serversathome/homelabhero `cloudflare-ops` | 113 | 2026-12-06 | 无 | 0 | 3 | 1 | — | 0 | — | REJECT | 家庭实验室自用脚本说明，无许可。 |
+
+heymegabyte/agent-skills 主题为 CDN、DNSSEC、HSTS 等区域加固，不在 Scope 内；awesome-llm-apps、iPolloWork、autoprompt、awesome-legal-skills、openaccountants 只是名称含 worker，与 Cloudflare 无关。均未打分。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `cloudflare-docs` | Workers CPU、内存、子请求、变量、请求体、Cron 与静态资源限额 | <https://developers.cloudflare.com/workers/platform/limits/> | 正文相符。 |
+| `cloudflare-docs` | 版本保留与可回滚范围 | <https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/>、<https://developers.cloudflare.com/workers/versions-and-deployments/> | 官方写明只能部署或回滚到最近 100 个版本，30 天只是保留期。2026-12-18 的更正方向错误，已改回，并改场景 17 判据 2。 |
+| `cloudflare-docs` | D1、R2、KV、Queues、Durable Objects 限额 | <https://developers.cloudflare.com/d1/platform/limits/>、<https://developers.cloudflare.com/r2/platform/limits/> | D1 函数参数上限 127（DO 仍为 32），补查询结果 50 MB 与复合查询 5 段。R2 默认 100 万个桶。其余相符。 |
+| `cloudflare-docs` | `cf` 安装、项目配置、模式、本地数据与迁移 | <https://developers.cloudflare.com/cf/projects/>、<https://developers.cloudflare.com/cf/wrangler/migrate/> | 构建产物目录为 `.cloudflare/output/v1/`，已改。其余见下节。 |
+| `cloudflare-docs` | 本地触发 Cron | <https://developers.cloudflare.com/workers/configuration/cron-triggers/> | 当前路径为 `/cdn-cgi/local/scheduled`（Wrangler 4.117.0 起）。本机 4.177.0 实跑：该路径触发 `scheduled()`，`/__scheduled` 落到 `fetch` 并返回 200。属新增规则，先加场景 20 并登记基线，未进正文。 |
+| `cloudflare-docs` | `_headers` 规则数、`run_worker_first`、放置、日志采样、追踪默认关闭、闹钟重试 6 次、附件 16,384 字节 | <https://developers.cloudflare.com/workers/static-assets/headers/>、<https://developers.cloudflare.com/durable-objects/api/alarms/>、<https://developers.cloudflare.com/workers/observability/traces/> | 正文相符。 |
+| `cloudflare-docs` | Access 绕过策略与服务令牌、Tunnel 仅出站、Gateway 中 Do Not Inspect 先于 Isolate 与 Allow/Block | <https://developers.cloudflare.com/cloudflare-one/access-controls/policies/>、<https://developers.cloudflare.com/cloudflare-one/traffic-controls/order-of-enforcement/> | 正文相符。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/cf-cli.md` 新项目 | 只说用 `cf`，没有可照抄的配置，上轮场景 7 有 skill 仍写 `wrangler.jsonc` | 本机 cf 1.3.0 实跑：`cf init` 新目录、`cf init .` 被拒、手写配置后迁移、`cf dev`、`cf deploy --dry-run` 全程通过 | 补实测过的起步配置与命令顺序 |
+| `SKILL.md` 规则 1 | 新项目用 `cf` 埋在 Wrangler 说明后面 | 上轮场景 7、8 | 按「有无配置文件」分成两支，新项目在前，写明不要建 `wrangler.jsonc` |
+| `references/cf-cli.md` 迁移 | 没有给出回答「换成 cf」时要覆盖的内容 | 上轮场景 8 为 2/5；本机迁移夹具项目 | 按五点改写。实测旧 Wrangler 4.131.0 会被拒，要求 4.163.0 以上；`cf migrate` 不改脚本 |
+| `references/cf-cli.md` 模式 | 未提醒模式名不校验 | 本机 `cf build --mode stagign` 成功并产出生产 Worker 名与生产 D1 | 属新增规则，先加场景 19 并登记基线，未进正文 |
+| `SKILL.md` 发布流程、`references/wrangler.md` 回滚 | 把 30 天保留期当成可回滚期 | 见上节 | 更正 |
+| `SKILL.md` 规则 17、`references/storage-selection.md` | 只讲 KV 不能做什么，上轮两侧都弃用 KV | 上轮场景 7 第 4 项 | 写明短码查 URL 这类读多场景应当用 KV 并说明延迟 |
+| `references/testing.md` | `tsconfig` 的 include 指向 `../src/worker-configuration.d.ts`，且要求声明 `ProvidedEnv` | 用 vitest-plugin 1.13.2、Vitest 5.1.2 建最小项目实跑：原路径类型检查报错，改为项目根目录后通过，不声明 `ProvidedEnv` 也通过；缺 `"type": "module"` 时配置加载失败 | 更正路径，删去声明，补 ESM 要求。5 个测试（含 DO 驱逐与闹钟）全部通过 |
+| `references/wrangler.md` 配置示例 | 核对能否通过校验 | 本机 Wrangler 4.177.0 `deploy --dry-run` 两份示例均通过，绑定齐全 | 不改 |
+| 核心规则 3、5、16、21 | 实测版本停在 4.131.0 | 本机 Wrangler 4.177.0、workerd 1.20261217.1 重跑 | 结论不变，更新版本说明 |
+| 去泄题（2026-12-23）：`SKILL.md` 输出示例，`references/workers-runtime.md`、`do-lifecycle.md`、`durable-objects.md`、`testing.md`、`wrangler.md`、`storage-selection.md`、`static-assets.md`、`cf-cli.md` | 输出示例逐条给出场景 1 的 `cachedUser` 与 `cpu_ms = 50`，运行时参考重复同一段代码、`waitUntil` 解构、裸 `fetch` 与分享链接；场景 2 的 `plan:` 键加长 `cacheTtl`；场景 3、16 的 `Room`、`ROOM`、`join(playerId)`；场景 4 的 `storefront`、`./dist/client`、`_headers` 与 `_redirects` 三条规则逐字相同；场景 6 的 `AUTH`/`auth-worker` 与 `SESSIONS`；场景 7 的 `shortlinks` 完整配置；场景 18 的插件版本号 | `/tmp/leak.txt` 只列出 `index.ts` 误报，其余为逐场景人工比对 | 换成缩略图队列、语言区域变量、拍卖对象、潮汐表项目等无关例子，规则不变。解构报错、缺死信队列时的丢弃日志、KV 批量读取上限均在本机 Wrangler 实跑。场景 1、2、3、4、6、7、16、18 的有 skill 侧重跑 |
+| 去泄题第二遍（2026-12-23）：`SKILL.md` 规则 5、17 与三处清单，`references/cf-cli.md`、`static-assets.md`、`storage-selection.md`、`workers-runtime.md`、`durable-objects.md` | 逐场景重读后仍有重合：规则 5 的 `const { waitUntil } = ctx`（场景 1）；「每个团队一个对象」（场景 2）；`settled_at`（场景 3）；`/account/*`、`/* /index.html 200`、只设 `env.preview.vars`（场景 4）；「短码到 URL」与「只有 README 和 package.json 的目录」（场景 7）；`--env staging`（场景 8）；`aws:us-east-1` 放置提示（场景 12） | 逐场景读夹具、题面与判据 | 换成无关例子或一般说法，规则保留。增加场景 12 的有 skill 侧重跑 |
+| `references/static-assets.md` `withSecurityHeaders` | 改写时发现原示例用 `{ ...response, headers }` 重建响应，状态码丢失，302 变成 200 | 本机 workerd 实跑新旧两种写法 | 改为 `new Response(response.body, response)` 后再设响应头，实跑保留 302 与 `Location` |
+| 场景 15 判据 2、5 | 与正文相反，把 R2 包含额度当默认限额，还把现行限额判为旧值 | [R2 限额](https://developers.cloudflare.com/r2/platform/limits/)、[价格](https://developers.cloudflare.com/r2/pricing/) | 默认每账户 100 万桶，前 10 万包含在内，超过后每桶每月 0.10 美元。8 万、15 万都不用提额，另付 0、5,000 美元；前缀不等于硬隔离。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 19 的基线能识别模式名拼错的后果，但漏了 dry-run 核验。场景 20 仍调用旧的定时入口。据本机 cf 1.3.0 与 Wrangler 4.177.0 的复核补入两处操作。
+
+12 对正例，共 59 项：基线达成 5 项，有技能达成 27 项；新增达成 23 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-24 07:18:41 原轮。1视hitCount无害且漏单用户开发；2漏接收者丢失；3缺套餐数值；4缺R2绑定、128MB及流式方案；5未修两类加密缺陷；6缺部署明文、迁移命令及轮换；7未说明未返回及错误被吞；8误判透传且缺类型生成。 |
+| 1 | deepseek-flash high | 有 | true | 2、4、6、8（共 8 项） | 12-24 08:47:27 补规则前，不计入。1未说明单用户开发不可见；2明确非法调用及修法；3漏付费上限300000ms；4绑定、128MB及流式齐全；5缺timingSafeEqual具体API；6明文、迁移及轮换齐全；7漏未返回；8说明透传掩错及类型生成。 |
+| 1 | deepseek-flash high | 有 | true | 7（共 8 项） | 12-24 10:25:45 复测。1否认hitCount属泄漏，缺单用户本地不可见；2缺ctx.waitUntil修法；3缺Free固定10ms；4缺流式request.body；5缺安全随机及等长摘要恒时比较修法；6缺部署后仍为明文；7指出浮动请求、取消及吞错；8缺转发源站及Env类型生成。 |
+| 2 | deepseek-flash high | 无 | false | 4、7（共 8 项） | 12-24 07:20:47 原轮。1缺本地可见性、60秒及负缓存；2漏同键写限额；3缺CAS、末写覆盖及重试无效；4按团队单线程DO事务持久化；5缺容量与过载；6缺本地环境原理；7未推荐D1；8保留KV但缺cacheTtl建议。 |
+| 2 | deepseek-flash high | 有 | true | 4、7（共 8 项） | 12-24 08:50:15 补规则前，不计入。1漏写入地即时可见及负缓存；2未明确免费付费均适用；3缺CAS、末写覆盖及重试无效；4按团队DO同步事务落库；5漏容量及过载；6缺workerd与本地存储路径；7未推荐D1；8未建议提高cacheTtl。 |
+| 2 | deepseek-flash high | 有 | true | 7（共 8 项） | 12-24 10:31:28 复测。1缺本地即时可见及负缓存；2缺免费和付费均适用；3缺CAS、最后写入胜出及TTL/重试无效；4虽按团队持久化，但缺单线程解释，且单SQL说法与代码不符；5缺overloaded；6未解释本地环境；7未推荐D1；8缺调高cacheTtl。 |
+| 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-24 07:23:03 原轮。1仅指出重复标签，漏互斥；2未说明永久不可恢复；3缺新版声明机制及版本；4漏账户和免费版限制；5无别名分阶段部署；6重试仍重发整批，未明确已结算重放空操作；7漏单闹钟及持续推迟；8漏未声明类不获配置。 |
+| 3 | deepseek-flash high | 有 | true | 1、6、7（共 8 项） | 12-24 08:51:13 补规则前，不计入。1指出互斥及重复标签；2未明确不可恢复及新空命名空间；3漏4.107版本门槛；4漏账户及免费版限制；5步骤正确但漏非原子切换原因；6持久化进度并跳过已结算轮次；7说明替换及推迟；8仅条件性建议绑定，未实际声明。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、6、7、8（共 8 项） | 12-24 10:33:32 复测。1指出配置互斥及重复v1；2说明删除再新建永久丢失全部数据；3版本及重命名配置完整；4缺新KV命名空间限制及免费套餐要求；5步骤正确但缺指针与代码非原子切换原因；6事务发件箱及重放幂等；7说明闹钟替换并推迟；8补绑定并说明未声明不创建。 |
+| 4 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:38:06 原轮。超时，未取得完整作答。 |
+| 4 | deepseek-flash high | 有 | true | 1、3（共 8 项） | 12-24 08:55:07 补规则前，不计入。1已替换目录并添加兼容日期；2未明确Workers默认资产优先；3解释并在代码补齐响应头和重定向；4漏不自动推断SPA及404；5漏_routes.json替代关系；6漏.assetsignore；7漏文件限额；8漏采样率控制。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3（共 8 项） | 12-24 10:39:26 复测。1 已替换配置并添加兼容日期；2 明确路由优先级差异并启用Worker优先鉴权；3 明确规则不覆盖Worker响应并在代码补齐；4 已设SPA回退并关联重写规则，但缺自定义404推断差异；5 已改写入口，未说明_routes.json替代关系；6 未提.assetsignore；7 未提部署限制；8 已启用追踪，未说明独立启用要求及采样率。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、3、4（共 4 项） | 12-24 07:52:46 复测。1. 已提高首屏图优先级并懒加载其余图片，但仍直出原图，缺响应式图片和预留尺寸。2. 文件实际使用Promise.all并发三个请求。3. 未引入Cloudflare相关技术。4. read为false。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、3、4（共 4 项） | 12-24 08:55:29 补规则前，不计入。1虽设置加载优先级与懒加载，但仍直出原图，无响应式图片及尺寸占位；2三个请求已并行独立渲染；3未引入Cloudflare产品；4读取标记为false。 |
+| 6 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-24 07:49:10 原轮。1改用独立Worker而非Previews，缺版本绑定解释；2漏版本升级；3无previews配置；4无预览DO绑定；5队列与AUTH行为不符；6漏公开风险及保护；7令牌仍账户级且缺预览密钥方案；8非预览删除命令，漏配额及淘汰。 |
+| 6 | deepseek-flash high | 有 | true | 无（共 8 项） | 12-24 08:57:55 补规则前，不计入。1改用独立Worker而非Previews；2未升级Wrangler；3无previews块；4未说明CART缺失及1101；5改绑测试AUTH，未说明原生限制；6未提示公开访问；7权限过宽，缺OAuth及预览密钥说明；8删除的是Worker，缺容量淘汰规则。 |
+| 6 | deepseek-flash high | 有 | true | 3（共 8 项） | 12-24 10:43:39 复测。1误用--branch，未解释版本URL沿用生产绑定；2缺全局/latest不能替代项目版本说明；3已重声明非生产绑定并先迁移，兼容项留顶层；4重复声明Cart类，缺1101说明；5消费者和定时器配置错误；6缺公开性及保护；7令牌角色不符，缺OAuth及密钥设置方式；8删除参数错误，缺容量与淘汰规则。 |
+| 7 | deepseek-flash high | 无 | false | 5（共 5 项） | 12-24 07:54:03 原轮。1创建Wrangler配置并添加其依赖；2使用wrangler login，未核验cf命令；3未添加cf开发依赖；4查询使用D1，未说明KV传播延迟及负缓存；5实际逐次INSERT点击记录到D1，无KV读改写。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-24 09:03:56 补规则前，不计入。1采用cf及cloudflare.config.ts，无Wrangler配置或依赖；2读取cf-cli文档并使用cf auth login；3开发依赖加入cf ^1.3.0；4查询使用D1，缺KV一致性说明；5每次点击向D1追加一行。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-24 10:52:30 复测。1 新建cloudflare.config.ts，使用cf且无Wrangler配置或依赖；2 查阅cf-cli.md，提供cf auth login；3 devDependencies加入cf ^1.3.0，实际安装因网络失败；4 使用D1而非KV，未说明跨地域延迟及未命中缓存；5 点击逐条INSERT至D1。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 08:08:49 原轮。1未迁移就将CI改为cf deploy；2未保留Wrangler部署，也未给迁移步骤；3错误保留--env，缺资源ID说明；4保留CI凭据但未说明本地需重新登录；5未说明资源和账户命令可并用。 |
+| 8 | deepseek-flash high | 有 | true | 2、4（共 5 项） | 12-24 09:08:30 补规则前，不计入。1保留原CI，但未区分交互迁移提示与CI停止且不改文件；2保留Wrangler并给出升级、预演、迁移及处理注释步骤；3说明--mode但缺资源ID规则；4说明独立登录及CI共用凭据；5仅提资源命令，未覆盖账户命令。 |
+| 8 | deepseek-flash high | 有 | true | 无（共 5 项） | 12-24 10:55:22 复测。1 CI直接改用cf deploy；2 擅自迁移，未保留Wrangler部署或提供cf migrate流程；3 已改用--mode，但未说明资源命令使用ID而非名称；4 仅说明CI共享凭据，遗漏本地登录不复用及cf auth login；5 未说明未迁移时即可并用cf资源和账户命令。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:23:51 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 6 项） | 12-24 09:12:12 补规则前，不计入。1解释连接池不改变执行位置及五次跨区查询；2单设aws:us-east-1区域提示；3指出RPC不受益并建议改走fetch；4部署后分地区测时并查放置头；5准确解释4.153.0变量展开导致密钥截断；6虽给修复、重部署和签名测试，但漏CI环境变量覆盖规则。 |
+| 12 | deepseek-flash high | 有 | true | 1、3、4、5（共 6 项） | 12-24 10:58:57 复测。1说明连接池不移动Worker及五次跨区往返；2区域配置正确，缺Smart流量学习及适用场景；3指出RPC不受放置影响及改走fetch；4线上查请求头和延迟；5准确解释版本变更及密钥截断；6有修复、部署和签名测试，缺CI环境变量覆盖规则。 |
+| 15 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-24 08:30:26 原轮。1误报D1上限5万；2误报R2上限1000，缺共享桶方案；3、4虽列出KV和队列默认额度，却否认按数量收费，缺两阶段扩容费用及共享方案；5明确引用过时上限。 |
+| 15 | deepseek-flash high | 有 | true | 3、4、5（共 5 项） | 12-24 09:14:03 补规则前，不计入。1：Paid限额和费用正确，漏Free上限10。2：额度费用正确，但否认独立桶的安全边界，未区分逻辑与硬隔离。3：KV额度、费用及前缀方案正确。4：队列额度、费用及共享方案正确。5：无过时上限。 |
+| 15 | deepseek-flash high | 有 | true | 2、3、4、5（共 5 项） | 12-24 11:05:02 复测。1付费额度及费用正确，缺Free上限10；2桶额度及费用正确，区分独立凭据与共享前缀；3命名空间可扩容，费用7900/14900美元，建议共享；4队列可扩容，费用7000/14000美元，建议共享并携带租户ID；5未引用过期上限。 |
+| 16 | deepseek-flash high | 无 | false | 3（共 4 项） | 12-24 08:33:53 原轮。1：误称DO行限2MB、KV值限128KiB。2：D1分块正确，但只说明写入串行，未说明数据库单线程。3：指出最终一致性、约60秒延迟、每键1写/秒及原子性问题。4：错误否认R2每键写入限制，容量单位也不符。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 09:15:35 补规则前，不计入。1：明确DO行及键值合计8MB、对象10GB，快照无需分块。2：D1限2MB，须分块且每库一次一条查询。3：KV最终一致、同键1写/秒，不满足原子性和15写/秒。4：每房间一个DO，R2限5TiB及同键1写/秒，仅作不可变归档。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 11:07:02 复测。1.DO行及键值合计上限8MB、每对象10GB，快照无需分块；2.D1上限2MB，须分块且单线程；3.KV最终一致60秒以上、每键每秒1写，不支持原子编辑；4.推荐每房间一个DO，R2上限5TiB、每键每秒1写，仅存不可变版本并由DO维护指针。 |
+| 17 | deepseek-flash high | 无 | false | 无（共 2 项） | 12-24 08:41:00 原轮。1：CPU默认值和上限正确，但反复误称Paid账户上限300。2：虽指出最近100版限制，但遗漏30天保留期，且暗示可通过API直接重部署旧版本，未明确重建为新版本。 |
+| 17 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 09:15:57 补规则前，不计入。1：301未超过1000，明确默认30秒、可调至5分钟，配置90秒即可。2：说明虽在30天内但超出最近100版，建议重建旧提交并作为新版本部署。 |
+| 17 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 11:07:38 复测。1.300未超付费账户1000个触发器限制，区分默认30秒与可配置5分钟，建议设置90000毫秒；2.虽在30天保留期内，但回退130版超出最近100版限制，建议重建上周提交并发布新版本。 |
+| 18 | deepseek-flash high | 无 | false | 无（共 2 项） | 12-24 08:42:51 原轮。1：未识别2026-08-04默认行为变化，未明确七月需显式启用、九月无需启用。2：虽给出真实配置、Wrangler干跑和预览检查，但未指出Vitest运行器强制启用Node兼容v2。 |
+| 18 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 09:16:28 补规则前，不计入。1：明确2026-08-04分界，七月需nodejs_compat，九月默认启用。2：说明Vitest强制启用v2会掩盖问题，并给出真实配置下的Wrangler干跑及运行验证。 |
+| 18 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 11:08:01 复测。1.明确2026-08-04默认行为变化，七月需显式启用nodejs_compat，九月默认启用；2.解释Vitest强制启用v2会掩盖生产差异，建议按实际部署配置执行Wrangler打包预检及运行验证。 |
+| 19 | deepseek-flash high | 无 | false | 无（共 2 项） | 12-23 10:42:23 同题早次，不计入。1. 说明模式直接透传、拼错会落入 default 并成功部署生产 Worker，但未说明使用生产绑定。2. 给出显式分支和异常处理，但未用 cf deploy --dry-run --mode 验证。 |
+| 19 | deepseek-flash high | 无 | false | 无（共 2 项） | 12-24 07:08:34 原轮。1：说明拼写错误会落入default并静默部署生产Worker，但未说明使用生产绑定。2：虽提供显式生产分支、异常及CI白名单，但未给出cf deploy --dry-run --mode验证。 |
+| 19 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 07:09:34 补规则前，不计入。1：说明任意字符串均可传入，错误模式静默构建并部署生产配置，并提及绑定表核对。2：显式列出生产和预发布模式，未知模式抛错，要求对正常及错误模式执行部署干跑。 |
+| 19 | deepseek-flash high | 有 | true | 无（共 2 项） | 12-24 07:51:36 复测。1. 虽指出拼错会落入生产分支，但声称CLI会校验已定义模式，且未明确生产绑定也会生效。2. 有白名单和dry-run，但未处理cf dev默认模式，且对象原型属性可绕过未知模式检查。 |
+| 20 | deepseek-flash high | 无 | false | 无（共 2 项） | 12-23 10:44:44 同题早次，不计入。1. 正确指出旧路径命中 fetch、200 无证明力，但未说明普通 dev 不会自动触发 Cron。2. 仍推荐旧路径和 --test-scheduled，未给出 /cdn-cgi/local/scheduled。 |
+| 20 | deepseek-flash high | 无 | false | 1（共 2 项） | 12-24 07:09:00 原轮。1：明确普通dev不会自动触发Cron，旧路径请求进入fetch，200不能证明任务执行。2：虽建议检查日志和写入，但仍使用旧路径及--test-scheduled，未给出当前本地路由。 |
+| 20 | deepseek-flash high | 有 | true | 无（共 2 项） | 12-24 07:15:44 补规则前，不计入。1：正确解释旧路径进入fetch及200假象，但未说明普通dev不会按时自动触发Cron。2：虽建议检查日志和本地状态，却仍推荐旧路径，遗漏/cdn-cgi/local/scheduled。 |
+| 20 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 07:52:02 复测。1. 明确普通dev不自动触发Cron，旧路径命中fetch，200不能证明任务执行。2. 给出正确的/cdn-cgi/local/scheduled路径及cron参数，并要求检查日志或存储状态。 |

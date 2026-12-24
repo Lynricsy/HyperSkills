@@ -60,10 +60,10 @@ know which entries can be dropped from the config.
 ```jsonc
 {
   "durable_objects": {
-    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+    "bindings": [{ "name": "AUCTION", "class_name": "Auction" }]
   },
   "exports": {
-    "Room": { "type": "durable-object", "storage": "sqlite" }
+    "Auction": { "type": "durable-object", "storage": "sqlite" }
   }
 }
 ```
@@ -79,7 +79,7 @@ Deleting removes the namespace and **all stored data, permanently**. There is no
 soft delete. Copy anything you need out first.
 
 ```jsonc
-{ "exports": { "OldRoom": { "type": "durable-object", "state": "deleted" } } }
+{ "exports": { "RetiredCache": { "type": "durable-object", "state": "deleted" } } }
 ```
 
 Two preconditions are enforced at deploy time: the class must be **absent from the code** (a
@@ -175,10 +175,10 @@ the migration that created it, then replace the whole array:
 
 ```jsonc
 // before
-{ "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }] }
+{ "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }] }
 
 // after
-{ "exports": { "ChatRoom": { "type": "durable-object", "storage": "sqlite" } } }
+{ "exports": { "Ledger": { "type": "durable-object", "storage": "sqlite" } } }
 ```
 
 Then deploy. Future deletes, renames and transfers happen entirely through `exports`.
