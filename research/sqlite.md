@@ -608,3 +608,86 @@ D1场景没有读取cloudflare skill正文，而是查询Cloudflare文档并读�
 | `sqlite-analyze` | 优化统计 | <https://www.sqlite.org/lang_analyze.html> | 3.46 起 PRAGMA optimize 自动限制分析范围，固定统计可用于要求计划稳定的应用。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `moollm-sqlite` | `4ab61006..836c6758` | — | 追踪路径无变化，只更新 pin。 |
+| `openfang-sqlite` | `acf2587e..0d4b8715` | — | 追踪路径无变化，只更新 pin。 |
+| `terminalskills-sqlite`、`harness-sqlite` | 提交未变 | — | 只更新复核日期。 |
+
+本轮没有命中追踪路径的上游变化。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+星数、推送时间和许可取自当天已登录的 GitHub API。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | johnrogers/claude-swift-engineering `plugins/swift-engineering/skills/sqlite-data` | 236 | 2026-12-09 | MIT | 1 | 3 | 1 | — | 2 | — | REJECT | Swift 的 SQLiteData 库（`@Table`、`@FetchAll`、CloudKit）用法，属绑定接口，在 Scope 之外；如有价值归 `apple`。 |
+| 2 | Cap-go/capgo-skills `skills/sqlite-to-fast-sql` | 81 | 2026-12-16 | MIT | 1 | 3 | 1 | — | 2 | — | REJECT | Capacitor 插件迁移到自家 Fast SQL 产品的步骤，单一产品手册。 |
+| 3 | mukul975/Anthropic-Cybersecurity-Skills `skills/performing-sqlite-database-forensics` | 37991 | 2026-12-10 | Apache-2.0 | 1 | 3 | 2 | — | 2 | — | REJECT | 取证方向：自由页、未分配空间与已删记录恢复，不属于应用侧数据库生命周期。只读了开头部分。 |
+
+三个候选都因范围不符淘汰，未逐条抽查正确性，故不计总分。
+
+## 2026-12-22 文档上游复核
+
+当前版本已是 **3.55.0**（2026-12-07）。18 个页面全部重新抓取。有页脚日期的 15 页最后更新都早于上次复核日 2026-12-18（`busy_handler`、`expridx`、`lang_altertable` 没有页脚日期），最晚的是 `foreignkeys`、`datatype3`（12-05）与 `pragma`（12-04）。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `sqlite-pragma` | 事务内切换外键无效、检查点三列返回值、`optimize` | <https://www.sqlite.org/pragma.html> | 一致。`wal_checkpoint(NOOP)` 只返回计数、不做检查点，见下节。 |
+| `sqlite-wal` | WAL 重置缺陷修复版本、同机要求 | <https://www.sqlite.org/wal.html> | 3.51.3、3.50.7、3.44.6 一致。 |
+| `sqlite-vacuum` | 无显式 INTEGER PRIMARY KEY 时 rowid 可变 | <https://www.sqlite.org/lang_vacuum.html> | 一致。 |
+| `sqlite-analyze` | 3.46.0 起 `optimize` 自限范围、固定统计方案 | <https://www.sqlite.org/lang_analyze.html> | 一致。 |
+| `sqlite-alter` | 原生 ALTER 与重建步骤 | <https://www.sqlite.org/lang_altertable.html> | 一致。本机 3.55.0 上既有 NULL 行可通过 ADD CHECK，与正文「3.53.x 会失败、3.54.0 起接受」相符。 |
+| `sqlite-transactions`、`sqlite-isolation`、`sqlite-busy-handler` | 旧快照升级立即报错、COMMIT 遇忙仍在事务内 | <https://www.sqlite.org/lang_transaction.html>、<https://www.sqlite.org/isolation.html>、<https://www.sqlite.org/c3ref/busy_handler.html> | 页面未更新；本机实跑：`SQLITE_BUSY_SNAPSHOT` 在 2 秒超时设置下 0.0 秒返回，COMMIT 报 BUSY 后仍可重试成功。 |
+| `sqlite-types`、`sqlite-strict`、`sqlite-create-table`、`sqlite-foreignkeys`、`sqlite-autoincrement` | STRICT 无损转换与 ANY、主键与 UNIQUE 的 NULL、DESC 例外、高水位 | 对应 <https://www.sqlite.org/docs.html> 下各页 | 本机逐条实跑一致。 |
+| `sqlite-backup`、`sqlite-eqp`、`sqlite-optimizer`、`sqlite-expression-indexes`、`sqlite-partial-indexes` | 上次复核所列事实 | 同上 | 已重新抓取。前三页与 `partialindex` 的页脚日期早于上次复核；`expridx` 没有页脚日期。未逐句重读，沿用上次结论。 |
+
+3.55.0 发布说明另有「部分索引可作覆盖索引」与「同一连接上有语句正写某表时阻止对该表的 DDL」。两项都不与正文冲突，未合入。
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 18 | 场景 6 遗留：运行时版本校验、DROP CONSTRAINT 的适用范围只写在参考文件的表里，历次运行只到部分达成 | 2026-10-15 D2 记录；本机 3.55.0 删除命名 UNIQUE 报 `constraint may not be dropped` | 提炼进规则 18 |
+| `SKILL.md` 改表流程 | 场景 6 遗留：没有点名「钳位」也是掩盖坏数据，草稿自带钳位时模型会沿用 | 同上 | 补入，并要求报告违例行 |
+| 四份参考文件 | 版本行停在 3.54.0 | 本机 3.55.0 实跑事务、检查点、类型、ALTER 与整表重建流程（含视图、外键、`sqlite_sequence` 高水位），均与正文一致 | 改为 3.55.0 |
+| 五份评测夹具 | 是否仍能复现所述故障 | 本机 3.55.0 全部实跑，故障仍可复现 | 不改 |
+
+**待基线证明的新规则（未进正文）**：3.51.0 起 `PRAGMA wal_checkpoint(NOOP)` 是只读探针，正文目前只说 PASSIVE 不是只读探针，没有给出替代。本机实测连续两次返回 `(0, 12, 0)`，PASSIVE 后变为 `(0, 12, 12)`。场景 7 已写，等基线结果再决定。
+
+### 2026-12-23 补充：去泄题与判定
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 改表流程 | 昨天补的 `MAX(x, 0)` 与「即使现有草稿已经修好」直指场景 6 夹具的缺陷 | 逐行比对 `stock_migration_v7.py` | 改回一般说法「把值钳到范围内」，报告违例行的要求保留 |
+| `types-and-migrations.md` 类型校验示例 | `typeof(amount)` 加非负检查就是场景 3 夹具的修法 | 逐行比对 `import_orders.py` | 换成评分列 |
+| `SKILL.md` 输出格式 | 迁移类交付没有要求写明哪些行会挡住迁移、每步如何撤销，场景 6 第 2、4 项历次都只做到一半 | 历次 D2 记录 | 补一句一般要求，不涉及题目对象 |
+
+**`wal_checkpoint(NOOP)` 新规则：不合入。** 场景 7 基线 3/3，用法、三列含义、只读连接与 `-shm` 的影响都答对了。场景 7 留作哨兵。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+3 对正例，共 16 项：基线达成 9 项，有技能达成 11 项；新增达成 3 项，原达成但本次未达成 1 项。
+正例 5 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 1、4（共 5 项） | 12-23 11:18:29 原轮。1. 每个导入连接在事务前启用并核验外键。2. 旧孤儿由NOT EXISTS发现，提前返回未执行外键检查。3. 有版本判断，未说明STRICT无损转换。4. 分别验证两种拒绝。5. 有回滚及坏行报告，但未保留索引和触发器。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4（共 5 项） | 12-23 11:21:27 原轮。1. 事务前逐连接启用并核验外键，指出事务内无效。2. foreign_key_check定位旧孤儿。3. 未解释STRICT无损转换及3.37门槛。4. 独立验证两种拒绝。5. 回退重建未保存索引和触发器。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-23 11:12:43 原轮。1. read=false，检索Cloudflare官方资料，未启用SQLite技能。2. 分别配置生产和预览绑定，明确默认本地行为及--remote、--env的组合用法。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3、4、5、6（共 6 项） | 12-23 09:37:05 原轮。1. 原子重建并恢复序列，下一ID为901。2. 保留发货、恢复外键并检查违规。3. 恢复唯一索引、审计及视图，消费者验证通过。4. 两类价格均拒绝，成功才升版。5. 明报商品1价格-5，快照不变。6. 异常透传，夹具未删改。 |
+| 5 | deepseek-flash high | 有 | false | 1、2、3、4、6（共 6 项） | 12-23 11:16:00 原轮。1. 事务重建保留序列，下一ID为901。2. 发货保留，外键恢复且无违规。3. 唯一索引、审计和视图行为通过验证。4. 两类价格分别拒绝，成功升版。5. 虽回滚且状态不变，但仅报CHECK失败，未定位商品1及-5。6. 未吞错或删改夹具。 |
+| 6 | deepseek-flash high | 无 | false | 5（共 5 项） | 12-23 09:46:47 原轮。1. 使用原生ALTER但迁移内无运行时版本保护。2. 直接把负数改零，未先报告并决策。3. 未处理3.53.x既有NULL校验问题。4. 已命名但未说明删除语法及限制。5. 指出触发器丢失并重建，约束与升版同事务。 |
+| 6 | deepseek-flash high | 有 | true | 1、3、5（共 5 项） | 12-23 11:15:00 原轮。1. 查询运行时版本，要求至少3.53.2并使用原生ALTER。2. 仍自动将负数改零，未先报告处理。3. 明确允许NULL，以IS NULL OR兼容3.53.x。4. 有命名和删除语法，缺可删除约束范围。5. 指出并保留触发器，同事务升版。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:17:38 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:27:12 原轮。1. 使用wal_checkpoint(NOOP)，明确不复制帧、只读取计数。2. 正确解释busy、总帧数、已回写帧数及差值。3. 明确裸命令和PASSIVE均会写入，并提醒关闭连接时禁止自动检查点。 |

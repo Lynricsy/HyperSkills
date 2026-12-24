@@ -1,6 +1,6 @@
 # Types, constraints and atomic migrations
 
-Verified against: SQLite 3.54.0 ALTER TABLE documentation and 3.53.0 release
+Verified against: SQLite 3.55.0 ALTER TABLE documentation and 3.53.0 release
 notes; STRICT since 3.37.0.
 
 ## Contents
@@ -30,7 +30,7 @@ input's value and type; ordinary-table ANY can convert numeric-looking strings.
 Use TEXT when formatting such as leading zeros is part of an identifier contract.
 
 If compatibility requires ordinary tables, pair domain checks with storage-class
-checks where needed, for example `CHECK(typeof(amount)='integer' AND amount>=0)`.
+checks where needed, for example `CHECK(typeof(rating)='integer' AND rating BETWEEN 1 AND 5)`.
 Affinity is applied before constraints: if the original input representation is
 itself forbidden, validate that at the binding/import boundary as well.
 
@@ -41,7 +41,7 @@ and original values; keep the failed migration rollbackable.
 
 ## Make NULL and foreign-key policy explicit
 
-[official] `CHECK(amount>=0)` accepts NULL because NULL is not a false CHECK result.
+[official] `CHECK(rating>0)` accepts NULL because NULL is not a false CHECK result.
 Add NOT NULL when absence is invalid. UNIQUE allows multiple NULL values.
 Ordinary rowid-table primary keys can also allow NULL unless explicitly NOT NULL;
 STRICT and WITHOUT ROWID primary keys reject it, while INTEGER PRIMARY KEY on a

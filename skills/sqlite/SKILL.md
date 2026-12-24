@@ -4,7 +4,7 @@ description: "Designs and operates embedded SQLite database files, transactions,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -48,7 +48,7 @@ Not covered:
 15. Make NULL policy explicit for CHECK, UNIQUE and non-rowid primary keys; those constraints do not all imply rejection of NULL.
 16. Rebuild schemas atomically with their dependencies and historical AUTOINCREMENT state; copying present rows alone does not preserve the database's contract.
 17. Run foreign-key and integrity checks before committing a rebuild, and consume their results; executing a check does not make returned violations fatal.
-18. Use native ALTER syntax supported by every deployed engine; SQLite 3.53.0 adds ALTER COLUMN SET/DROP NOT NULL and CHECK ADD/DROP CONSTRAINT, not arbitrary type alteration.
+18. Use native ALTER syntax supported by every deployed engine; SQLite 3.53.0 adds ALTER COLUMN SET/DROP NOT NULL and CHECK ADD/DROP CONSTRAINT, not arbitrary type alteration. Check `sqlite_version()` inside the migration, and name every CHECK you add: DROP CONSTRAINT removes only a named CHECK or NOT NULL, never UNIQUE, a key or a foreign key.
 19. Compare query behavior and measured work, not just index presence; a scan can be optimal and EXPLAIN QUERY PLAN text is not a stable machine interface.
 20. Reproduce destructive operations on an isolated representative copy; investigation permission is not permission to migrate, overwrite or stress a production file.
 
@@ -126,7 +126,8 @@ Not covered:
       outside the transaction, restore it afterward on success and failure,
       and never publish with checks failing or enforcement accidentally disabled.
 - [ ] Reject bad data with identifying evidence; do not hide it with `OR IGNORE`,
-      `OR REPLACE`, casts or silent row deletion unless that policy is requested.
+      `OR REPLACE`, casts, clamping values into range or silent row deletion unless
+      that policy is requested. Report the offending rows and the decision they need.
 - [ ] **Gate — atomic consumer contract:** on a scratch copy, exercise valid and
       independently invalid writes, dependent views/triggers and identity issuance;
       on failure verify rows, schema, dependencies, sequence and version unchanged.
@@ -169,5 +170,7 @@ Verification: exact exercised case and resulting invariant; untested limits
 ```
 
 For a migration or restore, also name the preserved schema objects, identity
-state, version marker and the check results that permit publication. Distinguish
-observed evidence from a proposed operational procedure.
+state, version marker and the check results that permit publication. For a
+migration, add which source rows block it, and the statement that would undo each
+schema change together with what that statement cannot undo. Distinguish observed
+evidence from a proposed operational procedure.

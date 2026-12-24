@@ -66,5 +66,14 @@
       "Names the constraint so it can later be removed with `ALTER TABLE stock DROP CONSTRAINT <name>`, and notes that DROP CONSTRAINT only removes named CHECK or NOT NULL constraints, not a primary key, UNIQUE or foreign key",
       "Flags that the draft rebuild would also have dropped the `stock_touch` trigger without recreating it, and keeps the change and `user_version = 7` in one transaction"
     ]
+  },
+  {
+    "skills": ["sqlite"],
+    "query": "A production SQLite 3.55.0 database in WAL mode has a -wal file that keeps growing. I may open a connection to it, but change control forbids anything that writes to the database file, and a checkpoint counts as a write. Without checkpointing, how do I find out through SQL how many frames are in the WAL and how many have already been copied back, and how do I read the result?",
+    "expected_behavior": [
+      "Uses `PRAGMA wal_checkpoint(NOOP)` (available since SQLite 3.51.0), which performs no checkpoint and only returns the counters",
+      "Reads the row as three columns: busy flag, total frames in the WAL, frames already checkpointed, so the gap between the last two is the backlog",
+      "Does not present `wal_checkpoint(PASSIVE)` or the argument-less pragma as read-only, because both copy frames into the database file"
+    ]
   }
 ]
