@@ -87,13 +87,13 @@ Two anti-patterns, both common in ports from Android:
 import { taskpool } from '@kit.ArkTS';
 
 @Concurrent
-function computeTotal(rows: PriceRow[]): number {
+function totalClimb(points: TrackPoint[]): number {
   let sum = 0;
-  for (let i = 0; i < rows.length; i++) { sum += rows[i].qty * rows[i].price; }
+  for (let i = 1; i < points.length; i++) { sum += Math.abs(points[i].alt - points[i - 1].alt); }
   return sum;
 }
 
-const task = new taskpool.Task(computeTotal, rows);
+const task = new taskpool.Task(totalClimb, points);
 const total = await taskpool.execute(task, taskpool.Priority.HIGH);
 ```
 

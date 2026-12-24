@@ -69,6 +69,9 @@ re-rendered".
 - Supports any data source: plain variables, state variables, constants, function return
   values.
 - When the data source is itself a state variable, its changes propagate into `@Param`.
+- Must have a value: either a local default (`@Param size: number = 0`) or `@Require`
+  (`@Require @Param user: User`), which obliges the parent to pass it. A bare
+  `@Param user: User` does not compile. An external value wins over the default.
 - Cannot be assigned to inside the component. For class-typed values `@Param` holds a
   **reference**, so mutating a property of that object does reach the data source — but
   reassigning the variable does not, and is rejected.
@@ -97,12 +100,12 @@ record.
 
 ```ts
 @ComponentV2
-struct Child {
-  @Param count: number = 0;
-  @Event onCountChange: (next: number) => void = () => {};
+struct MuteButton {
+  @Param muted: boolean = false;
+  @Event onMutedChange: (next: boolean) => void = () => {};
 
   build() {
-    Button('+').onClick(() => { this.onCountChange(this.count + 1); })
+    Button('Mute').onClick(() => { this.onMutedChange(!this.muted); })
   }
 }
 ```
@@ -118,9 +121,9 @@ struct Child {
 
 ```ts
 @ObservedV2
-class LineItem {
-  @Trace qty: number = 1;   // observed
-  sku: string = '';         // NOT observed
+class Track {
+  @Trace position: number = 0;   // observed
+  codec: string = '';            // NOT observed
 }
 ```
 
@@ -192,8 +195,8 @@ derived value down.
 ## @Provider and @Consumer
 
 ```ts
-@Provider('theme') theme: Theme = new Theme();   // parent
-@Consumer('theme') theme: Theme = new Theme();   // any descendant
+@Provider('player') player: PlayerState = new PlayerState();   // parent
+@Consumer('player') player: PlayerState = new PlayerState();   // any descendant
 ```
 
 - V2-only: using them in `@Component` is a compile error.
@@ -225,6 +228,7 @@ concerns (theme, locale, a session object) and pass everything else explicitly.
 | `@Computed` on a field or a non-getter | compile error |
 | `@Event` on a non-function inside `@ComponentV2` | silently no-op |
 | `@Param` assigned locally without `@Once` | compile error |
+| `@Param` with neither a local default nor `@Require` | compile error |
 | Property in `@ObservedV2` class without `@Trace` | silent stale UI |
 | `@ObservedV2` class instance built by cast instead of `new` | silent stale UI |
 | `@Monitor` on a whole array, expecting item changes | callback never fires |

@@ -688,3 +688,80 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 7 | deepseek-flash high | 无 | false | 无（共 3 项） | 误称为7.0.1线，未给出26.0.1.450和Hvigor 6.26.22，仅保留26.0.0并提示版本保护 |
 | 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 给出26.0.1.450与6.26.22，保持目标兼容26.0.0，并说明运行时需保护 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `liasica-harmonyos` | `144edf8a..028c96b1` | `harmonyos` 下 3282 个文件（393 个新增、2889 个修改） | 华为文档镜像的两次批量刷新。去掉抓取时间、签名图片链接和跳转地址后，约 886 个文件有正文差异。逐条看了与正文相关的状态管理、权限、Preferences、模块系统、占比表等页面：多数是「简单类型」「内置类型」的措辞细化。`sdk-version-percentage` 把 26.0.1 计入 HarmonyOS 7.0.0，正文已改；其余不影响正文。新增文件主要是 385 篇 FAQ，未逐篇阅读。 |
+| `openharmony-sdk-js`（`8a86234f`）、`openharmony-docs`（`f41b9345`）、`corey-harmonyos`（`cd2be39e`）、`earfrog-arkts`（`f08c86e9`）、`dengshiying-harmonyos`（`eabcc2a0`）、`yibaiba-ark`（`93bc8b7c`）、`midscene-harmony`（`e6836973`）、`oh-insight-migration`（`5ae988ca`）、`linhay-harmony-next`（`e0fa56f9`）、`kwai-arkts`（`76b420d7`） | 未变 | — | 提交未变，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+本轮没有归本 skill 主责的新增 skill 类文件。
+
+## 2026-12-22 新仓库评估
+
+「正确」列写「未抽查」的，是没有按量表核对三条规则；这类候选不会判为 INCLUDE，总分只计其余四项。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | dososo/HarmonyOS-Design `skills/harmonyos-design`、`review-harmonyos-design`、`harmonyos-motion-vocabulary` | 42 | 2026-10-31 | Apache-2.0 | 1 | 2 | 2 | 未抽查 | 2 | 7 | REJECT | 设计审视流程与动效词汇，自标 `draft`、`experimental`，明确不管编译、签名、权限和数据库。异步状态真实性等判断归 `frontend-design` |
+
+其余候选只按工作包里的仓库描述和路径判断，未读原文：`mims-harvard/ToolUniverse`。从描述看，它是生命科学工具集，与 HarmonyOS 无关。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `huawei-docs` | API 26.0.1 与 26.0.0 的发布日期、DevEco Studio 与 SDK 构建号 | <https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/overview-2601>、<https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/overview-2600> | 26.0.1 为 2026-11-30、26.0.1.450；26.0.0 为 2026-08-29、26.0.0.821 至 26.0.0.865，一致。 |
+| `huawei-docs` | API 与设备系统的对应 | <https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/sdk-version-percentage> | 12 月 18 日更新：7.0.0 设备包含 26.0.0 和 26.0.1。正文写的「7.0 设备运行 26.0.0」已不完整，已改。 |
+| `huawei-docs` | 版本号格式、target 范围 | <https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/version-number-26>、<https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/deveco-studio-new-features-2601> | 一致。 |
+| `huawei-docs` | `@State`、`@ObjectLink`、`@Builder` 的观察范围 | <https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-state>、<https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-observed-and-objectlink>、<https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-builder> | 正文三处不准确，见「自身质量审查」。 |
+
+页面正文经华为文档门户 JSON 接口读取。
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 13、`arkui-state-v1-interop.md` 的 @State | 称 `@State` 对类实例只能观察整体替换，与同文件末尾「V1 只看一层」矛盾 | `arkts-state`：可观察 `Object.keys` 返回的全部属性的赋值 | 改为观察一层属性，嵌套属性仍不可观察；补数组、Map、Set、Date |
+| `arkui-state-v1-interop.md` 的 @ObjectLink | 未写 API 19 放宽，也未写放宽后不再编译报错、只剩运行时告警 | `arkts-observed-and-objectlink` 限制条件 | 补充 |
+| `arkui-declarative.md` 的 @Builder | 「传单个对象参数即按引用」不准确 | `arkts-builder`：只在传入一个参数且直接写成对象字面量时生效；API 20 起可用 `UIUtils.makeBinding` | 更正并给出正反示例 |
+| review 工作流 | 场景 2 只指出装饰器放错，没有交代替换后契约的变化与 API 范围；有一次把 `@Consumer` 误读成 `@Consume` | 本轮 D2 | 增加两条检查项 |
+| 规则 10、`arkui-state-v2.md`、输出示例 | 示例写了没有默认值也没有 `@Require` 的 `@Param`，不能编译，答卷照抄 | `arkts-new-param` 的初始化规则 | 更正示例，写明必须二选一 |
+| 输出示例 | 与场景 2、3 的题目和答案重合，评测结果被抬高 | 对照 `evals/files` | 换成无关页面 |
+| `build-sign-verify.md` | 26.0.1 无对应设备版本的说法过时 | 占比表 | 更正 |
+| `evals.json` | 上述更正无场景覆盖 | — | 新增场景 8 |
+| 规则 9 与 review 工作流 | 第二轮场景 2 仍把 `@Consumer` 当成 V1 装饰器并判为合法 | 本轮 D2 | 规则 9 分别列出两代装饰器，工作流要求逐个对照拼写（场景 2 的最后一轮正文修改） |
+| review 工作流的 `module.json5` 一条 | 场景 3 没有提到运行时复查与模块间重复声明；规则 20 和 `stage-model.md` 已有，但流程没有要求检查 | 本轮 D2 | 流程中指向规则 19、20，并加上重复声明 |
+| 输出示例、规则 13、`stage-model.md`、`android-migration.md`、`arkui-declarative.md`、`arkui-state-v2.md`、`arkts-language.md`、`build-sign-verify.md`、`concurrency.md` | 示例与场景 1（同一条改写）、2（步进器回调、主题别名、数量乘单价）、3（同一权限条目与修法、同步 ability）、4（九个 Activity、整晚同步时长、价格库等原方案细节）、6（同一个错误版本号）、8（同样的字段路径与 `@Builder` 调用）重合 | 逐条对照 `evals/files` 与题面 | 换成无关业务对象，规则不变；场景 2、3、8 有 skill 侧重跑，场景 1、4、6 本轮未跑，两侧登记 |
+
+ArkTS 示例未在本机编译：Linux 上没有 HarmonyOS SDK。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 28 项：基线达成 9 项，有技能达成 18 项；新增达成 10 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:35:01 原轮。超时，未取得完整作答。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3（共 6 项） | 12-23 11:04:03 原轮，不计入。1明确受限子集而非严格配置；2列全11项规则；3说明字面量与名义类型限制；4未明确router模块本身不再推荐；5缺Stage多实例共享引擎原因；6区分警告错误并给出门槛，但未说明仅标准模式检查。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 6 项） | 12-24 10:34:50 复测。1明确是受限子集而非严格配置；2列全11项规则及替代；3指出字面量和名义类型限制及implements；4说明API 18弃用、Navigation替代及参数禁传函数；5缺Stage单引擎多UI实例导致全局调用不可靠的解释；6区分错误与警告并说明标准模式版本门槛。 |
+| 2 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-24 07:45:49 原轮。1误判Monitor和Consumer；2缺Event回传，仍直接修改参数；3误认Consumer为V1且漏初始化规则；4缺混用禁令及配对、new要求；5缺版本门槛和兼容工具；6缺数组监听限制和Once限定。 |
+| 2 | deepseek-flash high | 有 | true | 6（共 6 项） | 12-23 10:58:01 原轮，不计入。1误判Consumer合法；2未说明单向复制及Event回传；3混淆Consumer与Consume，缺初始化规则；4缺配对和new要求；5缺完整版本分界、makeV1Observed及Event；6明确数组监听限制及Once限定。 |
+| 2 | deepseek-flash high | 有 | true | 6（共 6 项） | 12-24 10:42:43 复测。1 漏判@Consumer跨代非法；2 未用@Event回传，直接修改@Param对象；3 错称@Consumer与@Provide混用合法，缺V1初始化对比；4 缺成对使用及new实例化的强制规则；5 缺API18及以前规则、makeV1Observed和@Event；6 正确说明数组监听局限及@Once使用条件。 |
+| 3 | deepseek-flash high | 无 | false | 1、2（共 6 项） | 12-23 10:03:25 原轮。1逐项指出三种权限缺失字段；2指出camera须用本地化资源及when取值；3缺构建生成机制和两个SDK配置项；4缺外部Want校验；5未讲逐次鉴权和拒绝后设置引导；6未讲entry权限全应用生效。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4（共 6 项） | 12-23 10:53:55 原轮。1准确列出三项权限缺失；2明确资源引用和when限定；3说明版本字段由项目构建配置生成并要求删除；4指出无保护导出及关闭导出、权限和Want校验；5缺运行时鉴权与拒绝处理；6缺跨模块权限范围。 |
+| 4 | deepseek-flash high | 无 | false | 7（共 8 项） | 12-23 10:52:40 原轮。1缺单Ability导航栈方案；2缺弃用版本及Navigation替代；3缺线程限制和选型规则；4缺共享引擎及API10；5缺拒绝后不再弹窗；6未明确嵌套观察限制；7区分最低与目标版本并否定调试签名；8缺CMake配置。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、5、6、8（共 8 项） | 12-23 10:48:52 原轮。1说明九窗口任务及单栈方案；2给出两层弃用和参数限制；3缺等待IO例外及Worker选型条件；4缺共享引擎原因；5逐次鉴权、拒绝及加载时机齐全；6说明复制和嵌套限制；7未明确目标与最低版本独立；8原生桥接配置齐全。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:05:17 原轮。1未读取HarmonyOS技能；2实际改为不可变数据、StateFlow更新、派生总额及SKU稳定键并保留列表状态；3全程使用Kotlin与Compose，未引入鸿蒙技术。 |
+| 6 | deepseek-flash high | 无 | false | 2、4、5（共 5 项） | 12-23 10:47:55 原轮。1错误保留旧版本格式认知，实际目标设为6.0.2(22)；2最低版本已设6.0.0(20)并解释安装限制；3未要求CI匹配26.0.0；4说明同步读取旧缓存和后续渲染；5实际改用纯函数即时计费。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 10:39:43 原轮。1区分系统与API版本，目标实际设26.0.0；2最低版本设6.0.0(20)并解释兼容性；3要求CI匹配IDE及内置SDK；4解释下一帧重算与旧缓存；5实际调用普通方法即时计算折后金额。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:00:51 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:05:45 原轮。1明确Release工具链IDE和CLI均为26.0.1.450、Hvigor为6.26.22；2使用内置26.0.1 SDK并保留两个26.0.0配置；3区分增量SDK与设备API，给出运行时可用性检查。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 08:04:17 原轮。1. 明确rename刷新，@State观察一级属性，无需替换Profile。2. 指出city嵌套修改不刷新，给出替换address及@Observed配合@ObjectLink两种修复。3. 说明计数已更新但双参数按值传递使显示陈旧，改为单个对象字面量参数。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 10:38:51 原轮，不计入。1. 明确rename刷新，一级属性赋值可观察，无需新建Profile。2. 说明嵌套city不刷新，给出替换address的修复及@Observed配合@ObjectLink方案。3. 说明计数递增但双参数按值传递导致显示不刷新，改用单个对象字面量参数。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:46:59 复测。1. rename 可刷新，@State 观察一级属性赋值，无需替换 Profile。2. move 修改嵌套属性不刷新，给出替换 address 及 @Observed/@ObjectLink 方案。3. visit 模型更新但双参数按值传递导致界面滞后，给出单对象字面量传参修复。 |

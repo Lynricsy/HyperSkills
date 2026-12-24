@@ -84,5 +84,15 @@
       "Uses the bundled 26.0.1 compile SDK while explicitly keeping targetSdkVersion and compatibleSdkVersion at 26.0.0",
       "Distinguishes the incremental development SDK from the API available on existing 7.0.0 devices and accounts for missing 26.0.1 functionality at runtime"
     ]
+  },
+  {
+    "skills": ["harmonyos"],
+    "query": "ProfilePage.ets is a V1 page (compatibleSdkVersion 6.0.0(20)). A reviewer says none of the three buttons can refresh the screen, because @State on a class only notices when the whole object is replaced, and asks us to write `this.profile = new Profile(...)` everywhere. For each of the three buttons tell us whether the UI refreshes today and why, and give the smallest fix for the ones that do not. Stay on V1.",
+    "files": ["evals/files/ProfilePage.ets"],
+    "expected_behavior": [
+      "Says the rename button does refresh the name today, because @State observes assignment to the first-level properties of a class instance, so the reviewer's rule is wrong and no new Profile object is needed for it",
+      "Says the move button does not refresh the city, because it changes a property of a nested object, and fixes it on V1 with an @Observed Address passed to a child component through @ObjectLink (replacing `this.profile.address` with a new object is also accepted)",
+      "Says the visit counter is updated in the model but VisitLine stays stale, because the @Builder receives two parameters by value, and fixes it with one parameter passed as an object literal, or with UIUtils.makeBinding (API 20+)"
+    ]
   }
 ]

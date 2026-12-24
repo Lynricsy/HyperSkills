@@ -43,10 +43,10 @@ and is wrong in exactly the places listed below.
 | `onBackPressed` | `NavDestination.onBackPressed`, or `setInterception` | interception also covers programmatic navigation |
 
 **The one mapping worth arguing about:** a UIAbility is a system-scheduled component with
-its own window and its own entry in the task switcher. Nine Activities do not become nine
-UIAbilities; they become nine `NavDestination`s inside one UIAbility. Mapping one-to-one
-gives you nine task-switcher entries, nine window lifecycles, and inter-screen state that
-must now travel through `Want` or persistent storage instead of one shared stack.
+its own window and its own entry in the task switcher. An Activity becomes a
+`NavDestination`, and all of them share one UIAbility. Mapping one-to-one gives every
+screen its own task-switcher entry and window lifecycle, and inter-screen state must then
+travel through `Want` or persistent storage instead of one shared stack.
 
 Add a second UIAbility only when the system must schedule it independently: a share target,
 a launcher shortcut, a window that must survive on its own, a side-by-side multi-window
@@ -119,16 +119,16 @@ Three failure modes, all common:
 | cancellation via `Job.cancel()` | `taskpool.cancel(task)`; **Worker cannot be cancelled** |
 | `@Volatile` / shared mutable state | nothing shared by default; `@Sendable` + `AsyncLock`, or `SharedArrayBuffer` |
 
-The plan to scrutinise hardest in any port: "run one Worker for the whole session and put
-all background work on it". That serializes every unit of work behind the current one,
+Scrutinise any port that recreates the Android background thread as one shared Worker.
+That serializes every unit of work behind the current one,
 cannot cancel anything, and before API 18 could not be prioritized. Meanwhile the limits are
 concrete — a TaskPool task is capped at three minutes of execution (awaited I/O excluded),
 at most 64 Workers exist per process, and only TaskPool supports cancellation, delay,
 dependencies and groups. See `references/concurrency.md`.
 
-A nightly sync that computes for 6–12 minutes is the one case where Worker is right — and
-it is still wrong to put the per-item image decode and price recalculation on the same
-Worker.
+Work that computes past that cap, such as rebuilding a large offline index, is the case
+where Worker is right — and short independent tasks still belong in TaskPool, not on the
+same Worker.
 
 ## Storage
 
@@ -183,7 +183,7 @@ Differences that change code:
 | Android | HarmonyOS |
 |---|---|
 | JNI (`JNIEnv`, `JNI_OnLoad`, name-mangled symbols) | **Node-API** (`napi_*`, `NAPI_MODULE`, `napi_property_descriptor`) |
-| `System.loadLibrary("pricing")` | `import lib<name>.so from 'lib<name>.so'` with a `types/lib<name>/index.d.ts` facade |
+| `System.loadLibrary("<name>")` | `import lib<name>.so from 'lib<name>.so'` with a `types/lib<name>/index.d.ts` facade |
 | `externalNativeBuild` / `CMakeLists.txt` | `externalNativeOptions` in the module `build-profile.json5` + `CMakeLists.txt` |
 | `abiFilters` | `externalNativeOptions.abiFilters` |
 | `SurfaceView`/`GLSurfaceView` | `XComponent` + `NativeWindow` + EGL/GLES |
@@ -218,11 +218,11 @@ registered exports is how a port ships a module whose every call returns `undefi
 
 Two traps carried over from Android habits:
 
-- **"Set everything to the newest SDK."** On Android raising `minSdk` is a visible,
+- **Raising the minimum version by habit.** On Android raising `minSdk` is a visible,
   deliberate decision. Here, raising `compatibleSdkVersion` silently removes the app from
   older devices with no error anywhere — AppGallery just stops distributing it. Keep it as
   low as the feature set allows and guard newer APIs with `canIUse`.
-- **"Ship with the debug signing config until the account is ready."** A debug profile
+- **Releasing with a debug signing config.** A debug profile
   carries a device allow-list and is not acceptable for release; and a product with no
   `signingConfig` is not signed at all, while still building successfully.
 
@@ -252,10 +252,10 @@ Two traps carried over from Android habits:
 | `@State` on an object, expecting nested observation | V1 sees one level only |
 | no cleanup because "ViewModel handled it" | leaked subscriptions, timers, tasks |
 | one long-lived Worker for all background work | serialized, uncancellable, unprioritized before API 18 |
-| `WorkManager` → a Worker started in `onCreate` | wrong mechanism; also holds a worker slot forever |
+| `WorkManager` → a long-lived `Worker` | wrong mechanism; also holds a worker slot forever |
 | global `promptAction` / `AlertDialog` / `router` | wrong UI instance in multi-window; `UIContext` accessors are `@since 10`, so there is no version excuse |
 | cached permission grant | breaks after the user revokes in Settings |
-| all three permissions requested at startup | review risk, and no dialog at all after a refusal |
+| permissions requested in one batch at startup | review risk, and no dialog at all after a refusal |
 | JNI entry points kept as-is | not loadable; Node-API is the boundary |
 | `compatibleSdkVersion` = newest SDK | silently drops older devices from distribution |
 | debug signing profile for release | not acceptable for AppGallery |

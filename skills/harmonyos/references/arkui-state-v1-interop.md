@@ -53,8 +53,12 @@ Multiple decorators on one variable are forbidden; the only exceptions are `@Wat
 - Cannot decorate a `Function`-typed variable. Before API 23 that threw at runtime; since
   **API 23** it is a compile error. If you are on an older SDK and a callback is arriving
   through `@State`, you have a latent runtime failure, not a working pattern.
-- Observes value changes for primitives, and whole-object replacement for classes. It does
-  **not** observe nested properties.
+- Observes value changes for primitives. For a class instance or object it observes
+  reassignment **and** assignment to its own properties (everything `Object.keys` returns),
+  with no `@Observed` needed. It does **not** observe a property of an object nested inside.
+- For `Array`, `Map`, `Set` and `Date` it observes reassignment and the mutating calls
+  (`push`, `splice`, `set`, `setMonth`, …). For an array it also sees `arr[i] = x`, but not
+  `arr[i].prop = x`.
 
 ## @Prop, @Link
 
@@ -100,6 +104,12 @@ a deep one:
 // @State father: Father  ->  changing father.son.name does NOT re-render.
 // Break the nesting apart: a child component takes @ObjectLink son: Son.
 ```
+
+Before **API 19** `@ObjectLink` accepts only an instance of an `@Observed` class; anything
+else is a compile error. From API 19 it also accepts a plain class, interface or built-in
+value, but the change is only observed when the value is an `@Observed` instance or the
+result of `UIUtils.makeV1Observed()`. Otherwise you get a runtime warning in the log and a
+stale UI, where an older SDK would have refused to build.
 
 So every nesting level you want to observe needs its own component with an `@ObjectLink`.
 The component tree ends up shaped by the data model, which is the structural complaint that

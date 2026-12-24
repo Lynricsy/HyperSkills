@@ -123,8 +123,13 @@ Two related traps:
 ## @Builder, @LocalBuilder, @BuilderParam
 
 - `@Builder` declares a reusable UI fragment, either as a global function or a component
-  method. Parameters are passed by value for primitives; to get by-reference behaviour pass
-  a single object parameter.
+  method. The UI inside it refreshes on a state change only when the call passes **exactly
+  one parameter, written as an object literal**: `Badge({ count: this.count })`.
+  Any other call form passes values and stays stale. For several
+  parameters, wrap each in `UIUtils.makeBinding(() => this.count)` and type it
+  `Binding<number>` (API 20+).
+- Do not assign to a parameter's properties inside a `@Builder`; it throws at runtime.
+  Pass `makeBinding` a write callback and type it `MutableBinding<T>` instead.
 - `@LocalBuilder` preserves the parent-child component relationship, which matters when the
   fragment reads the component's state — a plain `@Builder` passed around can lose it.
 - `@BuilderParam` is the slot: a component declares `@BuilderParam content: () => void` and

@@ -157,7 +157,7 @@ allowances.
 | `f(...args)` | Pass an array parameter, or list the arguments. Spread works only in two places: into a rest parameter, and copying an array (or array subclass / typed array) into an array literal |
 | `for (const k in obj)` | `for (const k of Object.keys(obj))`, or iterate a `Map` |
 | `'k' in obj` | An explicit optional field plus `obj.k !== undefined`, or `instanceof` |
-| `setTimeout(function () { … })` | `setTimeout(() => { … })` |
+| `rows.sort(function (a, b) { … })` | `rows.sort((a, b) => { … })` |
 | a nested `function` | A top-level function, a class method, or an arrow function held in a `const` |
 | `throw 'boom'` | `throw new Error('boom')` |
 | `const S = ['a','b'] as const` | `enum S { A = 'a', B = 'b' }` |

@@ -4,7 +4,7 @@ description: "Develops HarmonyOS NEXT apps with ArkTS, ArkUI and DevEco tooling.
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: platform
 ---
 
@@ -73,11 +73,15 @@ work on this platform.
    framework rebuild and remount items on insert or delete, discarding component state and
    scroll position. Use `LazyForEach` with an `IDataSource` for long or remote lists;
    `ForEach` builds every child eagerly. `[official]`
-9. One component belongs to exactly one state-management generation. V1 decorators inside
-   `@ComponentV2`, and V2 decorators inside `@Component`, are compile errors — not
-   degraded behaviour. `[verified]`
-10. In V2, `@Param` is the input and `@Event` is the output. `@Param` cannot be written
-    locally, so a child that must change parent state takes an `@Event` callback. V1
+9. One component belongs to exactly one state-management generation. A V1 decorator inside
+   `@ComponentV2`, or a V2 one inside `@Component`, is a compile error, not degraded
+   behaviour. V1: `@State` `@Prop` `@Link` `@ObjectLink` `@Provide` `@Consume` `@Watch`.
+   V2: `@Local` `@Param` `@Once` `@Event` `@Provider` `@Consumer` `@Monitor` `@Computed`.
+   `[verified]`
+10. In V2, `@Param` is the input and `@Event` is the output. A `@Param` needs a local
+    default or `@Require` (`@Require @Param user: User`), otherwise it does not
+    compile. It cannot be written locally, so a child that must change parent state takes
+    an `@Event` callback. V1
     state decorators do not accept function-typed values at all: `@State` on a function
     threw at runtime before API 23 and is a compile error from API 23. `[verified]`
 11. `@Once` is legal only paired with `@Param` inside `@ComponentV2`; `@Provider`/
@@ -86,9 +90,10 @@ work on this platform.
 12. `@ObservedV2` and `@Trace` only work as a pair, only on instances created with `new`,
     and only observe properties actually marked `@Trace`. A `@Trace`-less property in an
     `@ObservedV2` class is silently unobserved — a stale UI with no error. `[verified]`
-13. V1 cannot observe nested class properties at all: `@State` on an object sees
-    whole-object replacement only, and reaching a nested level needs `@Observed` plus
-    `@ObjectLink`. Prefer `@ObservedV2`/`@Trace` (API 12+) for new model classes.
+13. V1 observes one level: `@State` on a class instance sees reassignment **and**
+    assignment to its own properties (`this.song.title = …`), but not a property of a
+    nested object (`this.song.album.year = …`). Each nested level needs `@Observed`
+    plus `@ObjectLink`. Prefer `@ObservedV2`/`@Trace` (API 12+) for new model classes.
     `[verified]`
 14. Mixing generations is version-gated. The old mixed-use rules apply to API 18 and
     earlier; from **API 19** use `UIUtils.enableV2Compatibility()` when passing V1 state
@@ -174,11 +179,19 @@ work on this platform.
       traced, which decorator receives it, which generation each component belongs to.
       A stale UI is almost always a missing `@Trace` or a crossed generation, not a
       rendering bug.
+- [ ] Go through every decorated line in the file, legal ones included: look its exact
+      spelling up in the two lists of rule 9, compare with the generation of the enclosing
+      struct, and state legal or illegal. One letter separates `@Provide` from `@Provider`.
+- [ ] For a decorator in the wrong generation, give the replacement **and** the contract
+      that changes with it (rules 10-11): `@Param` is read-only, so write-back needs an
+      `@Event` callback; `@Provider`/`@Consumer` are initialized locally, never by the
+      parent. Name the API range the fix holds for: up to 18, or 19 and later (rule 14).
 - [ ] Check every async boundary for a global ArkUI call (rule 15) and every resource —
       subscriptions, timers, `ResultSet`, file handles, controllers — for an owner that
       releases it.
-- [ ] Check `module.json5` separately: permission completeness, `exported` abilities,
-      hand-edited generated fields.
+- [ ] Check `module.json5` separately: `exported` abilities, hand-edited generated fields,
+      permissions repeated across `entry` and `feature` modules, and for each `user_grant`
+      permission both halves, declaration and runtime handling (rules 19-20).
 - [ ] Report only findings with a reachable trigger and a concrete impact. A text match is
       a lead, never a finding; read the whole function and its callers before reporting.
 - [ ] **Gate:** every finding carries `path:line`, the trigger, the impact, and a fix; and
@@ -254,20 +267,16 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-entry/src/main/ets/pages/CartPage.ets
-  L31 blocking - @Prop and @Link inside a @ComponentV2 struct. V1 decorators are rejected
-       in V2 components, so this does not compile on any API version.
-       before: @Prop line: LineItem / @Link total: number
-       after:  @Param line: LineItem / @Param total: number + @Event onTotalChange
-  L18 blocking - @Observed Cart holds a plain LineItem[]; qty changes are never observed,
-       so the total stays stale. Move the model to @ObservedV2 + @Trace.
-  L52 important - @Monitor('cart.lines') cannot see item-level changes in an array.
-       Watch the traced property, or recompute through @Computed.
+entry/src/main/ets/data/TrackStore.ets
+  L37 blocking - the ResultSet is not closed on the early return, so each miss leaks a
+       read connection until queries block. Holds for every supported API version.
+       before: if (rs.rowCount === 0) { return null }
+       after:  close rs in `finally`, so every path releases it
+  L58 important - the sandbox path is hardcoded; build it from the Context that owns the file.
+  L12 minor - LEGACY_TABLE is never read; delete it.
 
-entry/src/main/module.json5
-  L62 blocking - ohos.permission.LOCATION is user_grant with no reason and no usedScene;
-       release verification rejects the package.
-  ✓ ohos.permission.INTERNET is system_grant, no reason needed.
+entry/oh-package.json5
+  ✓ pass
 ```
 
 Severities: `blocking` (does not compile, crashes, loses data, fails release verification,

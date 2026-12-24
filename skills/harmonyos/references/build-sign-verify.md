@@ -32,7 +32,7 @@ Line Tools of the same build.
 
 | API version (`build-profile` value) | Device OS release | API Release date | DevEco Studio | Hvigor |
 |---|---|---|---|---|
-| `26.0.1` | Incremental SDK, no separate device release listed | 2026-11-30 | 26.0.1.450 | 6.26.22 |
+| `26.0.1` | HarmonyOS 7.0.0 (same as `26.0.0`) | 2026-11-30 | 26.0.1.450 | 6.26.22 |
 | `26.0.0` | HarmonyOS 7.0.0 | 2026-08-29 | 26.0.0.821 → 26.0.0.865 | 6.26.4 → 6.26.9 |
 | `6.1.1(24)` | HarmonyOS 6.1.0 | 2026-05-26 | 6.1.1.280 → 6.1.1.440 | 6.24.2 → 6.24.6 |
 | `6.1.0(23)` | HarmonyOS 6.1.0 | 2026-04-20 | 6.1.0.818 → 6.1.0.860 | 6.23.4 → 6.23.7 |
@@ -60,10 +60,11 @@ Three things follow, and all are easy to get wrong:
   (`"6.1.1(24)"`) and OpenHarmony used a number (`24`). Later versions use the same
   `X.Y.Z` form; `deviceInfo.apiAvailable(version)`, itself available only from `26.0.0`,
   accepts both forms at runtime.
-- **The device OS release is not the API version.** HarmonyOS 7.0 devices run API
-  `26.0.0`, and HarmonyOS 6.1.0 devices run either `6.1.0(23)` or `6.1.1(24)`. Never write
-  `"7.0.0"` or a `"7.0.0(26)"`-style string into `build-profile.json5`; there is no such API
-  version. On a device, the API version is shown under Settings > About.
+- **The device OS release is not the API version.** HarmonyOS 7.0.0 devices run API
+  `26.0.0` or `26.0.1`, and HarmonyOS 6.1.0 devices run `6.1.0(23)` or `6.1.1(24)`, so the
+  OS name alone never proves that an API is present. Never write
+  the OS release into `build-profile.json5`, alone or with a number in brackets; there is no
+  such API version. On a device, the API version is shown under Settings > About.
 - **A release-stage label is not an API level.** "HarmonyOS 6.0.2 Release" is API 22
   Release. Naming and API level are separate axes.
 
@@ -82,7 +83,7 @@ Shape of the file (project root):
     "products": [ {
       "name": "default",                     // a product named "default" must exist
       "signingConfig": "default",            // omitted => the product is NOT signed
-      "bundleName": "com.example.shopdemo",
+      "bundleName": "com.example.trailmap",
       "compatibleSdkVersion": "6.0.0(20)",
       "targetSdkVersion": "6.0.0(20)",
       "runtimeOS": "HarmonyOS",              // or "OpenHarmony"
@@ -298,7 +299,7 @@ device from screenshots with Midscene's HarmonyOS CLI:
 
 ```bash
 npx -y @midscene/harmony@1 connect [--deviceId <id>]
-npx -y @midscene/harmony@1 launch --uri com.example.shopdemo
+npx -y @midscene/harmony@1 launch --uri com.example.trailmap
 npx -y @midscene/harmony@1 runhdcshell --command "hidumper -s RenderService -a screen"
 ```
 

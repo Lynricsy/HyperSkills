@@ -192,9 +192,9 @@ not to move it to `app.json5`. See
 "requestPermissions": [
   { "name": "ohos.permission.INTERNET" },
   {
-    "name": "ohos.permission.LOCATION",
-    "reason": "$string:location_permission_reason",
-    "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" }
+    "name": "ohos.permission.MICROPHONE",
+    "reason": "$string:microphone_reason",
+    "usedScene": { "abilities": ["RecorderAbility"], "when": "inuse" }
   }
 ]
 ```
@@ -232,15 +232,14 @@ The contract for a `user_grant` permission:
 The four rules that break naive implementations:
 
 - **Re-check before every protected call.** The user can revoke a permission in Settings
-  at any time, so a previously granted status does not persist. Caching the grant in
-  `Preferences` and trusting the cache is the canonical bug: the call fails later with an
-  error the code is not expecting.
+  at any time, so a previously granted status does not persist. Trusting a stored copy of
+  the grant is the canonical bug: the call fails later with an error the code is not
+  expecting.
 - **Once the user has refused, the dialog does not appear again.** `requestPermissionsFromUser`
   returns without showing anything. The app must explain and route the user to the settings
   dialog (`requestPermissionOnSetting`) instead of re-prompting in a loop.
-- **Do not request on startup.** Ask at the point of use with the rationale visible;
-  bundling three requests into `onWindowStageCreate` reads as harvesting and is a review
-  risk as well as a UX one.
+- **Do not request on startup.** Ask at the point of use with the rationale visible; a
+  batch of requests at launch reads as harvesting and is a review risk as well as a UX one.
 - **If you must request in `onWindowStageCreate`, wait for the UI.** The request has to
   happen after `loadContent()`/`setUIContent()` completes, or from inside its callback —
   there is no UI to host the dialog before that.
@@ -254,8 +253,8 @@ failure.
 `"exported": true` means **any application on the device can start this component**. For
 each exported ability, three questions:
 
-1. Does it need to be exported at all? The launcher entry does; a sync worker almost
-   certainly does not. `exported: false` is the fix.
+1. Does it need to be exported at all? The launcher entry does; an ability that only your
+   own code starts does not. `exported: false` is the fix.
 2. If it must be exported, is it guarded — by a permission entry on the ability, or by
    validating the caller?
 3. Is every field of the incoming `Want` validated before use? Treat `parameters`, `uri`
