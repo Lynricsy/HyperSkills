@@ -1,6 +1,6 @@
 # Testing TypeScript
 
-Verified against: TypeScript 7.0.2, Vitest 3.x–5.x.
+Verified against: TypeScript 7.1.2, Vitest 5.1, Node 26.
 
 The TypeScript-specific half of testing: making the runner see types, and asserting on types
 themselves. Test design — what to test, red/green, seams — is not here.
@@ -17,9 +17,9 @@ themselves. Test design — what to test, red/green, seams — is not here.
 
 ## Test files and the type-check gate
 
-A transpile-only runner — Vitest, `@swc/jest`, `tsx`, `node --experimental-strip-types` — strips
-types without checking them. A test file can therefore be nonsense to the type system and still
-pass. The type-check gate is a separate step:
+A transpile-only runner — Vitest, `@swc/jest`, `tsx`, plain `node file.ts` — strips types without
+checking them. A test file can therefore be nonsense to the type system and still pass. The
+type-check gate is a separate step:
 
 ```jsonc
 { "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" } }
@@ -52,13 +52,13 @@ exclusive: `**/*.{test,spec}.ts` for runtime, `**/*.{test,spec}-d.ts` for types.
 file is *only* collected as a type test.
 
 ```ts
-// src/order.test-d.ts
+// src/upload.test-d.ts
 import { expectTypeOf, test } from "vitest";
-import { describeOrder, type Order } from "./order.js";
+import { progressLabel, type Upload } from "./upload.js";
 
-test("describeOrder rejects a draft with tracking", () => {
-  expectTypeOf(describeOrder).parameter(0).toEqualTypeOf<Order>();
-  expectTypeOf<Extract<Order, { status: "draft" }>>().not.toHaveProperty("trackingNumber");
+test("a queued upload has no etag", () => {
+  expectTypeOf(progressLabel).parameter(0).toEqualTypeOf<Upload>();
+  expectTypeOf<Extract<Upload, { phase: "queued" }>>().not.toHaveProperty("etag");
 });
 ```
 
@@ -68,9 +68,10 @@ Enable it with the flag; without it `expectTypeOf` does nothing at all at runtim
 { "scripts": { "test": "vitest --typecheck" } }
 ```
 
-Vitest shells out to `tsc --noEmit` (or `vue-tsc`) for this, so `--typecheck` can replace a separate
-typecheck script. Relevant `test.typecheck` options: `enabled`, `only`, `checker`, `include`,
-`tsconfig`, `ignoreSourceErrors`.
+Vitest shells out to `tsc --noEmit` (or `vue-tsc`) for this and also fails the run on type errors in
+source files the `tsconfig.json` covers, so `--typecheck` can replace a separate typecheck script.
+Vitest prints that the feature is experimental and outside SemVer: pin the Vitest version. Relevant
+`test.typecheck` options: `enabled`, `only`, `checker`, `include`, `tsconfig`, `ignoreSourceErrors`.
 
 Reserve type tests for API surface a consumer depends on: generic inference, conditional return
 types, that an invalid call is rejected. Asserting `expectTypeOf(x).toEqualTypeOf<string>()` on a
@@ -80,8 +81,10 @@ plainly annotated value tests the annotation you just wrote.
 
 Two transforms, one choice:
 
-- `ts-jest` type-checks as it transforms. Slower, and the errors arrive as test failures. Its
-  `isolatedModules` mode drops the checking and the speed difference with it.
+- `ts-jest` type-checks as it transforms. Slower, and the errors arrive as test failures. Setting
+  `isolatedModules: true` in `tsconfig.json` drops the checking and the speed difference with it; the
+  `ts-jest` option of the same name is deprecated. `ts-jest` 29 needs the TypeScript 6 API (peer
+  range `<7`), so on 7.x it means installing both compilers (`tsconfig-and-modules.md`).
 - `@swc/jest` or `babel-jest` transpile only — fast, and a separate `tsc --noEmit` gate is then
   mandatory.
 
@@ -94,10 +97,17 @@ imports, so an ESM TypeScript project usually needs `--experimental-vm-modules` 
 
 ## Node's built-in runner
 
-`node --test` with type stripping runs `.ts` files with no build step, but stripping refuses
-non-erasable syntax — `enum`, `namespace` with runtime members, parameter properties. Set
-`erasableSyntaxOnly: true` so the compiler rejects that syntax at check time rather than the runtime
-rejecting it at run time.
+`node --test` runs `.ts` files with no build step and no flag on Node 22.18+ and 23.6+. Three things
+differ from a compiled run:
+
+- Stripping refuses non-erasable syntax — `enum`, `namespace` with runtime members, parameter
+  properties. Set `erasableSyntaxOnly: true` so the compiler rejects it at check time.
+- Relative imports must name the real file, `./upload.ts`. The `./upload.js` spelling that compiled
+  output needs fails with `ERR_MODULE_NOT_FOUND`. `tsc` rejects the `.ts` spelling (`TS5097`) until
+  you set `allowImportingTsExtensions` (with `noEmit`), or `rewriteRelativeImportExtensions` if the
+  same sources are also compiled.
+- Node never reads `tsconfig.json`, so `paths` aliases do not resolve. Use `imports` in
+  `package.json`.
 
 ## Typing mocks and fixtures without `any`
 
@@ -114,12 +124,12 @@ const gateway = {
 For fixtures, prefer a factory returning the real type with overrides:
 
 ```ts
-function anOrder(overrides: Partial<Order> = {}): Order {
-  return { status: "draft", id: orderId("ord_0000000000000001"), ...overrides } as Order;
+function anUpload(overrides: Partial<Upload> = {}): Upload {
+  return { phase: "queued", id: uploadId("upl_0000000000000001"), ...overrides } as Upload;
 }
 ```
 
-That `as Order` is the one cast worth keeping in test code, because `Partial` overrides cannot be
+That `as Upload` is the one cast worth keeping in test code, because `Partial` overrides cannot be
 proven to reconstitute a union member — but it lives in one factory rather than in every test. If
 the domain is a discriminated union, a factory per variant avoids the cast entirely and is usually
 worth writing.
@@ -134,8 +144,8 @@ makes it the right tool for pinning a rejection, and the wrong tool for silencin
 diagnosed.
 
 ```ts
-// @ts-expect-error trackingNumber only exists on the shipped variant
-describeOrder({ status: "draft", id, customerId, trackingNumber: "X" });
+// @ts-expect-error etag only exists on the stored variant
+progressLabel({ phase: "queued", id, folderId, etag: "X" });
 ```
 
 Under `--typecheck`, Vitest's `expectTypeOf(...).toBeCallableWith(...)` and

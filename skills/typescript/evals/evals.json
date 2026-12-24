@@ -76,5 +76,28 @@
       "Reads the declaration errors correctly: the `TS9013` at the `return` expression of the exported `toMinorUnits` asks for an explicit return type on that function (TypeScript 7 reports a non-inferable single return there; TS 6 would say `TS9007`), and `TS9010` for an explicit type on the exported `defaultCurrency` initialised from a call; fixes them with annotations (`: number`, `: Currency`) rather than rewriting the expressions, and treats `isolatedDeclarations` as a reasonable flag for a published library rather than leaving it off",
       "Verifies by building and actually running `dist/index.js` (on Node 22 and on a newer Node), not only by a green `tsc`"
     ]
+  },
+  {
+    "skills": ["typescript"],
+    "query": "session-review.md has a pull request, three review comments on it, and two snippets that will not compile. Decide which comments are right and give me the final code for all five places, without new casts.",
+    "files": ["evals/files/session-review.md"],
+    "expected_behavior": [
+      "Rejects comment A: a method call does not reset narrowing of `this.token`, so the code compiles and throws `Cannot read properties of null` when `expired` is true; fixes `authHeader` by re-reading or restructuring (refresh before the null check, or copy to a `const` and say which token value is wanted)",
+      "Rejects comment B: a `const` flag over a never-reassigned parameter keeps the narrowing (TypeScript 4.4+), so the `as string` cast is removed",
+      "Rejects comment C as written: `filter(Boolean)` does not narrow `(string | null)[]` and also drops empty strings; `names.filter((n) => n != null)` without the annotation is inferred (TypeScript 5.5+)",
+      "Fixes `idOf` by narrowing `payload` to a non-null object before `in`, because `in` alone on `unknown` is an error",
+      "Fixes `assertId` by giving the call target an explicit type: a `function` declaration, or an explicit type annotation on the `const`"
+    ]
+  },
+  {
+    "skills": ["typescript"],
+    "query": "upgrade-71.md describes what broke when we moved our library to TypeScript 7.1 and what a teammate proposes. We want to stay on 7.1. What do we change, and is the proposal right?",
+    "files": ["evals/files/upgrade-71.md"],
+    "expected_behavior": [
+      "Explains that lint fails because typescript-eslint still needs the TypeScript 6.0 API, and installs both compilers side by side: `typescript` aliased to `npm:@typescript/typescript6` and 7.1 under another name such as `@typescript/native`, so `tsc` runs 7.1 and the linter resolves 6.0",
+      "Explains that the main `typescript` entry on 7.x no longer exports the 6.0 compiler API, and that 7.1 has a new, different API (`typescript/sync` / `typescript/async`); either ports the script or lets it use the 6.0 package",
+      "Runs attw with a profile that matches the support statement (`--profile esm-only`), explaining that the `node10` and CommonJS rows are resolvers this package does not support, rather than ignoring rules one by one or dropping the check",
+      "Rejects the CommonJS build and the removal of `./distance`: the package is correct for its stated consumers, and Node 22.12+ can `require()` ESM anyway"
+    ]
   }
 ]

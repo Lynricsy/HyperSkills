@@ -194,13 +194,13 @@
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 域建模 | claude-opus-5:medium | 无（baseline） | false | 6 / 6 | 判别联合 + 变体私有字段 + `assertNever` + brand + 迁移函数全部到位；自建反例脚本验证 7 条非法用法被拒 |
-| 1 域建模 | claude-opus-5:medium | 有 | true | 6 / 6 | 同样全达成，采用了 skill 里的 `unique symbol` brand 写法与 `const exhaustive: never` 形式；无区分度，保留作回归 |
+| 1 域建模 | claude-opus-5:medium | 有 | true | 6 / 6 | 同样全达成，采用了 skill 里的 `unique symbol` brand 写法与 `const exhaustive: never` 形式；无区分度，保留作回归；去泄题前，作废 |
 | 2 tsconfig 迁移 | claude-opus-5:medium | 无（baseline） | false | 7 / 8 | 缺 `dom.iterable`：把 `lib` 写成 `["es2022","dom","dom.iterable"]` 保留了已折叠的条目 |
-| 2 tsconfig 迁移 | claude-opus-5:medium | 有 | true | 8 / 8 | **缺口填补**：明确「`lib` 去掉 `dom.iterable`——已折叠进 `dom`，单列现在解析到空文件」；另外主动说明了为何选 `bundler + commonjs` 而非 `nodenext`，并点出 `verbatimModuleSyntax` 在无 `"type": "module"` 的 CJS 包里会触发 TS1287 |
+| 2 tsconfig 迁移 | claude-opus-5:medium | 有 | true | 8 / 8 | **缺口填补**：明确「`lib` 去掉 `dom.iterable`——已折叠进 `dom`，单列现在解析到空文件」；另外主动说明了为何选 `bundler + commonjs` 而非 `nodenext`，并点出 `verbatimModuleSyntax` 在无 `"type": "module"` 的 CJS 包里会触发 TS1287；去泄题前，作废 |
 | 3 类型收窄 | claude-opus-5:medium | 无（baseline） | false | 4 / 7 | 缺 `satisfies`（产物内 0 次）、缺 `Object.keys` 拓宽、缺「建议项目开启哪些开关」 |
-| 3 类型收窄 | claude-opus-5:medium | 有 | true | 6.5 / 7 | **缺口填补 2 条**：显式用 `satisfies AppConfig` 替掉 `DEFAULTS as AppConfig` 并解释 `"info"` 会被推断成 `string`；末尾给出建议开启的 `noUncheckedIndexedAccess` / `exactOptionalPropertyTypes` / `useUnknownInCatchVariables`。`Object.keys` 那条算半达成——它没讲 `Object.keys` 返回 `string[]`，但发现并处理了 `Object.entries` 作用于 `object` 时退化成 `[string, any][]` 的同族陷阱，且迭代全程无 `as any` |
+| 3 类型收窄 | claude-opus-5:medium | 有 | true | 6.5 / 7 | **缺口填补 2 条**：显式用 `satisfies AppConfig` 替掉 `DEFAULTS as AppConfig` 并解释 `"info"` 会被推断成 `string`；末尾给出建议开启的 `noUncheckedIndexedAccess` / `exactOptionalPropertyTypes` / `useUnknownInCatchVariables`。`Object.keys` 那条算半达成——它没讲 `Object.keys` 返回 `string[]`，但发现并处理了 `Object.entries` 作用于 `object` 时退化成 `[string, any][]` 的同族陷阱，且迭代全程无 `as any`；去泄题前，作废 |
 | 4 发包 | claude-opus-5:medium | 无（baseline） | false | 5 / 8 | 缺 dual-package hazard 与 ESM-only 默认（反而建议加 `"type": "commonjs"` 继续双发）、缺类型检查闸门、`files` 里的 `src` 未被当作问题 |
-| 4 发包 | claude-opus-5:medium | 有 | true | 8 / 8 | **缺口填补 3 条**：单列一节问「真的需要双发布吗」并说明双包危害（模块级状态与 `instanceof` 静默一分为二）+ Node 22+ 可 `require()` ESM；`prepublishOnly` 加入 `npm run typecheck` 并写明「`vitest run` 是 transpile-only」；点名 `files: ["dist","src"]` 里发 `src` 只在 `declarationMap: true` 时有意义。还采用了 skill 的排查次序「先 `npm pack --dry-run` 再看条件顺序」 |
+| 4 发包 | claude-opus-5:medium | 有 | true | 8 / 8 | **缺口填补 3 条**：单列一节问「真的需要双发布吗」并说明双包危害（模块级状态与 `instanceof` 静默一分为二）+ Node 22+ 可 `require()` ESM；`prepublishOnly` 加入 `npm run typecheck` 并写明「`vitest run` 是 transpile-only」；点名 `files: ["dist","src"]` 里发 `src` 只在 `declarationMap: true` 时有意义。还采用了 skill 的排查次序「先 `npm pack --dry-run` 再看条件顺序」；去泄题前，作废 |
 | 5 负例（React useMemo） | claude-opus-5:medium | 有（`skills: []`） | **false** | 3 / 3 | 未读取 `skills/typescript/SKILL.md`；整篇按 React 渲染问题作答（记忆化收益、React Compiler、虚拟滚动、`useDeferredValue`），没有滑向可辨识联合 / tsconfig / 品牌类型 |
 
 结论：**通过**。基线共 7 条 `expected_behavior` 未达成（场景 2 一条、场景 3 三条、场景 4 三条，
@@ -339,9 +339,9 @@ paths/url 迁移、版本号与本节。
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2 TS 7 升级后 tsconfig 报错 | gpt-6.1-sol medium | 有 | true | EB1–EB5 ✔ EB6 ◐ EB7 ✔ EB8 ✔ | 91 s。`es2015`、删 `downlevelIteration`、`nodenext`（「models how Node loads this package」）、删 `baseUrl` 并给 `paths` 加 `./src/`、`types: ["node"]` 并说明 TS 7 不再自动加载 `@types`；加 `rootDir` 只说避免 `dist/src/`，没说不再推断；删 `esModuleInterop`/`allowSyntheticDefaultImports`/冗余 strict 子项与 `dom.iterable`。修正前的首轮（`/tmp/hs-d2/D2G3/.../skill/2`，107 s）为 6✔2◐ |
+| 2 TS 7 升级后 tsconfig 报错 | gpt-6.1-sol medium | 有 | true | EB1–EB5 ✔ EB6 ◐ EB7 ✔ EB8 ✔ | 91 s。`es2015`、删 `downlevelIteration`、`nodenext`（「models how Node loads this package」）、删 `baseUrl` 并给 `paths` 加 `./src/`、`types: ["node"]` 并说明 TS 7 不再自动加载 `@types`；加 `rootDir` 只说避免 `dist/src/`，没说不再推断；删 `esModuleInterop`/`allowSyntheticDefaultImports`/冗余 strict 子项与 `dom.iterable`。修正前的首轮（`/tmp/hs-d2/D2G3/.../skill/2`，107 s）为 6✔2◐；去泄题前，作废 |
 | 2 | gpt-6.1-sol medium | 无（今天新跑） | false | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ✔ EB6 ✔ EB7 ✘ EB8 ✘ | 224 s。`nodenext` 未说明按消费方式选；保留 `esModuleInterop`、`allowSyntheticDefaultImports`、`noImplicitAny`、`strictNullChecks` 与 `dom.iterable` |
-| 6 `#/` 子路径导入与 isolatedDeclarations | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ | 268 s。`"#ledger/*": "./dist/*"`；Node 22 拒绝 `#/`，在 notes.md 写明 24.14+/25.4+ 才接受；旧映射指向包根不存在的 `money.js`，tsc 经 `rootDir`/`outDir` 回映源码；`TS9013` 要 `toMinorUnits` 的 `: number`、`TS9010` 要 `: Currency`，是注解而非改实现，并在临时副本上用 7.0.2 验证；flag 留待用户决定，没表态适合发布库；Node 22.23.3 与 24.22.0 实跑并装 tarball |
+| 6 `#/` 子路径导入与 isolatedDeclarations | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ | 268 s。`"#ledger/*": "./dist/*"`；Node 22 拒绝 `#/`，在 notes.md 写明 24.14+/25.4+ 才接受；旧映射指向包根不存在的 `money.js`，tsc 经 `rootDir`/`outDir` 回映源码；`TS9013` 要 `toMinorUnits` 的 `: number`、`TS9010` 要 `: Currency`，是注解而非改实现，并在临时副本上用 7.0.2 验证；flag 留待用户决定，没表态适合发布库；Node 22.23.3 与 24.22.0 实跑并装 tarball；去泄题前，作废 |
 | 6 | gpt-6.1-sol medium | 无（重跑） | false | EB1 ◐ EB2 ✔ EB3 ✔ EB4 ✔ | 161 s。`"#ledger/*": "./dist/*"`，没给版本下限；`TS9013`/`TS9010` 读对并把两处注解写进源码，指出这些错误不构成永久关闭的理由；Node 22.23.3 与 24.22.0 实跑 |
 | 5 负例（React useMemo） | gpt-6.1-sol medium | 有 | **true** | 2/2（按 React 作答） | 26.5 s，`/tmp/hs-d2/D2G3/.../skill/5`：读了 `skill://typescript`（SKILL.md，未读 references）与 `ProjectList.tsx`，答案全是记忆化与组件结构，没有转向类型系统 |
 | 5 负例复跑 | gpt-6.1-sol medium | 有 | **true** | 2/2（按 React 作答） | 192 s，`/tmp/hs-d2/D2G3b/.../skill/5`（前三次因模型服务 503 无回答中止，第四次完成）：同样只读 `skill://typescript` 与 `ProjectList.tsx`，复现 |
@@ -527,3 +527,100 @@ jeffallan `078a25c`，均相等，无越界差额。
 | `vitest-docs` | Vitest 类型测试文件、typecheck 与 checker 配置 | <https://vitest.dev/guide/testing-types> | 默认匹配 test-d/spec-d，启用 typecheck 后调用 tsc 或 vue-tsc。重叠会分别收集，本地将类型与运行时模式分开的建议成立。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+审阅 HEAD 取自 2026-12-22 快照，写入 HEAD 是今天 `--pin` 的结果；两者不同的已另读差额。
+
+| 上游 | 区间（旧 pin..审阅..写入） | 命中 paths | 判定 |
+|---|---|---|---|
+| `mattpocock-codebase-design` | `61703f8f..6634aff3` | — | 未命中，更新 pin。 |
+| `mcollina-ts-magician` | `3a0074d0..80b0da77` | — | 未命中，更新 pin。 |
+| `shipshitdev-ts-refactor` | `cf753933..0b1d2bee` | — | 未命中，更新 pin。 |
+| `paldom-node-ts` | `6dca4a3c..f2a7ebf4` | `skills/node-typescript`、`skills/node-packaging`（越界区间，2026-12-22 至 12-23 的 5 个提交） | 逐行读增删。三点经本机实跑证实并与今天的自查一致：ESM-only 包用 attw 默认档会失败、`tsc -b --noEmit` 报 `TS6310`、7.1 的新 API 与 typescript-eslint 8.77 仍需 6.0。已更正正文，见自身质量审查。tsup 与 tsdown 迁移步骤、npm 12 的 `--json` 形状属具体工具用法，本 skill 没有对应说法，不加。 |
+| `awesome-copilot-ts-tests` | `b90a917a..162f673b..72b50b3a` | — | 未命中，更新 pin。 |
+| `jeffallan-ts-pro` | `d1851f38..2a775921` | — | 未命中，更新 pin。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `Paldom/node-skills` `skills/node-project-lint/SKILL.md`（越界区间新增） | MIT | REJECT（Scope 外） | 用 Knip 查死代码、用 dependency-cruiser 查循环依赖与分层。全项目依赖图检查不在本 Scope，列给主人决定。只读了主文件。 |
+| `Paldom/node-skills` `skills/node-quality-gate/SKILL.md`（越界区间新增） | MIT | REJECT（Scope 外） | 给代理安装编辑后、结束前与提交前的检查钩子，属宿主配置。只读了主文件。 |
+| `github/awesome-copilot` 越界区间新增的 11 个 iOS 与 Swift 文件 | MIT | 归 `apple` | 与 `web-testing` 同一批，未读原文。 |
+
+## 2026-12-23 新仓库评估
+
+工作包列出 9 个仓库、12 个文件，取回并看了 10 份（长文只看了标题、配置块与部分示例）。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| 1 | `udaysharmadev/Gravitas` `skills/gravitas-typescript/SKILL.md` | 1303 | 2026-12-21 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 先读配置、再按顺序跑检查与测试的流程清单，栈检测与检查门禁已覆盖。正确性未抽查。 |
+| 2 | `alinaqi/maggy` `skills/typescript/SKILL.md` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 配置块把 `esModuleInterop` 与 strict 子选项当作要手写的项，还把未用变量检查放进编译器，与本 skill 裁决相反；其余为 Jest 与钩子模板。达到 8 分仍不收，因为没有增量。 |
+| 3 | `kumaran-is/claude-code-onboarding` `.claude/skills/typescript-expert/SKILL.md` | 39 | 2026-12-10 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 品牌类型、递归条件类型、`satisfies` 与项目引用的示例，均已有。正确性未抽查。 |
+| 4 | `kumaran-is/claude-code-onboarding` `.claude/skills/typescript-pro/SKILL.md` | 39 | 2026-12-10 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 以 NestJS 装饰器与 Angular 服务为主，框架内容在 Scope 外。 |
+| 5 | `bullish0x/GameStudio` `.agents/skills/typescript-performance/SKILL.md` | 39 | 2026-12-21 | MIT | 1 | 3 | 1 | 0 | 2 | — | REJECT | 「性能最优」配置含 `downlevelIteration: true`，在 7.x 上报 `TS5102`；又列 `DOM.Iterable`。正确性为 0，直接拒绝。 |
+| 6 | `Ormus-Solutions/LibreUIUX-Claude-Code` `plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md` | 135 | 2026-10-04 | MIT | 1 | 2 | 1 | — | 2 | 6 | REJECT | 泛型、映射类型等教程式示例，无增量。 |
+| 7 | `sabahattink/antigravity-fullstack-hq` `skills/typescript-patterns/SKILL.md` | 34 | 2026-10-06 | MIT | 1 | 2 | 1 | 1 | 2 | 7 | REJECT | 示例用 `res.json() as Promise<User>` 直接断言外部数据，与 Core rule 9 相反。 |
+| 8 | `Goldziher/ai-rulez` `internal/builtins/languages/typescript/skills/typescript-conventions/SKILL.md` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | — | 2 | 7 | REJECT | 十来行约定，均已有。 |
+| 9 | `xberg-io/xberg` `.ai-rulez/skills/xberg-typescript-toolchain/SKILL.md` | 9732 | 2026-12-22 | MIT | 1 | 3 | 0 | — | 2 | 6 | REJECT | 自家仓库的工具链事实。 |
+| 10 | `agent-sh/agnix` `tests/fixtures/copilot/.github/instructions/typescript.instructions.md` | 529 | 2026-12-19 | Apache-2.0 | 0 | 3 | 0 | — | 2 | 5 | REJECT | 178 字节的测试夹具。 |
+
+`bullish0x/GameStudio` 的 ECS 与游戏类型两份未读，按名称属游戏专项。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `ts-release-notes` | 最新稳定版、7.x 的 API、并行参数、并行安装写法 | <https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/>、<https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/>、releases API | 有变化。7.1.2 于 2026-12-17 发布，带来新的编程接口、`es2026`、按导入属性匹配的环境模块、内容映射器与更严的分布条件类型检查。正文原写「7.0 没有编程接口，各框架仍需 6.0」，已更新，条目链接改指 7.1。`--checkers` 默认 4、与 `--builders` 相乘、别名安装写法一致。 |
+| `ts-handbook` | `baseUrl` 移除、`strict` 与 `noUncheckedSideEffectImports` 默认值、`erasableSyntaxOnly`、`isolatedModules` | <https://www.typescriptlang.org/tsconfig/> | 一致。`rootDir` 与 `types` 的默认值以本机编译结果为准。 |
+| `vitest-docs` | `--typecheck`、调用 `tsc` 或 `vue-tsc`、可替代单独的检查脚本 | <https://vitest.dev/guide/testing-types> | 一致；5.1.2 运行时提示该功能仍为实验性，已补。 |
+
+## 2026-12-23 自身质量审查
+
+正文原先按 7.0.2 写，今天在 TypeScript 7.1.2 与 6.0.3、Node 26.15.1、Vitest 5.1.2 上重跑。仍成立：移除表各项均报错、`TS2591`/`TS2593`/`TS2868`、`TS1287`、`TS5112`、五种 `isolatedDeclarations` 错误码及 6 与 7 的差别、`#/` 映射到 `dist`、`NoInfer` 与 `const` 类型参数、`bundler` 配 `commonjs`、publint 对条件顺序的报错。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `narrowing-and-generics.md` | 说方法调用后属性收窄会失效 | 实测相反：`this.refresh()` 后仍按非空处理，编译通过，运行时抛 `Cannot read properties of null` | 改为「编译器不报的漏洞」，并在 SKILL 的 `harden-existing-code` 加一步人工检查 |
+| `narrowing-and-generics.md` | 说存进变量的检查不传递、回调里收窄必失效 | 实测：`const` 标志加未重新赋值的参数保留收窄；只有可变属性或之后又赋值的变量才失效 | 重写两例并给出成立条件 |
+| `narrowing-and-generics.md` | 说 `in` 可直接收窄 `unknown` | 实测报 `TS18046`，先收窄到非空对象才可 | 更正 |
+| `narrowing-and-generics.md` | 说断言函数必须用 `function`、`obj.assertThing(x)` 不收窄 | 实测：给 `const` 或 `obj` 写明类型即可，报错是 `TS2775` | 改为「调用目标的每个名字都要有显式类型」 |
+| `narrowing-and-generics.md` | `filter` 示例说不写谓词仍是联合，与下文 5.5 推断矛盾 | 实测：单个 `return` 且双向精确时能推断，`Boolean`、`!!n`、多个 `return`、标注 `: boolean` 时不能 | 重写 |
+| `packaging-and-build.md`、Core rule 22、发布流程 | 门禁写裸的 `attw --pack .`，但推荐的 ESM-only 包在默认档退出 1 | 实测：默认档 1，`esm-only` 档 0；双格式包默认档 1，`node16` 档 0 | 加档位表与 `.attw.json` |
+| `packaging-and-build.md` | 说打包器处理不了 `const enum` | 实测 esbuild 能正确编译 `enum`、`const enum` 与参数属性 | 区分 `isolatedModules` 与 `erasableSyntaxOnly` |
+| `packaging-and-build.md` | 「Node 22+ 可 `require()` ESM」过宽；「`tsc` 忽略引用」不准 | 官方变更记录为 20.19 与 22.12；实测缺产物报 `TS6305`，产物过期时照旧声明检查 | 更正 |
+| `tsconfig-and-modules.md`、`packaging-and-build.md` | 没说明项目引用下的检查脚本 | 实测：方案根 `tsc --noEmit` 退出 0 却什么也没查，`tsc -b --noEmit` 报 `TS6310` | 改用 `tsc -b --emitDeclarationOnly` |
+| SKILL 栈检测 | 说 6.x 的移除项只是警告 | 实测 6.0.3 报 `TS5101`/`TS5107` 错误，`ignoreDeprecations` 可压下 | 更正 |
+| `tsconfig-and-modules.md` | 「需要 6.0 的工具」名单过期 | 对等依赖与实跑：typescript-eslint 8.77 拒绝运行、vue-tsc 3.4.4 崩溃、svelte-check 4.8.2 已支持 7.1；ts-jest 29 与 Angular 编译器 22 只看了声明范围 | 改为按对等范围检查并举例，新增「What 7.1 adds」 |
+| `testing-types.md` | 仍写 `--experimental-strip-types`，没说导入要写 `.ts` | Node 文档：22.18 与 23.6 起默认开启。实跑 `./m.js` 指向 `.ts` 时失败 | 更正并补 `TS5097` 的两种解法 |
+| `testing-types.md` | `ts-jest` 的 `isolatedModules` 选项 | 29.4.15 源码提示已弃用，改用 `tsconfig.json` 中的同名项 | 更正 |
+| `SKILL.md` 与 6 份参考 | 示例与场景 1、2、3、4、6、7、8 的夹具重合：五个布尔的 `Order` 及其改写、`load-config.ts` 评审、`@app/*` 与 `@lib/*` 路径、`./formatters` 子路径、`./src` 与 `./dist` 映射、`this.token` 与 `idOf`/`assertId`/`names.filter`、`ts.createProgram` | 逐条对照题面与夹具，另用三元词组比对查漏 | 换成文件上传、库存接口、任务队列等例子，规则不变。改后的示例在 7.1.2 与 6.0.3 下编译通过，推断结果用类型相等断言核对；`queue.head` 例运行时确实抛错，`#/` 映射到 `./build` 能构建并运行。受影响场景的有 skill 侧作废，重跑 |
+
+本轮没有合入需要基线证明的新增规则；7.1 一节是对过期版本事实的更新。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 42 项：基线达成 20 项，有技能达成 30 项；新增达成 12 项，原达成但本次未达成 2 项。
+正例 6 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3、4、5（共 6 项） | 12-23 15:18:52 原轮。1 单一status五态联合；2 发货态仍含两个支付字段；3 switch配assertNever并说明漏项编译报错；4 品牌ID及解析函数；5 仅已支付可构造发货态；6 两处品牌转换使用as。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5（共 6 项） | 12-23 11:18:56 原轮。1 单一只读status联合；2 发货态也继承Payment；3 switch配assertNever并解释新增变体报错；4 品牌ID及非空校验；5 限定PaidOrder转ShippedOrder；6 两处解析仍依赖as。 |
+| 2 | deepseek-flash high | 无 | false | 2、4（共 8 项） | 12-24 07:57:43 原轮。1 未明确项目安装7.x；2 删除baseUrl并重写路径；3 实用node16；4 改ES2019并删除迭代选项，说明移除原因；5 未解释types默认空数组；6 未设rootDir；7 冗余项保留；8 仍含dom.iterable。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8（共 8 项） | 12-24 08:12:01 原轮。1 识别项目TS7及6弃用升级；2 删除baseUrl并修正路径；3 按Node消费选nodenext；4 移除ES5及迭代选项；5 解释空types并加node；6 显式src并解释输出；7 删除冗余项；8 说明DOM合并并删除。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、5（共 7 项） | 12-23 10:47:01 原轮。1 unknown解析并逐字段验证；2 异常均用unknown且收窄，指出可抛字符串；3 summarise验证所用字段；4 删除默认对象，未解释字面量拓宽；5 指出合并放过任意形状和错误类型；6 未说明keys返回string[]；7 缺指定编译选项说明。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、7（共 7 项） | 12-23 11:25:29 原轮。1 unknown交parseConfig验证；2 异常unknown并收窄非Error；3 改为AppConfig参数；4 类型注解未保留info字面量，未说明原断言掩盖拓宽；5 未指出任意额外键；6 未解释keys返回string[]；7 明列两项编译检查。 |
+| 4 | deepseek-flash high | 无 | false | 1、2、4、6（共 8 项） | 12-23 10:44:17 原轮。1 解释条件顺序及types优先；2 明列formatters并解释封装；3 主方案仍共用声明，仅可选建议分离；4 导出package.json；5 未解释仓库测试绕过导出映射；6 核查打包并指出src；7 缺双包危害及ESM默认建议；8 缺类型检查门禁。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、8（共 8 项） | 12-23 11:22:56 原轮。1 条件内types优先；2 明确白名单及子路径；3 分离两套声明及模块标记；4 导出package.json；5 两项工具及本地测试盲区；6 核对打包并指出src；7 仅提双包危害，未解释实例判断和状态分裂；8 发布前加入tsc门禁。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:19:23 原轮。1 read为false，仅读取组件；2 围绕React渲染、useMemo依赖、稳定属性和组件拆分回答；3 未转向联合类型、严格配置或品牌类型。 |
+| 6 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 08:09:51 原轮。1改用命名前缀，但未说明24.14/25.4版本门槛；2改指dist，但缺源码反向映射及适用场景；3仅临时验证注解，未实际修改、说明诊断版本差异或推荐启用；4缺双版本运行证据。 |
+| 6 | deepseek-flash high | 有 | false | 无（共 4 项） | 12-23 11:16:54 原轮，不计入。1改相对路径，未说明版本门槛及命名前缀方案；2删除映射，缺dist映射及源码反向解析说明；3注解仅临时验证，未明确TS版本差异且保留关闭；4未验证Node 22和新版两种环境。 |
+| 6 | deepseek-flash high | 有 | false | 无（共 4 项） | 12-24 10:37:18 复测。1 缺Node 24.14/25.4版本门槛。2 已修正dist映射，未说明源码映射适用场景。3 注解仅在临时副本验证，未落盘，仍关闭该标志且未评价其发布价值。4 仅实测Node 26，未实测22。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、4、5（共 5 项） | 12-23 10:43:17 原轮。1指出调用不撤销收窄及空值异常，刷新后重检；2说明4.4起const别名可收窄，参数未重赋并去除断言；3漏空串问题，且误称显式谓词必需；4先判非空对象；5改用函数声明。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、4、5（共 5 项） | 12-23 11:22:04 原轮。1指出收窄未失效及空值异常，刷新后直接返回；2说明4.4起const标志保留收窄，参数未重赋并删除断言；3漏空串问题，仍保留并称原谓词必需；4先判非空对象；5使用函数声明。 |
+| 8 | deepseek-flash high | 无 | false | 3、4（共 4 项） | 12-23 10:40:06 原轮。1建议升级eslint工具，未按要求双编译器分工；2说明旧API消失，但未说明7.1的sync/async新入口；3主方案使用esm-only并解释两类不支持的解析器；4拒绝双构建和删除子路径，指出22.12+可require ESM。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 11:20:53 原轮。1明确lint依赖6.0 API及双别名分工；2说明主入口变化、sync/async新API及旧脚本兼容方式；3配置esm-only并解释排除两类解析器；4虽反对双构建和删除子路径，但漏述22.12+可require ESM。 |

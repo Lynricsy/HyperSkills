@@ -130,8 +130,8 @@ Classify what the module depends on; the class determines how it is tested.
   understand. Split into two functions or model the options as a union of legal combinations.
 - **Do not make the module generic on a type parameter used once.** It adds an interface concept
   and buys no type safety.
-- **Export the input and output types by name.** `createOrder(input: CreateOrderInput):
-  Promise<Result<Order, CreateOrderError>>` teaches the caller the whole contract from the
+- **Export the input and output types by name.** `startUpload(input: StartUploadInput):
+  Promise<Result<Upload, StartUploadError>>` teaches the caller the whole contract from the
   signature; inline anonymous object types force them to read the body.
 
 <!-- sources: mattpocock-codebase-design, ts-handbook -->

@@ -22,25 +22,22 @@ the rest are bugs waiting for a caller. Replace the flags with one literal discr
 each variant exactly the data that variant owns.
 
 ```ts
-// Before: 32 representable states, 5 legal ones.
-interface Order {
-  isDraft: boolean;
-  isSubmitted: boolean;
-  isPaid: boolean;
-  isShipped: boolean;
-  isCancelled: boolean;
-  paidAt?: Date;
-  trackingNumber?: string;
-  cancellationReason?: string;
+// Before: 8 representable states, 4 legal ones.
+interface Upload {
+  isTransferring: boolean;
+  isStored: boolean;
+  isRejected: boolean;
+  bytesSent?: number;
+  etag?: string;
+  virusName?: string;
 }
 
-// After: 5 representable states, 5 legal ones.
-type Order =
-  | { status: "draft"; id: OrderId; customerId: CustomerId }
-  | { status: "submitted"; id: OrderId; customerId: CustomerId; submittedAt: Date }
-  | { status: "paid"; id: OrderId; customerId: CustomerId; paidAt: Date; paymentIntentId: string }
-  | { status: "shipped"; id: OrderId; customerId: CustomerId; paidAt: Date; trackingNumber: string }
-  | { status: "cancelled"; id: OrderId; customerId: CustomerId; reason: string };
+// After: 4 representable states, 4 legal ones.
+type Upload =
+  | { phase: "queued"; id: UploadId; folderId: FolderId }
+  | { phase: "transferring"; id: UploadId; folderId: FolderId; bytesSent: number }
+  | { phase: "stored"; id: UploadId; folderId: FolderId; etag: string }
+  | { phase: "rejected"; id: UploadId; folderId: FolderId; virusName: string };
 ```
 
 The discriminant must be a **literal type on every member** — `string` does not discriminate, and
@@ -50,7 +47,7 @@ intersecting types, because the checker reports the offending member rather than
 intersection.
 
 Transitions become constructors that take the previous variant and return the next one. A function
-typed `(order: PaidOrder, tracking: string) => ShippedOrder` cannot be handed a draft.
+typed `(upload: TransferringUpload, etag: string) => StoredUpload` cannot be handed a queued one.
 
 ## Optional fields are a smell of a missing variant
 
@@ -66,39 +63,38 @@ carries meaning, for example when the object is serialised to JSON or spread ove
 ## Exhaustiveness with `never`
 
 ```ts
-function describe(order: Order): string {
-  switch (order.status) {
-    case "draft":     return "Draft";
-    case "submitted": return "Awaiting payment";
-    case "paid":      return `Paid at ${order.paidAt.toISOString()}`;
-    case "shipped":   return `Shipped with ${order.trackingNumber}`;
-    case "cancelled": return `Cancelled: ${order.reason}`;
+function progressLabel(upload: Upload): string {
+  switch (upload.phase) {
+    case "queued":       return "Waiting";
+    case "transferring": return `${upload.bytesSent} bytes sent`;
+    case "stored":       return `Saved (${upload.etag})`;
+    case "rejected":     return `Blocked: ${upload.virusName}`;
     default: {
-      const unhandled: never = order;
-      throw new Error(`Unhandled order status: ${JSON.stringify(unhandled)}`);
+      const unhandled: never = upload;
+      throw new Error(`Unhandled upload phase: ${JSON.stringify(unhandled)}`);
     }
   }
 }
 ```
 
-The `never` assignment is the point: adding a sixth variant turns every such switch red, which is
+The `never` assignment is the point: adding a fifth variant turns every such switch red, which is
 how the compiler tells you where the new state matters. A `default: throw` without the `never`
 binding compiles forever and finds the gap in production instead.
 
-The same trick guards `if`/`else` chains and object maps: `Record<Order["status"], Handler>` fails
+The same trick guards `if`/`else` chains and object maps: `Record<Upload["phase"], Handler>` fails
 to compile when a key is missing, which is often cleaner than a switch.
 
 ## Branded types for identifiers and validated values
 
-TypeScript is structural, so `OrderId = string` and `CustomerId = string` are the same type and
+TypeScript is structural, so `UploadId = string` and `FolderId = string` are the same type and
 swapping two arguments type-checks. Attach a phantom property to make them distinct:
 
 ```ts
 declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
 
-type OrderId = Brand<string, "OrderId">;
-type CustomerId = Brand<string, "CustomerId">;
+type UploadId = Brand<string, "UploadId">;
+type FolderId = Brand<string, "FolderId">;
 ```
 
 Prefer the `unique symbol` key over a plain `__brand` property: a real object can accidentally have
@@ -109,15 +105,15 @@ that validates and returns the branded value, and let the raw `as` cast live ins
 function:
 
 ```ts
-export function orderId(raw: string): OrderId {
-  if (!/^ord_[0-9a-z]{16}$/.test(raw)) {
-    throw new TypeError(`Not an order id: ${raw}`);
+export function uploadId(raw: string): UploadId {
+  if (!/^upl_[0-9a-z]{16}$/.test(raw)) {
+    throw new TypeError(`Not an upload id: ${raw}`);
   }
-  return raw as OrderId;
+  return raw as UploadId;
 }
 ```
 
-If callers can write `raw as OrderId` anywhere, the brand documents intent but enforces nothing.
+If callers can write `raw as UploadId` anywhere, the brand documents intent but enforces nothing.
 
 Brand the values that get mixed up in real incidents: entity ids of the same primitive type,
 validated strings (`Email`, `AbsolutePath`), and units (`Cents`, `Milliseconds`). Branding every
@@ -154,8 +150,8 @@ Default to a union of string literals; when the values must be iterated or rever
 frozen `as const` object plus a derived union:
 
 ```ts
-export const ORDER_STATUS = ["draft", "submitted", "paid", "shipped", "cancelled"] as const;
-export type OrderStatus = (typeof ORDER_STATUS)[number];
+export const UPLOAD_PHASES = ["queued", "transferring", "stored", "rejected"] as const;
+export type UploadPhase = (typeof UPLOAD_PHASES)[number];
 ```
 
 `const enum` is worse than `enum`: it inlines across module boundaries, which breaks under

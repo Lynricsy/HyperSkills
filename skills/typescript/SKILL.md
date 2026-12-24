@@ -4,7 +4,7 @@ description: "Designs TypeScript types, fixes type errors and configures tsconfi
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -40,7 +40,8 @@ of runtime error the compiler could have caught.
 1. Read the installed compiler version before advising on configuration:
    `npx tsc --version` and the `typescript` entry in `package.json`. TypeScript 6.0 changed defaults
    and 7.0 turned its deprecations into hard errors, so 5.x-era configuration advice does not
-   compile.
+   compile. 7.x also has a different programmatic API from 6.0, so check each tool that imports
+   `typescript` (linter, `ts-jest`, framework checkers) before upgrading.
 2. State every load-bearing compiler option explicitly, even where it matches today's default.
    Defaults moved in 6.0 and will move again; a config that relies on them changes meaning on
    upgrade.
@@ -94,8 +95,9 @@ of runtime error the compiler could have caught.
 21. A transpile-only runner does not type-check. Keep `tsc --noEmit` as its own script and its own
     CI step, and make sure `include` actually covers the test files.
 22. Before publishing, verify resolution from outside the repo: `npm pack --dry-run`, `publint`, and
-    `attw --pack .`. Local tests never resolve through the `exports` map, so they cannot catch a
-    broken one.
+    `attw --pack .` with the profile that matches the formats you ship (`--profile esm-only` for an
+    ESM-only package; the default fails it). Local tests never resolve through the `exports` map, so
+    they cannot catch a broken one.
 23. Keep one name per concept across types, files and prose. Two names for one thing re-creates the
     confusion the types were supposed to remove.
 
@@ -112,8 +114,9 @@ ls tsconfig*.json */tsconfig.json 2>/dev/null      # project references / monore
 
 - No `exports` and no `files` → application code; skip the packaging workflow entirely.
 - `references` present in any config → build with `tsc -b`, never plain `tsc`.
-- TypeScript 6.x → the removals in `references/tsconfig-and-modules.md` are deprecation warnings,
-  not errors; say so instead of reporting them as breakage.
+- TypeScript 6.x → the removals in `references/tsconfig-and-modules.md` still fail the build, as
+  deprecation errors (`TS5101` / `TS5107`). `"ignoreDeprecations": "6.0"` silences them there and has
+  no effect on 7.x, so offer it as a dated stopgap, not as the fix.
 
 ### model-a-domain
 
@@ -169,6 +172,9 @@ Reviewing or repairing code whose types have stopped carrying weight.
       `references/narrowing-and-generics.md` (rule 10).
 - [ ] Check whether the problem is the type rather than the code: repeated casts around the same
       value usually mean the value's type is modelled wrong.
+- [ ] Look for the hole the compiler does not report: a mutable property narrowed, then a method
+      call that can change it, then a use. `if (queue.head) { queue.advance(); queue.head.run(); }`
+      compiles and can throw.
 - [ ] Name the compiler flag that would have prevented each class of finding, and say which ones
       the project should turn on.
 - [ ] Report findings in the format below; only rewrite the files when asked to fix rather than
@@ -189,8 +195,9 @@ Publishing or fixing a typed package.
 - [ ] Check the tarball matches the map: `npm pack --dry-run` against each `exports` target.
 - [ ] Wire the gate into `prepublishOnly` so it cannot be skipped, and check that the test script
       is not standing in for a type-check: a transpile-only runner checks nothing.
-- [ ] **Gate — resolves from outside:** `npx publint` and `npx @arethetypeswrong/cli --pack .` both
-      pass, and `tsc --noEmit` is green.
+- [ ] **Gate — resolves from outside:** `npx publint` and `npx @arethetypeswrong/cli --pack .` (with
+      `--profile esm-only` or `node16`, matching the formats shipped) both pass, and `tsc --noEmit`
+      is green.
 
 ## Topic router
 
@@ -226,25 +233,24 @@ order by how much unsoundness each finding removes, and skip empty sections.
 Worked example:
 
 ```
-## src/config/load-config.ts
+## src/feeds/stock-feed.ts
 
-src/config/load-config.ts:24 - JSON.parse result typed `any`, then spread over defaults
-  Risk: any JSON shape becomes an AppConfig; a string port reaches listen() and the process
-  exits at startup.
-  Fix: `const raw: unknown = JSON.parse(...)`, then validate into AppConfig with an assertion
-  function; the two casts below disappear with it.
+src/feeds/stock-feed.ts:18 - `(await res.json()) as StockLevel[]`
+  Risk: the supplier's error payload is an object, so `levels.find` throws far from the request
+  that failed.
+  Fix: `const body: unknown = await res.json()`, then `Array.isArray(body) &&
+  body.every(isStockLevel)` before returning it.
 
-src/config/load-config.ts:27 - `catch (err: any)` then `err.code`
-  Risk: a thrown string crashes the handler that was meant to handle the failure.
-  Fix: leave the binding `unknown` and narrow: `typeof err === "object" && err !== null &&
-  "code" in err`.
+src/feeds/stock-feed.ts:41 - `levels.find((l) => l.sku === sku)!.onHand`
+  Risk: a SKU the supplier dropped throws a TypeError instead of reading as "not stocked".
+  Fix: remove the assertion, return `number | undefined`, and let the caller choose the fallback.
 
 ## Compiler settings
 
-noUncheckedIndexedAccess - would have flagged the featureFlags index read on line 39.
+noUncheckedIndexedAccess - would have flagged the `warehouses[0].code` read on line 52.
 
 ## Verdict
-4 `any`, 2 `as`, 1 non-null assertion. Fix the parse boundary on line 24 first — the rest are
+0 `any`, 1 `as`, 1 non-null assertion. Fix the response boundary on line 18 first — the rest are
 downstream of it.
 ```
 

@@ -1,7 +1,8 @@
 # Narrowing and generics
 
 How to get from `unknown` to a precise type without `as`, and how to write generics that infer what
-callers expect.
+callers expect. Every "narrows" and "does not narrow" below was compiled with TypeScript 7.1.2 and
+6.0.3 under `strict`.
 
 ## Contents
 
@@ -22,15 +23,16 @@ callers expect.
 Reach for the cheapest mechanism that expresses the check. Each rung is more code than the one
 above it, so do not skip upward for its own sake.
 
-1. **Discriminant check** — `if (x.kind === "paid")`. Free, exhaustive, the reason to model unions
+1. **Discriminant check** — `if (x.kind === "circle")`. Free, exhaustive, the reason to model unions
    with a discriminant in the first place.
 2. **`typeof`** — primitives only. `typeof null === "object"` still, so a `null` check comes first.
 3. **`instanceof`** — classes and `Error` subclasses. Fails across realms (worker, vm, iframe) and
    across duplicated copies of a package in `node_modules`; when either is possible, check a
    property instead.
-4. **`in`** — distinguishes object shapes without a discriminant: `if ("swim" in animal)`. Since
-   TypeScript 4.9 it also narrows `unknown`, so `"id" in value` gives you `value.id: unknown`
-   without a cast.
+4. **`in`** — distinguishes object shapes without a discriminant: `if ("swim" in animal)`. On an
+   `unknown` it is an error by itself (`TS18046`). Narrow to `object` first, and then an unlisted key
+   is added to the type: `typeof value === "object" && value !== null && "rows" in value` gives
+   `value.rows: unknown` without a cast.
 5. **Truthiness** — `if (name)` also excludes `""` and `0`. When the empty string or zero is a legal
    value, compare against `undefined`/`null` explicitly.
 6. **Type predicate** — a named check reused in more than one place.
@@ -49,60 +51,66 @@ A predicate is a *promise the compiler cannot check*. Everything after `is` is t
 must actually verify what the signature claims — a predicate that checks one of three required
 fields is an `as` with extra steps.
 
-Two places where predicates earn their keep:
+Since TypeScript 5.5 a function with no return annotation whose body is one `return` of a check on
+its parameter gets the predicate inferred, so most `filter` callbacks need nothing written:
 
 ```ts
-// Filtering a union down to one member; without the predicate the result is still the union.
-const shipped = orders.filter((o): o is Extract<Order, { status: "shipped" }> => o.status === "shipped");
-
-// Dropping nullish entries; without the predicate the result is (T | null)[].
-function isPresent<T>(value: T | null | undefined): value is T {
-  return value != null;
-}
+uploads.filter((u) => u.phase === "stored");  // StoredUpload[], inferred
+scores.filter((s) => s !== undefined);        // number[], inferred
 ```
 
-Since TypeScript 5.5 a function whose body is a single boolean return over a parameter often gets an
-inferred predicate, so check whether you still need to write one before adding it.
+Write the predicate when inference declines. It requires the check to be exact in both directions
+and the body to be a single return:
+
+```ts
+scores.filter((s) => !!s);      // still (number | undefined)[]: 0 is also falsy
+scores.filter(Boolean);         // still (number | undefined)[]
+uploads.filter((u) => { if (u.phase !== "stored") return false; return true; }); // still Upload[]
+```
+
+A wrapper annotated `: boolean` also loses the inference. Export a named predicate when the check is
+part of a module's interface, because an inferred one changes silently with the body.
 
 ## Assertion functions
 
 ```ts
-function assertIsAppConfig(value: unknown): asserts value is AppConfig {
-  if (typeof value !== "object" || value === null) throw new TypeError("config must be an object");
+function assertIsMeeting(value: unknown): asserts value is Meeting {
+  if (typeof value !== "object" || value === null) throw new TypeError("meeting must be an object");
   // ... check each field ...
 }
 ```
 
 Two constraints that produce confusing errors when broken:
 
-- An assertion function **must be declared with the `function` keyword**. Assign it to a `const`
-  arrow and every call site fails with *"Assertions require every name in the call target to be
-  declared with an explicit type annotation."*
-- It must be reachable as a plain identifier at the call site. `obj.assertThing(x)` does not narrow.
+- **Every name in the call target needs an explicit type annotation**, or the call fails with
+  `TS2775`. A `function` declaration satisfies this by itself. A `const` arrow does not, even with
+  `asserts` in its own return type; annotate the variable:
+  `const assertPercent: (v: unknown) => asserts v is number = (v) => { … }`.
+- The same rule covers methods: `obj.assertThing(x)` narrows when `obj` is declared with a type
+  (`obj: Validator`), and fails when `obj` was inferred from its initialiser.
 
 Use an assertion when the failure path is "stop", and a predicate when the caller chooses a
 different branch.
 
 ## Where control-flow analysis gives up
 
-These are the cases where narrowing silently evaporates and people reach for `as`:
+Two limits are errors you see, one is a hole you do not:
 
 ```ts
-// 1. Narrowing stored in a variable does not transfer.
-const ok = isString(value);
-if (ok) {
-  value.toUpperCase(); // still string | number
-}
+// 1. A stored check transfers only if both sides are fixed: a const flag, over a const, a
+//    never-reassigned parameter, or a readonly property.
+const ok = typeof box.value === "string"; // box.value is a mutable property
+if (ok) box.value.toUpperCase();          // error: still string | number
 
-// 2. Narrowing does not survive into a deferred callback — the value may have changed by then.
-if (name !== null) {
-  setTimeout(() => name.toUpperCase(), 0); // string | null again
-}
+// 2. A callback loses the narrowing when the variable is reassigned after the callback is created.
+let name: string | null = read();
+if (name !== null) setTimeout(() => name.toUpperCase(), 0); // error: possibly null
+name = null;
 
-// 3. A function call between the check and the use invalidates narrowing of a mutable binding.
-if (this.token !== null) {
-  refresh();
-  this.token.slice(0, 4); // string | null: refresh() might have cleared it
+// 3. A call does NOT reset narrowing, so this compiles and throws at run time.
+if (queue.head !== undefined) {
+  queue.advance();  // leaves queue.head undefined after the last job
+  queue.head.run(); // no error; TypeError: Cannot read properties of undefined
 }
 
 // 4. Independent optional properties do not correlate.
@@ -111,8 +119,11 @@ if (value.a || value.b) {
 }
 ```
 
-Fixes, in order of preference: inline the check; copy to a `const` local (cases 2 and 3 are exactly
-what a `const` snapshot solves); model the correlation as a discriminated union (case 4).
+A `const` or never-reassigned parameter keeps its narrowing in cases 1 and 2 (TypeScript 4.4 and
+5.4), so do not add a copy or a cast there. For the rest: copy to a `const` local (cases 1 to 3),
+or model the correlation as a discriminated union (case 4). In case 3 the copy also fixes a real
+bug, because reading `queue.head` after the call sees the new value: decide which value the code
+wants. In a review, look for case 3 by hand; the compiler and a green build say nothing about it.
 
 ## `unknown` at every boundary
 
@@ -127,12 +138,12 @@ try { /* ... */ } catch (err) { /* err is unknown under strict */ }
 
 `catch` bindings are `unknown` under `strict` (`useUnknownInCatchVariables`). A thrown value is not
 guaranteed to be an `Error` — libraries throw strings, and a rejected promise carries whatever it
-was rejected with. Narrow before reading `.message` or `.code`:
+was rejected with. Narrow before reading any property of it:
 
 ```ts
-function errorCode(err: unknown): string | undefined {
-  return typeof err === "object" && err !== null && "code" in err && typeof err.code === "string"
-    ? err.code
+function httpStatus(err: unknown): number | undefined {
+  return typeof err === "object" && err !== null && "status" in err && typeof err.status === "number"
+    ? err.status
     : undefined;
 }
 ```
@@ -148,8 +159,8 @@ more properties at runtime than its type admits. Do not cast the result. Use
 `Object.entries` when you need both, or iterate a known key tuple:
 
 ```ts
-for (const [key, value] of Object.entries(flags)) {
-  // key: string, value: boolean — no cast, and correct even if flags has extra keys
+for (const [sku, count] of Object.entries(stock)) {
+  // sku: string, count: number — no cast, and correct even if stock has extra keys
 }
 ```
 
@@ -165,11 +176,11 @@ Constrain to what the body actually uses. `<T extends object>` when the body onl
 satisfy fields the function never touches.
 
 ```ts
-// Over-constrained: callers must produce a full Order.
-function idOf<T extends Order>(x: T): string;
+// Over-constrained: callers must produce a full Upload.
+function largest<T extends Upload>(items: readonly T[]): T | undefined;
 
 // Right: exactly the requirement.
-function idOf<T extends { id: string }>(x: T): string;
+function largest<T extends { bytes: number }>(items: readonly T[]): T | undefined;
 ```
 
 A type parameter that appears in exactly one position is not a generic — it is `any` wearing a hat.

@@ -1,6 +1,6 @@
 # tsconfig and module resolution
 
-Verified against: TypeScript 7.0.2 (`npx tsc --version`). TypeScript 6.0 deprecated a set of
+Verified against: TypeScript 7.1.2 (`npx tsc --version`). TypeScript 6.0 deprecated a set of
 options; TypeScript 7.0 turned every one of them into a hard error. Configuration advice written
 for 5.x will not compile.
 
@@ -15,8 +15,9 @@ for 5.x will not compile.
 - [Strictness beyond `strict`](#strictness-beyond-strict)
 - [Adopting strictness in an existing codebase](#adopting-strictness-in-an-existing-codebase)
 - [Project references and monorepos](#project-references-and-monorepos)
-- [Build speed and the 7.0 parallelism flags](#build-speed-and-the-70-parallelism-flags)
-- [Running 6.0 and 7.0 side by side](#running-60-and-70-side-by-side)
+- [Build speed and the parallelism flags](#build-speed-and-the-parallelism-flags)
+- [What 7.1 adds](#what-71-adds)
+- [Running 6.0 and 7.x side by side](#running-60-and-7x-side-by-side)
 
 ## What changed, and what it breaks
 
@@ -26,7 +27,7 @@ Four default changes account for nearly every "it worked yesterday" report after
 |---|---|---|
 | `strict` | `true` | A wall of `TS7006` / `TS2322` in a codebase that never opted in |
 | `types` | `[]` | `TS2591 Cannot find name 'process'`, `TS2593 … 'describe'`, `TS2868 … 'Bun'`: the `@types` packages are no longer auto-loaded |
-| `rootDir` | the directory holding `tsconfig.json`, never inferred | Output lands in `dist/src/index.js` instead of `dist/index.js` |
+| `rootDir` | the directory holding `tsconfig.json`, never inferred | `TS5011` asking for an explicit `rootDir`, and output in `dist/src/index.js` instead of `dist/index.js` |
 | `module` | `esnext`; `target` floats to the latest stable ES version | CommonJS output silently becomes ESM |
 
 Also changed: `noUncheckedSideEffectImports` defaults to `true`, `libReplacement` to `false`, and
@@ -54,8 +55,9 @@ have reported 20–50% type-check time improvements from setting it. [official]
 
 ## Options removed in 7.0
 
-Every one of these is an error, not a warning. `"ignoreDeprecations": "6.0"` buys time on 6.0 only —
-7.0 ignores it.
+Every one of these is an error, on 6.0 as well as 7.x. The difference is that 6.0 reports it as a
+deprecation (`TS5101` / `TS5107`) that `"ignoreDeprecations": "6.0"` silences, while 7.x ignores that
+setting. [verified]
 
 | Removed | Replacement |
 |---|---|
@@ -72,7 +74,9 @@ Every one of these is an error, not a warning. `"ignoreDeprecations": "6.0"` buy
 | `/// <reference no-default-lib="true"/>` | `noLib` or `libReplacement` |
 | `tsc file.ts` next to a `tsconfig.json` | `tsc --ignoreConfig file.ts`, or let the config drive it |
 
-Verified error codes: `baseUrl` → `TS5102`, `moduleResolution: node` → `TS5108`. [verified]
+Error codes on 7.x: a removed option is `TS5102` (`baseUrl`, `outFile`, `downlevelIteration` even
+when `false`), a removed value is `TS5108` (`moduleResolution: node`, `target: es5`,
+`esModuleInterop: false`), `module: none` is `TS6046`. [verified]
 
 Because `esModuleInterop: true` and the `strict` sub-flags (`noImplicitAny`, `strictNullChecks`, …)
 are now defaults, leaving them in the file is dead configuration. Delete them so the config shows
@@ -156,11 +160,11 @@ standards-track replacement for a `@/` path alias. Map it to the files the runti
 compiled output that is `outDir`, and `tsc` maps it back to the sources through `rootDir`/`outDir`:
 
 ```jsonc
-// package.json, compiled with rootDir ./src and outDir ./dist
-{ "imports": { "#/*": "./dist/*" } }
+// package.json, compiled with rootDir ./source and outDir ./build
+{ "imports": { "#/*": "./build/*" } }
 ```
 
-Point it at `./src/*` only when a bundler or type-stripping runtime loads the `.ts` sources
+Point it at the source directory only when a bundler or type-stripping runtime loads the `.ts` files
 directly. For compiled output that mapping type-checks and then fails with `ERR_MODULE_NOT_FOUND`.
 
 ## `verbatimModuleSyntax` and the `type` field
@@ -169,8 +173,8 @@ directly. For compiled output that mapping type-checks and then fails with `ERR_
 must say so:
 
 ```ts
-import type { Order } from "./order.js";
-import { createOrder } from "./order.js";
+import type { Upload } from "./upload.js";
+import { startUpload } from "./upload.js";
 ```
 
 The benefit is that no import is silently elided, so side-effectful modules keep their side effects
@@ -192,14 +196,14 @@ to turn the flag off.
 
 ```jsonc
 // Before (TS 5.x): resolved relative to baseUrl, and baseUrl was also a lookup root
-{ "baseUrl": "./src", "paths": { "@app/*": ["app/*"], "@lib/*": ["lib/*"] } }
+{ "baseUrl": "./web", "paths": { "@icons/*": ["assets/icons/*"] } }
 
 // After: each entry carries its own prefix, relative to the tsconfig.json directory
-{ "paths": { "@app/*": ["./src/app/*"], "@lib/*": ["./src/lib/*"] } }
+{ "paths": { "@icons/*": ["./web/assets/icons/*"] } }
 ```
 
 Only if the project genuinely relied on `baseUrl` as a lookup root — bare imports like
-`import "someModule.js"` resolving to `src/someModule.js` — add a catch-all `"*": ["./src/*"]`. That
+`import "someModule.js"` resolving to `web/someModule.js` — add a catch-all `"*": ["./web/*"]`. That
 is rare, and it was usually an accident: those imports never worked at runtime.
 
 `paths` is a type-checking-only mapping. Whatever runs the code — the bundler, `tsconfig-paths`,
@@ -226,7 +230,7 @@ per unit of noise:
 
 `isolatedDeclarations` is a library flag. It demands an explicit type on every exported binding whose
 type is not trivially inferable from a literal, which is right for a package's public surface and
-pure noise inside an application. The diagnostics under TypeScript 7.0: an exported function whose
+pure noise inside an application. The diagnostics under TypeScript 7: an exported function whose
 single `return` expression cannot be inferred gets `TS9013` pointing at that expression (TS 6.0
 reports `TS9007` on the function name instead), a function with several returns gets `TS9007`, a
 variable initialised from a call `TS9010`, a non-inferable expression inside an initialiser
@@ -265,14 +269,19 @@ declaration output that downstream packages consume instead of re-checking sourc
 ```
 
 Build the graph with `tsc --build` (`-b`), not plain `tsc`; only `--build` understands the
-dependency order and the up-to-date checks. `composite` implies `declaration`, so every referenced
-project emits `.d.ts` whether or not it is published.
+dependency order and the up-to-date checks. Plain `tsc` stops with `TS6305` when a referenced
+project has not been built. `composite` implies `declaration`, so every referenced project emits
+`.d.ts` whether or not it is published.
+
+The type-check script changes too. `tsc --noEmit` at a solution root checks nothing and exits 0, and
+`tsc -b --noEmit` fails with `TS6310` because a referenced project may not disable emit. Use
+`tsc -b --emitDeclarationOnly`, with `outDir` ignored by Git. [verified]
 
 The usual mistake is a root `tsconfig.json` that both lists `references` and has an `include`
 covering the same files — the files then get checked twice, once per project, and errors are
 reported twice. A solution-style root has `"files": []`.
 
-## Build speed and the 7.0 parallelism flags
+## Build speed and the parallelism flags
 
 TypeScript 7 is a native (Go) compiler and parallelises parsing, checking and emit. Type-checking
 runs in four workers by default.
@@ -287,23 +296,46 @@ runs in four workers by default.
 Before reaching for flags, the two structural wins are an explicit `types` array and
 `skipLibCheck`, both of which cut work rather than spreading it.
 
-## Running 6.0 and 7.0 side by side
+## What 7.1 adds
 
-TypeScript 7.0 ships no programmatic compiler API. Tools that embed the compiler — `typescript-eslint`,
-and the language services behind Vue, Svelte, Astro, MDX and Angular templates — still need 6.0.
-Install both via npm aliases:
+- **A programmatic API, but a different one.** 7.0 had none. 7.1 exposes `typescript/sync`,
+  `typescript/async`, `typescript/ast` and `typescript/fs`; `import ts from "typescript"` still gives
+  only the version, so `ts.createSourceFile` is `undefined` and a 5.x/6.x script has to be ported.
+  `API`, snapshot and program objects hold memory in the Go process: declare them with `using` or
+  dispose them. [verified]
+- **`target` and `lib` `es2026`.** 6.x rejects the value with `TS6046`.
+- **Ambient modules matched by import attribute**: `declare module "*" with { type: "text" } { … }`.
+  An import without the attribute then fails with `TS2307` instead of matching a `*.md` wildcard.
+  Matching imports are not checked against files on disk.
+- **Content mappers** let `tsc` check formats such as `.vue` and `.svelte` through a package listed
+  under `contentMappers`. They run third-party code, so command-line builds also need
+  `tsc --runExternalCode`.
+- **New errors on the way from 7.0**: regenerated DOM types, and a stricter check inside distributive
+  conditional types. After `A extends B ? … : …` over a bare `A`, another parameter declared
+  `B extends A` no longer satisfies a constraint on `A` (`TS2344`). Add the missing check in the
+  branch, or wrap both sides in a tuple if distribution was not wanted.
+
+## Running 6.0 and 7.x side by side
+
+Tools written against the 6.0 API do not run on 7.x until they are ported. Check the tool's
+`typescript` peer range before upgrading. In December 2026 `typescript-eslint` 8.77 (`<6.1.0`),
+`ts-jest` 29 (`<7`) and the Angular compiler 22 (`<6.1`) needed 6.0. A wide range is not proof
+either: `vue-tsc` 3.4 declares `>=5.0.0` and crashes on 7.1 with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+[verified] Install both via npm aliases:
 
 ```jsonc
 {
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7.0.2",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
 ```
 
-`npx tsc` then runs 7.0 while API consumers resolve 6.0; the compatibility package also exposes a
-`tsc6` executable. For those framework projects the practical split is 7.0 for project-wide `tsc` in
-CI and 6.0 for the editor.
+`npx tsc` then runs 7.x while API consumers such as `typescript-eslint` resolve 6.0; the
+compatibility package also exposes a `tsc6` executable. [verified] Keep both names exactly as shown:
+the package called `typescript` must be the 6.0 one, because that is the name the tools import.
+Without the `@typescript/native` entry `npx tsc` runs 6.0. Both compilers must accept the same
+`tsconfig.json`, so stay off 7.1-only settings such as `es2026` until the last 6.0 consumer is gone.
 
 <!-- sources: paldom-node-ts, ts-release-notes, ts-handbook, shipshitdev-ts-refactor -->
