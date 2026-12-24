@@ -1,6 +1,6 @@
 # Resources, data and save files
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2
 
 ## Contents
 
@@ -22,29 +22,29 @@ many nodes, and edited in the Inspector. Everything data-shaped in Godot is one:
 `Texture2D`, `Mesh`, `Material`, `AudioStream`, `Animation`, `Theme`, `Curve`,
 `PackedScene`.
 
-Defining your own is the engine's answer to data-driven design: an `EnemyProfile`
-resource with a `.tres` per enemy type gives designers Inspector editing, version
+Defining your own is the engine's answer to data-driven design: a `CropData`
+resource with a `.tres` per crop gives designers Inspector editing, version
 control on text files, and no parallel spreadsheet. The alternative — a giant
 `Dictionary` constant or a JSON file — gives up type checking and the Inspector.
 
 ## Writing a custom Resource
 
 ```gdscript
-# enemy_profile.gd
-class_name EnemyProfile
+# crop_data.gd
+class_name CropData
 extends Resource
 
 @export var display_name: String = ""
-@export var max_hp: int = 20
-@export_range(0.0, 100.0) var damage: float = 5.0
-@export var loot: Array[LootEntry] = []
+@export var water_needed: int = 20
+@export_range(0.0, 100.0) var growth_rate: float = 5.0
+@export var stages: Array[CropStage] = []
 ```
 
 `class_name` is required for the Inspector to offer the type when assigning to an
-`@export var profile: EnemyProfile` — without it, a less specific type is exported. That
+`@export var data: CropData` — without it, a less specific type is exported. That
 registration lives in `.godot/global_script_class_cache.cfg`, written by the editor's
 filesystem scan, so a fresh clone needs `godot --headless --import` before anything can
-resolve `EnemyProfile`.
+resolve `CropData`.
 
 `_init()` with required parameters breaks `duplicate()`, which the class reference calls
 out explicitly. Give every parameter a default.
@@ -55,22 +55,22 @@ An exported `Resource` property whose value is an external `.tres` points at **o
 loaded object. Every `PackedScene.instantiate()` gets a reference to that same object:
 
 ```gdscript
-var scene := load("res://enemies/grunt.tscn") as PackedScene
+var scene := load("res://farm/plot.tscn") as PackedScene
 var a := scene.instantiate()
 var b := scene.instantiate()
-a.profile == b.profile     # true, same instance id
-a.profile.max_hp = 1
-b.profile.max_hp           # 1
+a.data == b.data           # true, same instance id
+a.data.water_needed = 1
+b.data.water_needed        # 1
 ```
 
 Consequences, in order of how much damage they do:
 
-1. Mutating one instance's profile mutates every instance, including ones already
+1. Mutating one instance's resource mutates every instance, including ones already
    spawned.
 2. In the editor, the mutated resource is the project file, so the change is written back
    to the `.tres` on save — the values survive a restart and show up as a spurious diff.
-3. Because the editor and the export behave the same way here, the bug looks like "our
-   difficulty reset is broken" rather than "we are editing our own design data".
+3. Because the editor and the export behave the same way here, the bug looks like a broken
+   reset rather than "we are editing our own design data".
 
 Two fixes, and they are not equivalent:
 
@@ -79,7 +79,7 @@ Two fixes, and they are not equivalent:
 #    Inspector checkbox "Local to Scene"; in the .tres:
 #    resource_local_to_scene = true
 # 2. In code, per instance:
-enemy.profile = enemy.profile.duplicate()
+plot.data = plot.data.duplicate()
 ```
 
 `resource_local_to_scene` is the declarative fix and applies to every user of that
@@ -96,8 +96,8 @@ external resource.
 
 `Resource.duplicate()` copies exported and storage properties. By default it is
 **shallow**: nested `Array`, `Dictionary` and `Resource` properties are not copied and
-stay shared with the original. So duplicating an `EnemyProfile` that holds
-`loot: Array[LootEntry]` gives a private profile with a shared loot array.
+stay shared with the original. So duplicating a `CropData` that holds
+`stages: Array[CropStage]` gives a private resource with a shared stages array.
 
 Pass `true` for a deep copy of arrays, dictionaries and packed arrays; nested resources
 are only duplicated if they are local, which is what `duplicate_deep()` and the
@@ -110,21 +110,21 @@ which is the annotation for internal state that must survive a duplicate.
 
 ## Design data versus instance state
 
-Fix the sharing and one problem remains: current health does not belong on a shared
-design resource at all.
+Fix the sharing and one problem remains: state that changes during play does not belong on
+a shared design resource at all.
 
 ```gdscript
-# enemy.gd
-@export var profile: EnemyProfile          # read-only at runtime
-var hp: int                                # per-instance
+# plot.gd
+@export var data: CropData                 # read-only at runtime
+var water_left: int                        # per-instance
 
 func _ready() -> void:
-    hp = profile.max_hp
+    water_left = data.water_needed
 ```
 
 Treat a design resource as immutable once the game is running. If a runtime system needs
-to scale difficulty, it writes to the node, or the spawner hands the node a computed
-value — it does not edit the profile. This rule removes a whole class of bug, because a
+to adjust a value, it writes to the node, or hands the node a computed
+value — it does not edit the resource. This rule removes a whole class of bug, because a
 mutation that cannot happen needs no `local_to_scene` reasoning.
 
 ## `load`, `preload`, and the cache
@@ -160,7 +160,7 @@ ids, which makes refactoring more robust and produces one large diff the first t
 mode is not an error:
 
 ```gdscript
-# Exported build, Godot 4.7.2, Linux:
+# Exported release build, Godot 4.8, Linux:
 var f := FileAccess.open("res://save.json", FileAccess.WRITE)
 f != null                         # true
 FileAccess.get_open_error()       # 0  (OK)
@@ -193,10 +193,16 @@ project-local directory in CI or `user://` writes fail.
 
 `ResourceLoader.load()` on a `.tres` instantiates whatever the file says, including
 scripts, so loading a player-supplied or downloaded resource is arbitrary code execution.
-Save game state as JSON or as a `ConfigFile` of primitives and rebuild the objects
-yourself, or use `ResourceLoader.load(path, "", CACHE_MODE_IGNORE)` only on files you
-produced. `var2str`/`str_to_var` round-trips are safe only with
-`allow_objects = false`, which is the default and must stay that way for untrusted input.
+Load resources only from files you produced.
+
+The text parsers are no safer. `str_to_var()` and `ConfigFile.load()`/`parse()` have no
+object filter: `Object(...)` in the text builds a real object, and a `GDScript` written that
+way runs its `_static_init()` during the call. `[verified]`
+
+Save game state as JSON and rebuild the objects yourself. Plain JSON turns every number into
+a float; `JSON.from_native()` and `JSON.to_native()` keep `int`, `StringName` and `Vector3`.
+Those two and `bytes_to_var()` refuse objects unless `allow_objects` is passed or
+`bytes_to_var_with_objects()` is called. `[verified]`
 
 ## UIDs and moving files
 

@@ -1,6 +1,6 @@
 # UI: Control nodes, containers, themes, focus
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2
 
 ## Contents
 
@@ -12,7 +12,6 @@ Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
 - [Focus and gamepad navigation](#focus-and-gamepad-navigation)
 - [Themes versus per-node overrides](#themes-versus-per-node-overrides)
 - [Scene as the source of truth](#scene-as-the-source-of-truth)
-- [HUDs and CanvasLayer](#hudsand-canvaslayer)
 - [Version gates](#version-gates)
 - [Old patterns](#old-patterns)
 
@@ -40,18 +39,20 @@ c.set_anchors_preset(Control.PRESET_FULL_RECT)          # anchor_right/bottom be
 c.set_anchors_and_offsets_preset(Control.PRESET_CENTER) # anchors plus offsets in one call
 ```
 
-Assigning the `anchors_preset` property from code does nothing:
+Assigning the `anchors_preset` property from code usually does nothing:
 
 ```gdscript
-c.set("anchors_preset", Control.PRESET_FULL_RECT)
+parent_control.add_child(c)
+c.anchors_preset = Control.PRESET_FULL_RECT
 c.anchor_right      # still 0.0
 ```
 
 `anchors_preset` is an internal, editor-facing property; its setter returns early unless
-`layout_mode` is already Anchors or Uncontrolled, and a `Control` created from code is in
-Position mode. There is no error — the anchors are simply never touched. `PRESET_FULL_RECT`
-is `15`, and `set_anchors_preset(15)` sets `anchor_right`/`anchor_bottom` to `1.0` as
-expected.
+`layout_mode` is Anchors or Uncontrolled. A `Control` created from code under another
+`Control` is in Position mode until an anchor moves, so nothing happens and nothing is
+logged. Directly under a `CanvasLayer` or the root window the mode is Uncontrolled and the
+same line works, which is why the bug looks inconsistent. `set_anchors_preset()` works in
+both.
 
 `grow_horizontal`/`grow_vertical` decide which way a control grows when its minimum size
 exceeds its rect — relevant for labels with dynamic text inside a fixed layout.
@@ -80,7 +81,8 @@ So the fix for "my controls all pile up at the origin" is a container, and the f
 "the container ignores my position" is to stop setting it. The levers you do have inside
 a container are `custom_minimum_size`, `size_flags_horizontal`/`vertical`, and the
 container's own separation and alignment properties. To free-place a node, take it out of
-the container, or give it a plain `Control`/`PanelContainer` parent.
+the container, or put a plain `Control` or `Panel` between them. `PanelContainer` does not
+help: it is a container and stretches its child to its own rect.
 
 Container choice:
 
@@ -118,14 +120,13 @@ children with ratios `2.0` and `1.0`.
 
 ## `mouse_filter` defaults decide who gets the click
 
-`Control.mouse_filter` defaults to `MOUSE_FILTER_STOP` (`0`), and most container-ish and
-decorative nodes inherit that default:
+`Control.mouse_filter` defaults to `MOUSE_FILTER_STOP` (`0`), but subclasses change it:
 
 | Node | Default |
 |---|---|
-| `Control`, `Panel`, `ColorRect`, `Button` | `STOP` (0) |
-| `TextureRect` | `PASS` (1) |
-| `Label` | `IGNORE` (2) |
+| `Control`, `Panel`, `PanelContainer`, `ColorRect`, `Button`, `RichTextLabel`, `ProgressBar` | `STOP` (0) |
+| `VBoxContainer`, `HBoxContainer`, `MarginContainer`, `GridContainer`, `CenterContainer`, `ScrollContainer`, `TextureRect` | `PASS` (1) |
+| `Label`, `NinePatchRect` | `IGNORE` (2) |
 
 `STOP` marks the event handled and blocks propagation, so a full-rect `ColorRect` used as
 a tint, or a `Panel` used as a backdrop, swallows every click beneath it — the buttons
@@ -153,7 +154,9 @@ func _ready() -> void:
 Keyboard and gamepad navigation only reach controls whose `focus_mode` is `FOCUS_ALL`:
 `FOCUS_CLICK` is mouse-only, `FOCUS_NONE` never focuses, and `FOCUS_ACCESSIBILITY` is
 for screen readers only. Buttons default to `FOCUS_ALL`, most other controls to none.
-Auto-neighbour resolution works for simple grids; for anything
+Auto-neighbour resolution works for simple grids, and its algorithm differs between
+projects: `gui/common/auto_focus_strategy` `(Godot 4.8+)` defaults to Legacy, but projects
+created in 4.8 are written Balloon. For anything
 irregular set `focus_neighbor_left/top/right/bottom`, plus `focus_next`/`focus_previous`
 for tab order. When a focused control is hidden or freed, focus is lost and navigation
 dies silently — re-grab it when closing a submenu.
@@ -194,6 +197,8 @@ the scene API, not by writing `.tscn` text.
 | `(Godot 4.7)` | `Control.accessibility_live` moved from `DisplayServer.AccessibilityLiveMode` to `AccessibilityServer.AccessibilityLiveMode` |
 | `(Godot 4.7)` | `RichTextLabel.add_image`/`update_image` take `float` width and height, and `width_in_percent`/`height_in_percent` became `width_unit`/`height_unit` taking `RichTextLabel.ImageUnit`; the `UPDATE_WIDTH_IN_PERCENT` enum field was renamed `UPDATE_WIDTH_UNIT` |
 | `(Godot 4.7+)` | `Control` gained `offset_transform_*` properties that translate, rotate and scale a control without disturbing container layout |
+| `(Godot 4.8)` | Alt+Enter toggles fullscreen in every project, upgraded ones included, through the `ui_toggle_fullscreen` action. Remove a custom toggle or the two fight; opt out with `display/window/size/enable_toggle_fullscreen_shortcut` |
+| `(Godot 4.8)` | `DisplayServer.orientation_changed` passes a `DisplayServer.SensorOrientation` instead of an `int` |
 
 ## Old patterns
 

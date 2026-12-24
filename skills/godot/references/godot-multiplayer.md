@@ -1,8 +1,9 @@
 # High-level multiplayer
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`). API shapes and the RPC
-wire mechanism were read from the engine source and class reference; two-peer behaviour
-was not reproduced on this machine, so it is marked `[official]`.
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2. API shapes and the
+RPC wire mechanism were read from the engine source and class reference; authority
+rejection, RPC id shifting and synchronizer direction were reproduced with two headless
+ENet peers on localhost.
 
 ## Contents
 
@@ -151,15 +152,17 @@ run the same build" an explicit deployment invariant rather than an assumption.
 
 Arguments are serialised as plain data: `int`, `float`, `String`, `StringName`,
 `NodePath`, `Vector*`, `Color`, `Array`, `Dictionary` and the `Packed*Array` types.
-`Object`, `Node`, `Resource` and `Callable` cannot be encoded. Passing a node is a
-guaranteed encode failure:
+`Object`, `Node`, `Resource` and `Callable` do not cross. A node is sent as a bare instance
+id: a typed parameter makes the receiver log `Cannot convert argument 1 from Object to
+Object` and skip the call, and an untyped one receives an `EncodedObjectAsID`. The
+`call_local` copy on the sender gets the real node, so it looks fine on the host:
 
 ```gdscript
 @rpc("authority", "call_local", "reliable")
-func award_kill(victim: Node) -> void: ...     # cannot work
+func open_door(door: Node) -> void: ...     # cannot work
 
 @rpc("authority", "call_local", "reliable")
-func award_kill(victim_peer_id: int) -> void: ...   # send the id, resolve locally
+func open_door(door_id: int) -> void: ...   # send the id, resolve locally
 ```
 
 Keep payloads small. Reliable ENet packets are re-sent until acknowledged, so a large
@@ -209,13 +212,13 @@ func _ready() -> void:
     sync.set_visibility_for(other_peer_id, false)   # no effect: still public
 
     sync.public_visibility = false                  # opt-in visibility instead
-    sync.set_visibility_for(teammate_peer_id, true)
+    sync.set_visibility_for(allowed_peer_id, true)
     # or keep it public and veto peers: sync.add_visibility_filter(_can_see)
 ```
 
 Visibility filters (`set_visibility_for`, `add_visibility_filter`) are how you avoid
-sending a peer information it should not have — fog of war, hidden hands, another team's
-positions. Anything a client is sent, a modified client can read.
+sending a peer information it should not have — fog of war, face-down cards. Anything a
+client is sent, a modified client can read.
 
 ## The server-authoritative shape
 
@@ -241,23 +244,23 @@ func request_fire(direction: Vector2) -> void:
 # "authority" here would make every client reject the server's call. Accept any peer and
 # keep only calls that come from the server (peer 1, also when run locally via call_local).
 @rpc("any_peer", "call_local", "reliable")
-func apply_damage(amount: int) -> void:
+func apply_stun(seconds: float) -> void:
     if multiplayer.get_remote_sender_id() != 1:
         return
-    hp -= amount
+    stun_left = seconds
 ```
 
 `"authority"` means the **node's** multiplayer authority, not the server. A server-sent
 `"authority"` RPC on a node a client owns is dropped by every receiver with
-`RPC 'apply_damage' is not allowed on node <path> from: 1. Mode is "authority", authority is <owner id>.`
+`RPC 'apply_stun' is not allowed on node <path> from: 1. Mode is "authority", authority is <owner id>.`
 Either use the `"any_peer"` plus sender-check shape above, or move server-driven results to
 a node the server owns (a game manager or a per-player state node).
 
 Every `"any_peer"` method is an entry point an arbitrary client can call with arbitrary
 arguments. The checklist for each one: does it verify `multiplayer.is_server()`, does it
 verify the sender owns the thing being acted on, and does it validate the arguments? A
-script where damage, score and death are all `"any_peer"` with no checks lets any client
-kill anyone and set any score — which is the same defect three times, not three defects.
+script whose state-changing methods are all `"any_peer"` with no checks hands that state to
+every client. Report it once, as missing server authority, not once per method.
 
 Never let a client be the source of truth for position either: accepting a client's
 position lets it teleport. Accept input, simulate on the server, and reconcile.

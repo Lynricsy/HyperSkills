@@ -1,6 +1,6 @@
 # Nodes, scenes and object lifetime
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2
 
 ## Contents
 
@@ -14,6 +14,7 @@ Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
 - [Changing the running scene](#changing-the-running-scene)
 - [`owner` and saving scenes from code](#owner-and-saving-scenes-from-code)
 - [`.tscn` structure and hand-editing](#tscn-structure-and-hand-editing)
+- [Deprecated node types in older scenes](#deprecated-node-types-in-older-scenes)
 - [Groups](#groups)
 
 ## Composition, not inheritance
@@ -78,16 +79,16 @@ not see or delete.
 
 ```gdscript
 @onready var sprite: Sprite2D = $Body/Sprite2D          # fixed child, resolved once
-@onready var bar: ProgressBar = %HealthBar              # scene-unique name
+@onready var map: SubViewport = %MiniMap                # scene-unique name
 var maybe := get_node_or_null("Optional/Thing")         # null instead of an error
 ```
 
 `$Path` is sugar for `get_node(NodePath)`. Renaming or moving a node along the path
-can break it. A scene-unique lookup (`%HealthBar`, set with `Access as Unique Name`)
-survives moves within the same owner because it uses the owning scene's name map.
-Renaming the bar itself requires updating `%HealthBar` to its new name. If the bar
-moves into a separate scene, resolve it from that scene's root. A dynamically added
-bar with no `owner` has no entry in the scene's map.
+can break it. A scene-unique lookup (`%MiniMap`, set with `Access as Unique Name`)
+survives moves within the same owner because it uses the owning scene's name map, which
+is keyed by the node's current name, so a rename needs the lookup updated. A node that
+moves into a separate scene is resolved from that scene's root. A dynamically added
+node with no `owner` has no entry in the scene's map.
 
 Reaching *upward* or *sideways* with a path (`get_parent().get_parent().hud`,
 `/root/Main/UI/HUD`) couples a scene to its position in a tree it does not own. Emit a
@@ -112,37 +113,41 @@ it. Resolve paths in `@onready` and hold the reference.
 ## Freeing nodes
 
 ```gdscript
-node.free()          # destroyed immediately, on this line
-node.queue_free()    # destroyed at the end of the frame, after all deferred calls
+other.free()         # destroyed immediately, on this line
+node.queue_free()    # destroyed at the end of the current physics step or process frame
 ```
 
-`free()` is the cause of most intermittent "previously freed instance" crashes, because
-the statements after it in the same function still run:
+`other.free()` is fine for an object you own, such as a plain `Object` or a node that never
+entered the tree. Calling it on the **running** node behaves differently in every build:
 
 ```gdscript
-func die() -> void:
+func open() -> void:      # a chest: called by another method, or connected to a signal
     free()
-    get_tree().change_scene_to_file("res://ui/game_over.tscn")   # runs on a dead object
-    print(get_parent().name)                                      # crash
+    opened_count += 1
 ```
+
+| Build | What `free()` on the running node does |
+|---|---|
+| Editor and debug export | Refused while the object is being called or is emitting: `Attempted to free a locked object (calling or emitting)`. `open()` aborts there and the node survives. Directly inside an engine callback such as `_process` it does free, and the following lines run on a dead object |
+| Release export | `Parse Error: Function "free()" not found in base self`. The script does not load, so the node runs with no script at all |
+| Any build, written `self.free()` `(Godot 4.8+)` | `Parse Error: Calling "self.free()" can lead to bugs and crashes` |
+
+So the editor never shows the release failure. `queue_free()` has none of these cases.
 
 `queue_free()` is safe to call more than once, sets `is_queued_for_deletion()`
-immediately, and leaves the node in the tree until it is actually deleted. The timing
-matters when awaiting:
+immediately, and leaves the node in the tree until it is actually deleted. The queue is
+flushed at the end of each physics step **and** each process frame, while `process_frame`
+fires near the start of one, so the caller decides what a single await sees:
 
-```gdscript
-n.queue_free()
-await get_tree().process_frame
-is_instance_valid(n)      # true  - process_frame fires before the deletion
-await get_tree().process_frame
-is_instance_valid(n)      # false
-```
+| `queue_free()` called from | Valid after one `await get_tree().process_frame` |
+|---|---|
+| `_process`, `_physics_process`, `Timer`, `SceneTreeTimer`, `Tween`, a deferred call | no |
+| `_input`, or `_ready` of the starting scene | can still be valid; gone after the second |
 
-So "queue_free then await one frame then check validity" checks nothing. If you need the
-node gone before continuing, await twice, or restructure so the caller does not need to
-know. Re-parenting a queued node does not cancel the deletion, and
-`enemy.get_parent().remove_child(enemy)` after a `queue_free()` will fail outright if the
-node already left the tree.
+Never count frames. Read whatever you need from the node before queueing it, use
+`is_queued_for_deletion()` to skip dying nodes, and connect `tree_exited` if something must
+run after it is gone. Re-parenting a queued node does not cancel the deletion, and any
+method call on the freed instance errors and aborts the rest of the function.
 
 Signals connected *to* a node are dropped automatically when that node is freed, so a
 receiver going away does not need an explicit `disconnect` and emitting afterwards does

@@ -1,0 +1,9 @@
+$ godot --headless --path . --import            # exit 0
+$ for f in $(git ls-files '*.gd'); do godot --headless --path . --check-only --script "res://$f" || exit 1; done
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Compile Error: Identifier not found: GameState
+          at: GDScript::reload (res://hud.gd:7)
+ERROR: Failed to load script "res://hud.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+Error: Process completed with exit code 1.

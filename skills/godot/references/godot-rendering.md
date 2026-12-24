@@ -1,6 +1,6 @@
 # Rendering backends and selection
 
-Verified against: Godot 4.7.2 — feature matrix from the engine's own documentation source;
+Verified against: Godot 4.8 — feature matrix from the engine's own documentation source;
 visual behaviour is `[official]`, not reproduced on this machine (headless creates no
 RenderingDevice)
 
@@ -87,6 +87,7 @@ Absent from all three lists means available everywhere.
 | ReflectionProbe | 2 per mesh | 8 per mesh | 64 per scene by default (reflection atlas size); `rendering/reflections/reflection_atlas/reflection_count` raises it to 256 |
 | LightmapGI | renders baked lightmaps; baking needs RenderingDevice | yes | yes |
 | VoxelGI, SDFGI, SSIL | no | no | yes |
+| Contact shadows `(Godot 4.8+)` | no | no | yes |
 | SSAO | **yes** | **no** | yes |
 | Screen-space reflections | no | no | yes |
 | Volumetric fog | no | no | yes |
@@ -99,7 +100,8 @@ Absent from all three lists means available everywhere.
 | TAA, FSR2 | no | no | yes |
 | Normal/roughness buffer | no | no | yes |
 | Compute shaders | no | yes, slow on older devices | yes |
-| Decals, particle trails, particle SDF collision | no | yes | yes |
+| Decals | `(Godot 4.8+)`: 8 per surface, 64 per view (`rendering/limits/opengl/max_decals`); none before | 8 per surface | yes, no per-surface limit |
+| Particle trails, particle SDF collision | no | yes | yes |
 | Depth of field blur, debanding, VRS | no | yes | yes |
 | 2D HDR viewport, HDR output | no | yes | yes |
 | Colour precision | RGBA8 | RGB10A2 (RGBA16F with HDR 2D) | RGBA16F |
@@ -161,6 +163,8 @@ feather must pass a larger width.
 | `(Godot 4.4+)` | RenderingDevice renderers fall back Vulkan to Direct3D 12 and back, then to Compatibility |
 | `(Godot 4.6)` | Glow's default blend mode became Screen, which is much brighter than the previous Soft Light; other glow defaults changed with it. Volumetric fog blending became more physically accurate and appears brighter. Mobile's glow was rewritten and looks different |
 | `(Godot 4.7)` | The `LinearToSRGB` visual shader node no longer clamps to 0..1 on Mobile and Forward+ |
+| `(Godot 4.8)` | Projects **created** in 4.8 get multi-bounce ambient occlusion, which changes Forward+ scenes that use SSAO or AO maps; upgraded projects keep it off (`rendering/lights_and_shadows/multi_bounce_occlusion/enabled`) |
+| `(Godot 4.8)` | The depth buffer is resolved after the transparent pass only when `access_resolved_depth` is true, so a `CompositorEffect` that reads resolved depth must set it |
 
 After upgrading across any of these, re-tune `Environment` rather than assuming the scene
 is unchanged.

@@ -1,6 +1,6 @@
 # GDScript and the node lifecycle
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`), GDScript 2.0
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2, GDScript 2.0
 
 ## Contents
 
@@ -25,18 +25,22 @@ var b := 1               # inferred: int, from the literal's static type
 var c: int = 1           # explicit: int
 ```
 
-Inference works only when the right-hand side has a concrete static type. When it does
-not, the result would be `Variant`, and that is an **error** out of the box:
-`debug/gdscript/warnings/inference_on_variant` ships at level 2 (Error), while
-`untyped_declaration` and `inferred_declaration` both ship at 0 (Ignore).
+Inference works only when the right-hand side has a concrete static type. Without one the
+script does not load, by two different routes:
 
 ```gdscript
 var d := {"k": 1}
 var x := d["k"]          # Parse Error: Cannot infer the type of "x" variable
                          # because the value doesn't have a set type.
 var y := untyped_fn()    # same error; the function has no declared return type
+var j := JSON.parse_string(s)   # declared to return Variant: "The variable type is being
+                                # inferred from a Variant value ... (Warning treated as error.)"
 var z: int = d["k"]      # fine: explicit type, runtime-checked assignment
 ```
+
+The first form is a hard error whatever the warning settings say. Only the second is
+governed by `debug/gdscript/warnings/inference_on_variant`, which ships at level 2 (Error),
+while `untyped_declaration` and `inferred_declaration` both ship at 0 (Ignore).
 
 The script does not load, so the scene loads without its script and the node silently
 does nothing. The message names the *variable*, not the expression, which is why this
@@ -71,9 +75,10 @@ declarations converts a class of silent misbehaviour into an immediate failure.
 gameplay code because it produces a plausible-looking zero:
 
 ```gdscript
-var armour := 30                   # int
-var reduced := amount * (1 - armour / 100)    # armour / 100 == 0, no reduction at all
-var right   := amount * (1.0 - armour / 100.0)
+var done := 3                      # int
+var total := 8                     # int
+var progress := done / total             # 0, until done == total
+var right    := float(done) / total      # 0.375
 ```
 
 `integer_division` ships as a warning, not an error, and a warning never reaches stdout
@@ -94,8 +99,8 @@ show it. Do not rely on seeing it.
 | `NOTIFICATION_PREDELETE` | Just before destruction | being destroyed |
 
 `_init()` cannot see children, so `get_node()`/`$Path` there is useless. That is what
-`@onready` exists for. A field that is assigned but never declared is a parse error, so
-`hp_bar = get_node(...)` in `_init()` without a `var hp_bar` above it fails twice over.
+`@onready` exists for. A field that is assigned but never declared is a parse error, not an
+implicit declaration.
 
 Both `_process` and `_physics_process` are only invoked if the node overrides them, and
 only while it is inside the tree. Execution order within a tick is `process_priority`
@@ -188,8 +193,9 @@ silently: if the emitter is freed, or the node running the coroutine is freed (e
 it awaits a `SceneTreeTimer` it does not own), the code after the `await` never runs and
 nothing is logged. `is_instance_valid(self)` after an `await` therefore never fires — what
 needs re-checking is every *other* node the resumed code touches, which may have been freed
-while it was suspended. And one `await get_tree().process_frame` after a `queue_free()` is
-not enough for the instance to be gone. `[verified]`
+while it was suspended. And do not use `await get_tree().process_frame` to wait for a
+`queue_free()`: whether one frame is enough depends on the callback that queued it.
+`[verified]`
 
 ## Script order and naming
 
@@ -232,8 +238,8 @@ intends to stay typed:
 | `inference_on_variant` | 2 Error | leave it |
 
 Warnings only reach stdout through the script debugger channel, so a headless CI run
-reports none of them. Gate on `--check-only` for parse errors and read the editor's
-Errors panel, or run with `-d`, for warnings.
+reports none of them. Read the editor's Errors panel, or run with `-d`, for warnings.
+`--check-only` reports parse errors only, and rejects valid scripts that name an autoload.
 
 ## Old patterns
 

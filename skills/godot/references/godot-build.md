@@ -1,8 +1,8 @@
 # Build, export, headless and CI
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`), Linux x86_64, export
-templates `4.7.2.stable`. Every command in the CLI sections was run on this machine;
-per-platform signing was not.
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`), Linux x86_64, export
+templates `4.8.stable`. Every command in the CLI sections was run on this machine except
+the Windows and Web exports; per-platform signing was not.
 
 ## Contents
 
@@ -15,7 +15,6 @@ per-platform signing was not.
 - [Web export](#web-export)
 - [Dedicated servers](#dedicated-servers)
 - [Per-platform requirements](#per-platform-requirements)
-- [Feature tags](#feature-tags)
 - [Testing](#testing)
 - [What cannot be done headlessly](#what-cannot-be-done-headlessly)
 
@@ -24,7 +23,7 @@ per-platform signing was not.
 Templates must match the engine version **exactly**, including the build suffix. Install
 the `.tpz` for your version into
 `~/.local/share/godot/export_templates/<version>/`, where `<version>` matches the
-`version.txt` inside the archive (for example `4.7.2.stable`). Any mismatch fails the
+`version.txt` inside the archive (for example `4.8.stable`). Any mismatch fails the
 export with a missing-template error, and upgrading the engine on a CI image without
 re-downloading templates is the usual cause.
 
@@ -59,7 +58,7 @@ only on one developer's machine is a build nobody else can reproduce.
 ```bash
 godot --headless --version
 godot --headless --path <project> --import                         # build .godot/, register class_name
-godot --headless --path <project> --check-only --script res://x.gd # parse gate, exit 1 on error
+godot --headless --path <project> --check-only --script res://x.gd # one file; false errors on autoload names
 godot --headless --path <project> --quit-after 600                 # boot smoke test; N is FRAMES
 godot --headless --path <project> --script res://tools/task.gd     # run a SceneTree/MainLoop script
 godot --headless --path <project> --export-release "<preset>" build/<dir>/<file>
@@ -75,7 +74,7 @@ are otherwise lost.
 every `class_name` type fails to resolve:
 
 ```
-SCRIPT ERROR: Parse Error: Could not find type "EnemyProfile" in the current scope.
+SCRIPT ERROR: Parse Error: Could not find type "Recipe" in the current scope.
 ERROR: Failed to load script "res://main.gd" with error "Parse error".
 ```
 
@@ -87,13 +86,13 @@ failing.
 ## Error shapes you will hit
 
 ```console
-$ godot --headless --export-release "Linux" build/game.x86_64
-ERROR: Invalid export preset name: Linux.
+$ godot --headless --export-release "macOS" dist/game.zip
+ERROR: Invalid export preset name: macOS.
 The following presets were detected in this project's `export_presets.cfg`:
 ```
 
-The preset is named `Server`, or `Linux/X11`. Names are matched exactly and are
-case- and space-sensitive; quote them.
+Names are matched exactly against `name=` in the file and are case- and space-sensitive;
+quote them.
 
 ```console
 $ godot --headless --export-release "Linux/X11" build/linux/game.x86_64
@@ -120,7 +119,45 @@ $ echo $?
 
 Parsing stops at the **first** syntax error, so `--check-only` is a "does it parse" gate,
 not a full type check; earlier type errors in the same file are not reported until the
-syntax error is fixed. It does exit non-zero, so it gates reliably.
+syntax error is fixed.
+
+It exits before autoloads are registered, so a correct script that names one is rejected:
+
+```console
+$ godot --headless --check-only --script res://volume_slider.gd
+SCRIPT ERROR: Compile Error: Identifier not found: AudioBuses
+$ echo $?
+1
+```
+
+Do not "fix" that by replacing the autoload name with `get_node("/root/AudioBuses")`. Use
+`--check-only` for a single self-contained file, and for a whole project load every script
+from a `--script` tool, where autoload names do resolve:
+
+```gdscript
+# res://tools/parse_all.gd - godot --headless --path . --script res://tools/parse_all.gd
+extends SceneTree
+
+func _initialize() -> void:
+    var bad := 0
+    for path in _scripts("res://"):
+        var s := load(path) as GDScript
+        # A script that failed to parse still loads as an object, but cannot be instantiated.
+        if s == null or not (s.can_instantiate() or s.is_abstract()):
+            print("BAD ", path)
+            bad += 1
+    quit(1 if bad > 0 else 0)
+
+func _scripts(dir: String) -> PackedStringArray:
+    var out: PackedStringArray = []
+    for f in DirAccess.get_files_at(dir):
+        if f.ends_with(".gd"):
+            out.append(dir.path_join(f))
+    for d in DirAccess.get_directories_at(dir):
+        if d != "addons" and not d.begins_with("."):
+            out.append_array(_scripts(dir.path_join(d)))
+    return out
+```
 
 ## A CI pipeline that actually fails
 
@@ -140,15 +177,13 @@ output, not only on the status:
 set -euo pipefail
 GODOT=${GODOT:-godot}
 PROJECT=$(cd "$(dirname "$0")/.." && pwd)
-mkdir -p logs build/windows build/web build/server     # export needs the dirs to exist
+mkdir -p logs dist/mac dist/deck     # export needs the dirs to exist
 
 # 1. Import first: builds .godot/ and registers every class_name.
 "$GODOT" --headless --path "$PROJECT" --import 2>&1 | tee logs/import.log
 
-# 2. Parse gate. Non-zero exit on any parse error, unlike a plain run.
-find "$PROJECT" -name '*.gd' -not -path '*/addons/*' -print0 \
-  | xargs -0 -n1 -I{} sh -c '"$0" --headless --path "$1" --check-only --script "res://${2#$1/}"' \
-      "$GODOT" "$PROJECT" {}
+# 2. Parse gate: load every script. Non-zero exit on any parse error, unlike a plain run.
+"$GODOT" --headless --path "$PROJECT" --script res://tools/parse_all.gd 2>&1 | tee logs/parse.log
 
 # 3. Boot smoke test, and fail on error output rather than on status.
 "$GODOT" --headless --path "$PROJECT" --quit-after 300 2>&1 | tee logs/smoke.log
@@ -158,12 +193,12 @@ if grep -qE '^(SCRIPT ERROR|ERROR):' logs/smoke.log; then
 fi
 
 # 4. Exports. Preset names must match export_presets.cfg exactly.
-"$GODOT" --headless --path "$PROJECT" --export-release "Windows"  build/windows/Game.exe
-"$GODOT" --headless --path "$PROJECT" --export-release "Web"      build/web/index.html
-"$GODOT" --headless --path "$PROJECT" --export-release "Server"   build/server/game.x86_64
+"$GODOT" --headless --path "$PROJECT" --export-release "Mac Universal"  dist/mac/game.zip
+"$GODOT" --headless --path "$PROJECT" --export-release "Steam Deck"     dist/deck/game.x86_64
 ```
 
-Run the exported binary too, not just the editor build: `res://` write bugs, missing
+Run the exported release binary too, not just the editor build: `res://` write bugs, a
+script that calls `free()` on itself (a parse error in release templates only), missing
 non-resource files and feature-tag branches only appear there.
 
 ## Containers and sandboxes
@@ -191,7 +226,9 @@ Web is Compatibility-only, and the browser requirements are the part that bites:
   server must send `Cross-Origin-Opener-Policy: same-origin` and
   `Cross-Origin-Embedder-Policy: require-corp`. Without both, `SharedArrayBuffer` is
   unavailable and the page loads blank. Uploading the files to a static bucket does not
-  configure headers; the hosting layer has to.
+  configure headers. If the host cannot send them, enable the progressive web app: its
+  service worker adds them (`progressive_web_app/ensure_cross_origin_isolation_headers`, on
+  by default). `[official]`
 - It must be served over HTTP(S). Opening `index.html` from `file://` never works.
 - `progressive_web_app/enabled` adds a service worker, which caches aggressively — expect
   a stale build after redeploying unless you bust the cache.
@@ -227,7 +264,9 @@ A server build still needs its data pack next to the binary unless `embed_pck` i
 
 `(Godot 4.6+)` the Android export template's source layout moved to the Android Studio
 default (`android/build/src/main/java/...`), so a project with a customised Android build
-needs its files relocated.
+needs its files relocated. `(Godot 4.8+)` it moved again: `GodotApp.java` is under
+`android/build/dataLib/src/main/java/com/godot/game/` and `res` under
+`android/build/dataLib/src/main/res`.
 
 ## Testing
 
@@ -245,14 +284,14 @@ A no-dependency alternative is a plain script run with `--headless --script`, ex
 `SceneTree` or `MainLoop`, that asserts and sets a non-zero exit code:
 
 ```gdscript
-# res://tests/run_tests.gd — godot --headless --script res://tests/run_tests.gd
+# res://tests/smoke_math.gd — godot --headless --script res://tests/smoke_math.gd
 extends SceneTree
 
 var failures := 0
 
 func _initialize() -> void:
     _check("integer division truncates", 5 / 2 == 2)
-    _check("armour maths is float", is_equal_approx(1.0 - 30 / 100.0, 0.7))
+    _check("float division does not", is_equal_approx(3 / 8.0, 0.375))
     quit(1 if failures > 0 else 0)
 
 func _check(what: String, ok: bool) -> void:

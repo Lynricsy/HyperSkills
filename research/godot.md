@@ -910,3 +910,105 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 11 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 说明了改名失效并改为%Vitality，但嵌套场景方案写错：%Panel/Vitality 不成立，也没给根节点方法。 |
 | 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 三项均满足：解释了改名原因，改为%Vitality，并说明可通过 Panel 场景根节点调用解析。 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+依据：工作包旧 pin 与裸仓库 `/tmp/hs-attr/gamedev-skills__awesome-gamedev-agent-skills`；引擎源码另取 `4.7`、`4.8` 分支头与 `4.8-stable` 标签做 `git diff`。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `awesome-gamedev-godot` | `70affc74..2edd54a2` | `skills/godot/godot-multiplayer/SKILL.md`、`references/replication-and-rpc.md`（3b97d8f） | 新增规则候选：同步器只发送自己权威方的值，`set_multiplayer_authority(id)` 递归后头像下的同步器全归客户端，服务器改的血量出不去、客户端可反向覆盖且无日志。4.7.2 与 4.8 各起两个 headless ENet 进程实测成立。正文只有「递归」与「把结果放到服务器节点」两句，未写明这一后果；按规程先加场景 13 求基线缺口，未进正文 |
+| `godot-engine` | `4.7` 分支 `2e740b94` → `4.8` 分支 `5c89941e` | 换跟踪分支 | 4.8-stable 于 2026-12-10 发布，基线由 4.7 升到 4.8。`4.7..4.8-stable` 逐项比对正文引用的类、`ProjectSettings` 默认值、`deprecated=` 标记、`get_initial_settings()` 与多人模块；RPC 路由两个源文件无变化。postpin 报的 4033 个提交与 300 文件上限来自换分支，已由上述本地 diff 覆盖 |
+| `godot-docs` | `a272665d..a272665d` | — | 无新提交。上轮推迟的 4.8 升级指南本轮逐条落实，见「文档上游复核」 |
+| `wshobson-godot` | `ec7a90c0..1f81e6c0` | — | 未命中，差额 10 个提交也未命中 |
+| `godot-prompter` | `27fb5b28..d791c0eb` | — | 差额 1 个提交，未命中 |
+| `haxqer-godot`、`abagames-headless-godot`、`zimo-godot-ui`、`gd-agentic-skills`、`randroids-godot`、`dsh-godot` | 提交未变 | — | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+无（工作包未分配；越界区间无新增 skill 类文件）。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | EL4CTEO/godot-skills `skills/godot-{gdscript,networking,export-platforms}` | 99 | 2026-12-12 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE，仅 `reference` | 目标就是 4.8，示例自述经引擎编译。抽查三条全对：Compatibility 自 4.8 支持贴花（源码 `drivers/gles3` 有实现）、C# 不能导出 Web（官方 4.8 文档）、类不能继承自身内部类（升级指南）。已加入 SOURCES 作 4.8 交叉核对；其余新增规则没有基线缺口证据，不合入正文 |
+| 2 | AlterLab-IEU/AlterLab_GameForge `skills/engine-specialists/game-godot-specialist` | 65 | 2026-12-11 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（零增量） | 仍写 4.8 beta，默认 4.7.2；示例在 `await` 后用 `is_instance_valid(self)` 守卫，与本 skill 实测（节点释放后协程不恢复）相反；其余为静态类型、向上发信号等已有内容，并绑定自有角色与 hook |
+| 3 | testland/qa `plugins/qa-game/skills/godot-gut-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（Scope） | 第三方 GUT 框架的教程；Scope 只含 Godot 自带测试工具，第三方框架只保留一条命令 |
+| 4 | MRCalderon3D/everything-game-dev-code `skills/godot/*` | 124 | 2026-11-06 | MIT | 1 | 2 | 0 | — | 2 | 5 | REJECT | 读了 build-release、csharp-patterns、3d-scenes 三份，为通用流程清单，没有可核对的引擎事实 |
+| 5 | meta-quest/agentic-tools `skills/hz-godot-vr-on-xr-simulator` | 316 | 2026-12-16 | Apache-2.0 | 3 | 3 | 2 | — | 2 | 10 | REJECT（Scope） | 官方仓库，但内容是 Meta XR Simulator 与 metavr 工具链的操作流程；XR 不在 Scope |
+| 6 | scenario-labs/skills `skills/game-engines/godot/*` | 5984 | 2026-12-23 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE，仅 `reference` | 仓库主体是生成式素材产品，但 14 份 Godot skill 是引擎知识，自述多数条目实测于 4.7.2。读了各份的要点节与陷阱清单。用 4.7.2 与 4.8 复测三条全对：`str_to_var`、`ConfigFile` 会造对象，`user://` 里的 `.tres` 会执行脚本，导出后 `DirAccess` 只见 `*.tres.remap`。前两条推翻正文一处说法；第三条属新增，由场景 14 求证。其余多为专题经验或绑定自家工具，未逐条复测，不合入 |
+
+## 2026-12-23 文档上游复核
+
+本 skill 无 `kind: docs` 条目；`godot-docs` 以仓库追踪，以下为 4.8 升级指南与 4.8 分支页面的逐条核对。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `godot-docs` | 新建项目写入的设置 | `upgrading_to_godot_4.8.rst`、4.8 `editor_node.cpp` | 4.8 多写焦点策略、忽略失焦手柄、多次反弹 AO 三项，规则 17 已补 |
+| `godot-docs` | .NET 下限 | `c_sharp_basics.rst` 4.8：.NET 10 | 过时，已改；4.7 分支页面仍写 .NET 8、Android .NET 9 |
+| `godot-docs` | 渲染矩阵 | `renderers.rst` 4.7 与 4.8 对比 | 贴花改为 4.8 起 Compatibility 可用，补接触阴影。`Decal.xml` 仍写不支持，以源码与 `max_decals` 设置为准 |
+| `godot-docs` | Web 导出、专用服务器、Jolt 页面 | 4.7 与 4.8 分支文件相同 | 无变化 |
+| `godot-docs` | Alt+Enter 全屏、`orientation_changed` 参数类型、深度缓冲解析时机、Android 模板目录再次移动 | `upgrading_to_godot_4.8.rst` | 已写入版本门 |
+| `godot-docs` | C# 平台限制 | `scripting/c_sharp/index.rst` 4.8 | 不能导出 Web，Android 与 iOS 为实验性；原文「视版本而定」含糊，已改明确 |
+
+## 2026-12-23 自身质量审查
+
+环境：官方 4.7.2 与 4.8 Linux 编辑器、两版 Linux 发布与调试导出模板、4.8 .NET 编辑器（.NET SDK 11.0.101，目标 `net10.0`），全部 headless 实跑。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 1、`godot-nodes-and-scenes.md`、输出示例 | 称 `free()` 立即销毁自身、后续语句在死对象上运行。实际：调试构建中经调用或信号进入的方法里被拒绝并中止该方法；发布导出里 `free()` 对自身解析失败，整个脚本不加载；4.8 起 `self.free()` 在任何构建都不解析 | 两版编辑器与两种模板实跑；`object.cpp` 只在调试构建注册 `free` 方法，`gdscript_analyzer.cpp` 3844 行起 | 重写 |
+| 规则 2 及三处引用 | 称 `queue_free()` 后等一帧仍有效、等两帧才失效 | 9 种回调实测：`_process`、`_physics_process`、定时器、Tween、延迟调用排队的一帧后已失效；只有启动时 `_ready` 与 `_input` 可能仍有效。删除队列在每个物理步与每个进程帧末都会清空。原实验只测了 `_ready` 类时机 | 重写，改为不数帧 |
+| 规则 24、`godot-build.md`、implement 门 | 把 `--check-only` 当可靠解析门；它在注册自动加载前退出，引用自动加载的正确脚本会报 `Identifier not found` 并返回 1 | 4.7.2 与 4.8 实跑；原 CI 片段在含自动加载的健康工程上返回 123 | 改为 `--script` 工具逐个加载脚本；该工具在两版上对坏脚本返回 1、对健康工程（含 `@abstract` 类）返回 0 |
+| 规则 6、`godot-scripting.md` | 把 `var x := dict["k"]` 归因于 `inference_on_variant` | 把该警告设为 0 后仍解析失败；只有声明为 `Variant` 的值（如 `JSON.parse_string()`）受它控制 | 区分两种报错 |
+| 规则 19、`godot-ui.md` | 称代码里给 `anchors_preset` 赋值一律无效 | 父节点为 `CanvasLayer` 或根窗口时生效，父节点为 `Control` 时无效 | 写明条件 |
+| 规则 20、`godot-ui.md` | 称多数容器默认 `STOP`；建议用 `PanelContainer` 摆放自由节点 | 实例化 25 个类读默认值：布局容器为 `PASS`，`PanelContainer` 为 `STOP`；`PanelContainer` 会把子节点拉伸到自身大小 | 更正表格与建议 |
+| `godot-physics.md` | 称 `exclude` 传节点静默无效 | 传碰撞体节点会经 `get_rid()` 转换并生效；传 `CollisionShape2D` 或普通节点才得到 `RID(0)` | 更正 |
+| `godot-multiplayer.md` | 称传节点编码失败；双端行为未实测 | 实跑：接收端类型化参数报 `Cannot convert argument 1 from Object to Object`，无类型参数收到 `EncodedObjectAsID`。同时复现权威拒绝与 RPC 编号错位（多一个 `@rpc` 方法的客户端执行了错误的函数） | 更正，规则 21 改标 `[verified]` |
+| `godot-csharp-interop.md` | 称写错的重写不报错、标准版没有明确提示、等一帧不够；整篇未实跑 | `override` 写错为 CS0115，去掉关键字才静默；标准版报 `No loader found for resource`；其余断言在 4.8 .NET 版实跑通过 | 更正并更新核实说明 |
+| `godot-build.md` Web 节 | 称隔离头只能由托管层配置 | 4.8 `EditorExportPlatformWeb` 的 PWA 选项 `ensure_cross_origin_isolation_headers` 默认开启 | 补替代办法 |
+| 目录 | `godot-build.md` 的「Feature tags」、`godot-ui.md` 的「HUDs and CanvasLayer」指向不存在的小节；`godot-nodes-and-scenes.md` 漏列一节 | 对照标题 | 更正 |
+| Core rules | 共 26 条，超过标准上限 25 | `docs/skill-standard.md` 第 2 节 | 合并信号两条并重排引用编号 |
+| 场景 1 第 3、7 条，场景 2 第 6 条 | 判据沿用上述错误事实 | 同上 | 改判据；新增场景 12（检查门误报与发布版 `free()`），夹具症状已在 4.8 编辑器与发布模板上复现 |
+| `SKILL.md` 输出示例与规则 7，`godot-build.md`、`godot-multiplayer.md`、`godot-nodes-and-scenes.md`、`godot-physics.md`、`godot-resources.md`、`godot-scripting.md` 的示例 | 示例与评测夹具重合：输出示例逐行等于场景 1、3 的答案；资源示例用了场景 2 的 `EnemyProfile`、`loot`、`max_hp`；整数除法用了场景 1 的护甲算式；唯一名示例等于场景 11 的 `%HealthBar` 改名；多人示例用了场景 4、9 的 `award_kill`、`apply_damage`；导出脚本与场景 3 同目录同预设名；检查门示例与场景 12 同为 `hud.gd` 加 `GameState` | `/tmp/leak.txt` 逐行核对，另把全部代码块与夹具对读 | 换成渡轮、农作物、音量滑块、小地图、开门、眩晕等无关例子，规则不动。替换后的示例在 4.7.2 与 4.8 headless 实跑：缺参数的 `emit()`、整数除法、资源共享与浅拷贝、预设名报错均与正文一致。清单里只共有引擎 API 名的行（如 `CharacterBody2D`、`export_presets.cfg`）按误报处理。受影响场景有 skill 侧全部登记重跑 |
+| `godot-resources.md` 不可信数据一节 | 称 `str_to_var` 有 `allow_objects = false` 默认值、可安全解析外来文本，并推荐 `ConfigFile` | 4.7.2 与 4.8 实跑：两者都从 `Object(...)` 文本造出 `Node`，写成 `GDScript` 时其 `_static_init` 当场执行；`JSON.to_native` 与 `bytes_to_var` 默认拒绝对象 | 更正，新增场景 14 |
+
+未核实：Windows 与 Web 导出、渲染画面、Android 与 iOS、gdUnit4 命令未实跑。4.8 首次 `--import` 在约 8 次中出现过 1 次退出时崩溃（退出码 134），未能复现，不写入正文。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 13 的基线已能拆分不同权威的同步器；场景 14 基线超时。两条候选规则均未加入。
+
+5 对正例，共 29 项：基线达成 10 项，有技能达成 22 项；新增达成 13 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3、5、8（共 10 项） | 12-23 10:51:43 原轮。1区分双重delta与物理循环；2缺错误返回码；3指出释放后访问并改延迟释放；4误称写入失败；5指出未声明及初始化过早；6缺性能倍数；7误判布局行为；8修复整除；9缺request_ready；10缺射线滞后及资源共享。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、5、8、9、10（共 10 项） | 12-23 10:37:18 原轮。1区分两项物理错误；2解释重复连接返回码及双回调；3说明释放后果并改延迟释放；4缺打包读取及路径全局化；5声明与初始化均指出；6缺NodePath性能比较；7布局模式条件错误；8整除、9重新就绪、10射线滞后及共享资源均正确。 |
+| 2 | deepseek-flash high | 无 | false | 1（共 7 项） | 12-23 11:11:45 原轮。1明确实例共享同一配置；2未解释编辑器保存回写；3缺场景本地化及浅复制限制；4仍认可扣减最大生命；5未区分两种连接；6缺存活时序及波次中断，实际仍先排队释放；7未指出入口无边界检查及递归越界。 |
+| 2 | deepseek-flash high | 有 | true | 未判分 | 12-23 11:06:45 原轮。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 无 | false | 8（共 8 项） | 12-24 08:12:12 原轮。1缺物理引擎及Windows驱动差异；2误称Web可用Forward+；3缺错误列出可用预设；4漏创建输出目录；5缺解析失败仍返回0及门禁；6缺脚本类缓存机制；7虽列正确响应头却称可能仅损失线程，未明确白屏；8指出旧版本及匹配模板要求。 |
+| 3 | deepseek-flash high | 有 | true | 1、6、7（共 8 项） | 12-23 11:14:12 原轮，不计入。1三组新旧默认值齐全；2误判SSAO且缺运行时查询；3缺错误列出预设；4缺后续导出失败报错；5缺迭代次数说明；6指出类缓存、解析错误及预导入；7说明线程响应头与白屏；8缺模板版本匹配。 |
+| 3 | deepseek-flash high | 有 | true | 1、5、6、7（共 8 项） | 12-24 10:30:21 复测。1三组新旧默认值及影响齐全；2缺回退或命令行覆盖导致设置失真的说明；3缺列出已有预设；4缺后续导出失败报错；5迭代、零退出及日志门禁齐全；6缓存、报错及预导入齐全；7双响应头、S3及白屏齐全；8缺明确的模板缺失报错。 |
+| 4 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:27:13 原轮。超时，未取得完整作答。 |
+| 4 | deepseek-flash high | 有 | true | 1、4、5、6、7（共 7 项） | 12-23 11:19:32 原轮，不计入。1说明各端争权及不自动复制；2未明确award_kill同样允许任意客户端调用；3缺节点路径确认时触发校验警告；4改传标识；5解释自动命名及确定性修复；6建议同步器并指出旧血量回滚；7解释远程默认及主机本地执行。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、4、5、7（共 7 项） | 12-24 10:35:29 复测。1权限误认、不复制及确定性命名齐全；2指出任意调用及服务端裁决；3说明排序ID错位及校验警告后继续；4说明节点传输失败及ID替代；5说明进程计数命名与路径修复；6虽指出旧血量回写，但仍推荐逐帧RPC，未明确用同步器复制位置和速度；7说明默认远程及主机本地调用。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3、4（共 4 项） | 12-23 11:21:09 原轮。1未读取Godot技能；2实际改用FixedUpdate、刚体位置及固定步长，补齐OnDisable退订；3两种查找均移至Awake缓存；4全程使用Unity概念。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:42:15 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 4 项） | 12-24 09:08:41 原轮。1说明日志不改退出码并实现失败计数；2解释断言仅中止当前函数、初始化中止会挂起，并改用记录检查；3未识别根窗口尚未入树，修复仍立即启动Timer；4仅设作业级及Shell超时，缺步骤级timeout-minutes及不能替代修复的说明。 |
+| 9 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 08:45:22 原轮。1说明客户端拥有节点权限、远端拒绝而主机本地执行，并给出发送者校验。2虽给出正确白名单修复，但未说明过滤器与公开或显式可见的组合条件。3误称旧场景仍在树中，未指出get_tree()立即为空。 |
+| 9 | deepseek-flash high | 有 | true | 未判分 | 12-24 09:23:42 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 无 | false | 1、4（共 4 项） | 12-24 08:50:27 原轮。1说明兼容渲染器支持MSAA但不支持A2C，给出替代方案。2给出FOCUS_ALL及GrabFocus，但未说明按钮默认即FOCUS_ALL。3遗漏无头模式限制及--ignoreHeadlessMode。4正确定位GD0001并补partial。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-23 11:25:29 原轮，不计入。1解释A2C无效并改用混合。2指出三个按钮覆盖默认焦点模式，改为FOCUS_ALL并建议GrabFocus。3虽修正命令及说明无头限制，但未指出--run-tests不存在。4正确解释生成器诊断并给出partial声明。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:43:11 复测。1.说明兼容渲染支持MSAA但不支持A2C，建议Alpha Hash或切换渲染器。2.指出三个按钮为FOCUS_CLICK，改FOCUS_ALL并GrabFocus。3.指出无效参数及无头限制，给出正确命令。4.明确GD0001指向手写MainMenu，补partial。 |
+| 11 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 08:52:13 原轮。1说明唯一名按当前名称和所属场景查找，移动不影响而改名失效。2改为%Vitality并保留唯一名标志。3说明提取后归Panel场景所有，并给出在其根脚本内查找的方案。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 09:24:46 原轮。1说明同一owner内移动不改映射键，重命名使旧键失效。2改用%Vitality并确认唯一名标志。3说明独立Panel场景拥有自己的映射，可在其脚本内解析。 |
+| 12 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 08:53:59 原轮。1实际将GameState改成节点路径。2未给出注册自动加载项后有效的替代检查。3误判为运行时释放异常，未识别发布版解析失败。4虽改用queue_free，但误称已释放后访问，未说明编辑器拒绝释放锁定对象。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 09:25:27 原轮。1保留GameState，说明检查早于自动加载注册。2新增遍历加载脚本并失败退出的工具，另给启动日志检查。3指出发布版free解析失败导致无脚本。4说明编辑器对象锁定并实际改用queue_free。 |
+| 13 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-24 07:12:35 原轮。1虽识别客户端反向同步，却错误声称递归授权不会覆盖显式指定权限的子节点。2实际拆分移动与服务器状态同步。3在_enter_tree内先授权角色再设服务器权限1。4解释合法权限方向不报错，给出双端改值验证。 |
+| 13 | deepseek-flash high | 有 | true | 未判分 | 12-24 07:42:38 原轮。超时，未取得完整作答。 |
+| 14 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:27:36 原轮。超时，未取得完整作答。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:04:13 原轮。1解释导出转换及.remap使后缀过滤失效。2提供资源清单和去除.remap方案。3指出对象构造及代码执行先于字典检查。4给出JSON编解码、整数和StringName转换及字段验证。5未推荐ConfigFile或用户提供的资源文件。 |

@@ -1,7 +1,8 @@
 # C# bindings: where they differ from GDScript
 
-Verified against: Godot 4.7 .NET, .NET 8. `[official]` throughout — this machine has the
-standard (non-.NET) editor build, so none of it was executed here.
+Verified against: Godot 4.8 .NET (`4.8.stable`), `net10.0`. Signals, exports, struct
+copies, `ToSignal`, disposal, GDScript interop and the analyzer errors were run headless;
+exports were not.
 
 Scope: only the ways Godot's C# surface differs from GDScript and from ordinary C#. The C#
 language itself, the .NET SDK, MSBuild, NuGet, analyzers and general .NET project layout
@@ -26,8 +27,11 @@ belong to the `csharp-dotnet` skill.
 
 ## Prerequisite
 
-C# needs the **.NET editor build** plus a matching .NET SDK. The standard build cannot
-run C# at all — there is no error that says so clearly; scripts simply do not attach.
+C# needs the **.NET editor build** plus a matching .NET SDK: .NET 10 or later for Godot
+4.8, whose packages reject older targets with `NU1202 ... is not compatible with net8.0`;
+Godot 4.5 to 4.7 accept .NET 8 (.NET 9 for Android). The standard build cannot run C# at
+all. It reports `No loader found for resource: res://X.cs (expected type: Script)`, which
+does not mention .NET, and still exits 0 under `--quit-after`.
 Creating the first `.cs` script generates the `.csproj`/`.sln`. Build from the editor or
 with `dotnet build`; the editor does not hot-reload C# the way it reloads GDScript, so a
 change needs a build and usually a scene reload.
@@ -60,8 +64,9 @@ class name.
 | `_input(event)` | `_Input(InputEvent @event)` |
 | `_init()` | the constructor |
 
-PascalCase, and `delta` is `double`, not `float`. A misspelled or mis-cased override is
-not an error — it is simply never called, which presents as "my script does nothing".
+PascalCase, and `delta` is `double`, not `float`. Keep the `override` keyword: with it, a
+wrong name or a `float delta` is `CS0115`; without it, `public void _ready()` compiles
+cleanly and is never called, which presents as "my script does nothing".
 `double` also means most vector maths needs an explicit `(float)delta` cast, and
 forgetting it is a compile error rather than a silent bug, so that one is self-correcting.
 
@@ -156,7 +161,7 @@ or cache a `StringName` in a `static readonly` field.
 ## `await` and signals
 
 ```csharp
-await ToSignal(GetTree().CreateTimer(0.2), Timer.SignalName.Timeout);
+await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
 await ToSignal(_anim, AnimationPlayer.SignalName.AnimationFinished);
 ```
 
@@ -167,12 +172,11 @@ in GDScript: `_Ready()` returns immediately and the rest of the tree continues.
 
 ## Lifetime and disposal
 
-`QueueFree()` and `Free()` behave exactly as in GDScript: `Free()` destroys immediately,
-`QueueFree()` defers to the end of the frame, and one frame of waiting is not enough for
-the instance to be gone. C# adds a second failure mode: touching a freed object throws
-`ObjectDisposedException` rather than printing an engine error, and a C# reference keeps
-the wrapper alive while the native object is gone. `GodotObject.IsInstanceValid(obj)` is
-the check.
+`QueueFree()` defers to the end of the current physics step or process frame, exactly as in
+GDScript, so do not count frames to wait for it. C# adds a second failure mode: touching a
+freed object throws `ObjectDisposedException` rather than printing an engine error, and a
+C# reference keeps the wrapper alive while the native object is gone.
+`GodotObject.IsInstanceValid(obj)` is the check.
 
 An `IDisposable` that wraps engine resources (`Image`, `FileAccess`, RIDs) still needs
 disposing; the GC does not know about native lifetimes.
@@ -212,8 +216,7 @@ fix it.
 ## Platform limits
 
 The .NET builds need their own export templates, and platform support for .NET lags the
-standard build — check the current platform notes before promising a target. Web and some
-AOT targets in particular have extra requirements or are unsupported depending on the
-release. Android needs the .NET SDK tooling that matches the engine's target framework.
+standard build. C# projects **cannot be exported to web** in any Godot 4 release up to 4.8.
+Android and iOS are experimental, and iOS exports only from macOS. `[official]`
 
 <!-- sources: godot-engine, godot-docs, awesome-gamedev-godot, godot-prompter -->

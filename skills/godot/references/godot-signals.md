@@ -1,6 +1,6 @@
 # Signals and groups
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`)
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2
 
 ## Contents
 

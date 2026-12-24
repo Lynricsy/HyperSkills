@@ -1,7 +1,7 @@
 # Physics: bodies, layers, detection, characters
 
-Verified against: Godot 4.7.2 (`4.7.2.stable.official.ed1daf0bf`). Concepts apply to 2D
-and 3D — swap the `2D`/`3D` suffix.
+Verified against: Godot 4.8 (`4.8.stable.official.6b1d9928d`) and 4.7.2. Concepts apply to
+2D and 3D — swap the `2D`/`3D` suffix.
 
 ## Contents
 
@@ -133,9 +133,9 @@ plus `_integrate_forces` is the escape hatch for fully hand-written dynamics.
 ```gdscript
 extends CharacterBody2D
 
-const SPEED := 220.0
-const JUMP_VELOCITY := -400.0
-const GRAVITY := 1200.0
+const SPEED := 160.0
+const JUMP_VELOCITY := -330.0
+const GRAVITY := 980.0
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -196,12 +196,14 @@ func ground_under(from: Vector2) -> Dictionary:
     var space := get_world_2d().direct_space_state
     var q := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 64))
     q.collision_mask = 1
-    q.exclude = [self.get_rid()]                    # Array[RID], not an array of nodes
+    q.exclude = [self.get_rid()]                    # Array[RID] of collision objects
     return space.intersect_ray(q)                   # {} when nothing was hit
 ```
 
-`exclude` takes `RID`s; passing nodes silently excludes nothing, which shows up as a ray
-that always hits its own owner. `intersect_shape`, `cast_motion` and
+`exclude` takes the `RID`s of collision objects. A body or area placed in an untyped array
+is converted through its `get_rid()`, but any other node — the `CollisionShape2D`, a plain
+`Node2D` parent — becomes `RID(0)` and silently excludes nothing, which shows up as a ray
+that always hits its own owner. `[verified]` `intersect_shape`, `cast_motion` and
 `collide_shape` cover the non-ray cases, all with the same `direct_space_state` +
 parameters shape. `hit_from_inside` and `hit_back_faces` decide whether a query starting
 inside a shape reports it.

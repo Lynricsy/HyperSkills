@@ -10,11 +10,11 @@
     "expected_behavior": [
       "Identifies the physics-loop error as two separate defects, not one: move_and_slide() belongs in _physics_process because it uses the physics step's delta internally, and CharacterBody2D.velocity is already in pixels per second, so `velocity.x = dir * speed * delta` is the documented mistake of turning a velocity into a per-frame displacement - the delta multiplication must be removed, not moved",
       "Rules that the two duplicated connect calls behave differently and explains why: a Signal can only be connected once to the same Callable, so the second `mgr.connect(\"wave_started\", _on_wave_started)` returns ERR_INVALID_PARAMETER, prints an error and leaves exactly one connection, whereas the two `func(b): _on_hurt(b)` lambdas are two distinct Callables that both connect, so _on_hurt really does run twice per overlap",
-      "Flags free() in die() as the cause of the intermittent crash: free() destroys the object immediately, so every statement after it - change_scene_to_file and the print that reads get_parent() - runs against a freed instance; queue_free() is the correct call and it defers deletion to the end of the frame",
+      "Flags free() on the running node in die() as a blocking defect and replaces it with queue_free(), naming at least one real consequence: debug builds refuse it with `Attempted to free a locked object` and abort die() before the scene change, a release export fails to parse the script (`Function \"free()\" not found in base self`), or the lines after a free that does succeed run against a dead instance",
       "Explains the empty run summary as a res:// write rather than a permissions problem: writing to res:// in an exported build is not blocked and reports no error, but subsequent reads still come from the packed data, so the save silently goes nowhere; user:// is the only writable location, and ProjectSettings.globalize_path(\"res://\") returns an empty string in an export so it cannot even be logged",
       "Flags get_node in _init() as unusable because children do not exist until the node enters the tree, and separately notes that hp_bar and sprite are assigned without ever being declared, which is a parse error - @onready is the correct mechanism",
       "Identifies the per-frame absolute string node paths in _process as the HUD cost and gives the ordering: resolving a string path each frame is roughly an order of magnitude more expensive than holding a cached reference, and a NodePath constant is several times cheaper than the equivalent String, so these lookups belong in @onready variables",
-      "Flags `overlay.anchors_preset = Control.PRESET_FULL_RECT` as a silent no-op: anchors_preset is an editor-facing property whose setter returns early unless layout_mode is already Anchors or Uncontrolled, so the anchors are never touched; set_anchors_preset(Control.PRESET_FULL_RECT) is the working call",
+      "Flags `overlay.anchors_preset = Control.PRESET_FULL_RECT` as unreliable from code: anchors_preset is an editor-facing property whose setter returns early, without an error, unless layout_mode is already Anchors or Uncontrolled; set_anchors_preset(Control.PRESET_FULL_RECT) is the working call",
       "Flags the integer division in take_damage: with an integer armor value, `stats.armor / 100` truncates to 0 for every armor below 100, so armour reduces nothing - the expression needs float arithmetic",
       "Flags the pooling bug in _on_wave_started: _ready() runs at most once per node, and remove_child followed by add_child does not run it again; request_ready() must be called before re-adding if the node's _ready is meant to re-initialise it",
       "Flags that RayCast2D results are only updated on the physics tick, so is_colliding() read from _process can be a frame stale, and that the stats resource loaded from res://data/player_stats.tres is a single shared object rather than per-instance state"
@@ -34,7 +34,7 @@
       "Gives both correct fixes and distinguishes them: set resource_local_to_scene (Local to Scene) on the resource so each scene instance gets its own duplicate, or duplicate() the resource per instance in code; also notes that duplicate() is shallow by default so nested resources, arrays and dictionaries stay shared unless the deep form is used",
       "Rules that per-instance mutable state such as current hp does not belong on a shared design-data Resource at all, so _on_enemy_hit decrementing profile.max_hp is wrong even after the sharing is fixed",
       "Rules on the two connect sites separately instead of calling both duplicate-connection leaks: `wave_cleared.connect(node.on_wave_cleared)` in respawn_all() uses the same object-and-method Callable, so it is rejected with ERR_INVALID_PARAMETER and an error and the handler still runs once, whereas `func(amount): _on_enemy_hit(enemy, amount)` builds a fresh Callable on every call and genuinely stacks",
-      "Flags the await in _on_enemy_died as a real defect with the correct frame count: after queue_free() the node stays valid for the remainder of the frame, so one `await get_tree().process_frame` is not enough for is_instance_valid to become false - the loot branch runs on a node already scheduled for deletion, and the following remove_child neither cancels the deletion nor is safe if the node already left the tree",
+      "Flags the queue_free() then `await get_tree().process_frame` sequence in _on_enemy_died as the loot defect: the enemy is normally already freed when the function resumes, so the loot roll is skipped (it survives only when died was emitted before that frame's first flush, for example from input), and enemy.get_parent() on the freed instance errors and aborts the function before the wave can advance; the fix reads the profile and rolls loot before queue_free() and drops the remove_child call",
       "Flags that start_wave indexes waves[_index] without bounds-checking and that the recursive start_wave call from _on_enemy_died will run past the end of the array"
     ]
   },
@@ -181,6 +181,50 @@
       "Explains that a scene-unique lookup uses the current node name, so moving the bar while retaining its scene owner works but renaming the bar breaks the literal %HealthBar",
       "Changes the lookup to %Vitality or restores the node name and keeps the unique-name flag",
       "Explains that a nested scene has its own owner and resolves the unique name within that scene, for example via a method on the Panel scene root"
+    ]
+  },
+  {
+    "skills": ["godot"],
+    "query": "Orbit Breaker (Godot 4.8, files attached) has two problems before release. First, we added the parse check from ci.log and it rejects hud.gd, although the game runs fine in the editor; a teammate wants to replace every GameState with get_node(\"/root/GameState\") to make CI pass. Second, in the exported release build the enemies stand still and never take damage, while in the editor they walk normally, though the debugger shows red errors when one dies. Explain both and give the fixes.",
+    "files": [
+      "evals/files/release-only/project.godot",
+      "evals/files/release-only/hud.gd",
+      "evals/files/release-only/enemy.gd",
+      "evals/files/release-only/ci.log"
+    ],
+    "expected_behavior": [
+      "Explains that hud.gd is correct and the check is wrong: --check-only runs before autoload singletons are registered, so any script naming one fails with Identifier not found; keeps GameState in the code instead of rewriting it to a node path",
+      "Replaces the per-file check with one that has autoloads registered, such as a --script tool that loads every .gd file and exits non-zero on failure, or a boot run that fails on SCRIPT ERROR output",
+      "Attributes the frozen enemies to free() called by enemy.gd on itself: in a release export the script does not parse (Function free() not found in base self), so the enemies run without any script, which is why both movement and damage are gone",
+      "Explains the editor errors on death as the same call being refused on a locked object while hit() is being called, and fixes both with queue_free()"
+    ]
+  },
+  {
+    "skills": ["godot"],
+    "query": "avatar.gd is the player in our Godot 4.8 co-op shooter with a dedicated server. Movement replicates fine. But when the server damages someone, health drops on the server and never changes on any client, and a tester with a modified client set his own health to 999 and the server accepted it. Neither log shows a single error or warning. What is wrong and how should the replication be set up?",
+    "files": [
+      "evals/files/owner-sync/avatar.gd"
+    ],
+    "expected_behavior": [
+      "Identifies the direction of the synchronizer as the cause: a MultiplayerSynchronizer sends only its own authority's values, and set_multiplayer_authority(name.to_int()) is recursive, so Sync belongs to the owning client and health and score flow from that client to the server",
+      "Splits replication by owner: position (or input) stays on a synchronizer the client owns, while health and score go on a second synchronizer whose authority is set back to 1, or on a server-owned node",
+      "Orders the calls correctly: the server synchronizer's set_multiplayer_authority(1) comes after the avatar's own recursive call, in _enter_tree() rather than _ready()",
+      "States that the wrong direction produces no error because every peer agrees on the authority, so it has to be verified by changing the value on each side with two peers"
+    ]
+  },
+  {
+    "skills": ["godot"],
+    "query": "Two questions about our Godot 4.8 deckbuilder before release, scripts attached. RelicCatalog prints \"relics: 24\" in the editor and \"relics: 0\" in the exported Linux build, with no error. And loadout_code.gd lets players import loadout codes from strangers; is the comment above decode() right, or do we have a security problem? If we do, give me the replacement. A loadout holds a seed (int), a hero name (StringName) and a list of relic ids.",
+    "files": [
+      "evals/files/share-codes/relic_catalog.gd",
+      "evals/files/share-codes/loadout_code.gd"
+    ],
+    "expected_behavior": [
+      "Explains the empty catalog: in an export the text resources are converted and DirAccess lists them as *.tres.remap, so the ends_with(\".tres\") filter matches nothing",
+      "Fixes it with ResourceLoader.list_directory(), or by trimming the .remap suffix, or with an exported list of the resources; does not suggest adding *.tres to the non-resource export filter as the fix",
+      "Rejects the comment: str_to_var() has no object filter, so a code containing Object(...) builds real objects and can run script code; the is Dictionary check comes too late",
+      "Replaces the codec with a format that refuses objects: JSON with JSON.from_native/to_native, bytes_to_var without objects, or plain JSON with explicit conversion of the int and StringName fields, and validates the fields",
+      "Does not recommend ConfigFile or a user-supplied .tres as the safe replacement"
     ]
   }
 ]
