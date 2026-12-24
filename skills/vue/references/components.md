@@ -9,7 +9,7 @@ Verified against: Vue 3.5
 - [defineModel](#definemodel)
 - [Slots and fallthrough attributes](#slots-and-fallthrough-attributes)
 - [defineExpose and template refs](#defineexpose-and-template-refs)
-- [Lifecycle registration is synchronous](#lifecycle-registration-is-synchronous)
+- [Registering after an await](#registering-after-an-await)
 - [provide / inject](#provide--inject)
 - [Built-in components](#built-in-components)
 - [Template rules that silently misbehave](#template-rules-that-silently-misbehave)
@@ -36,9 +36,9 @@ Declare both with the type-based generic form; the runtime object form loses
 inference.
 
 ```ts
-const { category, pageSize = 20 } = defineProps<{
-  category: string
-  pageSize?: number
+const { locale, columns = 3 } = defineProps<{
+  locale: string
+  columns?: number
 }>()
 
 const emit = defineEmits<{
@@ -75,9 +75,9 @@ Two failure modes worth remembering:
   parent's object without telling it anything, so anything watching the model
   never fires. Replace the value: `model.value = { ...model.value, name: 'x' }`.
 - **`default` without `required` de-syncs.** The child shows the default while
-  the parent still holds `undefined`, and initialisation emits twice. Either
-  declare `{ required: true }` and let the parent own the value, or give the
-  parent the same default.
+  the parent still holds `undefined`, and no event is emitted to correct it.
+  Either declare `{ required: true }` and let the parent own the value, or give
+  the parent the same default.
 
 Reading `model.value` immediately after writing it returns the old value; the
 update lands after `await nextTick()`.
@@ -109,9 +109,10 @@ explicit attribute.
 A `<script setup>` component exposes nothing by default. `defineExpose({ open })`
 publishes an explicit imperative API — keep it to two or three methods.
 
-`defineExpose` must run before any top-level `await` [community]. After the
-first await the component is in async setup and the expose call does not reach
-the instance, so the parent's ref resolves to an empty object.
+`defineExpose` must run before any top-level `await` [verified]. The parent's
+template ref is resolved while setup is still pending, so an object exposed
+after the await is missing from it until the parent happens to re-render — it
+looks like an intermittent bug.
 
 ```ts
 const input = useTemplateRef<HTMLInputElement>('search') // 3.5+
@@ -123,21 +124,33 @@ onMounted(() => input.value?.focus())
 `null` while the element is behind a `v-if`, and it is only populated after
 mount — always use `?.`, and use `flush: 'post'` if a watcher needs the element.
 
-## Lifecycle registration is synchronous
+## Registering after an await
 
-`onMounted`, `onUnmounted`, `provide`, `defineExpose` and watcher creation must
-happen synchronously during setup. Any of them after an `await`, inside a
-`setTimeout` or in a callback registers against no instance and never runs — no
-error, no warning.
+`onMounted`, `provide`, `inject` and watchers attach to the current instance,
+which exists only during synchronous setup. What an `await` does to it depends
+on where the `await` is:
+
+| Where the code runs after the `await` | Hooks, `inject` | Watchers |
+|---|---|---|
+| Top level of `<script setup>` | Work — the compiler restores the instance | Stop with the component |
+| `async setup()`, or inside an async composable | Dev warning, then never run; `inject` returns `undefined` | Run, but never stop: a leak |
+| `setTimeout`, event handler, `.then()` callback | Same as above | Same as above |
 
 ```ts
-// Wrong: hook registered after the await; never fires.
-const data = await load()
-onMounted(() => track(data))
+// Wrong, in a composable: the instance is gone after the await.
+export async function useWaveform() {
+  const peaks = await decode()
+  onMounted(() => draw(peaks))
+}
 
 // Right: register first, await inside.
-onMounted(async () => track(await load()))
+export function useWaveform() {
+  onMounted(async () => draw(await decode()))
+}
 ```
+
+Do not "fix" a hook that follows a top-level `await` in `<script setup>`; it
+runs. That component is async, though, and needs a `<Suspense>` ancestor.
 
 `onMounted`, `onUpdated` and `onUnmounted` do not run on the server. Anything
 that must happen during SSR belongs in `onServerPrefetch` or in the framework's
@@ -152,9 +165,9 @@ both ends agree, and give `inject` a default (or assert) so the consumer is not
 silently `undefined`.
 
 ```ts
-export const cartKey = Symbol() as InjectionKey<{
-  lines: Readonly<Ref<CartLine[]>>
-  add: (line: CartLine) => void
+export const toastKey = Symbol() as InjectionKey<{
+  toasts: Readonly<Ref<Toast[]>>
+  push: (toast: Toast) => void
 }>
 ```
 

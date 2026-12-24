@@ -54,16 +54,16 @@ effects. Pass the handler's abort `signal` through to cancellable work:
 it triggers no re-render.
 
 ```ts
-const { data: projects } = await useFetch('/api/projects')
+const { data: rooms } = await useFetch('/api/rooms')
 
-projects.value[0].archived = true                     // nothing renders
-projects.value = projects.value.map(...)              // renders
+rooms.value[0].muted = true                           // nothing renders
+rooms.value = rooms.value.map(...)                    // renders
 // or, when in-place mutation is really wanted:
-await useFetch('/api/projects', { deep: true })
+await useFetch('/api/rooms', { deep: true })
 ```
 
-Prefer replacing the value or calling `refresh()`. `deep: true` costs a deep
-proxy over the whole payload on every render.
+Prefer replacing the value or calling `refresh()`. `deep: true` makes every
+property read in the payload a tracked proxy access.
 
 ## Keys, sharing and de-duplication
 
@@ -74,9 +74,9 @@ shared:
 
 ```ts
 // both components
-const { data } = await useFetch('/api/projects', { key: 'projects' })
+const { data } = await useFetch('/api/rooms', { key: 'rooms' })
 // or, in the component that only reads
-const { data } = useNuxtData('projects')
+const { data } = useNuxtData('rooms')
 ```
 
 `useAsyncData` uses its string first argument as the key, and generates one from
@@ -85,10 +85,15 @@ pass an explicit key, otherwise every call site gets its own cache entry.
 
 Calls sharing a key share `data`, `error` and `status`, so these options **must
 match** across them: `handler`, `deep`, `transform`, `pick`, `getCachedData`,
-`default` and `middleware` (4.6+). A mismatch logs a development warning.
-`server`, `lazy`, `immediate`, `dedupe`, `watch`, `enabled` (4.5+) and
-`serialize` (4.6+) can differ without that warning. Use different keys for
-independent instances.
+`default`, `middleware` (4.6+) and `serialize` (4.6+). A mismatch logs
+`Incompatible options detected` (NUXT_E3004) in development. The documentation
+lists `serialize` as free to differ, but the runtime check compares it and warns
+[verified on 4.7.1]. `server`, `lazy`, `immediate`, `dedupe`, `watch` and
+`enabled` (4.5+) can differ.
+
+`handler` and `middleware` are compared by source text, not identity, so two
+identical inline arrow functions match. Move the call into one composable to
+share state; use different keys when the calls must stay different.
 
 Keys may be refs, computeds or getters — the request re-runs and stale entries
 are cleaned up when the key changes.
@@ -172,7 +177,7 @@ Never ignore the warning. The causes, and the fixes:
 
 | Cause | Fix |
 |---|---|
-| `localStorage` / `window` read during setup | `useCookie('theme', { default: () => 'light' })`, or read it in `onMounted` |
+| `localStorage` / `window` read during setup | `useCookie('density', { default: () => 'cozy' })`, or read it in `onMounted` |
 | `Math.random()` in render | `useState('seed', () => Math.random())` |
 | `new Date()` / relative times | `<NuxtTime>`, or compute after mount, or `<ClientOnly>` with a `#fallback` |
 | Viewport-conditional rendering | CSS media queries, or `<ClientOnly>` |
@@ -197,22 +202,27 @@ on the server and the layout jumps on hydration.
 ## Nuxt instance unavailable
 
 Nuxt composables need the Nuxt instance, which is available in `<script setup>`,
-`setup()`, `defineNuxtPlugin()` and `defineNuxtRouteMiddleware()` callbacks —
-and only synchronously.
+`setup()`, `defineNuxtPlugin()` and `defineNuxtRouteMiddleware()` callbacks.
+The compiler keeps it across an `await` written directly in `<script setup>`,
+`defineNuxtComponent`'s setup, a plugin or a route middleware. Everywhere else —
+your own async composables and helpers — it is gone after the first `await`.
 
 ```ts
 // Wrong: module scope, evaluated at import time
 const config = useRuntimeConfig()
 export const useApiBase = () => config.public.apiBase
 
-// Wrong: context is gone after the await
-await somethingAsync()
-const route = useRoute()
+// Wrong: inside a composable, the context is gone after the await
+export async function useSection() {
+  await somethingAsync()
+  const route = useRoute()
+}
 
 // Right: call composables first, then await
-const route = useRoute()
-const config = useRuntimeConfig()
-await somethingAsync()
+export async function useSection() {
+  const route = useRoute()
+  await somethingAsync()
+}
 ```
 
 Route middleware receives `to` and `from`; use those rather than `useRoute()`,
@@ -221,23 +231,25 @@ which reflects the current (not the target) route during navigation.
 ## Runtime config and secrets
 
 Top-level `runtimeConfig` keys are **server-only**. Only `runtimeConfig.public`
-(and Nuxt's internal `app`) reach the client. A component template reading a
-private key gets `undefined` on the client — and if it ever did resolve, the
-secret would be in the HTML. Keep secrets server-side and expose a server route
-instead. Override values with `NUXT_`-prefixed environment variables rather than
-editing the config per environment.
+(and Nuxt's internal `app`) reach the client bundle. That does not protect a
+private key read in a component: during SSR it resolves, so a template that
+prints it puts the secret in the HTML, and hydration then mismatches because the
+client reads `undefined`. Keep secrets server-side and expose a server route
+that returns only the derived value (`{ mailerReady: true }`). Override
+values with `NUXT_`-prefixed environment variables rather than editing the
+config per environment.
 
 ## Server routes from the Vue side
 
-`server/api/projects.get.ts` becomes `GET /api/projects`, callable as
-`useFetch('/api/projects')` with no base URL and with request cookies forwarded.
+`server/api/rooms.get.ts` becomes `GET /api/rooms`, callable as
+`useFetch('/api/rooms')` with no base URL and with request cookies forwarded.
 The method suffix (`.get`, `.post`) is the routing mechanism; a single handler
 that branches on the method is the older, less type-friendly shape.
 
 Validate input in the handler and throw `createError({ status, statusText })`
 (`statusCode`/`statusMessage` are deprecated since Nuxt 4.3 and slated for
 removal in Nuxt 5) so `useFetch`'s `error` ref carries a usable status. Caching for a route is
-declared in `nuxt.config`'s `routeRules` (`{ '/api/stats': { swr: 600 } }`),
+declared in `nuxt.config`'s `routeRules` (`{ '/api/rooms': { swr: 600 } }`),
 not by hand-rolling a cache in the component.
 
 ## Pages, layouts and route metadata

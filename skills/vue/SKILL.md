@@ -4,7 +4,7 @@ description: "Develops Vue 3 and Nuxt web applications with the Composition API,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: framework
 ---
 
@@ -79,9 +79,12 @@ Each rule is an invariant: breaking it is a bug or a measurable regression.
    argument) synchronously before the first `await`. Without it the slower
    response lands last and overwrites current data; a debounce narrows the race
    rather than removing it.
-10. Lifecycle hooks, `provide`, `defineExpose` and watcher creation must run
-    synchronously in setup. After an `await`, inside a timeout, or in a
-    callback they register against no instance and never run — silently.
+10. Register lifecycle hooks, `provide`/`inject` and watchers synchronously in
+    setup. After an `await` in a plain function (an async composable, `setup()`),
+    in a timeout or in a callback, hooks and `inject` find no instance: a dev
+    warning, then nothing runs, and a watcher outlives the component. Top-level
+    `await` in `<script setup>` is the exception — the compiler restores the
+    instance after it — but `defineExpose` must still come before that `await`.
 11. `v-if` and `v-for` never share an element: `v-if` is evaluated first, so the
     loop variable does not exist. Filter in a `computed`, or move `v-if` to a
     child of `<template v-for>`.
@@ -121,8 +124,9 @@ Each rule is an invariant: breaking it is a bug or a measurable regression.
     `watch(() => route.params.id, ..., { immediate: true })` or
     `onBeforeRouteUpdate`.
 23. Navigation guards return: `undefined` proceeds, `false` cancels, a route
-    location redirects. Do not mix that with the legacy `next` callback —
-    forgetting `next` hangs navigation, calling it twice throws.
+    location redirects. Do not declare the `next` parameter: it is deprecated
+    (5.0.3+), and once declared it must be called exactly once or navigation
+    hangs or fails.
 24. In Nuxt, never call bare `$fetch` during setup: its result is not in the
     payload, so it runs on the server and again on hydration. Use `useFetch`
     or `useAsyncData` for initial data and `$fetch` for event-driven requests,
@@ -130,9 +134,11 @@ Each rule is an invariant: breaking it is a bug or a measurable regression.
     `undefined` on a failure and while a lazy or client-only request is pending.
 25. In Nuxt, `data` is a shallow ref (`deep` defaults to `false`) — replace the
     value instead of mutating inside it; and `useFetch` keys include the call
-    site, so sharing one request between components needs one explicit `key`.
-    Private `runtimeConfig` is server-only: reading it in a component yields
-    `undefined` on the client, and a secret must never be in `public`.
+    site, so sharing one request between components needs one explicit `key`,
+    with the same handler and data-shaping options on every call.
+    Private `runtimeConfig` never belongs in a component: SSR writes the real
+    value into the HTML, the client then reads `undefined`. Return a derived
+    value from a server route; a secret must never be in `public`.
 
 ## Workflows
 
@@ -186,7 +192,11 @@ For "the value changes but the UI does not" — the most common Vue bug class.
       shallow ref. One of these is nearly always the answer.
 - [ ] If a store is involved, check rule 20 (`storeToRefs`) and rule 19 (state
       not returned) before anything else.
-- [ ] If Nuxt data is involved, check rule 25: `data` is shallow.
+- [ ] If Nuxt data is involved, check rule 25: `data` is shallow. For duplicate
+      requests or hydration warnings, walk `references/nuxt.md` and report each
+      cause with its mechanism — every bare `$fetch` in setup is one, even when
+      nobody complained about that URL. Keep `status`/`error` branches in the
+      fixed page.
 - [ ] If the value updates but the DOM read is stale, it is flush timing:
       `await nextTick()` or `flush: 'post'`.
 - [ ] **Gate — CAUSAL CHAIN:** the explanation names the exact line where
@@ -201,7 +211,7 @@ For "the value changes but the UI does not" — the most common Vue bug class.
       the real defect.
 - [ ] Check the reactivity surface specifically: detachment, side effects in
       computeds, watchers that should be computeds, uncancelled async watchers,
-      hooks registered after an `await`.
+      hooks registered after an `await` outside `<script setup>`'s top level.
 - [ ] Check the component contract: mutated props, undeclared emits, object
       mutation through `defineModel`, `defineExpose` after an `await`, missing
       `$attrs` forwarding on a multi-root wrapper.
@@ -224,8 +234,11 @@ For "the value changes but the UI does not" — the most common Vue bug class.
       store APIs; assert rendered output, emitted payloads and store state.
 - [ ] Composables that use lifecycle hooks or `inject` get a throwaway host
       component; without it the hooks never fire and the test proves nothing.
-- [ ] Pinia: `createTestingPinia({ createSpy: vi.fn })` as a mount plugin for
-      component tests, `setActivePinia(createPinia())` for store tests.
+- [ ] Pinia, component test: mount with the plugin
+      `createTestingPinia({ createSpy: vi.fn, initialState })`, not a real Pinia
+      plus a stubbed `fetch`. Its actions are stubs: assert on the spy, or pass
+      `stubActions: false` when the action itself must run.
+- [ ] Pinia, store test: `setActivePinia(createPinia())` in `beforeEach`.
 - [ ] Await the right thing: `await trigger(...)`/`setProps(...)` for renders,
       `flushPromises()` for pending promises. Never a `setTimeout`.
 - [ ] Delete snapshot-only tests and `wrapper.vm` assertions rather than
@@ -286,28 +299,31 @@ cross-request state leak), `important` (unnecessary re-render path, missing
 cancellation, missing test level, unstable key), `minor` (naming, ordering,
 dead code). A file that passes gets one line: `<path> - ✓ pass`.
 
+After fixing code rather than reviewing it, the final message still explains
+every cause, one line each: `<path>:<line>`, the mechanism, the change. "Used a
+getter" or "moved the call up" lists an edit and leaves out why it broke.
+
 Worked example:
 
 ```
-app/components/CartSummary.vue
+app/composables/useTrackNotes.ts
 
-app/components/CartSummary.vue:6 - blocking: `const { subtotal, lines } = cart`
-  destructures the store, so both values are plain snapshots.
-  Consequence: the subtotal renders once and never updates again.
-  Fix: const { subtotal, lines } = storeToRefs(cart)
+app/composables/useTrackNotes.ts:7 - blocking: `toValue(trackId)` runs once at
+  the top of the composable, so the id is a snapshot.
+  Consequence: the panel keeps the first track's notes after the track changes.
+  Fix: call toValue(trackId) inside the watched getter.
 
-app/composables/useSearch.ts
+app/components/PlayerBar.vue
 
-app/composables/useSearch.ts:11 - important: the watcher fetches with no
-  cancellation.
-  Consequence: a slow earlier request lands last and overwrites results for the
-  query the user has already replaced.
-  Fix: register onWatcherCleanup(() => controller.abort()) before the first
-  await and pass controller.signal to fetch.
+app/components/PlayerBar.vue:19 - important: the `resize` listener added in
+  onMounted is never removed.
+  Consequence: every visit leaves a listener that keeps the unmounted component
+  in memory.
+  Fix: onBeforeUnmount(() => window.removeEventListener('resize', measure))
 
 ## Verdict
-1 blocking, 1 important, 0 minor. Fix the store destructure first — the search
-race is invisible until the subtotal renders at all.
+1 blocking, 1 important, 0 minor. Fix the composable first — every consumer
+shows the wrong notes, while the leaked listener only costs memory.
 ```
 
 ## Environment

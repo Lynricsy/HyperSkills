@@ -353,3 +353,89 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 7 | deepseek-flash high | 无 | false | 无（共 2 项） | 把 serialize 和 enabled 都当作会触发警告，且未明确 middleware 必须一致，第一项未满足 |
 | 7 | deepseek-flash high | 有 | false | 无（共 2 项） | 误判 middleware 为包装函数身份差异，serialize 也判为触发警告，未指出其可不同，两项均未满足 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `vuejs-ai-skills` | `198f0cd8`（未变） | — | 提交未变，更新复核日期。 |
+| `onmax-nuxt-skills` | `c58c556b..7212790c` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `antfu-skills` | `33347c73`（未变） | — | 提交未变，更新复核日期。 |
+| `awesome-copilot` | `b90a917a..162f673b` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `awesome-skills-code-review` | `4850184d`（未变） | — | 提交未变，更新复核日期。 |
+
+`postpin.py` 核对无越界。正文改动全部来自本次自身质量审查，不是上游带来的。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| 无 | — | — | 工作包第 3 节没有分给本 skill 的新增文件。 |
+
+## 2026-12-22 新仓库评估
+
+最近推送与 Stars 取自工作包的机器筛选结果。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `skilld-dev/vue-ecosystem-skills` `skills/vue-skilld` | 189 | 2026-12-07 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未定 | REJECT | 读了 SKILL.md 前 70 行与目录：面向 3.6.0-beta.17 预发布，内容是由文档生成的 API 速查（`defineModel`、`useTemplateRef`、`onWatcherCleanup`、`toValue`），本 skill 均已有。其余 34 个目录多为 PrimeVue、Quasar、TanStack 等单一库手册。 |
+| 2 | `Simon-He95/markstream-vue` `.agents/skills/markstream-nuxt` | 3068 | 2026-12-22 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未定 | REJECT | 单一 Markdown 流式渲染库的接入手册，没有通用 Vue/Nuxt 规则。 |
+| 3 | `youlaitech/youlai-skills` `skills/vue3-element-admin` | 77 | 2026-12-11 | 无 | 0 | 3 | 1 | 未抽查 | 0 | 4 | REJECT | 某后台模板的项目约定（Element Plus、接口目录、页面模板），无许可。 |
+| 4 | `bxmaximum/bitrix-framework-skills` `skills/bitrix-vue` | 91 | 2026-12-14 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未定 | REJECT | 1C-Bitrix 自带的 Vue 运行时（无 SFC、无 SSR）用法，单一产品。 |
+| 5 | `lywnl/ai-app-generation` 5 个 `vue-*` | 56 | 2026-11-06 | 无 | 0 | 2 | — | — | 0 | — | REJECT | 只看描述排除：零代码平台内置的页面生成提示词，无许可。 |
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `vue-docs` | GA 为 3.5.48（3.6.0-rc.20 仍是预发布）；`<script setup>` 顶层 await 后的实例上下文；computed 稳定性；`defineModel` 默认值；大数据浅响应 | <https://vuejs.org/guide/reusability/composables.html>、<https://vuejs.org/api/sfc-script-setup.html>、<https://vuejs.org/guide/best-practices/performance.html> | 更正四处：官方写明编译器会在 await 后恢复实例，原文说钩子「never run」不对；computed 自 3.4 起只在结果变化时通知；默认值不同步时不会发出事件；performance.md 有一段错位。 |
+| `nuxt-docs` | GA 为 4.7.1；5.0.0-alpha.0（2026-12-15）是首个 Nuxt 5 预发布；同键选项清单；自动导入的上下文规则；私有配置 | <https://nuxt.com/docs/4.x/api/composables/use-async-data>、`docs/3.guide/1.concepts/3.auto-imports.md@v4.7.1` | 文档仍把 `serialize` 列为可以不同，但 v4.6.0 到 main 的 `asyncData.ts` 都会比较它，本机 4.7.1 开发服务器实际报 NUXT_E3004。以运行时为准。上下文在 `<script setup>`、插件、路由中间件里跨 await 保留，已更正。 |
+| `pinia-docs` | 4.1.1；`@vue/devtools-api` 仍为必需 peer；`createSpy` | <https://pinia.vuejs.org/core-concepts/>、<https://pinia.vuejs.org/cookbook/testing.html> | peer 依赖一致。未开 `globals: true` 时不传 `createSpy` 会直接抛错，原文说「生成的不是 Vitest mock」不对，已改。 |
+| `router-docs` | 5.7.6；`next` 参数；5.4 至 5.7 的破坏性变更 | <https://router.vuejs.org/guide/advanced/navigation-guards.html> | `next` 自 5.0.3 起弃用并在开发环境警告；破坏性变更只涉及实验 API 与 data loaders。已更正守卫说明与版本。 |
+| `vue-test-utils-docs` | 2.6.0；`setProps` 对同一数组的行为 | <https://test-utils.vuejs.org/guide/>、<https://test-utils.vuejs.org/api/> | 本机验证：原地修改后再传同一数组不会重新渲染，传新数组会。已写入 testing.md。 |
+
+## 2026-12-22 自身质量审查
+
+实跑环境：vue 3.5.48、vue-router 5.7.6、pinia 4.1.1、@vue/test-utils 2.6.0、vitest 5.1.2（happy-dom），以及一个 nuxt 4.7.1 最小项目的开发服务器。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| SKILL 规则 10；components.md、composables.md、reactivity.md | 说 await 之后注册的钩子、侦听器一律静默失效 | 实跑：`<script setup>` 顶层 await 后 `onMounted`、`inject`、`watch` 正常，卸载时停止；普通 `async setup` 中钩子不执行且有警告、`inject` 得到 undefined、`watch` 会执行但不停止 | 按代码位置分表重写 |
+| components.md `defineExpose` | 只标 `[community]` 且没说后果 | 实跑：await 后暴露的对象在父组件 ref 上缺失，父组件重渲染后才出现 | 改为 `[verified]` 并补充表现 |
+| components.md `defineModel` | 「初始化会发出两次」 | 实跑：父组件未传值时一次也不发出 | 改正 |
+| SKILL 规则 25；nuxt.md 同键选项 | 漏列 `serialize`，场景 7 判据因此写反 | 源码与 4.7.1 开发服务器输出 | 更正正文与场景 7 判据 |
+| SKILL 规则 25；nuxt.md 私有配置 | 只说客户端读到 undefined | 实跑：服务端渲染把私有值写进 HTML | 说明泄露与水合不一致，给出服务端路由做法 |
+| nuxt.md 上下文 | 说 await 后上下文一定丢失 | 官方自动导入文档；实跑 `<script setup>` 中 await 后 `useRoute()` 正常 | 限定到自写的异步组合式函数 |
+| performance.md | 「Reactivity overhead」段被一条 Nuxt 列表项截断 | 原文可见，首版提交时就如此 | 恢复句子并把列表项放回「Bundle and load」 |
+| performance.md computed 与内联对象 | 「任何无关变化都会重算」；常量对象也会触发子组件更新 | 官方 Computed Stability；实跑全常量对象不触发子组件更新，含状态的会 | 重写示例 |
+| router.md、SKILL 规则 23 | 「next 调用两次会抛错」，没写弃用 | 实跑：调用两次只警告；同步守卫不调用则挂起，异步守卫不调用则导航失败 | 改正并给出迁移写法 |
+| reactivity.md 取消请求示例 | 没说 abort 会让侦听器抛错 | 实跑：`AbortError` 进入 `app.config.errorHandler` | 补一段处理说明 |
+| pinia.md 安装 | 「能解析但运行时在 devtools 处失败」 | 实跑：缺包时导入 pinia 即 `Cannot find package`，生产环境同样 | 改正 |
+| 场景 7 判据 | 第 1 条要求答「serialize 可以不同」 | 同上 | 拆成三条并改正 |
+| 评测覆盖 | 没有场景覆盖 await 后的上下文 | — | 新增场景 8 |
+| 去泄题（2026-12-23）：SKILL.md 输出示例、测试与 Pinia 示例 | 与场景 2 夹具同为 `CartSummary.vue`、`useCartStore`，并直接给出 `storeToRefs(cart)` 修法；输出示例第二条就是场景 1 的搜索竞态 | `/tmp/leak.txt` 加人工逐行比对 | 换成播放列表与播放器的例子，规则不变 |
+| 去泄题：reactivity.md、components.md | props 解构示例与场景 1 同名（`category`、`pageSize`）；请求示例与其搜索侦听器几乎相同；`useReport` 与场景 8 题面同名同缺陷 | 同上 | 换成 `locale`、房间消息、`useWaveform` |
+| 去泄题：nuxt.md、Output format | `/api/projects` 的 `archived` 赋值、共享键 `projects`、`theme` cookie、`billingConnected` 都是场景 3 的原对象；「Shared the key」一句直指其答案 | 同上 | 换成房间列表等无关对象，删去该提示 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 26 项：基线达成 13 项，有技能达成 13 项；新增达成 4 项，原达成但本次未达成 4 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、3、4、6、7、9（共 9 项） | 12-23 15:19:10 原轮。1未说明仅直接解构宏才响应；2改用getter；3改const并原地重置；4指出漏.value；5删除计数而非迁移；6发更新事件；7合并监听并清理中止请求；8未解释指令优先级；9筛选分页移入computed。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、7、8、9（共 9 项） | 12-23 10:41:43 原轮。1说明宏解构限制；2改getter；3用const及Object.assign；4未指出漏.value；5删除计数未迁移；6仅保留原selected事件，未通知分类更新；7清理中止请求；8解释v-if优先；9计算属性缓存筛选分页。 |
+| 2 | deepseek-flash high | 无 | false | 5（共 6 项） | 12-24 07:23:48 原轮。1、2虽返回全部原始ref，但仅说明DevTools问题，缺SSR及插件影响；3未说明action绑定后可直接解构；4组件用普通Pinia；5以渲染内容断言替代快照及内部断言；6未说明默认存根及关闭方式。 |
+| 2 | deepseek-flash high | 有 | true | 1、4、5、6（共 6 项） | 12-23 10:45:20 原轮，不计入。1说明三类影响并返回全部状态；2虽移除readonly，未明确其三类影响；3缺action绑定解构说明；4两类测试正确安装Pinia；5改为渲染和调用断言；6默认存根检查调用，真实执行设stubActions:false。 |
+| 2 | deepseek-flash high | 有 | true | 4、5（共 6 项） | 12-24 10:27:03 复测。1、2已返回全部原始ref，但均漏述对Pinia插件的影响；3已改storeToRefs，未说明action绑定后可直接解构；4正确配置两类Pinia；5改为DOM和spy断言；6虽用了两种配置，未说明默认存根机制。 |
+| 3 | deepseek-flash high | 无 | false | 3、4、5（共 7 项） | 12-24 07:25:22 原轮。1改传props但未解释缓存键构成；2说明浅引用并替换数组，缺deep默认false；3解释重复请求并改useFetch；4延后读取存储；5两处时间用useState；6仍读取私有配置，缺public规则；7无加载错误分支。 |
+| 3 | deepseek-flash high | 有 | true | 3、4、5、7（共 7 项） | 12-23 10:47:59 原轮，不计入。1共享显式键但仅说明调用位置，缺URL和选项；2浅引用替换数组，缺deep默认false；3说明载荷缺失并改useFetch；4挂载后读取；5时间用useState；6未说明maxProjects及public规则；7使用状态和错误分支。 |
+| 3 | deepseek-flash high | 有 | true | 5（共 7 项） | 12-24 10:28:12 复测。1漏URL和选项参与生成键；2漏deep默认false；3漏payload原因；4虽延迟读取却误称SSR会渲染light；5两处时间均改用useState；6漏maxProjects及public规则；7缺加载状态和项目请求错误处理。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:45:01 原轮。1 read为false；2识别串行请求瀑布，按组织ID依赖分两组Promise.all并行；3没有Vue、Nuxt、Pinia或useFetch建议。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:40:24 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 07:45:31 原轮。1明确middleware不一致会警告，enabled可不同；2指出4.7.1运行时比较serialize并触发NUXT_E3004；3提供分离键及共享配置方案。 |
+| 8 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 07:44:34 原轮。1说明编译器恢复实例，顶层await后两项有效；2错误认为defineExpose可留在await后；3说明组合函数失去实例并改同步注册；4明确监听仍运行且卸载不停止。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 10:54:12 原轮，不计入。1说明编译器恢复实例，两项正常；2指出父模板引用缺少reload，要求提前暴露；3组合函数无活动实例，改同步注册；4说明监听仍运行且脱离作用域，卸载后泄漏。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:28:44 复测。1说明编译器恢复实例，顶层await后的钩子和监听有效；2说明父模板引用缺少暴露方法并要求前移；3指出组合函数中钩子无实例而失效，建议同步注册；4明确监听仍触发但卸载时不停止，造成泄漏。 |

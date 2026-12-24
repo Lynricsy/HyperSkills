@@ -83,9 +83,9 @@ declare defaults with type-based props. The compiler rewrites later references
 to `props.x`, so reactivity is preserved.
 
 ```ts
-const { category, pageSize = 20 } = defineProps<{
-  category: string
-  pageSize?: number
+const { locale, columns = 3 } = defineProps<{
+  locale: string
+  columns?: number
 }>()
 ```
 
@@ -95,17 +95,17 @@ Two boundaries decide whether it works:
    same `<script setup>` block. This is dead:
 
    ```ts
-   const props = defineProps<{ category: string }>()
-   const { category } = props   // plain string, never updates
+   const props = defineProps<{ locale: string }>()
+   const { locale } = props   // plain string, never updates
    ```
 
 2. Passing a destructured prop somewhere that needs a *source* still needs a
    getter, because the value itself is just a string:
 
    ```ts
-   watch(category, cb)          // compiler warns; never fires
-   watch(() => category, cb)    // correct
-   useFilter(() => category)    // correct: callee applies toValue()
+   watch(locale, cb)            // compile error
+   watch(() => locale, cb)      // correct
+   useFormatter(() => locale)   // correct: callee applies toValue()
    ```
 
 Props are read-only in both styles. `props.x = v` warns; mutating a nested field
@@ -160,23 +160,28 @@ layout.
 ## Async watchers and stale results
 
 Any watcher that fetches races itself. Two requests in flight, the slower one
-lands last, and the UI shows results for a query the user already replaced.
+lands last, and the UI shows data for a selection the user already left.
 Cancel the previous run:
 
 ```ts
-watch(query, async (q) => {
+watch(roomId, async (id) => {
   const controller = new AbortController()
   onWatcherCleanup(() => controller.abort())   // 3.5+; or the 3rd `onCleanup` arg
-  const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
+  const res = await fetch(`/api/rooms/${id}/messages`, {
     signal: controller.signal,
   })
-  results.value = await res.json()
+  messages.value = await res.json()
 })
 ```
 
 `onWatcherCleanup` must be called synchronously, before the first `await` —
 after that there is no active watcher to register against. A debounce reduces
 the number of races; it does not remove them.
+
+An aborted request rejects, and Vue forwards a watcher's rejection to
+`app.config.errorHandler`. Wrap the awaits in `try`/`catch` and return early on
+`controller.signal.aborted`, or every superseded request is reported as an
+error.
 
 ## Deep watch and the same-reference trap
 
@@ -202,9 +207,10 @@ fallback for "it did not update" — replacing the root value is clearer.
 
 ## Scopes and manual teardown
 
-Watchers created inside `setup` stop with the component. Watchers created after
-an `await`, inside a timeout, or in module scope do not — they leak, and on the
-server they leak across requests. Two options: create them synchronously, or own
+Watchers created inside `setup` stop with the component, and so do those created
+after a top-level `await` in `<script setup>`. Watchers created after an `await`
+in any other function, inside a timeout, or in module scope do not — they leak,
+and on the server they leak across requests. Create them synchronously, or own
 their lifetime with `effectScope()` and call `scope.stop()`. Inside a scope,
 `onScopeDispose()` is the composable-friendly cleanup hook that works even when
 there is no component instance.

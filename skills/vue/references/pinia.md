@@ -1,6 +1,6 @@
 # Pinia stores
 
-Verified against: Pinia 4.0
+Verified against: Pinia 4.1
 
 ## Contents
 
@@ -21,8 +21,9 @@ npm install pinia @vue/devtools-api
 ```
 
 Since Pinia 4, `@vue/devtools-api` is a required peer dependency and the package
-is ESM only. Installing `pinia` alone resolves, then fails at runtime in the
-devtools integration.
+is ESM only. Declare it even though some package managers add missing peers for
+you: without it, importing `pinia` fails with `Cannot find package`, in
+production builds of a Node server too.
 
 ## Setup store or option store
 
@@ -30,14 +31,14 @@ Setup stores (a function body) are the default in a Composition API codebase:
 they can hold watchers, call composables, and `inject()` app-level providers.
 
 ```ts
-export const useCartStore = defineStore('cart', () => {
-  const lines = ref<CartLine[]>([])
-  const subtotal = computed(() => lines.value.reduce(
-    (sum, l) => sum + l.qty * l.unitPrice, 0,
+export const usePlaylistStore = defineStore('playlist', () => {
+  const tracks = ref<Track[]>([])
+  const duration = computed(() => tracks.value.reduce(
+    (total, track) => total + track.seconds, 0,
   ))
-  function add(line: CartLine) { /* ... */ }
+  function add(track: Track) { /* ... */ }
 
-  return { lines, subtotal, add }
+  return { tracks, duration, add }
 })
 ```
 
@@ -55,11 +56,11 @@ Pinia, which breaks SSR hydration, devtools and every plugin (persistence
 included), with no error at any point.
 
 ```ts
-// Broken: authToken never crosses to the client, lines is not state at all
-return { lines: readonly(lines), name, isLoggedIn, login }
+// Broken: authToken never crosses to the client, roles is not state at all
+return { roles: readonly(roles), name, isLoggedIn, login }
 
 // Correct: everything returned raw; `_` prefix signals "internal"
-return { lines, name, _authToken: authToken, isLoggedIn, login }
+return { roles, name, _authToken: authToken, isLoggedIn, login }
 ```
 
 There is no private state in a setup store. If a value must not be written from
@@ -72,9 +73,9 @@ it produces detached values — the single most common reason a Pinia-backed UI
 stops updating.
 
 ```ts
-const cart = useCartStore()
-const { lines, subtotal } = storeToRefs(cart)  // state + getters, as refs
-const { add, clear } = cart                    // actions destructure directly
+const playlist = usePlaylistStore()
+const { tracks, duration } = storeToRefs(playlist)  // state + getters, as refs
+const { add, shuffle } = playlist                   // actions destructure directly
 ```
 
 `storeToRefs` skips actions and non-reactive properties, and it picks up
@@ -82,7 +83,7 @@ properties added by plugins.
 
 ## Store design
 
-- One store per domain (`cart`, `session`, `catalog`), not one per component and
+- One store per domain (`playlist`, `session`, `catalog`), not one per component and
   not one global store.
 - Component-only state stays in the component. Reaching for a store first turns
   every read into a subscription and every test into a fixture.
@@ -95,10 +96,10 @@ properties added by plugins.
 ## Mutating state
 
 ```ts
-cart.lines.push(line)                    // direct mutation is fine
-cart.$patch({ couponCode: '', lines: [] }) // batched: one subscription trigger
-cart.$patch(state => { state.lines.length = 0 }) // function form for arrays
-cart.$reset()                            // option stores only
+playlist.tracks.push(track)                // direct mutation is fine
+playlist.$patch({ title: '', tracks: [] }) // batched: one subscription trigger
+playlist.$patch(state => { state.tracks.length = 0 }) // function form for arrays
+playlist.$reset()                          // option stores only
 ```
 
 `$reset()` is generated from `state()`, so a setup store does not have one:

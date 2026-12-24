@@ -1,6 +1,6 @@
 # Testing Vue
 
-Verified against: Vitest 5, Vue Test Utils 2.5, Pinia 4
+Verified against: Vitest 5, Vue Test Utils 2.6, Pinia 4
 
 ## Contents
 
@@ -50,7 +50,8 @@ child event instead of reaching into the parent.
 ## Async: when to await what
 
 - `await wrapper.setProps({...})` and `await trigger(...)` flush Vue's render
-  queue, so the DOM is current afterwards.
+  queue, so the DOM is current afterwards. Pass `setProps` a new array or
+  object: mutating the one already passed and passing it again renders nothing.
 - `await flushPromises()` (from `@vue/test-utils`) drains pending
   microtasks — needed after mocking a fetch that the component awaits.
 - `await nextTick()` alone flushes one render tick; it does not resolve
@@ -88,7 +89,7 @@ Two setups, chosen by what is under test.
 **Component test** — install a testing Pinia as a mount plugin:
 
 ```ts
-const wrapper = mount(CartSummary, {
+const wrapper = mount(PlaylistPanel, {
   global: {
     plugins: [createTestingPinia({ createSpy: vi.fn })],
   },
@@ -97,20 +98,21 @@ const wrapper = mount(CartSummary, {
 
 `createTestingPinia` stubs and spies every action by default, so
 `expect(store.load).toHaveBeenCalled()` works and no request is made. Seed state
-with `initialState: { cart: { lines: [...] } }`. Pass `stubActions: false` only
+with `initialState: { playlist: { tracks: [...] } }`. Pass `stubActions: false` only
 when the test must exercise an action's real behaviour — not for a
-"was it called" assertion. `createSpy: vi.fn` is the default worth standardising
-on; without it the generated spies are not Vitest mocks.
+"was it called" assertion. `createSpy: vi.fn` is required unless Vitest runs with
+`globals: true`; without either, `createTestingPinia()` throws.
 
 **Store test** — no component at all:
 
 ```ts
 beforeEach(() => setActivePinia(createPinia()))
 
-it('sums the lines', () => {
-  const cart = useCartStore()
-  cart.add({ sku: 'A-1', qty: 2, unitPrice: 500 })
-  expect(cart.subtotal).toBe(1000)
+it('sums the track lengths', () => {
+  const playlist = usePlaylistStore()
+  playlist.add({ id: 't1', seconds: 90 })
+  playlist.add({ id: 't2', seconds: 30 })
+  expect(playlist.duration).toBe(120)
 })
 ```
 

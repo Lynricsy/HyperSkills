@@ -71,28 +71,30 @@ changes. Add them to a measured hot path, not on principle.
 
 ## Prop and computed stability
 
-A `computed` that returns a fresh object or array on every evaluation
-invalidates everything downstream, because the identity always differs:
+A computed notifies its dependents only when its result changes (3.4+). One that
+builds a fresh object or array defeats that: whenever a dependency changes, the
+identity differs even if the content is equal.
 
 ```ts
-// Every dependent re-runs on any unrelated change
-const options = computed(() => ({ pageSize: props.pageSize }))
+// count 2 → 4: isEven stays true and nothing re-runs; summary re-runs everything
+const isEven = computed(() => count.value % 2 === 0)
+const summary = computed(() => ({ isEven: count.value % 2 === 0 }))
 ```
 
-Keep computeds returning primitives where possible, or derive the object once
-from stable inputs. The same applies to props: passing an inline object literal
-(`:config="{ dense: true }"`) creates a new object per render, so the child sees
-a changed prop every time.
+Return primitives where possible; otherwise compute the new object and return
+the previous one, which the getter receives as its argument, when they match.
+
+An inline object prop that reads state (`:config="{ dense: isDense }"`) is a new
+object per render, so the child re-renders with its parent; bind a `computed`
+instead. An all-literal object (`{ dense: true }`) is not a problem: the child
+is not updated for it.
 
 ## Reactivity overhead
 
 Deep reactivity costs measurably only for large structures — the documented
 threshold is a render that walks on the order of 100,000 properties. When a
 payload is that size and is only replaced wholesale, `shallowRef` /
-- On Nuxt, `<NuxtLink>` already prefetches in-viewport routes; the `Lazy`
-  component prefix plus a hydration strategy
-  (`<LazyProductReviews hydrate-on-visible />`) defers the JS cost of
-  below-the-fold islands.
+`shallowReactive` drops the per-property tracking.
 
 External instances — chart objects, editors, SDK clients, map handles — should
 never be proxied at all: `shallowRef` them, or `markRaw` them. Proxying them is
@@ -105,9 +107,10 @@ both slow and a correctness hazard.
   the first paint, with `loadingComponent` and `errorComponent` set.
 - Import from module paths, not a library's barrel entry, when the library does
   not tree-shake cleanly.
-- On Nuxt, `<NuxtLink>` already prefetches in-viewport routes; lazy hydration
-  directives on components (`hydrate-on-visible` and friends) defer the JS cost
-  of below-the-fold islands.
+- On Nuxt, `<NuxtLink>` already prefetches in-viewport routes; the `Lazy`
+  component prefix plus a hydration strategy
+  (`<LazyProductReviews hydrate-on-visible />`) defers the JS cost of
+  below-the-fold components.
 
 ## Measuring
 

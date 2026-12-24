@@ -82,9 +82,11 @@ disposes them together — the shape to use for a shared/singleton composable.
 ## Call-site restrictions
 
 A composable that registers lifecycle hooks, calls `inject()`, or relies on the
-current instance must be called synchronously from `<script setup>` or `setup()`.
-Called from an event handler, a `setTimeout`, or after an `await`, the hooks
-register against nothing and `inject()` returns the default — silently.
+current instance must be called while an instance is active: synchronously in
+`setup()`, or anywhere at the top level of `<script setup>`, where the compiler
+restores the instance after an `await`. Called from an event handler, a
+`setTimeout`, or after an `await` in any other function, the hooks register
+against nothing and `inject()` returns `undefined`, with only a dev warning.
 
 If a composable must be callable from anywhere, it cannot use `inject` or
 lifecycle hooks; make it take its dependencies as arguments instead.
@@ -119,8 +121,8 @@ export function useProfile(id: MaybeRefOrGetter<string>) {
 ```
 
 An `async` composable forces its caller into async setup, which requires a
-`<Suspense>` boundary above it and drops any `defineExpose` and lifecycle hook
-registered after the await.
+`<Suspense>` boundary above it, and loses every lifecycle hook the composable
+itself registers after its own `await`.
 
 ## Do not reimplement VueUse
 

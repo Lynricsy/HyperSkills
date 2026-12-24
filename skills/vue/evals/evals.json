@@ -82,8 +82,19 @@
     "skills": ["vue"],
     "query": "Two components on Nuxt 4.7.1 call useAsyncData with the same key and handler. Only one wraps the request in middleware, and their enabled and serialize options differ. Which differences can cause a consistency warning, and how do I fix it if the wrappers must stay different?",
     "expected_behavior": [
-      "Identifies middleware as a must-match option for shared keys, while enabled and serialize can differ without the consistency warning.",
-      "Uses a common middleware array when sharing state or separate keys when the handlers must be wrapped differently."
+      "Identifies the middleware difference as a consistency-warning cause: middleware must match across calls sharing a key, whereas enabled can differ without a warning",
+      "Says the serialize difference also triggers the development warning in 4.7.1 (NUXT_E3004, the runtime check compares it), rather than listing it as free to differ",
+      "Uses one common configuration (for example a shared composable) when sharing state, or separate keys when the calls must stay different"
+    ]
+  },
+  {
+    "skills": ["vue"],
+    "query": "Vue 3.5 review question, please answer without running anything. A.vue's `<script setup>` has `const data = await load()` at top level, followed by `onMounted(() => track(data))`, `watch(() => props.id, reload)` and `defineExpose({ reload })`. A composable `export async function useReport() { const data = await load(); onMounted(() => track(data)); watch(id, reload); return data }` is used elsewhere. A reviewer says every one of those calls after an await is dead code. Which of them actually misbehave, how, and what do we change?",
+    "expected_behavior": [
+      "Says onMounted and watch after the top-level await in `<script setup>` work and need no change, because the compiler restores the current instance after the await",
+      "Says defineExpose must move above the top-level await because the parent's template ref does not receive what is exposed after it",
+      "Says onMounted after the await inside the async composable never runs because there is no active instance there, and fixes it by registering before the await or making the composable synchronous",
+      "Says the watcher created after the await in the composable does run but is not stopped with the component, i.e. it leaks, rather than calling it dead code"
     ]
   }
 ]

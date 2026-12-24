@@ -1,6 +1,6 @@
 # Vue Router
 
-Verified against: Vue Router 5.3
+Verified against: Vue Router 5.7
 
 ## Contents
 
@@ -65,11 +65,12 @@ router.beforeEach(async (to) => {
 Return values: `undefined` proceeds, `false` cancels, a path string or route
 location redirects, an `Error` cancels and reaches `router.onError`.
 
-The `next` callback still exists for backwards compatibility and is where guard
-bugs come from: forgetting it hangs navigation forever, calling it twice throws,
-and in an async guard the code after a `next('/login')` keeps running and calls
-it again. Do not mix styles — a guard that returns a value must not also accept
-`next`.
+The `next` callback is deprecated (it warns in development since 5.0.3 and is
+due for removal) and is where guard bugs come from. A guard that declares it and
+never calls it hangs navigation, or fails it with `Invalid navigation guard`
+when the guard is async; code after `next('/login')` keeps running and calls it
+again. Migrate `next(x)` to `return x`, and delete the parameter too: a guard
+that still declares `next` is broken even if it returns a value.
 
 Guard loops: a `beforeEach` that redirects to a route which itself fails the
 same condition loops until the router bails. Always exempt the redirect target
