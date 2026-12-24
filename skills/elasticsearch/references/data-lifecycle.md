@@ -1,6 +1,6 @@
 # Data streams, lifecycle and reindexing
 
-Verified against: Elasticsearch 9.5.3.
+Verified against: Elasticsearch 9.5.9 and 9.6.0.
 
 ## Contents
 
@@ -44,7 +44,7 @@ PUT /_index_template/logs-app
   "template": { "mappings": { "properties": { "@timestamp": { "type": "date" } } } } }
 ```
 
-Constraints that catch people out, both measured on 9.5.3:
+Constraints that catch people out:
 
 - The mapping must have an `@timestamp` `date` (or `date_nanos`) field.
 - **Only `create` operations are allowed.** `PUT /{stream}/_doc/{id}` returns
@@ -62,7 +62,7 @@ index, so the failure is invisible until someone queries a date range.
 ## Rollover
 
 Rollover ends the current backing index and starts a new one. Conditions are evaluated on the
-write index and are OR-ed:
+write index:
 
 | Condition | Typical value | Why |
 |---|---|---|
@@ -70,8 +70,9 @@ write index and are OR-ed:
 | `max_age` | `7d`–`30d` | Bounds how long a deletion waits for the whole index to age out |
 | `max_primary_shard_docs` | `200000000` | Guards the Lucene per-shard document ceiling |
 
-`min_*` conditions (`min_docs: 1`) prevent rolling over an empty index when only `max_age` is
-configured — otherwise a quiet stream accumulates empty backing indices.
+Conditions combine as: any `max_*` satisfied **and** every `min_*` satisfied. Empty indices are not
+rolled over by default (`indices.lifecycle.rollover.only_if_has_documents: true`), so a quiet
+stream does not accumulate them; `min_docs: 0` opts back in.
 
 Manual rollover (`POST /{stream}/_rollover`) exists for cutting over after a mapping change: new
 fields land in the new backing index, old data stays readable in the old ones. That is the only
@@ -84,9 +85,10 @@ Two mechanisms:
 - **ILM** (`PUT /_ilm/policy/...`) — the full state machine over hot / warm / cold / frozen /
   delete phases, with `rollover`, `shrink`, `forcemerge`, `searchable_snapshot`, `allocate` and
   `delete` actions. Needed whenever there are tiers, searchable snapshots or shrink.
-- **Data-stream lifecycle** (`lifecycle: { data_retention: "30d" }` in the template) — retention
-  and automatic rollover only, no tiers, no separate policy object. Enough for most single-tier
-  deployments and much harder to get wrong.
+- **Data-stream lifecycle** (`lifecycle: { data_retention: "30d" }` in the template) — automatic
+  rollover, tail merging, downsampling and retention with no separate policy object. It has no
+  warm or cold phase; from 9.5 it can move older backing indices to searchable snapshots. Enough
+  for most single-tier deployments and much harder to get wrong.
 
 Rules that save outages:
 
@@ -96,8 +98,10 @@ Rules that save outages:
 - `forcemerge` rewrites every segment. Run it only in a phase where the index is read-only and
   never on a hot index — it competes with indexing for I/O and cannot be cancelled cleanly.
 - `shrink` requires all primaries on one node and a shard count that divides the original.
-- `GET /{index}/_ilm/explain` is where a stuck index tells you which action failed and why. An ILM
-  policy that errored stays errored until `POST /{index}/_ilm/retry`.
+- `GET /{index}/_ilm/explain` is where a stuck index tells you which action failed and why. ILM
+  retries a failed step on every poll interval, so fix the cause first;
+  `POST /{index}/_ilm/retry` only saves the wait. A growing `failed_step_retry_count` means the
+  cause is still there.
 - Changing a policy applies to indices already using it, at their next phase transition. Changing
   the template's policy reference applies only to indices created afterwards.
 
@@ -108,14 +112,18 @@ Rules that save outages:
 | Mode | For | What changes |
 |---|---|---|
 | `standard` | Everything else | — |
-| `logsdb` | Log data | Synthetic `_source`, and `index.sort.field` defaults to `["@timestamp"]` (measured). Large storage saving, and `_source` is reconstructed rather than stored |
+| `logsdb` | Log data | Sorts by `host.name` then `@timestamp` descending, or by `@timestamp` alone when `host.name` cannot be a `keyword`; `best_compression` codec; synthetic `_source` where the licence allows it |
 | `time_series` | Metrics | Requires `time_series_dimension` fields, routes by dimension hash, enables downsampling and the `TS` ES\|QL command |
-| `lookup` | Small dimension tables | Single shard, replicated to every node; required as the target of `LOOKUP JOIN` |
+| `lookup` | Small dimension tables | Forced to a single primary shard with the ordinary replica setting (1 by default, not one per node); required as the target of `LOOKUP JOIN` |
 
-Synthetic `_source` (in `logsdb` and `time_series`) is not a free storage win: the document you get
-back is reconstructed from doc_values, so field order, whitespace, and duplicate array entries are
-not preserved and arrays come back sorted and deduplicated. Anything that round-trips documents
-through Elasticsearch needs to tolerate that.
+Synthetic `_source` is where most of the `logsdb` and `time_series` saving comes from, and it needs
+a paid licence: on basic both modes are accepted and quietly keep `_source` stored. Check
+`index.mapping.source.mode` via `GET /{index}/_settings?include_defaults=true&flat_settings=true`
+(not `_mapping`) before quoting a saving. Where it is
+active, the returned document is reconstructed from doc_values: key order and date formatting
+change, and `time_series` also sorts and deduplicates `keyword` arrays and merges arrays of
+objects, while `logsdb` keeps arrays as sent. Anything that round-trips documents through
+Elasticsearch needs to tolerate that.
 
 ## Reindexing without downtime
 

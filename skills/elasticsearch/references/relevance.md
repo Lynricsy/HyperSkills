@@ -1,6 +1,6 @@
 # Relevance
 
-Verified against: Elasticsearch 9.5.3 (Lucene 10.5.1), basic licence.
+Verified against: Elasticsearch 9.5.9 and 9.6.0 (Lucene 10.5.2), basic licence; query rules on a trial licence.
 
 ## Contents
 
@@ -43,9 +43,11 @@ Two consequences that drive real decisions:
   (tag lists, SKU fields), set `"norms": false` on the field — but this cannot be undone without a
   reindex.
 
-The `BM25` similarity parameters `k1` (term-frequency saturation, default 1.2) and `b` (length
-normalisation, default 0.75) are set per field in the mapping and fixed at index creation. Almost
-nobody needs to change them, and changing them makes every previous relevance measurement
+The `BM25` parameters `k1` (term-frequency saturation, default 1.2) and `b` (length normalisation,
+default 0.75) belong to a named similarity in `settings.index.similarity`, which a field selects
+with `"similarity": "<name>"`. They apply at query time, so a named similarity can be retuned
+without a reindex by closing the index or with `PUT /{index}/_settings?reopen=true`; an open index
+rejects the change. Almost nobody needs to, and it makes every previous relevance measurement
 incomparable. Exhaust query structure and field boosts first.
 
 ## multi_match: pick the type deliberately
@@ -96,13 +98,17 @@ Cheap query first, expensive scorer over the top N only.
   A window smaller than the page size produces a visible discontinuity at the page boundary.
 - Semantic reranking uses an inference endpoint over the top N: in Query DSL a
   `text_similarity_reranker` retriever, in ES|QL the `RERANK` command. Both route through the
-  Inference API, which is Enterprise-tier — measured, a basic licence returns
-  `403 current license is non-compliant for [inference]` even though
-  `.rerank-v1-elasticsearch` appears in `GET /_inference/_all`.
+  Enterprise-tier Inference API. Measured on basic: the retriever returned 403 for
+  `[text_similarity_reranker]`; `RERANK` returned 403 for `[inference]` even though
+  `.rerank-v1-elasticsearch` appeared in `GET /_inference/_all`.
 
 ## Query rules for deterministic promotion
 
 When the requirement is "this document must be first for this query", scoring is the wrong tool.
+
+Query rules need an Enterprise licence: measured on basic, both `PUT /_query_rules` and the `rule`
+query return 403. The `pinned` query (`{"pinned": {"ids": [...], "organic": {...}}}`) works on
+basic; the query-to-ids lookup then lives in the application.
 
 1. `PUT /_query_rules/{ruleset_id}` with rules of type `pinned` (promote) or `exclude` (hide).
    `criteria` matches on metadata keys with `exact`, `contains`, `prefix`, `fuzzy` or `always`;
@@ -110,7 +116,8 @@ When the requirement is "this document must be first for this query", scoring is
    `_id` is not unique across the searched indices).
 2. `POST /_query_rules/{ruleset_id}/_test` with the same `match_criteria` you will send at search
    time, to confirm the rule fires.
-3. The search body must contain a `rule` query whose `ruleset_id` points at the ruleset, whose
+3. The search body must contain a `rule` query whose `ruleset_ids` array names the ruleset (the
+   singular `ruleset_id` still works with a deprecation warning), whose
    `match_criteria` supplies a value for every metadata key the criteria reference, and whose
    `organic` holds the normal relevance query.
 
@@ -134,7 +141,7 @@ a set of graded documents and returns a metric.
 }
 ```
 
-Available on a basic licence (verified on 9.5.3). Metric choice:
+Available on a basic licence. Metric choice:
 
 | Metric | Use when |
 |---|---|

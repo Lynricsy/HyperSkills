@@ -1,6 +1,6 @@
 # Query DSL
 
-Verified against: Elasticsearch 9.5.3 (Lucene 10.5.1).
+Verified against: Elasticsearch 9.5.9 and 9.6.0 (Lucene 10.5.2).
 
 ## Contents
 
@@ -55,11 +55,11 @@ usually not what was meant — pair it with a `filter` that bounds the candidate
 | Human-typed words | `match` | `operator` defaults to `or`, so one matching word is a hit. `minimum_should_match: "75%"` is usually what was wanted |
 | Exact phrase | `match_phrase` | `slop: 0` by default; "quick brown fox" does not match "quick fox" |
 | Words across fields | `multi_match` | `best_fields` (default) takes the single best field's score; `cross_fields` blends them but requires one analyzer across all listed fields |
-| Numbers, dates, versions | `range` in filter context | Unrounded `now` defeats the request cache; use `now-7d/d`. Date maths is evaluated per shard |
-| Field present | `exists` | Empty string and empty array count as present; `null`, a missing key, and a value rejected by `ignore_above`/`ignore_malformed` do not |
+| Numbers, dates, versions | `range` in filter context | Unrounded `now` is a different range on every request, so the filter cache never reuses it; use `now-7d/d` |
+| Field present | `exists` | An empty string counts as present; `null`, `[]`, a missing key, and a value rejected by `ignore_above`/`ignore_malformed` do not |
 | Typo tolerance | `match` with `fuzziness: "AUTO"` | AUTO is 0 edits for 1–2 characters, 1 for 3–5, 2 above — short queries get no tolerance |
 | Prefix | `match_bool_prefix`, or `search_as_you_type` | `prefix` on a high-cardinality `keyword` scans the term dictionary; index-time `edge_ngram` moves the cost to write time |
-| One document must rank first | query rules (`rule` query) | Creating the ruleset pins nothing; the search body must contain the `rule` query with matching `match_criteria` |
+| One document must rank first | query rules (`rule` query), or `pinned` when the application knows the ids | Creating the ruleset pins nothing; the search body must contain the `rule` query with matching `match_criteria`. Rules need an Enterprise licence, `pinned` does not |
 | Array element must satisfy two predicates together | `nested` query | Without `nested` mapping the object array is flattened and predicates cross-match |
 | Combine any of the above | `bool` | See the `should` rule above |
 
@@ -70,10 +70,19 @@ operator syntax.
 
 ## Wildcards, prefixes and regexp
 
-A leading `*` cannot use the term dictionary; the query enumerates terms. Measured on 9.5.3 with a
-one-document index, `wildcard: {"status.keyword": "*ctiv*"}` profiles at 5 096 401 ns as a
-`MultiTermQueryConstantScoreBlendedWrapper`, against 108 855 ns for the equivalent `TermQuery` —
-a 47× difference before any data volume is involved.
+A leading `*` cannot seek in the term dictionary; the query enumerates every term. Measured on
+9.6.0 over 200 000 documents with unique 16-character values in one segment (median of 15 runs,
+query plus rewrite time from the profile):
+
+| Query | Time |
+|---|---|
+| `wildcard: "*substring*"` on `keyword` | 5.3 ms |
+| the same on a `wildcard` field | 0.6 ms |
+| `prefix` on `keyword` | 0.12 ms |
+| `term` on `keyword` | 0.09 ms |
+
+The first row grows with the number of distinct terms, not with the number of matches. Do not
+judge this from a handful of documents or from the first run after startup.
 
 Choose by intent:
 
@@ -132,12 +141,24 @@ product requirement, because it forces every matching document to be counted.
 
 | Cache | Scope | Populated by | Defeated by |
 |---|---|---|---|
-| Node query cache | Per node, filter clauses | Filters reused across requests on segments above a size threshold | Putting the clause in `must` instead of `filter` |
-| Shard request cache | Per shard, whole response | `size: 0` requests (aggregations) | Any unrounded `now`, since the request body differs every time |
+| Node query cache | Per node, filter clauses | Filters reused across requests on segments above a size threshold | Putting the clause in `must` instead of `filter`; an unrounded `now`, which makes every range different |
+| Shard request cache | Per shard, whole response | `size: 0` requests (aggregations) | `now` in a range that covers only part of the shard, **rounded or not**; any `size` above 0 unless the URL carries `?request_cache=true` |
 | Page cache (OS) | Per node | Everything Lucene reads | Giving the JVM more than half the RAM |
 
-Rounding date maths (`now-1h/h`) is the single highest-leverage caching change on a dashboard
-workload: it makes consecutive requests within the rounding window byte-identical.
+Rounding date maths can help the node query cache, because consecutive requests resolve to
+the same range. It does **not** make the request cacheable as a whole. Measured with `size: 0`,
+three identical requests each:
+
+| Range lower bound | Request cache |
+|---|---|
+| Relative, partial shard | 0 hits |
+| Rounded relative, partial shard | 0 hits |
+| Absolute timestamp | 2 hits |
+| Relative, covering every document in the shard | 2 hits |
+
+So for a dashboard, compute the bounds in the client, round them to the refresh interval, and send
+absolute timestamps. Shards entirely inside or outside the range are cacheable either way, which is
+another reason to roll time-based data over into several indices.
 
 ## Percolator: matching queries against a document
 

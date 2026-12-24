@@ -4,7 +4,7 @@ description: "Designs and tunes Elasticsearch mappings, analyzers, Query DSL, ES
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -17,9 +17,9 @@ relevance and its measurement, aggregations, vector and semantic retrieval, data
 index lifecycle, reindexing, shard and heap capacity, cluster allocation, diagnostics, and
 cluster-level security.
 
-The body is written against **Elasticsearch 9.5** (9.5.3 at time of writing; 8.19 is the last 8.x
-series). Rules that need a particular version carry a gate such as `(9.4+)`. Facts marked as
-measured were run against a single-node 9.5.3 instance on a basic licence.
+The body is written against **Elasticsearch 9.5 and 9.6** (8.19 is the last 8.x series). Rules that
+need a particular version carry a gate such as `(9.4+)`. Facts marked as measured were run on
+single-node 9.5.9 and 9.6.0 instances on a basic licence unless the text says otherwise.
 
 Not covered:
 
@@ -56,7 +56,7 @@ Paths below are relative to this skill's directory.
    uninverts every distinct term into heap and is the most reliable way to break a cluster.
 5. A `keyword` sub-field on a long text body needs `ignore_above`, or the whole string is indexed
    as one term. A field that is only searched should not have the sub-field at all.
-6. Dynamic mapping guesses from the first document, and the guess is permanent. Measured on 9.5.3
+6. Dynamic mapping guesses from the first document, and the guess is permanent. Measured,
    a JSON string becomes `text` plus a `keyword` sub-field with `ignore_above: 256`, and `9.99`
    becomes `float`, not `double`. Prefer explicit mappings with `"dynamic": "strict"`.
 7. Mappings are append-only. Adding a field is fine; changing a field's type, analyzer, `index` or
@@ -71,9 +71,10 @@ Paths below are relative to this skill's directory.
 10. An object array flattens and loses per-item association. Measured: with `users` as `object`,
     filtering `users.first: Alice` and `users.last: Jones` matches a document containing Alice
     Smith and Bob Jones. Use `nested` only when a query must combine two fields of one element.
-11. A leading `*` cannot use the term dictionary. Measured, a `wildcard: "*ctiv*"` profiles 47×
-    slower than the equivalent `TermQuery` on a one-document index. Use `match` on the analysed
-    field, the `wildcard` field type, or index-time ngrams.
+11. A leading `*` enumerates every term in the field. Measured over 200 000 unique values, a
+    `*substring*` on `keyword` profiles at least 60× slower than a `term` query, and the cost grows
+    with the term count. Use `match` on the analysed field, the `wildcard` field type (7–9×
+    cheaper in the same test), or index-time ngrams.
 12. An analyzer that *adds* tokens (`edge_ngram`, index-time synonyms, shingles) must not run at
     search time. Measured, an `edge_ngram` analyzer turns the query `elastic` into
     `[el, ela, elas, elast, elasti, elastic]`, so everything matches everything. Set
@@ -85,25 +86,26 @@ Paths below are relative to this skill's directory.
     boost anywhere in the query can change anything — remove the sort before tuning relevance.
 15. Query rules pin documents; boosts rank them. Creating a ruleset pins nothing: the search body
     must carry a `rule` query whose `match_criteria` supplies every metadata key the criteria use.
+    Query rules are Enterprise-tier. On basic, choose the ids in the application and send a
+    `pinned` query, which is not gated.
 16. Every `terms` aggregation is approximate. Report `doc_count_error_upper_bound` and
     `sum_other_doc_count` alongside the buckets; use `composite` when the requirement is to
     enumerate everything rather than to rank the top N.
 17. `cardinality` and `percentiles` are estimates (HyperLogLog++ and TDigest). Percentiles are not
     additive — never average a p99 across shards, days or services.
-18. `dense_vector` is quantized by default in 9.x. Measured: `int8_hnsw` up to 320 dimensions,
+18. Indexed float `dense_vector` defaults on 9.5/9.6: `int8_hnsw` below 384 dimensions,
     `bbq_hnsw` with `rescore_vector.oversample: 3.0` from 384 up. Recall is a number you measure
     against exact search, not an assumption; the query-side knob is `num_candidates` and there is
     no `ef_search`. Vectors are also excluded from `_source` by default
     (`index.mapping.exclude_source_vectors`), so code reading an embedding back out of a hit
     silently gets nothing.
-19. The Inference API and the `rrf` and `linear` retrievers are Enterprise-tier: measured, all
-    three return HTTP 403 `current license is non-compliant` on a basic licence. So on basic
-    there is no in-cluster embedding, no ELSER, no semantic reranking and no fusion operator —
+19. On self-managed basic, running inference and using the `rrf`, `linear` or
+    `text_similarity_reranker` retrievers return HTTP 403. Without Enterprise inference,
     embed outside the cluster, and fuse with a `knn` clause beside a `match` clause in
     `bool.should`, or by reciprocal rank in the application.
-20. Licence failures for inference are delayed: a `semantic_text` mapping is accepted and
-    `GET /_inference/_all` lists the preconfigured endpoints, and only the first document indexed
-    returns the 403. Prove a gated feature end to end, not by creating the index.
+20. A `semantic_text` mapping can succeed and `GET /_inference/_all` can list endpoints on basic
+    even though the first write requiring inference returns 403. Test a real write; a missing
+    endpoint can fail earlier with 404 instead.
 21. Shard count comes from data volume: `max(1, ceil(primary_gb / target_shard_size_gb))` with a
     10–50 GB target. Benchmark the workload. `cluster.max_shards_per_node` times the non-frozen
     data node count limits creation of normal shards cluster-wide, including replicas.
@@ -193,11 +195,15 @@ Paths below are relative to this skill's directory.
       `rewrite_time` is term enumeration; `build_scorer` is a huge clause list.
 - [ ] Apply the rewrite the profile points at: leading wildcard → `match` on the analysed field;
       non-scoring clauses → `filter`; `match` on a `keyword` → `term`; unrounded `now` → rounded
-      date maths so the request cache can work (`references/query-dsl.md`).
+      date maths so the filter cache can reuse the range, or absolute bounds computed by the
+      client when an aggregation should hit the request cache (`references/query-dsl.md`).
 - [ ] Check what the response carries: `size` larger than anyone reads, unfiltered `_source`,
       `track_total_hits: true`, deep `from`.
-- [ ] Only now compare shard count with volume and measured fan-out, heap with available memory
-      and compressed-oops status, and open shards with the cluster limit (`references/cluster-operations.md`).
+- [ ] Only now audit the shape the cluster already has (`references/cluster-operations.md`):
+      total open shards against `cluster.max_shards_per_node` (default 1000) × non-frozen data
+      nodes, because above it no new index can be created; index count against the stated
+      retention; heap against half of available memory. Take the compressed-oops answer from
+      `GET /_nodes/jvm` on the actual node instead of quoting a GB figure.
 - [ ] **Gate — the profile changed:** re-run with `"profile": true`, quote the old and new top
       node and their `time_in_nanos`, and say explicitly if the result set changed.
 
@@ -209,15 +215,14 @@ Paths below are relative to this skill's directory.
       (`references/vector-and-semantic-search.md`).
 - [ ] Choose the method against the corpus: BM25 for exact and rare terms, ELSER or dense vectors
       for paraphrase, hybrid when both matter — which is most of the time.
-- [ ] Where inference is available, prefer `semantic_text` unless you need a specific model,
-      chunking strategy or quantization setting; it handles chunking, embedding and query
-      embedding. Confirm ML-capable nodes exist, and confirm the licence by indexing one document
-      rather than by creating the index — the mapping is accepted either way.
+- [ ] Where inference is available, prefer `semantic_text`. Pin `inference_id` to avoid model
+      drift. Check `chunking_settings` and `index_options` before opting out. Confirm local
+      deployments have ML-capable nodes and test an actual write.
 - [ ] For explicit `dense_vector`: pin `dims` to the model, match `similarity` to how the vectors
       were produced, read the mapping back to see which quantization you actually got, and decide
       whether `exclude_source_vectors` needs turning off.
-- [ ] Put the filter inside the `knn` clause, not around it, so the `k` results are all filtered
-      documents.
+- [ ] Apply the same eligibility filters to both legs, inside `knn` on the vector side.
+      Filtering only after candidate selection can leave fewer than `k` hits.
 - [ ] Fuse: `rrf` retriever on Enterprise; on basic a `knn` clause and a lexical clause inside
       `bool.should` with boosts that you tune, or reciprocal-rank fusion in the application.
 - [ ] **Gate — recall and relevance are numbers:** measure approximate-versus-exact overlap@k for
@@ -263,9 +268,9 @@ When reviewing a mapping, a query or a cluster change, group findings by file an
 the location:
 
 ```
-events-mapping.json:31 - breaking - `labels` is a dynamic object over unbounded k8s keys, so every
-  new key becomes a mapped field; this is the source of `Limit of total fields [1000] has been
-  exceeded`. Map it `flattened`; raising the limit grows cluster state instead of fixing it.
+venues.json:18 - incorrect results - `location` is mapped as two numbers, so a distance sort
+  has no geo point to work with. Map it as `geo_point` in a new index, reindex, and check
+  the order against two venues at known distances.
 ```
 
 Order findings by blast radius: things that already fail or lose data first, then things that
@@ -282,17 +287,13 @@ something is slow, and give the before and after request bodies.
 - Reproduce against the same minor version as production, and say so when you cannot. Defaults
   move within a major: which quantization a `dense_vector` gets, whether vectors stay in
   `_source`, and which features the licence gates have all changed inside 9.x, so a finding from
-  9.1 is not a finding about 9.5. A single node is enough for mapping behaviour, analysis, query
+  9.1 is not a finding about 9.6. A single node is enough for mapping behaviour, analysis, query
   semantics, profile shapes and licence gates:
   `docker run --rm -p 9200:9200 -e discovery.type=single-node -e xpack.security.enabled=false
-  docker.elastic.co/elasticsearch/elasticsearch:9.5.3`. Expect yellow — the replica has nowhere to
+  docker.elastic.co/elasticsearch/elasticsearch:9.6.0`. Expect yellow — the replica has nowhere to
   go — and set `number_of_replicas: 0` if that is in the way.
-- `GET /_license` decides which retrieval features exist, and the check has to exercise the
-  feature: a `semantic_text` mapping is accepted on any tier and `GET /_inference/_all` lists the
-  preconfigured endpoints on any tier, but indexing a document returns
-  `403 ... [inference]` below Enterprise.
-- `semantic_text`, ELSER and reranking additionally need ML-capable nodes, independently of the
-  licence.
+- Check `GET /_license` and the endpoint's service. Local model deployments need ML-capable
+  nodes; inference through Elastic Inference Service (EIS) runs remotely.
 - On Elastic Cloud Serverless (`build_flavor: "serverless"` in `GET /`), shard, node, allocation
   and JVM settings do not exist and version numbers must not be used for feature checks.
 - Anything written for OpenSearch needs re-verifying here: the APIs diverged after the 7.10 fork.

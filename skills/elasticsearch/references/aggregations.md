@@ -1,6 +1,6 @@
 # Aggregations
 
-Verified against: Elasticsearch 9.5.3 (Lucene 10.5.1).
+Verified against: Elasticsearch 9.5.9 and 9.6.0 (Lucene 10.5.2).
 
 ## Contents
 
@@ -42,7 +42,7 @@ Two fields in every response are the evidence:
 - `sum_other_doc_count` — documents that fell outside the returned buckets. Large relative to the
   returned counts means the picture is partial.
 
-Verified on 9.5.3: both fields are present even on a single-shard index (where they are 0). Quote
+Both fields are present even on a single-shard index (where they are 0). Quote
 them when reporting aggregation results; a top-10 with a `doc_count_error_upper_bound` comparable
 to the tenth bucket's count is not a top-10.
 
@@ -53,8 +53,9 @@ Controls:
 - `size` — the number of buckets returned. Raising `size` to "get them all" is what
   `too_many_buckets_exception` is protecting you from; use `composite` instead.
 - `show_term_doc_count_error: true` — per-bucket error rather than one global bound.
-- `order` by a sub-aggregation's metric makes the error unbounded and unreported. Ordering by
-  `_count` or `_key` is the only case with a usable error bound.
+- `order` by a sub-aggregation's metric, or by ascending `_count`, makes the error unknowable, and
+  the response says so with `doc_count_error_upper_bound: -1`. Only descending `_count` and `_key`
+  give a usable bound. Treat `-1` as "unbounded", not as "small".
 - `execution_hint: map` builds the map from values rather than global ordinals; it helps only for
   low-cardinality fields on high-cardinality indices, and hurts otherwise.
 
@@ -77,8 +78,10 @@ search request, so a long enumeration should run under a point-in-time to stay c
 below which results are near-exact; above it, error grows to a few percent. Memory is roughly
 `precision_threshold × 8` bytes per shard per aggregation, so the maximum is not free.
 
-There is no exact distinct count in Elasticsearch. If the number is going on an invoice, compute it
-with `composite` enumeration, or in ES|QL, or outside the cluster.
+No single aggregation returns an exact distinct count. If the number is going on an invoice, count
+the groups instead: `composite` enumeration, or in ES|QL
+`FROM idx | STATS c = COUNT(*) BY f | STATS n = COUNT(*)`. ES|QL `COUNT_DISTINCT` is the same
+estimate as `cardinality`.
 
 ## Percentiles are an estimate too
 
@@ -130,8 +133,8 @@ A `circuit_breaking_exception` is a request asking for more heap than it may hav
 request. Raising the breaker limit turns a failed query into a dead node, and a dead node turns a
 yellow cluster into a red one.
 
-`global_ordinals` (how `terms` on `keyword` is executed) are built per segment and cached; the
-first aggregation after a refresh pays for them. On a write-heavy index this shows as an
+`global_ordinals` (how `terms` on `keyword` is executed) are built per shard across its segments
+and cached until the segments change; the first aggregation after a refresh pays for them. On a write-heavy index this shows as an
 aggregation that is intermittently slow for no visible reason —
 `eager_global_ordinals: true` on the field moves that cost to refresh time.
 
@@ -140,7 +143,7 @@ aggregation that is intermittently slow for no visible reason —
 - **`terms` on a `text` field** fails outright:
   `Fielddata is disabled on [title] in [index]. Text fields are not optimised for operations that
   require per-document field data like aggregations and sorting, so these operations are disabled
-  by default. Please use a keyword field instead.` (Measured on 9.5.3.) The fix is the `.keyword`
+  by default. Please use a keyword field instead.` The fix is the `.keyword`
   sub-field. Setting `fielddata: true` uninverts every distinct term of that field into heap and is
   the most reliable way to break a production cluster.
 - **`doc_values: false`** on a field somebody later wants to aggregate: same class of failure,

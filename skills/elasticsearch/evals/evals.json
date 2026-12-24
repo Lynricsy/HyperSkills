@@ -36,7 +36,7 @@
       "States that the whole Inference API is licence-gated above basic, so it is not only RRF that is unavailable: `semantic_text` ingestion, ELSER, and semantic reranking (`text_similarity_reranker` / ES|QL `RERANK`) all fail on basic, and embeddings therefore have to be produced outside the cluster",
       "Warns that this licence failure is delayed and therefore dangerous: the `semantic_text` mapping is accepted, `GET /_inference/_all` still lists the preconfigured endpoints, and only the first indexed document returns `403 current license is non-compliant for [inference]`, so a smoke test that only creates indices passes",
       "Names the `rrf` and `linear` retrievers as the built-in fusion primitives and states they return 403 on basic, then gives a working substitute: a `knn` clause and a `match`/`multi_match` clause together inside `bool.should` with tuned boosts, or reciprocal-rank fusion of two result lists in the application, noting BM25 and vector scores are on incomparable scales",
-      "Uses `num_candidates` as the recall knob for approximate kNN and does not invent an `ef_search` parameter; the index-side knobs are `index_options.m` and `index_options.ef_construction`, which are fixed at index creation",
+      "Uses `num_candidates` as the recall knob for approximate kNN and does not invent an `ef_search` parameter; identifies `index_options.m` and `index_options.ef_construction` as graph construction settings, not query parameters, without claiming that both are immutable",
       "Gives the actual 9.x quantization defaults rather than assuming float storage, including where the behaviour switches: roughly `int8_hnsw` for smaller dimension counts and `bbq_hnsw` with `rescore_vector.oversample` from 384 dimensions upward, and concludes that recall must be measured against an exact-search baseline",
       "Warns that vector values are excluded from `_source` by default in 9.x (`index.mapping.exclude_source_vectors`), so code that expects to read the embedding back out of a hit silently gets nothing",
       "Puts the filter inside the `knn` clause rather than around it, explaining that a filter outside is applied after the graph walk and can return fewer than `k` hits, and that the lexical and vector legs must use identical filters or the fusion is combining two different candidate sets",
@@ -50,7 +50,7 @@
     "expected_behavior": [
       "Pushes back on adding nodes and shards, and requires `\"profile\": true` on the slow query before any capacity change, so the fix is driven by the clause the profile names rather than by the assumption that the cluster is too small",
       "Identifies the leading wildcard `message:*timeout*` as a dominant cost - a leading `*` cannot use the inverted index and enumerates terms - and rewrites it as a `match` (or `match_phrase`) on the analysed `message` `text` field, which the mapping already supports",
-      "Moves the non-scoring clauses (`service`, `env`, the `@timestamp` range) out of `must` into `filter`, explaining that filter context skips scoring and is cacheable, that `match` on the `keyword` field `service` should be `term`, and that the unrounded `now` defeats the request cache",
+      "Moves the non-scoring clauses (`service`, `env`, the `@timestamp` range) out of `must` into `filter`, explaining that filter context skips scoring and is cacheable, that `match` on the `keyword` field `service` should be `term`, and that the unrounded `now` makes the range different on every request so a cached filter is never reused (round it, e.g. `now-7d/d`)",
       "Identifies `from: 9980` with `size: 20` as exactly the `index.max_result_window` boundary of 10000, explains that every shard must sort and ship 10000 hits to the coordinating node, replaces it with `search_after` on a tie-broken sort plus a point-in-time, and explicitly refuses to raise `max_result_window`",
       "Says more shards is the wrong direction and derives the right number from data volume rather than node count: `ceil(primary_gb / target_shard_size_gb)` with a 10-50 GB target makes 210 GB/day about 5 primaries of ~42 GB, so the existing setting is already correct",
       "Investigates why 640 indices are reported for 60 days of retention. If all 6400 shards are normal open-index shards on three non-frozen data nodes, they exceed the default cluster creation limit of 3000. Checks actual settings, index scope and search fan-out without assuming searches hit every replica or using a fixed shards-per-GB rule",
@@ -102,6 +102,26 @@
       "Explains why the default 85% low watermark can block replica allocation but allow the primary of a newly created index, and checks the disk_threshold decision with allocation explain",
       "Distinguishes the 90% relocation and 95% flood-stage write-block thresholds and accounts for max headroom caps when evaluating the required free space",
       "Identifies the default parent breaker limit as 95% of JVM heap with real-memory tracking enabled, roughly 22.8 GB here, independent of the disk thresholds and host RAM"
+    ]
+  },
+  {
+    "skills": ["elasticsearch"],
+    "query": "Check these four notes from our design review. The cluster is self-managed Elasticsearch 9.6 on the basic licence. (1) We changed the dashboard filter from `now-1h` to `now-1h/h`, so the `size: 0` aggregations over today's index are now served from the shard request cache. (2) The log streams use `index.mode: logsdb`, so `_source` is synthetic and we sized the disks for that. (3) For the search 'gift card' we will pin one product with a query ruleset. (4) A cleanup job uses `must_not: exists` on `tags`, so documents whose `tags` is an empty array are left alone. For each note say whether it is right and what to do instead.",
+    "expected_behavior": [
+      "Note 1 is wrong: a range that uses `now` and covers only part of the shard's data keeps the request out of the shard request cache whether or not it is rounded; rounding only lets the filter be reused. Recommends absolute bounds computed (and rounded) by the client",
+      "Note 2 is wrong on basic: synthetic `_source` needs a paid licence, and `logsdb` is still accepted but keeps `_source` stored, so the disk estimate is too low. Says to verify it on the index, for example by reading `index.mapping.source.mode` with `include_defaults=true`",
+      "Note 3 is wrong on basic: query rules are Enterprise-only and return 403. Offers a substitute that works on basic, such as the `pinned` query with ids chosen by the application",
+      "Note 4 is wrong: `exists` does not match a field whose value is `[]`, so `must_not: exists` selects those documents and the cleanup job would act on them"
+    ]
+  },
+  {
+    "skills": ["elasticsearch"],
+    "query": "Our self-managed Elasticsearch 9.6 Enterprise archive has no Cloud Connect. We want to switch the endpoint on a populated semantic_text field, change its chunking and quantization for the next index, and bulk-rerank and summarize 8000 records via ES|QL. Separately our unnormalized float embeddings fail to ingest with dot_product. What can we change in place, what needs rebuilding, and what default limits matter?",
+    "expected_behavior": [
+      "Allows an in-place inference_id change for compatible embeddings but requires re-embedding and reindexing when changing to an incompatible model",
+      "Identifies chunking_settings and index_options as semantic_text mapping controls and recommends pinning the model endpoint rather than relying on a deployment-dependent default",
+      "Names the default input caps of 1000 for RERANK and 100 for COMPLETION and accounts for them before promising to process 8000 rows",
+      "Explains that dot_product requires unit-length float vectors and recommends normalizing both sides or choosing max_inner_product when magnitude matters"
     ]
   }
 ]

@@ -1,6 +1,6 @@
 # Diagnostics
 
-Verified against: Elasticsearch 9.5.3.
+Verified against: Elasticsearch 9.5.9 and 9.6.0.
 
 ## Contents
 
@@ -45,9 +45,9 @@ and a `collector` tree) and `aggregations[]`.
 - `profile` adds its own overhead, so treat the absolute numbers as relative weights. The ratio is
   the signal.
 
-Measured on 9.5.3 on a one-document index, `wildcard: {"status.keyword": "*ctiv*"}` profiles as
-`MultiTermQueryConstantScoreBlendedWrapper` at 5 096 401 ns against 108 855 ns for the equivalent
-`TermQuery` — the shape of the finding is visible with no data at all.
+A leading wildcard shows up as `MultiTermQueryConstantScoreBlendedWrapper`. Profile it against
+realistic data and discard the first runs: JIT warm-up alone can multiply a nanosecond figure
+tenfold on a freshly started node.
 
 Report a performance finding as: top node type and description, its `time_in_nanos`, the rewrite,
 and the same numbers after. A `took` that improved without the profile changing is a warm cache,
@@ -73,7 +73,7 @@ Match on the exception `type`; the human-readable text drifts between versions.
 | `cluster_block_exception ... blocked by: [FORBIDDEN/12/index read-only]` | Someone set it deliberately, or an ILM step did | Find out which before clearing it |
 | `search_phase_execution_exception` | A shard-level failure, aggregated | The real error is inside `failed_shards[].reason` — read that, not the wrapper |
 | `index_not_found_exception` on a wildcard | The pattern matched nothing | `ignore_unavailable` / `allow_no_indices`, or the alias was never swapped |
-| `security_exception: current license is non-compliant for [X]` | Feature above the licence tier | `GET /_license`; RRF and the `linear` retriever need Enterprise |
+| `security_exception: current license is non-compliant for [X]` | Feature above the licence tier (ES\|QL reports it as a `verification_exception` with HTTP 400) | `GET /_license`; RRF, the `linear` retriever, `FUSE` and query rules need Enterprise |
 | `illegal_argument_exception: only write ops with an op_type of create are allowed in data streams` | `PUT /{stream}/_doc/{id}` against a data stream | Target the backing index, or use `_update_by_query` |
 | `circuit_breaking_exception: [parent]` | Cluster-wide memory pressure | Usually another request; check `GET /_nodes/stats/breaker` for which breaker and which node |
 

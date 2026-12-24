@@ -1,6 +1,6 @@
 # Cluster sizing, allocation and security
 
-Verified against: Elasticsearch 9.5.3. Not applicable to Elastic Cloud Serverless, where shards,
+Verified against: Elasticsearch 9.5.9 and 9.6.0. Not applicable to Elastic Cloud Serverless, where shards,
 nodes and allocation are managed internally and these APIs are absent.
 
 ## Contents
@@ -23,8 +23,8 @@ primary_shards = max(1, ceil(expected_primary_gb / target_shard_size_gb))
 ```
 
 `target_shard_size_gb` is 10–30 for search-latency-sensitive workloads and 30–50 for logs, where
-throughput and retention matter more than per-query latency. 210 GB/day of logs at a 40 GB target
-is 5 primaries. Not "one per node", not "3 because that is the default in the tutorial".
+throughput and retention matter more than per-query latency. A 95 GB music catalogue at a 30 GB
+target needs 4 primaries. Size from the primary data, not the node count.
 
 - Primary count is fixed at index creation. `_shrink` and `_split` exist but both write a whole new
   index, so they are a reindex with extra steps.
@@ -94,7 +94,7 @@ and the answer is in a specific field. Read in this order:
 | `no_valid_shard_copy` | Every copy is gone | Bring the node back, or restore from snapshot. `allocate_empty_primary` is a last resort that **permanently discards that shard's documents** |
 | `can_allocate: yes`, still unassigned | Delayed allocation timer, or cluster state catching up | Check `unassigned_info.at`, wait |
 
-Yellow on a single-node cluster is expected, not a fault: measured on 9.5.3, creating an index
+Yellow on a single-node cluster is expected, not a fault: creating an index
 gives `status: yellow` with the replica `UNASSIGNED / INDEX_CREATED` because there is nowhere else
 to put it. Set `number_of_replicas: 0` for development.
 
@@ -168,7 +168,7 @@ converts a yellow cluster into a red one.
 4. Re-enable allocation (`"enable": null`) and wait for green before touching the next node.
 
 Version rules: an index created by major version *N-1* can be read by *N* but not by *N+1*.
-Measured on 9.5.3, `GET /` reports `minimum_wire_compatibility_version: 8.19.0` and
+On 9.5.9 and 9.6.0 `GET /` reports `minimum_wire_compatibility_version: 8.19.0` and
 `minimum_index_compatibility_version: 8.0.0`. So the upgrade path from 7.x to 9.x goes through
 8.x, and 7.x-created indices must be reindexed (or archived) before the 9.x upgrade — check with
 the deprecation info API before starting, not during.

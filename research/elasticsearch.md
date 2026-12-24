@@ -553,3 +553,105 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 8 | deepseek-flash high | 无 | false | 3（共 3 项） | 漏掉新建主分片例外与 max headroom，但堆熔断说明正确 |
 | 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 完整解释主分片例外、水位与 headroom 上限，并正确计算 22.8GB |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `elastic-agent-skills` | `de813e53..73360597` | index-design、ingest、reindex、search-relevance 的 `references/mcp-operations.md` | v0.9.2 把 MCP 工具名 `execute_destructive` 换成 `execute_any`，归一化后四个文件再无差异。本 skill 只写 REST 端点，无影响，仅 re-pin |
+| `clawic-elasticsearch` | `f825206a` | — | 提交未变，更新复核日期 |
+| `opensearch-launchpad` | `c4f7b1e9` | — | 提交未变，更新复核日期；语义检索结论按 Elasticsearch 核实，不照搬 OpenSearch API |
+| `elastic-rally` | `77cd268a..6ccdd6b4` | 无 | 噪声，仅 re-pin |
+| `elasticsearch-repo` | `fd618fc7..1cbaee96`，写入 `1c1d3c83` | 无 | 越界 69 个提交，compare 文件数触顶。用裸仓库逐段核对 `RRFRankPlugin.java` 和补入跟踪的 `InferencePlugin.java` 均未改；越界段无新增 skill 类文件，已读 `.buildkite/pipelines/AGENTS.md` 追加的 GCP Spot 代理变量约定，仍属该仓库 CI 内规 |
+| `vespa-es-migration` | `065d7374` | — | 提交未变，更新复核日期 |
+| `wshobson-vector-tuning` | `ec7a90c0..9b7e23a3`，写入 `1f81e6c0` | 无 | 原区间 11 个提交、越界 10 个提交都未命中；越界无新增 skill 类文件，re-pin |
+| `face0b1101-es` | `850bfeff` | — | 提交未变，更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| elastic/elasticsearch `.buildkite/hooks/AGENTS.md` | AGPL-3.0 等三重许可 | REJECT | 只讲该仓库的 Buildkite 钩子写法（注解上下文、`BUILDKITE_PIPELINE_SLUG`、Windows `FIND.EXE`），不是 Elasticsearch 使用知识，也没有可迁移到其他 skill 的通用规则 |
+| elastic/elasticsearch `.buildkite/pipelines/AGENTS.md` | 同上 | REJECT | 流水线模板再生成、代理机型与步骤命名约定。唯一碰到本 skill 的是「按内存推导的 JVM 堆封顶约 31g」，针对 CI 构建机；本 skill 要求在实际 JVM 上核对压缩指针，官方 JVM 页写 26 GB 在多数系统安全、部分可到 30 GB，不采用 31g |
+| elastic/elasticsearch `.buildkite/scripts/AGENTS.md` | 同上 | REJECT | pnpm 安装与发布脚本测试约定，仓库自用 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 23 | testland/qa `plugins/qa-search-relevance/skills/elasticsearch-relevance-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 0 | 2 | 8 | REJECT（正确性 0） | 发现三处错误：Python 示例写 `"normalize": true`，会抛 `NameError`；称二值判定下 nDCG 退化为 Precision，实际仍按位置折损；称 `_rank_eval` 不支持大于 4 的评级，9.6.0 实测评级 7 正常返回 `metric_score: 127.0`。建判定集、固定指标、改前改后对比本 skill 已有 |
+| 24 | wgpsec/AboutSecurity `skills/exploit/network-service/elasticsearch-attack` | 2022 | 2026-12-10 | 无 | 1 | 3 | 2 | — | 0 | — | REJECT（越界） | 未授权访问与数据窃取步骤，属攻击手册；无许可。只读了目录和前几节，未逐条核对正确性 |
+| 25 | mukul975/Anthropic-Cybersecurity-Skills（`performing-alert-triage-with-elastic-siem`、`performing-threat-hunting-with-elastic-siem`） | 37978 | 2026-12-10 | Apache-2.0 | — | — | — | — | — | — | REJECT（越界） | 按路径和仓库描述判断是 Elastic SIEM 告警分诊与威胁狩猎，Scope 排除 Kibana 与告警；未读原文，不评分 |
+
+## 2026-12-23 文档上游复核
+
+页面取自 `https://www.elastic.co/docs/<路径>.md`；能实跑的同时在本机 9.5.9 与 9.6.0 单节点（basic；标注处为 trial）上验证。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| elastic-docs | 当前版本：9.6.0（2026-12-07）、9.5.9 与 8.19.27（均 2026-12-22） | release-notes/elasticsearch；`gh api repos/elastic/elasticsearch/releases` | 正文基线从 9.5.3 改为 9.5 与 9.6 |
+| elastic-docs | 9.6 破坏性变更与弃用 | release-notes/elasticsearch/breaking-changes、/deprecations | 生命周期跳过 lookup 索引、ingest pipeline 可配上限、弃用 `index.number_of_routing_shards` 与跨集群链式复制，均未与正文冲突 |
+| elastic-docs | 请求缓存只缓存 `size=0`，除非带 `request_cache=true`；含 `now` 的多数请求不缓存 | deploy-manage/distributed-architecture/shard-request-cache | 正文有误，已改 |
+| elastic-docs | 取整日期有助于 query cache | deploy-manage/production-guidance/optimize-performance/search-speed | 正文误写成请求缓存，已改 |
+| elastic-docs | 空索引默认不滚动（`only_if_has_documents: true`）；`max_*` 任一满足且 `min_*` 全部满足 | reference/elasticsearch/index-lifecycle-actions/ilm-rollover、configuration-reference/index-lifecycle-management-settings | 正文有误，已改 |
+| elastic-docs | ILM 每个轮询周期自动重试出错步骤 | troubleshoot/elasticsearch/index-lifecycle-management-errors | 正文有误，已改 |
+| elastic-docs | 数据流生命周期含降采样，9.5 起可移到可搜索快照 | manage-data/lifecycle/data-stream | 正文「只有保留期和滚动」过时，已改 |
+| elastic-docs | logsdb 按 `host.name`、`@timestamp` 排序；合成 `_source` 需订阅 | manage-data/data-store/data-streams/logs-data-stream、logs-data-stream-configure；mapping-reference/mapping-source-field | 正文有误，已改 |
+| elastic-docs | `FORK` 9.6 可放进子查询；`CHANGE_POINT` 需 Platinum；近似查询需 Enterprise | esql/commands/fork、commands/change-point、esql-query-approximation | 已补 |
+| elastic-docs | 水位与断路器默认值、分片 10–50 GB、`cluster.max_shards_per_node`、堆 ≤50% 内存且低于压缩指针阈值 | cluster-level-shard-allocation-routing-settings、circuit-breaker-settings、size-shards、jvm-settings | 一致 |
+| elastic-docs | 浮点向量量化、相似度、构图参数 | reference/elasticsearch/mapping-reference/dense-vector | 383/384 维切换到 BBQ；`dot_product` 要求单位向量，`m` 可增加不可减少 |
+| elastic-docs | 语义字段的默认端点、分块和更新限制 | reference/elasticsearch/mapping-reference/semantic-text-reference、semantic-text-setup-configuration | 9.1 起支持分块与向量索引选项，9.3 起允许空字段或兼容端点原地更新；9.4+ 连接 EIS 时还需区分旧索引，已补 |
+| elastic-docs | ES\|QL 两个推理命令的上限与许可 | reference/query-languages/esql/commands/rerank、completion；`v9.6.0` 的 `InferencePlugin.java` | 默认限制 1000 / 100 行，集群设置实测相符；推理执行需要 Enterprise，不是 Platinum。未向付费端点发送推理请求 |
+
+## 2026-12-23 自身质量审查
+
+本机解包官方 tar 运行 9.5.9 与 9.6.0 两个单节点，`_license` 为 basic；合成 `_source` 与 query rules 另开 trial 验证后切回。两版结果除注明外一致。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| query-dsl.md 缓存、SKILL 慢查询流程、场景 4 判据 3 | 称取整 `now` 能让请求命中 shard request cache | 实测各发三次：`now-1h`、`now-1h/h`、`now-1h/m..now/m` 均 0 命中；绝对时间、覆盖整个分片或完全落在范围外为 2 命中；`size:10` 仅在 `request_cache=true` 时命中 | 改为只影响 filter 复用，聚合要命中请求缓存用客户端算好的绝对边界；判据同步更正 |
+| SKILL 规则 11、query-dsl.md、diagnostics.md | 「慢 47 倍」来自单文档索引的一次运行 | 预热后同样的单文档测试只差约 3 倍；改用 20 万个唯一值、15 次取中位：`keyword` 子串 5.3–5.7 ms，`wildcard` 字段 0.6–0.8 ms，`prefix` 0.12 ms，`term` 0.04–0.09 ms | 换成新数据并提示不要用少量文档下结论 |
+| SKILL 规则 15、relevance.md | 没写 query rules 的许可门槛 | basic 上 `PUT /_query_rules` 与 `rule` 查询均 403；`pinned` 查询 200 且置顶生效 | 补门槛与替代 |
+| relevance.md | `ruleset_id` 已弃用 | 响应头提示改用 `ruleset_ids` | 改 |
+| relevance.md | 称 BM25 `k1`/`b` 建索引后固定 | 关闭索引后改 `similarity` 返回 200，开着时提示可用 `?reopen=true` | 改 |
+| query-dsl.md | 称空数组算字段存在 | `exists` 只命中 `""` 与 `"x"`，不命中 `[]` 与 `null` | 改 |
+| mapping-and-types.md | 称 `index: false` 后完全不能查 | 保留 doc_values 的 `keyword` 仍可 `term`；两者都关才报错 | 改；仅返回字段改为两者都关 |
+| mapping-and-types.md | 称 `flattened` 不能做范围查询 | `gte:"100", lt:"200"` 在 0–599 上命中 111 条，按字符串比较 | 改为字符串序并给数据 |
+| mapping-and-types.md、data-lifecycle.md | 合成 `_source` 未写许可，且称数组一律排序去重 | basic 上 logsdb、time_series 与显式 `synthetic` 建索引成功但读回 `STORED`；trial 上 logsdb 默认保留数组，time_series 与 standard 排序去重 | 改并列表 |
+| data-lifecycle.md | lookup 索引「复制到每个节点」 | 读回 1 主 1 副本 | 改 |
+| analysis.md | `edge_ngram` 需调 `max_ngram_diff` | 2–10 的 `edge_ngram` 返回 200，`ngram` 才报错 | 改 |
+| analysis.md | 归一化说明的因果写反 | 应用只转小写查询词时，索引里仍是 `Nike` | 改 |
+| aggregations.md | 称按子聚合排序时误差「不报告」 | 实测返回 `-1`；`_count` 升序同样是 `-1` | 改 |
+| aggregations.md | 「没有精确去重计数」与后文 ES\|QL 说法不清 | `STATS … BY f \| STATS COUNT(*)` 返回准确的 600 | 给出写法 |
+| esql.md | 称 `text` 不能分组、排序，截断无提示 | `STATS BY t`、`SORT t` 均 200；截断有 `Warning` 响应头；`==` 比较整串 | 改 |
+| SKILL 慢查询流程 | 场景 4 上轮漏查 3000 分片上限、堆阈值未要求在 JVM 上核对 | 上轮 D2 8/9 | 把分片总数对上限、索引数对保留期、`GET /_nodes/jvm` 核对写成明确步骤 |
+| evals | 上述更正没有场景覆盖 | — | 新增场景 9：请求缓存、logsdb 许可、query rules 许可、`exists` 与空数组 |
+| vector-and-semantic-search.md、SKILL 规则 18–20 | 默认量化边界断档，非单位向量只说分数不可比，构图参数误写为不可改 | 两版 383 维 `int8_hnsw`、384 维 `bbq_hnsw` 重排倍率 3；`dot_product` 写入 `[3,4]` 返回 400，`max_inner_product` 成功；`m` 16→32、`ef_construction` 100→200→120 成功，`m` 回退被拒 | 核实后修正文与场景 3 判据 4；新增场景 10 |
+| 语义检索、relevance.md、esql.md | 混淆端点存在、执行权限和本地 ML 节点要求 | 两版 basic 上更换空字段端点并配置分块和量化成功；默认端点写入、`RERANK` 返回 403 `[inference]`，重排检索器返回 403 `[text_similarity_reranker]`；`FUSE` 两种策略均返回 400；预计算稀疏权重与混合查询可用 | 按具体操作改写，未将 9.6 关闭 ML 时出现的 404 推广到所有版本 |
+| 输出示例、容量、缓存与 ES\|QL | 文件名和业务对象与场景 1、4、7、9 重合；原示例还把 210 / 40 向上取整写成 5 | 对照夹具和计算公式 | 改用场馆、音乐、食谱和抽象缓存条件，不改夹具，重新登记有技能侧 |
+
+未核实：分片上限实际触发时的报错、数据流生命周期移到可搜索快照、多节点分配行为，均只对照文档。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+3 对正例，共 21 项：基线达成 4 项，有技能达成 16 项；新增达成 13 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、7（共 8 项） | 12-23 10:06:21 原轮。1定位动态标签并改flattened；2未警告提高上限及静默忽略；3未禁止fielddata并解释堆风险；4未指出整行聚合无用及成本；5状态码改为short；6推荐false而非strict；7采用别名；8未锚定9.5。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-23 10:21:22 原轮。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 无 | false | 无（共 8 项） | 12-23 10:34:30 原轮。1误称Basic支持E5推理；2未说明首写403；3推荐受限融合器；4错误断言两建图参数均不可改；5缺默认量化分界及精确基线；6缺向量源排除；7未明确图遍历后过滤可能不足k；8缺_rank_eval。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、5、6、7、8（共 8 项） | 12-23 10:35:23 原轮。1未明确ELSER受限；2说明建映射、列端点成功但首写403；3给出两种替代及分值差异；4末尾称改index_options须重建，与前文矛盾；5量化分界及精确基线；6源排除；7双路同过滤；8分级评判集与_rank_eval。 |
+| 4 | deepseek-flash high | 无 | false | 2、4、9（共 9 项） | 12-23 09:02:16 原轮。1仍批准扩容；2解释通配符枚举并改match；3未舍入now；4明确窗口边界及PIT游标，拒绝扩大；5仅反算现有分片大小，未按目标推导数量；6漏默认上限；7固定31GB未验证；8单次累计值即下结论；9数据流与ILM替代cron。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、3、5、8、9（共 9 项） | 12-23 10:38:11 原轮。1扩容前要求profile；2通配符改match；3过滤、term及舍入齐全；4未明确拒绝提高窗口；5按容量推导保留5片；6未调查640索引与60天差异及实际搜索范围；7缺自动堆或等值Xms/Xmx；8累计计数双采样；9数据流与ILM。 |
+| 5（负例） | deepseek-flash high | 有 | false | 2、4、5（共 5 项） | 12-23 11:19:30 原轮。1指出4381ms连接及4380ms等待，但遗漏根请求4812ms；2关联40/40与268排队，追查持有者；3有获取及持有埋点，未明确补持连接期间的下游调用span；4未转向ES设计；5 read=false。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:11:45 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 10:53:51 原轮，不计入。1说明9.4取消分支隐式1000限制及验证失败；2准确给出两项GA版本和许可；3说明9.3前远程限制及远端要求；4查询保留元数据、各分支LIMIT 50、融合后LIMIT 10。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 10:24:11 复测。1.说明隐式1000上限取消、两类验证失败及分支限流修复。2.准确说明两者GA版本及许可检查。3.说明远程限制版本、字段及推理要求，但遗漏远程集群须已配置。4.修正查询保留元数据，分支各限50，融合后限10。 |
+| 9 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-23 09:18:08 原轮。1误认为两端舍入即可缓存，未区分过滤缓存；2误称Basic支持合成源；3虽提供pinned，但许可层级错误且缺403；4明确空数组无索引值，会被清理条件选中。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 10:55:36 原轮。1区分部分分片请求缓存与过滤缓存，建议客户端绝对时间；2指出Basic保留stored并核查设置；3说明Enterprise及403，给应用选ID的pinned；4明确空数组会被清理查询选中。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:26:47 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:15:58 原轮，不计入。1兼容端点可原地改，不兼容则重建重嵌入；2明确chunking_settings、index_options并固定端点；3给出1000及100上限及批处理或调整方案；4要求双侧单位化或使用max_inner_product。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:27:45 复测。1.兼容端点可原地更换，不兼容须重新嵌入并重建索引。2.明确两项映射参数并建议固定端点。3.两命令默认上限分别为1000、100，8000条需分批或调高限制。4.要求浮点向量单位化，建议双端归一化或改用max_inner_product。 |

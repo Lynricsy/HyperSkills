@@ -1,6 +1,6 @@
 # ES|QL
 
-Verified against: Elasticsearch 9.5.3. Version gates in this file are Elastic Stack versions;
+Verified against: Elasticsearch 9.5.9 and 9.6.0. Version gates in this file are Elastic Stack versions;
 on Serverless (`build_flavor: "serverless"` in `GET /`) every GA and preview feature is available
 and `version.number` must not be used for feature checks.
 
@@ -48,9 +48,11 @@ FROM logs-app-*
 - One source command (`FROM`, `ROW`, `SHOW`, `TS`) then processing commands separated by `|`.
 - `==` for equality, not `=`. `=` is assignment inside `EVAL`/`STATS`.
 - `:` is the match operator (`message : "timeout"`), distinct from `==`.
-- Field names with dots are literal paths (`service.keyword`), and a `text` field is not directly
-  groupable — `STATS ... BY title` on a `text` field fails the same way a `terms` aggregation does;
-  group by `title.keyword`.
+- Field names with dots are literal paths (`service.keyword`). Unlike a `terms` aggregation,
+  `STATS ... BY title` and `SORT title` do run on a `text` field, using the whole original string;
+  prefer `title.keyword` where it exists, because `text` values are loaded from `_source`.
+- Outside the full-text functions a `text` field behaves like a `keyword`: `title == "quick"`
+  is false for `Quick Fox` while `title : "quick"` is true. No error marks the mistake.
 - Multi-valued fields come back as arrays and most functions return `null` on them. `MV_EXPAND`,
   `MV_COUNT`, `MV_FIRST` and friends are how you deal with them, and forgetting is a common source
   of unexplained nulls.
@@ -58,7 +60,8 @@ FROM logs-app-*
 ## The implicit LIMIT
 
 A query with no `LIMIT` returns at most 1000 rows (`esql.query.result_truncation_default_size`).
-There is no warning in the response body that truncation happened. Any query whose result is
+The only signal is an HTTP `Warning` header (`No limit defined, adding default limit of [1000]`),
+which most clients drop; the response body says nothing. Any query whose result is
 consumed programmatically must state its own `LIMIT`, and any aggregate whose bucket count could
 exceed 1000 needs one too — otherwise the "top" you are reading is an arbitrary 1000 of them.
 
@@ -71,12 +74,12 @@ exceed 1000 needs one too — otherwise the "top" you are reading is an arbitrar
 | `STATS ... BY` | Aggregate | Drops every column not named in the aggregation or the `BY` |
 | `KEEP` / `DROP` | Project | `KEEP` also fixes column order |
 | `RENAME old AS new` | Rename | — |
-| `SORT` | Order | On a `text` field it fails; sort on the `keyword` sub-field |
+| `SORT` | Order | Case-sensitive on strings; unbounded without a `LIMIT` after it |
 | `DISSECT` / `GROK` | Parse a string column | `DISSECT` for fixed delimiters, `GROK` for patterns; both at query time, so a hot path wants an ingest pipeline instead |
 | `MV_EXPAND` | One row per value of a multi-valued field | Row count multiplies |
 | `SAMPLE` | Probability sample of rows | For exploring a huge index cheaply. GA 9.5 (preview 9.1–9.4) |
-| `CHANGE_POINT` | Detect a change in a metric series | — |
-| `COMPLETION` | Call an LLM inference endpoint per row | GA 9.3 (preview 9.1–9.2); Platinum licence |
+| `CHANGE_POINT` | Detect a change in a metric series | GA 9.2; Platinum licence |
+| `COMPLETION` | Call an LLM inference endpoint per row | GA 9.3 (preview 9.1–9.2); requires licensed inference, default input cap 100 rows (`esql.command.completion.limit`) |
 
 ## Full-text search in ES|QL
 
@@ -99,7 +102,9 @@ DSL; search inside an analysis pipeline belongs in ES|QL.
 
 `RERANK` (GA 9.4) applies an inference endpoint to already-retrieved rows and defaults to 1000
 rows (`esql.command.rerank.limit`). Retrieve cheaply with a `LIMIT`, then rerank — never rerank an
-unbounded result.
+unbounded result. Both commands need the Inference API (Enterprise on self-managed clusters);
+on basic, `RERANK` with an existing endpoint returned 403 for `[inference]`. A missing endpoint
+can instead produce a verification error before inference runs.
 
 ## Joins and enrichment
 
@@ -118,23 +123,24 @@ left join that fills unmatched rows with nulls.
 
 `FORK` (GA 9.4, preview 9.1–9.3) runs up to 8 branches over the same input and tags rows with
 `_fork`. On 9.4+ a branch has **no** implicit `LIMIT 1000` — the preview added one per branch — so
-every branch that feeds `FUSE` needs its own `LIMIT`. Measured on 9.5.3: unlimited branches return
+every branch that feeds `FUSE` needs its own `LIMIT`. Measured: unlimited branches return
 every match, `FUSE` after them fails verification with "FUSE can only be used on a limited number
 of rows", and a branch `SORT` without a `LIMIT` is rejected as an unbounded sort. `FUSE` (GA 9.5,
 preview 9.2–9.4) merges those branches and recomputes `_score`, with `rrf` or `linear` strategies;
 its default key is `_id` plus `_index`, so request both in `METADATA`:
 
 ```esql
-FROM articles METADATA _score, _id, _index
-| FORK ( WHERE MATCH(content, "elasticsearch") | SORT _score DESC | LIMIT 50 )
-       ( WHERE semantic_content : "how does elasticsearch work" | SORT _score DESC | LIMIT 50 )
-| FUSE rrf SCORE BY _score KEY BY _id
-| LIMIT 10
+FROM recipes METADATA _score, _id, _index
+| FORK ( WHERE MATCH(title, "saffron") | SORT _score DESC | LIMIT 20 )
+       ( WHERE MATCH(ingredients, "saffron") | SORT _score DESC | LIMIT 20 )
+| FUSE rrf
+| LIMIT 5
 ```
 
 Same licence gate as the Query DSL fusion retrievers — check `GET /_license` before designing
-around it. Constraints on 9.5: one `FORK` per query, and no `FORK` inside a `FROM` subquery;
-before 9.3.0 `FORK` also rejects remote cluster references.
+around it. Constraints: consecutive `FORK` commands in one pipeline are rejected; a `FORK` inside a
+`FROM` subquery is rejected on 9.5 and accepted on 9.6; before 9.3.0 `FORK` also rejects remote
+cluster references.
 
 ## Time series
 
@@ -152,7 +158,7 @@ so this is a decision made at index creation, not at query time.
 |---|---|---|
 | `unmapped_fields` | 9.3 preview | `fail` (default), `nullify`, or `load` (9.4, loads them as `keyword`). Needed when querying across indices where some lack a field |
 | `time_zone` | 9.4 GA | Default zone for all date functions. There is **no** per-function timezone argument |
-| `approximation` | 9.5 GA | Samples rows and extrapolates `STATS`, returning confidence intervals. `COUNT_DISTINCT`, `MIN`, `MAX`, `TOP` and several others silently fall back to exact execution |
+| `approximation` | 9.5 GA | Enterprise licence (400 on basic). Samples rows and extrapolates `STATS`, returning confidence intervals. `COUNT_DISTINCT`, `MIN`, `MAX`, `TOP` and several others silently fall back to exact execution |
 
 `SET` cannot be used inside a view definition; the caller applies it.
 

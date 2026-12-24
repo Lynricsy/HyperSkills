@@ -1,6 +1,6 @@
 # Text analysis
 
-Verified against: Elasticsearch 9.5.3 (Lucene 10.5.1).
+Verified against: Elasticsearch 9.5.9 and 9.6.0 (Lucene 10.5.2).
 
 ## Contents
 
@@ -26,9 +26,9 @@ The output of the chain is what is in the index. Nothing else is. A query term t
 have transformed differently will not match, and the failure mode is zero hits with no error.
 
 Analysis settings live under `settings.analysis` and, like the rest of the mapping, are fixed once
-the index has documents. Adding an analyzer requires closing the index (`POST /{index}/_close`,
-update, `POST /{index}/_open`) and only affects documents indexed afterwards — which means it is a
-reindex in practice.
+the index is open. Adding an analyzer requires closing the index (`POST /{index}/_close`, update,
+`POST /{index}/_open`, or `PUT /{index}/_settings?reopen=true` in one call) and only affects
+documents indexed afterwards — which means it is a reindex in practice.
 
 ## Index analyzer versus search analyzer
 
@@ -36,8 +36,8 @@ By default the same analyzer runs at index time and at search time, which is wha
 `standard` and for stemming: query and document go through the same transformation, so they meet in
 the middle.
 
-It is exactly wrong for anything that expands one token into many at index time. Measured on
-9.5.3 with an `edge_ngram` analyzer (min 2, max 10) mapped as the field analyzer,
+It is exactly wrong for anything that expands one token into many at index time. Measured with
+an `edge_ngram` analyzer (min 2, max 10) mapped as the field analyzer,
 `POST /{index}/_analyze` on the query text `elastic` returns:
 
 ```
@@ -70,9 +70,10 @@ Three mechanisms, in order of preference:
 1. **`search_as_you_type` field type.** Generates the sub-fields (`._2gram`, `._3gram`,
    `._index_prefix`) and the right search analyzer for you. Query it with
    `multi_match` / `bool_prefix`. Start here.
-2. **`edge_ngram` at index time with `search_analyzer: standard`.** More control over gram sizes;
-   needs `index.max_ngram_diff` raised when `max_gram - min_gram > 1`. Storage grows with the gram
-   range, so cap `max_gram` at the length where a prefix stops being ambiguous (10–15 characters).
+2. **`edge_ngram` at index time with `search_analyzer: standard`.** More control over gram sizes.
+   Storage grows with the gram range, so cap `max_gram` at the length where a prefix stops being
+   ambiguous (10–15 characters). `index.max_ngram_diff` (default 1) limits `ngram` only; an
+   `edge_ngram` of 2–10 is accepted without touching it.
 3. **`match_bool_prefix` on an ordinary `text` field.** No extra storage; the last term becomes a
    prefix query, which is a term-dictionary scan. Fine for small indices, not for large ones.
 
@@ -126,9 +127,9 @@ exactly one token.
   "mappings": { "properties": { "brand": { "type": "keyword", "normalizer": "lc" } } } }
 ```
 
-This is the correct fix for "the filter works for `Nike` but not `nike`". Lower-casing in the
-application does not work, because the query term is not normalised on the way in unless the field
-has a normalizer.
+This is the correct fix for "the filter works for `Nike` but not `nike`". Lower-casing only the
+query in the application does not work, because the indexed term is still `Nike`; the normalizer
+applies to both sides.
 
 ## Debugging analysis
 

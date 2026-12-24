@@ -1,6 +1,6 @@
 # Mapping and field types
 
-Verified against: Elasticsearch 9.5.3 (Lucene 10.5.1), basic licence, single node.
+Verified against: Elasticsearch 9.5.9 and 9.6.0 (Lucene 10.5.2), single node, basic licence. Synthetic `_source` was checked on a trial licence.
 
 ## Contents
 
@@ -25,7 +25,7 @@ Everything else follows.
 | Full-text search only | `text` |
 | Exact filter / terms aggregation / sort | `keyword` |
 | Both, on one logical field | `text` with a `keyword` sub-field |
-| Returned in hits, never queried | `keyword` with `doc_values: false` (or `index: false`) |
+| Returned in hits, never queried | `keyword` with `index: false` and `doc_values: false` |
 | Decimal metric with bounded precision | `scaled_float` + `scaling_factor` |
 | Decimal metric, unbounded | `double` (`float` loses cents on large amounts) |
 | Integral identifier that is never range-queried | `keyword`, not `long` — `keyword` is faster for term lookups |
@@ -41,7 +41,7 @@ fixable by reindexing the whole index.
 
 ## What dynamic mapping actually produces
 
-With `"dynamic": true` (the default) the first document decides. Measured on 9.5.3, indexing
+With `"dynamic": true` (the default) the first document decides. Measured, indexing
 `{"title":"Quick Brown Fox","price":9.99,"ts":"2026-09-11T00:00:00Z"}` into an empty index gives:
 
 ```json
@@ -120,8 +120,9 @@ belong here: with a dynamic `object` each new key becomes a new mapped field, th
 without bound, and the cluster state grows with it until indexing fails with
 `Limit of total fields [1000] has been exceeded`.
 
-What you give up: everything under a `flattened` field is a `keyword`. No full-text search, no
-numeric ranges, no per-key analysis. Filter with `labels.deploy_sha: "3f21ab9"`, aggregate on
+What you give up: everything under a `flattened` field is a `keyword`. No full-text search and no
+per-key analysis, and a `range` query compares strings: measured, `gte: "100", lt: "200"` over the
+values 0–599 matched 111 documents, because `11` sorts between them. Filter with `labels.deploy_sha: "3f21ab9"`, aggregate on
 `labels.k8s_pod_name`, and promote the two or three keys that need real types to proper top-level
 fields (via an ingest pipeline) instead of trying to make `flattened` do it.
 
@@ -134,16 +135,24 @@ real fix ships.
 
 | Switch | Default | Turn it off when | Cost of being wrong |
 |---|---|---|---|
-| `index` | `true` | The field is never searched or filtered | Cannot query the field at all |
-| `doc_values` | `true` (not on `text`) | Never aggregated, sorted, or used in scripts | Aggregation and sort fail on that field |
+| `index` | `true` | The field is rarely or never filtered | With `doc_values` still on, a `keyword`, numeric, date or `ip` field stays queryable by a slow scan; with both off, the query fails with `not indexed nor has doc values` |
+| `doc_values` | `true` (not on `text`) | Never aggregated, sorted, or used in scripts | Aggregation and sort fail on that field; `term` still works through the index |
 | `norms` | `true` on `text` | Field length should not affect scoring (tags, codes) | Scoring changes; cannot be re-enabled without reindex |
 | `store` | `false` | — | Rarely useful; `_source` filtering is normally cheaper |
 
 `_source` itself has a mode: `index.mapping.source.mode` is `STORED` by default and `SYNTHETIC` in
-`logsdb` and `time_series` index modes. Synthetic `_source` reconstructs the document from
-doc_values instead of storing the original JSON, which is a large storage win and changes what you
-get back: field order, whitespace and duplicate array values are not preserved, and arrays come
-back sorted and deduplicated.
+`logsdb` and `time_series` index modes. Synthetic `_source` is a paid feature: on a basic licence
+`logsdb`, `time_series` and an explicit `"synthetic"` all create successfully and silently resolve
+to `STORED`, so read the setting back before planning around the storage saving.
+
+Synthetic `_source` reconstructs the document from doc_values instead of storing the original JSON,
+which changes what you get back. Keys come back in alphabetical order, dates reformatted, and
+`"a.b"` as a nested object. Arrays depend on `index.mapping.synthetic_source_keep`:
+
+| Setting | Default in | `["b","a","b"]` returns | `[{"x":2,"y":1},{"x":1}]` returns |
+|---|---|---|---|
+| `none` | `standard`, `time_series` | `["a","b"]` (numbers are sorted but keep duplicates) | `{"x":[1,2],"y":1}` |
+| `arrays` | `logsdb` | `["b","a","b"]` | unchanged |
 
 Vectors are a special case in 9.x. `index.mapping.exclude_source_vectors` defaults to `true`, so a
 `dense_vector` value does **not** come back in `_source`. Measured: after indexing
@@ -172,7 +181,7 @@ once the definition stops changing.
 
 ## The hard limits and their error strings
 
-Read from `GET /{index}/_settings?include_defaults=true&flat_settings=true` on 9.5.3:
+Read from `GET /{index}/_settings?include_defaults=true&flat_settings=true`:
 
 | Setting | Default | Symptom when hit |
 |---|---|---|
