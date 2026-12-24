@@ -90,5 +90,14 @@
       "Shows inferSize on Image or Picture for an authorized remote source and explains that an allowlist entry alone does not enable inference.",
       "Requires explicit width and height for public assets and does not promise that inferSize fetches a URL outside the allowlist."
     ]
+  },
+  {
+    "skills": ["astro"],
+    "query": "Astro 7.5.3, answer directly, there is no project here. (1) Following the docs page called 'SVG optimization' I set `experimental: { svgOptimization: true }` and the build stops at the config. What is the right key? (2) A colleague put client:load on Header.astro; the build passes, so he says the header is hydrated now. Is it? (3) `<Rating client:visible value={3} onRate={save} />` is a React island and `save` is a function in the page's frontmatter; the stars render, but clicking one throws. Why, and what do we change?",
+    "expected_behavior": [
+      "Names the flag as svgOptimizer (with an optimizer value, not a boolean) and says unknown experimental keys are rejected by config validation",
+      "Says the header is not hydrated: .astro components have no client runtime, Astro only prints a message and the build still passes; the fix is a <script> in the component or a framework component",
+      "Explains that functions cannot be serialised across the island boundary, so onRate is null on the client, and moves the handler into the island (calling an action or endpoint) or uses another channel such as a DOM event"
+    ]
   }
 ]

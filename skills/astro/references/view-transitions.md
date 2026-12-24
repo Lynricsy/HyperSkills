@@ -1,6 +1,6 @@
 # View transitions and client-side routing
 
-Verified against: Astro 7.4
+Verified against: Astro 7.5
 
 ## Contents
 
@@ -96,7 +96,7 @@ Fixes, in order of preference:
 <script>
   // 1. Re-run setup after every navigation.
   document.addEventListener("astro:page-load", () => {
-    document.querySelector(".hamburger")?.addEventListener("click", toggle);
+    document.querySelector(".toc-toggle")?.addEventListener("click", toggle);
   });
 </script>
 

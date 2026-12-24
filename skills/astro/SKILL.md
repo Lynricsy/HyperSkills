@@ -4,7 +4,7 @@ description: "Builds Astro sites with islands, content collections, actions and 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: framework
 ---
 
@@ -14,7 +14,7 @@ Paths below are relative to this skill's directory.
 
 ## Scope
 
-Astro application engineering, written against **Astro 7.4**: project and route
+Astro application engineering, written against **Astro 7.5**: project and route
 structure, the island model in both directions (`client:*` and `server:defer`),
 content collections and the content layer, output modes and adapters,
 `astro:actions`, middleware, sessions, `astro:env`, view transitions,
@@ -86,7 +86,7 @@ correct; never write it into new code.
 6. Props crossing into an island are serialised into the HTML and again into the
    hydration payload. Pass the fields the island reads, not the record they came
    from, and never a function: a callback prop works during server rendering and
-   is simply missing on the client.
+   arrives as `null` on the client.
 7. `client:only` skips server rendering entirely, so it needs the framework name
    and a `slot="fallback"`. Use it only when server rendering genuinely fails.
 8. Per-request data on an otherwise cacheable page belongs in a `server:defer`
@@ -120,7 +120,8 @@ correct; never write it into new code.
     when a file input is validated by `z.instanceof(File)`.
 17. Every action is a public endpoint at `/_actions/<name>`. Authorize inside
     every handler; a page guard or middleware check does not cover the direct
-    call.
+    call. Say this whenever you write or fix an action, asked or not, and state
+    which check the handler has or lacks.
 18. Middleware exports a named `onRequest` (never a default), returns a
     `Response` or the result of `next()`, and shares data only through
     `context.locals`. `next(path)` rebuilds the `Request`, so reading the body
@@ -136,10 +137,12 @@ correct; never write it into new code.
 21. `transition:persist` keeps an island's state but re-renders it with the
     destination page's props. Add `transition:persist-props` when the original
     props must survive too.
-22. `<Image />` and `<Picture />` require `alt`. They infer dimensions from an
-    import or, with `inferSize`, an allowlisted remote URL. Otherwise provide
-    `width` and `height`. The default Sharp service crops without upscaling.
-    `getImage()` throws in the browser — call it in frontmatter and pass `src` down.
+22. `<Image />` and `<Picture />` require `alt`. An import carries its own
+    dimensions. A remote URL needs both an allowlist entry and the `inferSize`
+    prop — the allowlist alone infers nothing and the build fails. Everything
+    else, `public/` files included, needs `width` and `height`. The default Sharp
+    service crops without upscaling. `getImage()` throws in the browser — call
+    it in frontmatter and pass `src` down.
 23. Astro 7's Rust compiler errors on unclosed non-void tags and no longer
     repairs invalid nesting, and `compressHTML: 'jsx'` strips whitespace around
     elements — write `{" "}` where a space between inline elements is meaningful.
@@ -231,7 +234,8 @@ Use when a page ships more JavaScript than it should, or a review touches
 - [ ] When `isInputError(error)` succeeds, render `error.fields`. Keep native
       HTML validation as the first pass.
 - [ ] Add the authorization check inside the handler, and throw `ActionError`
-      with a code rather than returning `undefined`.
+      with a code rather than returning `undefined`. For an intentionally public
+      action (a contact form), say so and name its abuse control instead.
 - [ ] **Gate — SUBMISSION AND ERRORS:** on a production build, a valid
       submission reaches the handler and a server-side validation failure shows
       the field message. For native forms, check with scripting disabled.
@@ -312,27 +316,21 @@ has), `minor` (naming, dead code, style). Files that pass get one line:
 Worked example:
 
 ```
-## src/pages/products/[id].astro
+## src/pages/events/index.astro
 
-src/pages/products/[id].astro:26 - payload: SiteNav hydrated with client:load for a
-  hamburger toggle
-  Cost: ships the React runtime plus the nav component on every page load.
-  Fix: drop the directive and toggle the class from a <script> in the .astro file.
+src/pages/events/index.astro:9 - correctness: renders getCollection("events") without
+  sorting it
+  Cost: the order is platform-dependent, so CI and a laptop list events differently.
+  Fix: sort by data.startsOn before mapping.
 
-src/pages/products/[id].astro:29 - correctness: CartProvider and AddToCart each carry
-  client:load, so they are separate island roots and useCart() sees no provider
-  Cost: the cart button is inert; the count in the header never updates.
-  Fix: hydrate one CartIsland containing both, and move the header count to a shared
-  store rather than context.
-
-src/pages/products/[id].astro:35 - payload: ReviewList and RelatedGrid use client:load
-  at the bottom of the page
-  Cost: ~180 KB downloaded before the visitor scrolls to them.
-  Fix: client:visible={{ rootMargin: "200px" }}.
+src/pages/events/index.astro:6 - payload: preloads the --font-display family, which
+  only the footer uses
+  Cost: one more font file competes with the hero image on every first load.
+  Fix: remove preload from that <Font />.
 
 ## Verdict
-2 payload, 1 correctness, 0 removed-api. Fix the island boundary first — the cart is
-broken, not just heavy.
+1 correctness, 1 payload, 0 removed-api. Fix the ordering first — visitors see the
+wrong next event, while the extra font only costs load time.
 ```
 
 ## Environment

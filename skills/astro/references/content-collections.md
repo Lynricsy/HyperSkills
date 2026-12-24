@@ -1,6 +1,6 @@
 # Content collections
 
-Verified against: Astro 7.4
+Verified against: Astro 7.5
 
 ## Contents
 
@@ -44,28 +44,26 @@ import { defineCollection, reference } from "astro:content";
 import { glob, file } from "astro/loaders";
 import { z } from "astro/zod";
 
-const blog = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/blog" }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    pubDate: z.coerce.date(),
-    updatedDate: z.coerce.date().optional(),
-    author: reference("authors"),
-    tags: z.array(z.string()).default([]),
-    draft: z.boolean().default(false),
-  }),
-});
-
-const authors = defineCollection({
-  loader: glob({ pattern: "**/*.json", base: "./src/data/authors" }),
+const recipes = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/recipes" }),
   schema: z.object({
     name: z.string(),
-    homepage: z.url().optional(),
+    testedOn: z.coerce.date(),
+    minutes: z.number().int().positive(),
+    cuisine: reference("cuisines"),
+    vegetarian: z.boolean().default(false),
   }),
 });
 
-export const collections = { blog, authors };
+const cuisines = defineCollection({
+  loader: file("src/data/cuisines.json"),
+  schema: z.object({
+    label: z.string(),
+    map: z.url().optional(),
+  }),
+});
+
+export const collections = { recipes, cuisines };
 ```
 
 Three things about this file are load-bearing:
@@ -74,7 +72,7 @@ Three things about this file are load-bearing:
   left only at the old location stops the build with `LegacyContentConfigError`.
   `[official]`
 - `loader` is required. There is no `type: "content"` / `type: "data"` any more
-  (in 7.4 a collection without a `loader` is skipped rather than rejected — see
+  (a collection without a `loader` is skipped rather than rejected — see
   Failure modes),
   and no implicit collection created by a folder under `src/content/` — that
   directory is now just a place the loader's `base` happens to point at.
@@ -141,16 +139,16 @@ error.
 
 ## References between collections
 
-`reference("authors")` validates that the value names an existing entry and
+`reference("cuisines")` validates that the value names an existing entry and
 converts it into a `{ collection, id }` handle. Resolve handles with `getEntry()`
 or `getEntries()`:
 
 ```astro
 ---
 import { getEntry, getEntries } from "astro:content";
-const post = await getEntry("blog", Astro.params.id);
-const author = await getEntry(post.data.author);
-const related = await getEntries(post.data.relatedPosts);
+const recipe = await getEntry("recipes", Astro.params.id);
+const cuisine = await getEntry(recipe.data.cuisine);
+const pairings = await getEntries(recipe.data.pairsWith);
 ---
 ```
 
@@ -161,8 +159,8 @@ frontmatter path relative to the entry file and returns image metadata usable as
 `<Image src={…} />`: `[official]`
 
 ```ts
-const blog = defineCollection({
-  loader: glob({ pattern: "**/*.md", base: "./src/content/blog" }),
+const recipes = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/recipes" }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
@@ -178,11 +176,11 @@ collection-driven pages end up shifting layout.
 ## Querying
 
 ```ts
-const all = await getCollection("blog");
+const all = await getCollection("recipes");
 const one = await getEntry("dogs", "poodle");
-const published = await getCollection("blog", ({ data }) => data.draft !== true);
-const drafts = await getCollection("blog", ({ data }) =>
-  import.meta.env.PROD ? data.draft !== true : true,
+const quick = await getCollection("recipes", ({ data }) => data.minutes <= 20);
+const visible = await getCollection("recipes", ({ data }) =>
+  import.meta.env.PROD ? data.testedOn <= new Date() : true,
 );
 const englishDocs = await getCollection("docs", ({ id }) => id.startsWith("en/"));
 ```
@@ -191,8 +189,8 @@ const englishDocs = await getCollection("docs", ({ id }) => id.startsWith("en/")
 explicitly whenever order is visible: `[official]`
 
 ```ts
-const posts = (await getCollection("blog")).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+const recipes = (await getCollection("recipes")).sort(
+  (a, b) => b.data.testedOn.valueOf() - a.data.testedOn.valueOf(),
 );
 ```
 
@@ -208,11 +206,11 @@ in `id`.
 ```astro
 ---
 import { getEntry, render } from "astro:content";
-const post = await getEntry("blog", "post-1");
-if (!post) throw new Error("Entry not found");
-const { Content, headings } = await render(post);
+const recipe = await getEntry("recipes", "ramen");
+if (!recipe) throw new Error("Entry not found");
+const { Content, headings } = await render(recipe);
 ---
-<h1>{post.data.title}</h1>
+<h1>{recipe.data.name}</h1>
 <Content />
 ```
 
@@ -226,16 +224,16 @@ Static build:
 
 ```astro
 ---
-// src/pages/posts/[id].astro
+// src/pages/recipes/[id].astro
 import { getCollection, render } from "astro:content";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("blog");
-  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+  const recipes = await getCollection("recipes");
+  return recipes.map((recipe) => ({ params: { id: recipe.id }, props: { recipe } }));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { recipe } = Astro.props;
+const { Content } = await render(recipe);
 ---
 <Content />
 ```
@@ -282,12 +280,12 @@ and feed the route cache without hand-written headers (Astro 7+).
 | Symptom | Cause |
 |---|---|
 | `Collection does not exist` after adding a folder | No collection defined; a folder under `src/content/` is not a collection by itself |
-| Build passes, the collection's pages are empty, and the log warns `The collection "blog" does not exist or is empty` | The collection has no `loader:` (often a leftover `type: 'content'` / `'data'`). Astro 7 skips it at sync instead of erroring; add a `loader:` and delete `type:` |
+| Build passes, the collection's pages are empty, and the log warns `The collection "<name>" does not exist or is empty` | The collection has no `loader:` (often a leftover `type: 'content'` / `'data'`). Astro 7 skips it at sync instead of erroring; add a `loader:` and delete `type:` |
 | `A content collection is defined with legacy features` | `type:` set alongside a `loader:`; delete `type:` |
 | `LegacyContentConfigError` (`Found legacy content config file`) | The config is still at `src/content/config.ts`; move it to `src/content.config.ts` |
 | Types missing right after editing the config | `.astro/types.d.ts` is stale; run `astro sync` |
 | `entry.slug` is `undefined` | Use `entry.id` |
-| `post.render is not a function` | Use the standalone `render(post)` |
+| `entry.render is not a function` | Use the standalone `render(entry)` |
 | Editor strikes through `z.string().email()` as deprecated | Zod 4 moved formats to `z.email()`; the old chain still validates but is on its way out |
 | Build out of memory on a large Markdown collection | Eager render during sync; set `deferRender: true` |
 | Deployed data store over the platform size limit | Set `retainBody: false` |

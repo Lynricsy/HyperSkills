@@ -1,6 +1,6 @@
 # Removed and changed APIs
 
-Verified against: Astro 7.4
+Verified against: Astro 7.5
 
 Read this before writing Astro code from memory. Most wrong Astro output is not
 invented — it is a correct Astro 4 or 5 answer that no longer runs.
@@ -32,7 +32,7 @@ invented — it is a correct Astro 4 or 5 answer that no longer runs.
 | `output: 'hybrid'` | `output: 'static'` (default) + `export const prerender = false` per route |
 | `src/content/config.ts` | `src/content.config.ts` |
 | `defineCollection({ type: 'content' \| 'data' })` | `defineCollection({ loader: glob(…) \| file(…) })` |
-| `legacy.collections` flag | Nothing; the content layer is the only implementation. `legacy.collectionsBackwardsCompat: true` (6.0+, still accepted in 7.4) temporarily keeps `src/content/config.ts`, loader-less `type:` collections, `entry.slug`, `entry.render()` and path-based ids loading — a migration aid to remove, not a target |
+| `legacy.collections` flag | Nothing; the content layer is the only implementation. `legacy.collectionsBackwardsCompat: true` (6.0+, still accepted in 7.5) temporarily keeps `src/content/config.ts`, loader-less `type:` collections, `entry.slug`, `entry.render()` and path-based ids loading — a migration aid to remove, not a target |
 | `entry.slug` | `entry.id` |
 | `getEntryBySlug()`, `getDataEntryById()` | `getEntry()` |
 | `entry.render()` | `render(entry)` from `astro:content` |
@@ -99,10 +99,16 @@ An `experimental` block naming any of these is a build error, not a no-op.
 Delete the block; move `cache`, `routeRules`, `logger` and `fetchFile` to the
 top level.
 
-Still experimental in 7.x: `chromeDevtoolsWorkspace`, `clientPrerender`,
-`collectionStorage`, `contentIntellisense`, `incrementalBuild`,
-`svgOptimization`. Confirm any of these against the experimental-flags reference
-before recommending them.
+Still experimental in 7.5: `chromeDevtoolsWorkspace`, `clientPrerender`,
+`collectionMetadata`, `collectionStorage`, `collectionStorageDrivers`,
+`contentIntellisense`, `incrementalBuild`, `parallelPrerender`, `redirectPage`,
+`svgOptimizer`. The block is validated strictly, so a misspelt key is a build
+error too, and so is a value of the wrong type. Most of these are booleans;
+`svgOptimizer` takes an optimizer object (`svgoOptimizer()` from
+`astro/config`), `collectionStorage` takes `'single-file'`, `'chunked'` or
+`{ type: 'chunked', chunkSize }`, and `parallelPrerender` takes a boolean or
+`{ workers }`. `[verified]` Confirm any of these against the experimental-flags
+reference before recommending them.
 
 ## Integration and adapter APIs
 

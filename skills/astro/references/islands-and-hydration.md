@@ -1,6 +1,6 @@
 # Islands and hydration
 
-Verified against: Astro 7.4
+Verified against: Astro 7.5
 
 ## Contents
 
@@ -28,15 +28,16 @@ reach the browser. `[official]`
 ```
 
 This is why an audit starts by deleting directives rather than downgrading them.
-A footer, a breadcrumb trail or a product grid that only renders markup does not
-need any directive; changing `client:load` to `client:visible` on such a
+A sidebar outline, a breadcrumb trail or a card list that only renders markup
+does not need any directive; changing `client:load` to `client:visible` on such a
 component still ships the framework runtime, just later.
 
 A directive is only valid on a UI framework component imported directly into an
 `.astro` file. It does nothing on a dynamic tag (`<Tag />` where `Tag` is a
-variable) and nothing on components passed through MDX's `components` prop, and
-applying one to an `.astro` component is an error — `.astro` components have no
-client runtime at all. `[official]`
+variable) and nothing on components passed through MDX's `components` prop. On an
+`.astro` component, which has no client runtime at all, it only prints a message
+("Astro components do not render in the client"): the build still passes and
+the component stays static HTML.
 
 ## Choosing a client directive
 
@@ -108,21 +109,22 @@ do not share a component tree, a renderer instance, or any provider above them.
 The consequence people hit first: a context provider cannot cross the boundary.
 
 ```astro
-<!-- Broken: three roots. AddToCart's useCart() sees no provider. -->
-<CartProvider client:load>
-  <AddToCart client:load product={product} />
-</CartProvider>
-<CartCount client:load />
+<!-- Broken: three roots. PlayButton's usePlayer() sees no provider. -->
+<PlayerProvider client:load>
+  <PlayButton client:load episode={episode} />
+</PlayerProvider>
+<MiniPlayer client:load />
 ```
 
 ```astro
 <!-- Works: one root. The provider and its consumers are inside one island. -->
-<CartIsland client:load product={product} />
+<PlayerIsland client:load episode={episode} />
 ```
 
 Hydrate the smallest subtree that contains both the provider and every consumer
-that needs it. When consumers are far apart on the page (a header count and a
-product button), one island cannot contain both — use a shared store instead.
+that needs it. When consumers are far apart on the page (a play button in the
+article, a mini player docked at the bottom), one island cannot contain both —
+use a shared store instead.
 
 ## Sharing state between islands
 
@@ -151,8 +153,8 @@ again in the browser. Supported: plain objects, `number`, `string`, `Array`,
 `Uint32Array`, `Infinity`. `[official]`
 
 Functions are not serialisable. A callback prop works during server rendering
-and is simply absent on the client, which surfaces as a dead button rather than
-an error — keep the handler inside the island. Class instances arrive as plain
+and arrives as `null` on the client, which surfaces as a dead button rather than
+a build error — keep the handler inside the island. Class instances arrive as plain
 data and throw on their first method call. Circular references fail outright.
 
 Everything passed is also page weight, twice over: once in the HTML and once in
@@ -193,18 +195,18 @@ content, and the island is fetched from a dedicated endpoint and swapped in.
 
 ```astro
 ---
-import PriceBadge from "../components/PriceBadge.astro";
-import PricePlaceholder from "../components/PricePlaceholder.astro";
+import SeatsLeft from "../components/SeatsLeft.astro";
+import SeatsPlaceholder from "../components/SeatsPlaceholder.astro";
 ---
-<PriceBadge server:defer sku={product.sku}>
-  <PricePlaceholder slot="fallback" />
-</PriceBadge>
+<SeatsLeft server:defer eventId={event.id}>
+  <SeatsPlaceholder slot="fallback" />
+</SeatsLeft>
 ```
 
 This is the tool for per-request data on an otherwise cacheable page: the shell
-stays static and aggressively cacheable while the avatar, cart count, price or
-A/B variant renders per visitor. It needs an adapter installed, even if the rest
-of the site is static.
+stays static and aggressively cacheable while the avatar, unread count, seat
+availability or A/B variant renders per visitor. It needs an adapter installed,
+even if the rest of the site is static.
 
 Constraints worth knowing before designing around it:
 
@@ -215,7 +217,8 @@ Constraints worth knowing before designing around it:
 - **The island runs in its own request.** `Astro.url` and `Astro.request.url`
   report `/_server-islands/<Name>`, not the visitor's page. Read the `Referer`
   header when the island genuinely needs the page URL, and prefer passing the
-  value as a prop. `[official]`
+  value as a prop. When several apps share a domain, give each its own prefix
+  with `serverIslands.routePrefix` (7.5+). `[official]`
 - **The encryption key is regenerated per build.** Under rolling deployments,
   multi-region hosting, or a CDN still serving pages built with the previous
   key, decryption fails. Generate a stable key with `astro create-key` and set
@@ -226,7 +229,7 @@ Constraints worth knowing before designing around it:
 Choosing between the three rendering modes for one region of a page:
 
 ```
-Needs server data on every request (cookies, session, live price)?
+Needs server data on every request (cookies, session, live availability)?
   yes -> server:defer
   no  -> Needs browser interactivity (events, local state)?
            yes -> client:* on the smallest interactive subtree
@@ -237,7 +240,7 @@ Needs server data on every request (cookies, session, live price)?
 
 For behaviour that does not need a framework, a `<script>` tag in an `.astro`
 component is the cheapest option: it is bundled, deduplicated and type-checked,
-and it ships no runtime. A hamburger toggle, a copy button or a theme switch
+and it ships no runtime. A disclosure panel, a copy button or a theme switch
 belongs here rather than in a hydrated component. `[official]`
 
 `<script>` and `<style>` tags render in the order they are written. Any

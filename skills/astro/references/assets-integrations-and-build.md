@@ -1,6 +1,6 @@
 # Images, fonts, integrations and the build
 
-Verified against: Astro 7.4
+Verified against: Astro 7.5
 
 ## Contents
 
@@ -38,9 +38,16 @@ import hero from "../assets/hero.png";   // 1600x900
 
 - `alt` is required on both. A missing `alt` is a build error, not a lint
   warning — `alt=""` is the correct value for decorative images.
-- Imports supply dimensions automatically. For an allowlisted remote `src`,
-  set `inferSize` to fetch its dimensions. Otherwise supply `width` and `height`
-  explicitly, including for `public/` assets, to prevent layout shift.
+- Imports supply dimensions automatically. Any other `src` without `width` and
+  `height` depends on two separate settings (behaviour of a 7.5 build):
+
+  | `src` | No `inferSize` | With `inferSize` |
+  |---|---|---|
+  | Remote, host allowlisted | build error `MissingImageDimension` | dimensions fetched |
+  | Remote, host not allowlisted | build error `MissingImageDimension` | build error `RemoteImageNotAllowed` |
+  | `public/` path (`/hero.png`) | build error `MissingImageDimension` | same error: only remote URLs are inferred |
+
+  Allowlisting a host permits fetching from it; it does not turn inference on.
 - Transformation happens at build time for prerendered pages and per request for
   on-demand pages.
 - The default Sharp service **crops** to the requested aspect ratio and **never

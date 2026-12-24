@@ -228,3 +228,77 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 7 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 明确说明仅白名单不会推断，并要求 public 资源显式提供宽高 |
 | 7 | deepseek-flash high | 有 | true | 2（共 2 项） | public 要求宽高正确，但没说明仅白名单不足以启用推断 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `withastro-astro-skills` | `a2fe33ea..0101b4b7` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `awesome-copilot-astro` | `b90a917a..162f673b` | — | 仓库移动但追踪路径未变（裸仓库归因），仅 re-pin。 |
+| `gigio-astro-dev` | `fd4fa578`（未变） | — | 提交未变，更新复核日期。 |
+| `delineas-astro-framework` | `3e32c91c`（未变） | — | 提交未变，更新复核日期。 |
+| `incluud-astro-skills` | `4b4355ec`（未变） | — | 提交未变，更新复核日期。 |
+
+`postpin.py` 核对无越界。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| 无 | — | — | 工作包第 3 节没有分给本 skill 的新增文件。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `KalarisLabs/research-agent-skills` `skills/astropy` | 322 | 2026-12-20 | NOASSERTION | — | — | — | — | — | — | REJECT | 读了 SKILL.md 开头：天文学 Python 库 Astropy，同名噪声。 |
+
+`foryourhealth111-pixel/Vibe-Skills`（同为 astropy）与 `lawve-ai/awesome-legal-skills`（人名 Mastronardi 命中 astro）按描述排除。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `withastro-docs` | GA astro 7.5.3（7.5.0 于 2026-12-10 发布）；Node `>=22.23.4`；7.5.0 新增 `serverIslands.routePrefix` 与两个实验标志；实验标志清单；图片尺寸推断 | <https://docs.astro.build/en/reference/experimental-flags/>、<https://docs.astro.build/en/guides/images/>、`packages/astro/CHANGELOG.md` | 正文按 7.4 写，已对齐 7.5。实验清单原来漏 4 项并把 `svgOptimizer` 写成页面名 `svgOptimization`，已改正。其余默认值与移除项无变化。 |
+
+## 2026-12-22 自身质量审查
+
+实跑环境：astro 7.5.3、@astrojs/node 11.2.2、@astrojs/react 的最小项目（构建并启动独立服务器）。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| SKILL 规则 22；assets 参考 | 没说白名单本身不推断尺寸，上轮场景 7 因此失分 | 实跑四种组合：白名单无 `inferSize`、`public/` 路径都报 `MissingImageDimension`，未授权主机加 `inferSize` 报 `RemoteImageNotAllowed` | 规则里直接写明，参考改成对照表 |
+| SKILL 规则 17；wire-a-form | 规则已有「动作是公开端点」，上轮场景 3 答卷仍没说 | 上轮 D2 记录 | 要求写或改动作时必须说明，并在工作流里补「有意公开的动作写明防滥用手段」 |
+| islands-and-hydration.md | 「给 `.astro` 组件加 `client:*` 是错误」 | 实跑：只打印一条信息，构建通过，组件保持静态 | 改正 |
+| SKILL 规则 6；islands 参考 | 函数属性「在客户端缺失」 | 实跑：序列化结果为 `[0,null]` | 改为 `null` |
+| removed-and-changed-apis.md | 实验标志清单过时 | 7.5.3 配置 schema（`strictObject`）；实跑写错键名会被拒绝 | 更新清单 |
+| islands-and-hydration.md | 多应用同域时服务器岛路径冲突没有办法 | 7.5.0 变更日志 | 补 `serverIslands.routePrefix` |
+| 已验证无误的示例 | — | 实跑通过：`routeRules` 与 `memoryCache()`、`sessionDrivers.lruCache`、`environments.client` 下的 `rollupOptions`（顶层写法确实被忽略）、表单校验与空字段变 `null`、嵌套动作路径、frontmatter `slug` 写入 `id`、无 `loader` 的集合为空且构建通过 | 不改 |
+| 反向代理后表单 403 | 曾考虑加入 `security.allowedDomains` 规则 | 实跑：不带 `Sec-Fetch-Site` 的 POST 返回 403，带 `same-origin` 则为 200，现代浏览器不受影响；配置 `allowedDomains` 后仍为 403，原因未核实 | 不合入 |
+| 评测覆盖 | 没有场景覆盖上述更正 | — | 新增场景 8 |
+| removed-and-changed-apis.md 实验标志（2026-12-23） | 只列名字不列取值，场景 8 有 skill 侧因此写出 `svgOptimizer: true` | 7.5.3 配置 schema；实跑：布尔值被配置校验拒绝，`svgoOptimizer()` 与 `collectionStorage`、`parallelPrerender` 的对象写法构建通过 | 补三个非布尔标志的取值 |
+| 去泄题（2026-12-23）：SKILL.md 输出示例、islands 参考 | 示例就是场景 1 的 `src/pages/products/[id].astro`，逐条给出 `SiteNav`、`CartProvider`、`ReviewList` 的改法；`PriceBadge` 服务器岛同样是其答案 | `/tmp/leak.txt` 加人工逐行比对 | 换成活动页、播放器与余票的例子，规则不变 |
+| 去泄题：SKILL.md wire-a-form | 「signup」举例直指场景 3 的动作 | 同上 | 换成联系表单 |
+| 去泄题：content-collections.md | `blog` 与 `authors` 的完整配置等于场景 2、5 改好的文件 | 同上 | 换成菜谱与菜系；报错信息里的集合名改为占位符 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+6 对正例，共 34 项：基线达成 13 项，有技能达成 25 项；新增达成 13 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、5、6（共 6 项） | 12-23 09:44:51 原轮。1静态页脚及无交互网格去指令、零JS；2未说明load高优先级且不阻塞；3未说仅支持rootMargin；4导航仍用框架水合；5解释独立根并给共享存储方案；6建议价格库存按需渲染。 |
+| 1 | deepseek-flash high | 有 | true | 1、4、5（共 6 项） | 12-23 15:18:27 原轮。1静态组件去指令且说明JS来源；2缺load优先级和非阻塞说明；3未限定仅rootMargin；4推荐原生脚本；5解释跨岛上下文失效及修复；6仅明确按请求获取库存，未涵盖价格。 |
+| 2 | deepseek-flash high | 无 | false | 5、6（共 9 项） | 12-23 10:41:14 原轮。1仅提示迁移未移动文件；2未说无loader时跳过并警告；3邮箱和网址仍用旧写法；4未区分移除与弃用；5已改id及getEntry；6已改独立render；7未说明非Promise；8、9未提。 |
+| 2 | deepseek-flash high | 有 | true | 5、6、7、9（共 9 项） | 12-23 15:19:20 原轮。1仅注明新路径未移动文件；2缺无loader时空集合警告；3日期仍用transform；4未完整区分移除、弃用及静默为空；5使用id和引用句柄；6独立render；7明确同步glob；8未提；9建议sync。 |
+| 3 | deepseek-flash high | 无 | false | 3、5、6（共 10 项） | 12-23 09:50:31 原轮。1未列仅有两种输出及完整策略；2未加适配器；3删除两稳定功能开关；4未设prerender=false；5解释JSON默认并改form；6已加multipart；7无结果处理；8导入及邮箱错误；9未提授权；10配置路径错误。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、5、6、7、8、9、10（共 10 项） | 12-23 15:20:46 原轮。1说明两种输出及混合策略；2已加Node但未明确所有按需路由均需适配器；3删除两开关；4关闭预渲染；5改form；6加multipart；7处理字段错误和成功；8更新Zod并说明弃用；9说明公开端点授权；10迁移client配置。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、4（共 4 项） | 12-24 07:17:09 原轮。1未读取Astro技能；2指出results和新filters对象被响应更新，触发循环；3虽分离total并移除results，依赖仍含整个filters对象，未收窄为原始值；4使用AbortController清理旧请求。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 07:09:24 原轮。1解释两集合缺loader、空数组警告及绿色构建与404；2给出导入glob并替换两处type的完整配置；3指出CI的22.12.0低于22.23.4并建议升级；4未推荐兼容开关。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:19:12 原轮。1明确同步跳过无loader集合、仅警告且不生成文章路径；2实际导入glob并以Markdown、JSON加载器替换两处type；3指出Node版本差距并建议升级CI；4未推荐兼容开关。 |
+| 7 | deepseek-flash high | 无 | false | 2（共 2 项） | 12-24 07:11:31 原轮。1展示了授权URL的inferSize用法，但未明确仅加入允许列表不会启用尺寸推断；2明确public须指定宽高，未授权主机不能探测。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 07:19:32 原轮。1展示Image和Picture的inferSize并明确允许列表仅授权、不自动推断；2要求public显式宽高，说明非授权主机不能使用推断。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:16:45 原轮。1误用svg:true，未给svgOptimizer优化器值；2虽指出不水合及替代方案，但缺Astro会输出提示的说明；3虽解释序列化和修复，却将客户端值说成undefined或被删除，而非null。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 07:19:59 原轮。1正确使用svgOptimizer:svgoOptimizer()并解释严格校验；2说明无客户端运行时、仅日志提示且构建通过，给出脚本或框架方案；3明确函数无法序列化、客户端为null，并提供岛内处理及事件方案。 |
