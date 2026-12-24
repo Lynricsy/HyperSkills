@@ -1,6 +1,6 @@
 # Polars: preserve semantics across lazy execution
 
-Verified against: Polars 2.0.0 Python API documentation, the 2.0 upgrade guide
+Verified against: Polars 2.2.0 and its Python API documentation, the 2.0 upgrade guide
 and the official streaming user guide. API claims are [official]. `nulls_equal`
 requires 1.24+ (2.0 removed the old `join_nulls`); inspect the installed
 version and signature before adapting older code.
@@ -97,8 +97,8 @@ percentage bounded by zero and one.
 
 ## Opaque UDF promises
 
-`LazyFrame.map_batches` cannot infer a Python function's semantics. In 1.44.2 and
-2.0.0, pushdown flags and `streamable` default to false. Setting them true asserts:
+`LazyFrame.map_batches` cannot infer a Python function's semantics. In 1.44.2,
+2.0.0 and 2.2.0, pushdown flags and `streamable` default to false. Setting them true asserts:
 
 | Promise | Required equivalence |
 |---|---|
@@ -115,8 +115,8 @@ must not pass a global normalization and shrink its denominator.
 Rewrite to native expressions by default. For an unavoidable UDF, keep only
 proved flags enabled, keep the function pure, provide an accurate output schema,
 and retain output-schema validation. Do not globally disable optimization as a
-substitute for repairing one opaque boundary. Both old switches are gone in 2.0.0
-and raise `ArgumentRemovedError`: `collect(no_optimization=True)` (deprecated in
+substitute for repairing one opaque boundary. Both old switches are gone since
+2.0.0 and raise `ArgumentRemovedError`: `collect(no_optimization=True)` (deprecated in
 1.30.0; the replacement is the `optimizations=` parameter) and
 `map_batches(no_optimizations=...)` (deprecated in 1.39.3; the pushdown flags
 above replace it).

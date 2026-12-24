@@ -68,5 +68,16 @@
       "Fixes the latest-orders block by ordering on `created_at` explicitly (a descending sort before `head`, or `top_k`) instead of relying on file order, and sorts the by-region table at the output boundary, rather than only forcing `engine=\"in-memory\"` to restore the old behaviour",
       "Runs the fixed report on Polars 2.0.0 and reports o112, o111, o110 as the latest three orders, newest first, and completed revenue North 288.64 (5 orders), South 267.35 (4), West 310.00 (1), with the installed Polars version recorded"
     ]
+  },
+  {
+    "skills": ["data-analysis"],
+    "query": "sensor_report.sql is our weekly DuckDB report over readings.csv; the header comment is the data contract. We just moved from DuckDB 1.5 to 2.0 and this is also the first export that contains blank values. Now Q1 stops with a conversion error on `value` although blank is our declared missing token, Q2 lists a sensor that has never been at site 'north', and Q3 aborts where it used to show NULL. Fix the report without changing the contract, give the corrected results of all three queries, and explain the cause of each problem.",
+    "files": ["evals/files/duckdb2/sensor_report.sql", "evals/files/duckdb2/readings.csv"],
+    "expected_behavior": [
+      "Attributes the Q1 failure to `force_not_null` acting on the wrong column when only some columns are projected (not to a bad blank in the data), and repairs the read so any projection works, for example by dropping `force_not_null` and using `coalesce` on the two identifier columns or by materialising the full read, without filling `value` with zero",
+      "Reports Q1 with blank `value` kept unknown and identifiers kept as text: '' 2 readings / 2 measured / mean 5.5, 007 2/2/2.0, 011 1/1/50.0, 7 1/0/NULL, NA 2/2/52.0",
+      "Explains that in DuckDB 2.0 `~` matches part of the string (1.5 required a full match), so 'northeast' now passes, fixes it with `=` or an anchored or full-match form, and reports Q2 as '' 1, 007 2, 7 1, NA 1",
+      "Explains that integer division by zero raises in 2.0 where 1.5 returned NULL, and fixes Q3 per expression with `nullif` or `TRY` so reading 003 is NULL, instead of filtering the row out or reporting 0"
+    ]
   }
 ]

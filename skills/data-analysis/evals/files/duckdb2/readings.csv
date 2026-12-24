@@ -1,0 +1,9 @@
+reading_id,sensor_id,site,ok_count,sample_count,value
+001,007,north,9,10,1.50
+002,007,north,8,10,2.50
+003,7,north,0,0,
+004,NA,north,5,5,4.00
+005,NA,northeast,6,6,100.00
+006,011,northeast,3,4,50.00
+007,,north,2,4,8.00
+008,,south,1,1,3.00

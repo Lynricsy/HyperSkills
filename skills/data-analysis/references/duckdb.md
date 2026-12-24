@@ -1,7 +1,7 @@
 # DuckDB: local file queries without changing the metric
 
-Verified against: DuckDB 1.5.6 release and current CSV, aggregate, and workload
-documentation. API semantics are [official]; examples are analytical patterns,
+Verified against: DuckDB 2.0.1 (LTS) and 1.5.6, with the 2.0 CSV, aggregate, and
+workload documentation. API semantics are [official]; examples are analytical patterns,
 not database administration instructions.
 
 ## Contents
@@ -18,29 +18,29 @@ for every file type. `DESCRIBE SELECT * FROM read_csv('input.csv');` exposes the
 inferred schema, not the intended identifier or missingness semantics. A small
 sample cannot certify every row. Pin critical types after inspecting the source.
 
-For a three-column input whose empty measurements mean unknown but whose
-identifier strings must remain intact:
+For a freight manifest where an empty destination is an explicit blank and
+an empty mass is unknown:
 
 ```sql
-CREATE TEMP VIEW measurements AS
-SELECT * FROM read_csv(
-    'measurements.csv',
+CREATE TEMP VIEW freight AS
+SELECT coalesce(destination, '') AS destination, mass_kg
+FROM read_csv(
+    'manifest.csv',
     header = true,
-    columns = {
-        'reading_id': 'VARCHAR',
-        'entity_id': 'VARCHAR',
-        'value': 'DECIMAL(18,4)'
-    },
-    nullstr = '',
-    force_not_null = ['reading_id', 'entity_id']
+    columns = {'destination': 'VARCHAR', 'mass_kg': 'DECIMAL(18,4)'},
+    nullstr = ''
 );
 ```
 
-This preserves an empty identifier as an empty string for explicit identity
-validation; it does not declare that empty is a valid entity. `NA` remains text,
-and leading zeros remain present. Normalize contractually missing identifiers
-with an explicit transformation after counting them. `all_varchar=true` disables
-type detection but does not disable null interpretation. For multiple files,
+Only the empty string is a missing token here, so the destination transformation
+does not collapse other missing tokens into blanks. Preserve leading zeros and
+literal destination codes; count blank codes before deciding whether to exclude them.
+
+Check nulls in the actual downstream projection, not only in `SELECT *`.
+On 1.5.6 and 2.0.1, projection pushdown can misapply `force_not_null` to other
+columns, causing conversion errors or silent changes in missingness.
+
+`all_varchar=true` disables type detection but not null interpretation. For multiple files,
 freeze the selected file list and reconcile schema; `union_by_name` may introduce
 null columns and is not approval for unexpected schema drift.
 
@@ -127,8 +127,11 @@ statement as though EXPLAIN ANALYZE were read-only planning.
 
 DuckDB can spill joins, sorts, grouping, and window workloads to disk. Ensure a
 writable temporary location with adequate free space before a large run. Multiple
-blocking operators can still exhaust memory; list/string aggregation and some
-complex aggregate states cannot spill. PIVOT inherits list-state limitations.
+blocking operators can still exhaust memory. `string_agg` cannot spill, nor can
+some sort-based aggregate states. Before 2.0 the same limit applied to `list`,
+and so to `PIVOT`, which is built on it; 2.0 can spill `list`. Measured with a
+300 MB limit, one 40-million-row `list` query completed on 2.0.1 and ran out of
+memory on 1.5.6, while the `string_agg` form failed on both.
 An engine memory setting is not proof of a total process-memory bound.
 
 Project only needed columns and avoid fetching large results into Python.

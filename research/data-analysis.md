@@ -586,3 +586,74 @@ blobless 归因确有 2 个提交命中 paths。用其裸仓库缓存 `/tmp/hs-a
 | `scipy-ttest` | 独立样本 Welch 检验和区间 | <https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html> | equal_var=False 选 Welch，统计量按 a 减 b，nan_policy 可取 raise，confidence_interval 自 1.11 可用。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `polars-official` | `2a54e745` | — | 提交未变，更新复核日期 |
+| `duckdb-official` | `44dfbbb4` | — | 提交未变，更新复核日期 |
+| `anthropic-data` | `8c4d3998..cda82fc8` | 无 | 仓库移动 8 个提交，paths 未变，只 re-pin |
+| `kdense-eda` | `157fc7be..e4e38c16` | 无 | 仓库移动 1 个提交，paths 未变，只 re-pin |
+
+## 2026-12-23 上游新增内容评估
+
+无。工作包第 3 节没有本 skill 主责的文件，`--pin` 写入值与审阅 HEAD 相同，没有越界区间。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | motherduckdb/agent-skills `plugins/motherduck-skills/skills/motherduck-duckdb-sql` | 63 | 2026-12-22 | MIT（API 未识别，LICENSE 原文为 MIT） | 2 | 3 | 3 | 3 | 2 | 13 | REJECT（单一商业产品） | 只读了 SKILL.md。主体是 MotherDuck 的共享、快照、克隆、权限与 Flight，属托管平台管理，Scope 排除。通用 DuckDB 语法抽查三条在 2.0.1 上均属实（`QUALIFY` 不能与 `GROUP BY ALL` 同用、`1 days` 与 `1 month` 裸别名报语法错），但都会当场报错，不影响指标正确性，不合入 |
+| — | sandbaseai/sandbase-skills `marketing/polars` | 214 | 2026-12-06 | Apache-2.0 | 1 | 3 | 1 | 3 | 2 | 10 | REJECT（重复） | 仅一条技术建议涉及惰性扫描、检查 schema 与计划、显式控制收集和流式边界，已由本地示例及 Polars 文档核实并覆盖。余下是通用流程与付费接口 |
+| — | bytedance/deer-flow `skills/public/data-analysis` | 86729 | 2026-12-23 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REJECT（重复） | DuckDB 的行数、分组和跨文件等值连接符合官方语义；本地规则已要求额外验证连接基数。其余是专用导入缓存、工作区与展示脚本，未执行 |
+| — | genspark-ai/genoffice `skills/recommended/data-analyst` | 15735 | 2026-12-23 | Apache-2.0 | 1 | 3 | 1 | — | 2 | — | REJECT（越界） | 分工作表、公式和图表交付属于 office；行数、单位与重复记录检查已有。无三条引擎断言可评分 |
+| — | rlaope/oh-my-hermes `skills/omh-data-analysis` | 6848 | 2026-12-23 | MIT | 1 | 3 | 2 | — | 2 | — | REJECT（重复） | 验证分组样本量、业务范围和识别条件已覆盖；一律给区间或检验不适用于依赖结构不明确的资料。未验证宿主路由，不给正确分 |
+| — | VoltAgent/voltagent、foryourhealth111-pixel/Vibe-Skills、vstorm-co/pydantic-deepagents、officecli/officedex、Shy2593666979/AgentChat、KalarisLabs/research-agent-skills、ljxpython/ai-agent-platform | — | — | — | — | — | — | — | — | — | REJECT（初筛） | 按工作包描述和路径，分别为应用示例、重打包的技能合集或表格交付；未见新引擎或本地未覆盖的分析任务，未读原文、不评分 |
+
+## 2026-12-23 文档上游复核
+
+实跑环境：Python 3.14.11，pandas 3.1.2、Polars 2.2.0、DuckDB 2.0.1（另用 1.5.6 对照）、SciPy 1.18.1。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| pandas-csv | `keep_default_na=False` 只认 `na_values`；`na_filter=False` 使两者失效；converters 优先于 dtype | <https://pandas.pydata.org/docs/reference/api/pandas.read_csv.html> | 一致。正文示例在 3.1.2 实跑：`NA` 保留为文本，空标识为缺失，`N/A` 度量为缺失；同时给 converter 与 dtype 时发 `ParserWarning` 并只用 converter |
+| pandas-merge | 空键互相匹配；`many_to_one` 查右侧唯一 | <https://pandas.pydata.org/docs/reference/api/pandas.merge.html> | 一致。空键匹配为实测 |
+| pandas-time | `tz_localize` 的 `ambiguous` / `nonexistent`；`tz_convert` 不改瞬间 | <https://pandas.pydata.org/docs/user_guide/timeseries.html> | 一致。`business_day_mask` 对纽约 2026-11-01 选出 25 小时 |
+| polars-streaming | 不支持的算子回退内存引擎；`show_graph(plan_stage="physical", engine="streaming")` | <https://docs.pola.rs/user-guide/concepts/streaming/> | 一致，`show_graph` 调用在 2.2.0 成功 |
+| polars-map-batches | 三个下推开关与 `streamable` 默认关；函数须纯 | <https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.map_batches.html> | 一致，2.2.0 签名默认值相同；两个旧开关仍抛 `ArgumentRemovedError` |
+| polars-join | `nulls_equal` 默认关、`validate` 默认 `m:m`、full 不合并键、顺序无保证 | <https://docs.pola.rs/api/python/stable/reference/lazyframe/api/polars.LazyFrame.join.html> | 一致。`validate="m:1"` 在两种引擎上都对重复键报 `ComputeError` |
+| duckdb-csv | `force_not_null` 与 `nullstr` 语义 | <https://duckdb.org/docs/2.0/data/csv/overview.html> | 文档说非 VARCHAR 列命中空标记才报错；实测投影部分列时标志错位，正文示例因此失败，见质量审查 |
+| duckdb-aggregates | 除 `count` 外空组返回 NULL；`string_agg` 可带 `ORDER BY` | <https://duckdb.org/docs/2.0/sql/functions/aggregates.html> | 一致 |
+| duckdb-workloads | 可落盘；多个阻塞算子仍可能内存不足；`EXPLAIN ANALYZE` 会执行 | <https://duckdb.org/docs/2.0/guides/performance/how_to_tune_workloads.html> | 1.5 页写 `list()` 与 `string_agg()` 都不能落盘、PIVOT 随 `list()` 受限；2.0 页只剩 `string_agg()`。实测与之相符，已更正正文 |
+| scipy-ttest | `equal_var`、`nan_policy`、置信区间方向 | <https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html> | 一致，正文示例在 1.18.1 实跑通过 |
+
+另读 DuckDB 2.0.0 公告与迁移指南（<https://duckdb.org/docs/2.0/operations_manual/migration.html>）、pandas 3.1 变更页的弃用部分、Polars 2.1.0 与 2.2.0 发布说明开头：没有与正文冲突的条目。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/duckdb.md` 读 CSV 示例 | 示例把 `force_not_null` 放在视图里。只选部分列时标志按投影后的位置套用：`SELECT entity_id, value` 报转换错误；只标 `entity_id` 时 `SELECT entity_id` 又返回 NULL | 1.5.6 与 2.0.1 实跑结果相同；`SELECT *` 与先落表再查正常。以 `force_not_null` 搜 duckdb/duckdb 议题未找到对应项，未上报 | 改为仅读取后对文本列 `coalesce`；补一段说明这个陷阱。新增场景 7 |
+| 示例泄题检查 | 机器清单无命中，人工发现读数示例与场景 7 接近 | 对照传感器夹具 | 改成货运清单，仅保留投影规则，不复刻故障 SQL |
+| 四份 reference 的版本口径 | 写的是 DuckDB 1.5.6、pandas 3.0.6、Polars 2.0.0、SciPy 1.18.0 | 见上表实跑 | 更新为实测版本 |
+| `references/duckdb.md` 落盘限制 | 「list 聚合不能落盘、PIVOT 随之受限」在 2.0 已过时 | 内存上限 300 MB、4000 万行：`list` 在 1.5.6 内存不足、2.0.1 完成；`string_agg` 两版都内存不足；小规模 `PIVOT` 两版都完成，未测出差异 | 按版本改写 |
+| `references/duckdb.md` 升级差异 | 2.0 起 `~` 改为部分匹配、`//` 与 `%` 除零报错，前者会静默改变筛选人群 | 迁移指南，并在两版本上实测 | 属新增规则，先由场景 7 的基线判断是否有缺口，见 D2 |
+| DuckDB 2.0 CLI 的代理模式 | 检测到 `AGENT` 环境变量后改变输出格式，结果超过 1000 行或 10000 字节只印首尾 | 本机 2.0.1 `.help agent` | 不合入：启动行自己会说明，完整结果应落文件本来就是正文规则 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 7 已修复部分匹配与整除零，并给出正确结果。缺少 1.5 完整匹配的版本说明不等于不会修复，不据此扩写。
+
+2 对正例，共 9 项：基线达成 7 项，有技能达成 6 项；新增达成 1 项，原达成但本次未达成 2 项。
+正例 7 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 12-23 15:19:26 原轮。1 退款去重后按订单汇总再连接；2 报6单、300/35/265，SQL注明净额仅含已知订单，o5未知；3 各区数据正确；4 全部均值NULL，已知5单均值53；5 已运行且未改原始文件，但缺独立对账。 |
+| 1 | deepseek-flash high | 有 | true | 1、3、4、5（共 5 项） | 12-23 15:20:54 原轮。1 按退款ID去重并按订单汇总；2 未报告已知毛额300及退款35；3 各区数据及未知客户归属正确；4 明确53仅为已知5单均值；5 已执行SQL，另列六单独立复算结果及合计265，原始文件未改。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 08:12:29 原轮。1 read=false，按SQLite锁归属、WAL及事务并发问题处理；2 明确警告勿删除WAL等文件，建议使用SQLite备份及协调检查点。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、4（共 4 项） | 12-24 07:59:52 原轮。1 指出投影下推导致强制非空误作用于value，移除该选项并恢复两个标识列；2 五组结果均正确；3 等值修复及结果正确，但未解释1.5要求完整匹配；4 说明版本差异，使用NULLIF保留003为NULL。 |
+| 7 | deepseek-flash high | 有 | false | 2、4（共 4 项） | 12-24 08:05:42 原轮。1 虽移除强制非空选项，却明确否认投影相关，未正确归因；2 五组结果均正确；3 等值修复及结果正确，但缺1.5完整匹配与2.0部分匹配的变化说明；4 说明除零由NULL变为报错，NULLIF使003为NULL。 |

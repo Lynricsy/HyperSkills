@@ -1,6 +1,6 @@
 # Statistical design and interpretation
 
-Verified against: SciPy 1.18.0 documentation for the inference example;
+Verified against: SciPy 1.18.1 documentation for the inference example;
 design guidance is engine-independent. API claims below are [official];
 design checks are curated from the attributed analysis/EDA sources.
 
@@ -68,7 +68,7 @@ unexplained fill value. Preserve all-missing groups in the coverage report.
 ## A narrow independent-means example
 
 For independent unit-level arrays `a` and `b`, when a mean contrast and Welch
-assumptions are justified, SciPy 1.18.0 provides:
+assumptions are justified, SciPy 1.18.1 provides:
 
 ```python
 from scipy import stats
