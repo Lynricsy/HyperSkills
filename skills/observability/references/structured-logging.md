@@ -21,21 +21,21 @@ A log record is a queryable object with a stable event name and machine-readable
 value interpolated into a message string is a value that cannot be filtered, grouped or graphed.
 
 ```typescript
-// Unqueryable: three facts welded into one string, and a different string for every order.
-logger.info(`Payment ${id} failed for user ${userId} after ${n} retries`);
+// Unqueryable: three facts welded into one string, and a different string for every export.
+logger.info(`Export ${id} to ${bucket} gave up after ${n} retries`);
 
 // Queryable: stable event name, separate fields.
 logger.warn({
-  event: "payment_failed",
-  payment_id: id,
-  provider: "stripe",
+  event: "export_failed",
+  export_id: id,
+  destination: bucket,
   error_type: err.code,
   attempt: n,
-}, "payment failed");
+}, "export failed");
 ```
 
 The event name is the axis everything else hangs off. It must be stable across releases and
-low-cardinality — `payment_failed`, not `payment 88213 failed` — because it is what an alert
+low-cardinality — `export_failed`, not `export 7f3a91 failed` — because it is what an alert
 matches and what a dashboard groups by. Changing an event name is a breaking change to every
 consumer, exactly like renaming a metric.
 
@@ -51,7 +51,7 @@ Levels are only useful if they map to a decision:
 |---|---|---|
 | `error` | An invariant is broken; someone may need to act | Investigate |
 | `warn` | Degraded but handled — a retry succeeded, a fallback was used | Watch for trends |
-| `info` | A significant business event — order placed, job finished | None |
+| `info` | A significant business event — report published, job finished | None |
 | `debug` | Diagnostic detail | Off in production by default |
 
 Two failure modes, both common. Logging handled conditions at `error` trains the rotation to
@@ -136,11 +136,11 @@ Exceptions belong in log records rather than span events, and the fields are con
 | `exception.stacktrace` | The stack trace, serialised as a single string |
 
 Emit the record inside the active span context so it carries `trace_id` and `span_id`, and give it
-a message that names the failed operation (`order.charge.failed`), not a generic `"exception"`.
+a message that names the failed operation (`tile.render.failed`), not a generic `"exception"`.
 The `exception.*` fields already carry the details; the message is what makes the stream scannable.
 
-The corresponding span gets `ERROR` status with a one-line message naming the error class — not
-the stack trace. One stack trace per failure, in the log record, is the rule; duplicating it onto
+Set `ERROR` on the corresponding span if the operation failed. Do not repeat the HTTP code
+as its description. Keep one stack trace per failure, in the log record; duplicating it onto
 the span inflates trace storage and gives the two copies a chance to disagree.
 
 ## Field conventions
@@ -148,7 +148,7 @@ the span inflates trace storage and gives the two copies a chance to disagree.
 - **One name per concept, repository-wide.** `user_id` in one service and `userId` in another
   produces two fields, and every cross-service query has to know both.
 - **Reuse OpenTelemetry attribute names** where one exists (`http.request.method`,
-  `http.response.status_code`, `db.operation.name`, `enduser.id`). A consumer who has never seen
+  `http.response.status_code`, `db.operation.name`). A consumer who has never seen
   your service can then query it.
 - **Namespace custom fields** with something you own, and check that a chosen name does not
   collide with a reserved one in the target schema — log schemas commonly reserve whole

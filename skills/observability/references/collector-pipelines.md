@@ -109,16 +109,16 @@ Further behaviour that changes how it is configured:
 
 For an OTLP exporter, connect the queue to the storage extension and enable that extension in
 the service. Merge this fragment with the existing pipelines. Mount a persistent volume at
-`/var/lib/otelcol` and ensure the Collector can write to the queue directory.
+`/data/otel` and ensure the Collector can write to the queue directory.
 
 ```yaml
 exporters:
-  otlp_grpc/vendor:
-    endpoint: ingest.example.net:4317
+  otlp_http/archive:
+    endpoint: https://telemetry-archive.example.net
     compression: gzip
     sending_queue:
       enabled: true
-      storage: file_storage
+      storage: file_storage/spool
       queue_size: 5000
       batch:
         flush_timeout: 200ms
@@ -127,16 +127,20 @@ exporters:
       enabled: true
 
 extensions:
-  file_storage:
-    directory: /var/lib/otelcol/queue
+  file_storage/spool:
+    directory: /data/otel/spool
+    create_directory: true
 
 service:
-  extensions: [file_storage]
+  extensions: [file_storage/spool]
 ```
+
+Pre-create the queue directory or use `create_directory: true` with a writable parent.
+Mounting the parent alone failed `validate` on 0.167.0 with `directory must exist`. [verified]
 
 The `prometheus_remote_write` exporter uses a separate `remote_write_queue`. It lives in memory
 and rejects a `storage` key. Set `wal.directory` on that exporter to a dedicated persistent
-path such as `/var/lib/otelcol/prom-rw`. To check replay, disconnect a test destination, send
+path such as `/data/otel/prom-rw`. To check replay, disconnect a test destination, send
 identifiable samples, restart the Collector with the same volume, restore connectivity and
 verify the destination receives the queued samples.
 
@@ -250,7 +254,7 @@ Component defaults are the other version-sensitive surface. The `otlp` receiver'
 is **localhost**, confirmed on 0.160.0:
 
 ```
-$ otelcol --config c10.yaml             # protocols: grpc: {} with no endpoint
+$ otelcol --config c10.yaml             # receiver endpoint left out
 Starting GRPC server  {... "endpoint": "127.0.0.1:4317"}
 ```
 
@@ -321,8 +325,10 @@ Span #1
     Kind           : Client
 ```
 
-Remove the `debug` exporter afterwards. On a production logs pipeline it writes every record to
-stdout, which doubles the log volume and tends to end up back in the log store.
+Remove `debug` afterwards. The default `basic` verbosity reports counts, not payloads.
+`detailed` can expose record bodies. With the default internal logger both went to stderr
+on 0.167.0, not stdout; log sampling can suppress messages. Do not use it as a delivery
+counter. [verified]
 
 ## What `validate` does not check
 
@@ -331,8 +337,8 @@ stdout, which doubles the log volume and tends to end up back in the log store.
 | Passes validation | Actual consequence |
 |---|---|
 | `memory_limiter` last in the chain | OOM under load, with no warning at startup |
-| A component declared but referenced by no pipeline | None — it is clutter, not an error. A well-known guide claims this is a startup error; it is not: a config declaring an unused `batch` processor validates silently and then logs `Everything is ready. Begin running and processing data.` |
-| `debug` exporter on a production pipeline | Every record printed to stdout |
+| A component declared but referenced by no pipeline | None — it is clutter, not an error. A well-known guide claims this is a startup error; it is not: a config declaring an unused processor validates silently and then logs `Everything is ready. Begin running and processing data.` |
+| `debug` exporter on a production pipeline | Extra logs; `detailed` exposes record contents |
 | A sampler upstream of a metrics-deriving connector | Derived rates describe the sample, not the traffic |
 | `resource` upserting `service.name` | Every service collapses into one identity |
 | `pod_association` on connection only | Wrong pod metadata behind a service mesh |

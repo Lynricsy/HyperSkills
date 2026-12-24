@@ -40,7 +40,7 @@ OpenTelemetry has three places to hang a key-value pair, and the choice is not c
 |---|---|---|---|
 | Resource | The entity producing telemetry; identical on every record from that process | SDK at startup, or a Collector processor | `service.name`, `service.version`, `deployment.environment.name`, `host.name`, `k8s.pod.name` |
 | Instrumentation scope | The library or module that emitted the record | The instrumentation itself | scope name and version |
-| Record | This span, data point or log record | Instrumentation or application code | `http.route`, `db.operation.name`, `order.id` |
+| Record | This span, data point or log record | Instrumentation or application code | `http.route`, `db.operation.name`, `station.id` |
 
 Putting a resource-level fact on every record wastes bytes and invites drift between records that
 should agree. Putting a record-level fact on the resource is worse: it becomes part of the
@@ -122,8 +122,8 @@ for, and each one fails in a recognisable way when its key is absent:
 | Any signal → service | Consistent resource attributes across all three | The same service appears under different identities per signal |
 
 The first is the one that decides how an incident goes. Emitting `trace_id` and `span_id` on every
-log record written inside a span costs two fields and turns "find the request this customer
-complained about" from archaeology into a filter.
+log record written inside a span costs two fields and turns "show me the run behind this report"
+from archaeology into a filter.
 
 ## Exemplars
 
@@ -151,15 +151,15 @@ cumulative reports a running total. Prometheus-style stores expect cumulative; s
 backends expect delta. A mismatch does not error — it produces graphs that either ramp forever or
 reset constantly. Decide it once, at the exporter, and write down which one the backend wants.
 
-Read percentiles, never averages. An average latency of 800 ms is compatible with everyone being
-served in 800 ms and with 99% being served in 100 ms while 1% wait 70 seconds. The second case is
+Read percentiles, never averages. An average latency of 400 ms is compatible with everyone being
+served in 400 ms and with 99% being served in 100 ms while 1% wait 30 seconds. The second case is
 the one that produces support tickets, and the average cannot distinguish them.
 
 ## What each signal cannot tell you
 
 Stating the limit is part of the answer:
 
-- **Sampled traces cannot establish rates.** If 5% of traces are kept, the number of error traces
+- **Sampled traces cannot establish rates.** If 10% of traces are kept, the number of error traces
   is not the number of errors, and the ratio is only unbiased if the sampling was unbiased —
   which tail sampling deliberately is not.
 - **Metrics cannot identify an instance of a problem.** They aggregate by construction; without an

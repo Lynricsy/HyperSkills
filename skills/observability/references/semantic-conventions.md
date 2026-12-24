@@ -49,16 +49,18 @@ being discovered when a dashboard empties.
 
 ## The domains
 
-The conventions are organised by area, and this list is what to check against before inventing a
-key: general, CI/CD, cloud providers, CloudEvents, database, DNS, exceptions, FaaS, feature flags,
-GraphQL, hardware, HTTP, messaging, mobile, NFS, object stores, RPC, runtime, system, URL, plus
-per-signal documents for events, logs, metrics, profiles, resource and trace, and the
-`registry/attributes/` index of every individual attribute.
+Start with `docs/README.md` in the release used by the instrumentation. It
+links general conventions and areas including CI/CD, cloud providers,
+CloudEvents, database, exceptions, FaaS, feature flags, GraphQL, HTTP,
+messaging, network, object stores, RPC and system. There are also separate
+entry points for events, logs, metrics, profiles, resource and trace.
 
-Two of these are worth knowing about specifically: `registry/attributes/` is the fast way to check
-whether a key already exists, and `non-normative/` holds the migration guides — including per-area
-documents for HTTP, database, RPC, code attributes and Kubernetes attributes, which are the ones
-with real churn.
+Check existing keys in the attribute registry. In v1.45.0 and v1.46.0 the
+path is `docs/registry/attributes/`; the newer source tree at `444f2e49`
+groups pages under `docs/registry/<namespace>/` instead. Follow that tree's
+index rather than deriving a path from the attribute prefix. The migration
+guides for HTTP, database, RPC, code and Kubernetes are in `docs/non-normative/`.
+[official]
 
 ## `OTEL_SEMCONV_STABILITY_OPT_IN`
 
@@ -131,7 +133,7 @@ a migration item, not a style preference:
 The last two are the dangerous rows, and the HTTP migration guide is explicit about them: the name
 changed, the unit changed from `ms` to `s`, **and the default histogram bucket boundaries were
 re-derived for seconds with the zero boundary removed**. A threshold carried over from the old
-metric is therefore wrong by a factor of 1000 — `> 800` against the seconds-unit metric means 800
+metric is therefore wrong by a factor of 1000 — `250` against the seconds-unit metric means 250
 seconds, so the alert can never fire — and pre-existing custom bucket boundaries are wrong too.
 Any migration touching a duration metric re-derives its thresholds and its buckets rather than
 porting them. The stable HTTP conventions these rows migrate to were published in v1.23.1.
@@ -162,14 +164,12 @@ that was recorded in the wrong unit.
 
 ## Where `gen_ai.*` went
 
-The GenAI conventions — `gen_ai.*`, and the OpenAI and MCP-specific documents — moved out of the
-core `semantic-conventions` repository in **v1.42.0** to a dedicated
-`open-telemetry/semantic-conventions-genai` repository. The core repository keeps only deprecated
-stubs from before that release.
-
-Practical consequence: an answer about `gen_ai.*` attributes sourced from the core repository is
-reading a stub. Go to the GenAI repository instead. Instrumenting LLM calls itself is not covered
-by any skill in this library yet; say so rather than improvising conventions. [official]
+Since **v1.42.0**, `open-telemetry/semantic-conventions-genai` maintains the
+GenAI conventions, including the OpenAI and MCP documents. Consult that
+repository for current attributes and the corresponding `schema_url`.
+Core still carries deprecated definitions and relocation notices; the
+presence of `gen_ai` in core configuration does not make those definitions
+current. Instrumenting model calls is outside this skill's scope. [official]
 
 ## Inventing an attribute
 

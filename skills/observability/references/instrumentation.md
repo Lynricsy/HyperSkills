@@ -32,18 +32,18 @@ create a new one:
 ```typescript
 import { trace } from "@opentelemetry/api";
 
-app.post("/api/orders", async (req, res) => {
+app.post("/stations/:id/readings", async (req, res) => {
   const span = trace.getActiveSpan();          // the auto-instrumented SERVER span
-  span?.setAttribute("order.id", req.body.orderId);
-  span?.setAttribute("tenant.id", req.header("x-tenant-id"));
+  span?.setAttribute("station.id", req.params.id);
+  span?.setAttribute("reading.count", req.body.readings.length);
   // handler logic
 });
 ```
 
 Wrapping an auto-instrumented span in a second manual span just to attach attributes adds a level
 of nesting and no information. Create a manual span only for a genuine unit of work that
-automatic instrumentation has no way to see — a discount calculation, a batch of provider calls,
-a scheduled job.
+automatic instrumentation has no way to see — an outlier filter over a batch of readings, a
+scheduled job.
 
 ## Span names
 
@@ -54,8 +54,8 @@ one "operation" per entity.
 | Anti-pattern | Correct | Why |
 |---|---|---|
 | `GET /api/users/12345` | `GET /api/users/:id` | Route template, not the concrete path |
-| `SELECT * FROM orders WHERE id=99` | `SELECT orders` | Table, not the query text |
-| `charge_provider_88213` | `charge provider` | The order identifier is an attribute |
+| `SELECT * FROM readings WHERE id=99` | `SELECT readings` | Table, not the query text |
+| `render_tile_7f3a91` | `render tile` | The tile identifier is an attribute |
 | `validation_failed` | `validate user_input` | Name the operation, not its outcome |
 
 Per-signal conventions:
@@ -64,8 +64,8 @@ Per-signal conventions:
 |---|---|
 | HTTP server | `{method} {http.route}` |
 | HTTP client | `{method} {url.template}`, or `{method}` alone if no template is available |
-| Database | `{db.operation.name} {db.collection.name}`, falling back through `db.query.summary` → `{collection}` → `{db.system.name}` |
-| RPC | `{rpc.service}/{rpc.method}` |
+| Database | Prefer `db.query.summary`; otherwise use the operation and target, whichever is available, or finally `db.system.name` |
+| RPC | Fully qualified `rpc.method`; fall back to `rpc.system.name` when missing or `_OTHER` |
 | Messaging | `{operation} {destination}` |
 
 Never use a raw URI path as a span name. Most frameworks expose the matched route
@@ -109,26 +109,26 @@ HTTP status mapping differs by span kind, and this is the single most misread co
 | 1xx, 2xx, 3xx | `UNSET` | `UNSET` |
 | 4xx | `UNSET` — the server answered a bad request correctly | `ERROR` — the caller's request failed |
 | 5xx | `ERROR` | `ERROR` |
-| No response | `ERROR` | `ERROR` |
+| Transport failure | `ERROR` | `ERROR` unless the caller intentionally cancelled |
 
 Two further rules:
 
 - Do not set `ERROR` for a failure that was retried and ultimately succeeded, or for one handled
   by a fallback that produced a valid result. Record each failed attempt as an event and set
   `ERROR` only once the retries are exhausted.
-- When setting `ERROR`, include a status message naming the error class and giving one line of
-  context — enough to understand the failure without opening the trace. Not a stack trace; that
-  belongs in a log record.
+- Add a safe one-line status description only when it adds information. Do not repeat an
+  HTTP status already in `http.response.status_code`. For intentional client cancellation,
+  leave status unset and omit `error.type`. [official]
 
 ```typescript
-// Useless: no message at all.
+// Enough when the HTTP response code already identifies the failure.
 span.setStatus({ code: SpanStatusCode.ERROR });
 // Useless: message with no diagnostic content.
 span.setStatus({ code: SpanStatusCode.ERROR, message: "something went wrong" });
 // Useful.
 span.setStatus({
   code: SpanStatusCode.ERROR,
-  message: "TimeoutError: payment provider did not respond within 5s",
+  message: "TimeoutError: elevation service did not respond within 2s",
 });
 ```
 
@@ -143,7 +143,7 @@ a stack trace belongs.
 import { trace, context } from "@opentelemetry/api";
 
 const spanContext = trace.getSpan(context.active())?.spanContext();
-logger.error("order.charge.failed", {
+logger.error("tile.render.failed", {
   trace_id: spanContext?.traceId,
   span_id: spanContext?.spanId,
   "exception.type": error.name,
@@ -173,18 +173,18 @@ Automatic instrumentation sets the protocol attributes. Add the domain attribute
 
 | Domain | Attributes worth adding |
 |---|---|
-| Commerce | `order.id`, `cart.item_count`, `payment.method` |
-| Identity | `enduser.id`, `user.role`, `auth.method` |
+| Logistics | `shipment.id`, `parcel.count`, `carrier.name` |
+| Identity | `user.id` only where permitted; prefer a pseudonymous identifier for correlation |
 | Multi-tenant | `tenant.id`, `tenant.plan` |
 | Messaging | `message.type`, queue depth at publish time |
 | Feature flags | `feature_flag.key`, `feature_flag.variant` |
 
-Naming: dot-separated namespaces (`order.id`, never `orderId` or `order_id`); check the attribute
-registry for an existing key before inventing one; prefix genuinely custom attributes with a
-namespace you own (`com.acme.order.priority`).
+Naming: dot-separated namespaces (`shipment.id`, never `shipmentId` or `shipment_id`); check the
+attribute registry for an existing key before inventing one; prefix genuinely custom attributes
+with a namespace you own (`com.example.shipment.priority`).
 
-Spans tolerate much higher cardinality than metrics — an `order.id` on a span is correct and an
-`order.id` on a metric is a bug — but they are not unbounded. Safe: identifiers, bounded enums,
+Spans tolerate much higher cardinality than metrics — a `shipment.id` on a span is correct and a
+`shipment.id` on a metric is a bug — but they are not unbounded. Safe: identifiers, bounded enums,
 flag keys. Not safe: request bodies, serialised objects, a full URL with its query string, or
 anything of unpredictable size. Prepared-statement parameter capture
 (`db.query.parameter.<key>`) is off by default in every SDK because those values routinely carry
@@ -204,15 +204,15 @@ The third case is the common one, and the fix is explicit:
 
 ```javascript
 // Wrong: the first database call becomes a parentless CLIENT root span.
-async function processDaily() {
-  await db.query("SELECT id FROM orders WHERE status = $1", ["pending"]);
+async function compactReadings() {
+  await db.query("DELETE FROM raw_readings WHERE taken_at < $1", [cutoff]);
 }
 
 // Right: a manual root span describes the unit of work.
-async function processDaily() {
-  await tracer.startActiveSpan("process daily orders", { kind: SpanKind.SERVER }, async (span) => {
+async function compactReadings() {
+  await tracer.startActiveSpan("compact readings", { kind: SpanKind.INTERNAL }, async (span) => {
     try {
-      await db.query("SELECT id FROM orders WHERE status = $1", ["pending"]);
+      await db.query("DELETE FROM raw_readings WHERE taken_at < $1", [cutoff]);
     } finally {
       span.end();
     }
@@ -249,8 +249,8 @@ multiplicative, and a histogram multiplies again by its bucket count. Label valu
 small fixed sets:
 
 ```
-Fine as a label:   route template, status class ("5xx", not "503"), provider name, error enum
-Never a label:     user id, order id, request id, trace id, raw URL, error message text
+Fine as a label:   route template, status class ("5xx", not "503"), upstream name, error enum
+Never a label:     user id, shipment id, request id, trace id, raw URL, error message text
 ```
 
 Identifiers that are genuinely needed for correlation go on spans, in log records, or in
@@ -275,7 +275,7 @@ parent exports 1; with `always_on`, both export 1. [verified]
 
 The reason is timing, not taste: a head sampler decides before the request's outcome is known. A
 trace that looked unremarkable at its first span may turn out to contain the error, the latency
-spike, or the rarely exercised path — and at a 5% rate, 95% of those are gone. Collector-side
+spike, or the rarely exercised path — and at a 20% rate, 80% of those are gone. Collector-side
 sampling can evaluate the finished trace instead.
 
 There is one legitimate escape hatch: when the SDK-to-Collector hop is itself the unacceptable
@@ -300,36 +300,33 @@ is a local Collector with a persistent queue, not a longer flush timeout.
 
 Trace shape is a functional requirement: span names, parent-child relations, kinds, status codes
 and attributes are what the dashboards and alerts are built on. An in-memory span exporter makes
-them assertable in ordinary integration tests. The example uses the JavaScript SDK 2.x API, which
-removed `addSpanProcessor` (span processors go to the provider constructor) and replaced
-`parentSpanId` with `parentSpanContext`; code written for 1.x fails with
-`provider.addSpanProcessor is not a function`, and a `!s.parentSpanId` filter flags every span as
-a root. Checked against `@opentelemetry/sdk-trace-node` 2.12.0. [verified]
+them assertable in ordinary integration tests, here with the Python SDK: [verified]
 
-```typescript
-import { SpanKind } from "@opentelemetry/api";
-import { AlwaysOnSampler, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
+```python
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.sdk.trace.sampling import ALWAYS_ON
+from opentelemetry.trace import SpanKind
 
-const exporter = new InMemorySpanExporter();
-const provider = new NodeTracerProvider({
-  sampler: new AlwaysOnSampler(),
-  spanProcessors: [new SimpleSpanProcessor(exporter)],
-});
-provider.register();
+exporter = InMemorySpanExporter()
+provider = TracerProvider(sampler=ALWAYS_ON)
+provider.add_span_processor(SimpleSpanProcessor(exporter))
 
-function assertNoParentlessOutboundSpans() {
-  const bad = exporter
-    .getFinishedSpans()
-    .filter((s) => (s.kind === SpanKind.CLIENT || s.kind === SpanKind.PRODUCER) && !s.parentSpanContext);
-  if (bad.length > 0) {
-    throw new Error(`CLIENT/PRODUCER root spans: ${bad.map((s) => s.name).join(", ")}`);
-  }
-}
+
+def assert_no_parentless_outbound_spans():
+    outbound = (SpanKind.CLIENT, SpanKind.PRODUCER)
+    bad = [s.name for s in exporter.get_finished_spans() if s.kind in outbound and s.parent is None]
+    assert not bad, f"CLIENT/PRODUCER root spans: {bad}"
 ```
 
+The JavaScript SDK changed this API in 2.x: span processors are passed to the provider
+constructor as `spanProcessors`, and a finished span exposes its parent as `parentSpanContext`.
+Test helpers written for 1.x need both changes. Checked against
+`@opentelemetry/sdk-trace-node` 2.12.0. [verified]
+
 The assertions worth keeping are the ones from the hygiene table: no parentless outbound spans, no
-orphans, `ERROR` spans carry a message, and the per-trace counts stay under their limits. They
+orphans, failed spans carry diagnostic context, and the per-trace counts stay under their limits. They
 catch a real class of regression — a refactor that moves work out of a request handler, or a new
 worker with no root span — and they do not restate the instrumentation. Do not assert that a
 specific attribute was set on a specific span unless a dashboard or alert depends on it; that

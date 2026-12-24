@@ -1,8 +1,6 @@
 # Metric cardinality
 
-Verified against: Prometheus 2.x/3.x behaviour as documented upstream; the TSDB status endpoint
-fields and PromQL feature gates below are marked `[official]` because no local Prometheus instance
-was available to exercise them.
+Verified against: Prometheus and promtool 3.17.0 (TSDB fields, `info()` gate and info join).
 
 ## Contents
 
@@ -22,7 +20,7 @@ was available to exercise them.
 ## The arithmetic
 
 A time series is one metric name plus one distinct combination of label values. Series count for a
-metric is therefore the **product** of its labels' cardinalities, not the sum.
+metric is bounded by the **product** of its labels' cardinalities. Only observed combinations count.
 
 A single metric with `route` (100 values), `status_code` (10), `method` (5) and `instance` (50) is
 250,000 series. Adding one label with ten values makes it 2.5 million. This is why "just one more
@@ -52,9 +50,8 @@ It looks like a cardinality win. It is data corruption:
   independent restarts appear as resets on the merged series. `rate()` and `increase()` then
   return garbage — characteristically *absurdly high* values, because every restart reads as a
   reset.
-- **Sample volume goes up, not down.** Multiple samples now land on the same series in the same
-  scrape: duplicate-sample and out-of-order errors, and more samples per minute rather than
-  fewer.
+- **Sample collisions.** A scrape can submit multiple samples for the same series and
+  timestamp. Conflicting duplicates can be rejected; merging labels does not sum samples.
 - **Aggregations become wrong, not merely coarse.** A `sum` over the dropped dimension
   double-counts or under-counts depending on how the collapse happened.
 
@@ -108,7 +105,7 @@ Reading it:
   production. Grep the source for the name.
 - Any label above roughly 10,000 distinct values is a bug, with the only real exception being an
   intentional per-target label in a very large fleet.
-- `trace_id`, `request_id`, `session_id`, `user_id`, `order_id`, `email`, `query`, `path`, `url`:
+- `trace_id`, `request_id`, `session_id`, `user_id`, `device_id`, `email`, `query`, `path`, `url`:
   these should never be labels. They belong in exemplars, logs or traces.
 
 For the "when did this start?" question, compare the current metric list against the same query
@@ -144,14 +141,14 @@ expensive. [official]
 
 ## Histograms
 
-A classic histogram multiplies its base cardinality by roughly **the bucket count plus three** —
-one series per `le` bucket, plus `_sum`, `_count` and `_created` (Prometheus 2.39+). With the
-default eleven buckets that is a 14× multiplier.
+A classic histogram with **B finite boundaries** exports B finite `le` series, a mandatory
+`+Inf` bucket, `_sum` and `_count`: B + 3 series per label set. Count `_created` separately
+only if actually exposed and stored as a series. Eight finite boundaries give 11 series.
 
 The consequences:
 
-- A histogram whose labels already produce 1,000 series becomes ~14,000 series.
-- Every label removed from a histogram saves 14× what removing it from a counter would.
+- With those eight boundaries, labels that already produce 1,000 series become ~11,000 series.
+- Every label removed from that histogram saves 11× what removing it from a counter would.
 - **Trim the histogram's labels before touching its buckets.** Labels are the larger lever, and
   reducing bucket count degrades the resolution the histogram exists to provide.
 - Never `labeldrop` a histogram's labels at scrape. That merges distinct bucket families and
@@ -194,22 +191,24 @@ and produces `exported_instance` in the data.
 
 ## Info metrics
 
-To *know* a value like `version` without paying for it on every series, attach it to one info
-metric and join at query time:
+To *know* a value like `version` or a runtime name without paying for it on every series, attach
+it to one info metric and join at query time:
 
 ```
-app_build_info{app="payment-api", version="2.4.1", git_sha="a1b2c3"} 1
+worker_runtime_info{service="tile-renderer", runtime="python3.13", gdal="3.11"} 1
 ```
 
 ```promql
-sum by (version) (
-  rate(http_requests_total{app="payment-api"}[5m])
-  * on (app) group_left (version) app_build_info
+sum by (runtime) (
+  rate(tiles_rendered_total{service="tile-renderer"}[5m])
+  * on (job, instance) group_left (runtime) worker_runtime_info{service="tile-renderer"}
 )
 ```
 
-`version` now exists on exactly one series per build rather than on every metric, and the
-deploy-driven churn disappears.
+The right side must be unique per match key. Here each scrape target emits one info
+series; include `cluster` if job and instance repeat across clusters. Matching on the service
+name alone fails as soon as several targets expose the info metric: `group_left` permits
+many left-hand matches, not many on the right. [verified]
 
 PromQL's `info()` function automates this join against the conventional `target_info` metric
 (experimental, Prometheus 3.x, needs `--enable-feature=promql-experimental-functions`). Use it
@@ -241,8 +240,8 @@ a UI's exemplar support, not through PromQL aggregation. [official]
 5. **Recording rules.** Pre-aggregate expensive series into cheaper recorded ones. This reduces
    *query* cost only — the raw series still exist and still cost ingest.
 
-Recording rules carry their own trap: aggregate **after** the rate, not before. `sum without (pod)
-(rate(x[5m]))` is correct; `rate(sum without (pod) (x)[5m:])` merges counter resets and is the
+Recording rules carry their own trap: aggregate **after** the rate, not before. `sum by (region)
+(rate(x[10m]))` is correct; `rate(sum by (region) (x)[10m:])` merges counter resets and is the
 same corruption as `labeldrop` in a different syntax.
 
 ## Emergency procedure

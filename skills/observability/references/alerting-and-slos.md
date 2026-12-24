@@ -33,28 +33,28 @@ dashboard beside the alert explains it with. Reversing that — alerting on USE 
 — is the single most common cause of a useless pager.
 
 RED on outbound dependencies is the part most often skipped, and it is what distinguishes "our
-service is failing" from "the payment provider is failing and we are reporting it faithfully".
+service is failing" from "an upstream is failing and we are reporting it faithfully".
 
 ## Symptom, not cause
 
 | Symptom — page-worthy | Cause — dashboard, not a page |
 |---|---|
-| Error ratio above the burn-rate threshold | CPU at 85% |
-| p99 latency past the objective | A pod restarted |
-| Queue age beyond its deadline | Disk 70% full |
-| A critical user journey failing a synthetic check | Memory above a fixed number of bytes |
+| Error ratio above the burn-rate threshold | A resource gauge (CPU, memory, disk) over a fixed level |
+| p99 latency past the objective | A replica replaced or restarted |
+| Queue age beyond its deadline | A connection pool nearly full |
+| A critical user journey failing a synthetic check | Garbage-collection time rising |
 
-Cause alerts fail in both directions. They fire when nothing is wrong — a pod restart during a
-rollout, CPU high because the service is doing work — and they stay silent for every failure mode
-nobody anticipated. A symptom alert fires exactly when users are hurt, whatever the cause, and
-that includes the causes not yet imagined.
+Cause alerts fail in both directions. They fire when nothing is wrong — a replica replaced during
+a rollout, a pool busy because the service is doing work — and they stay silent for every failure
+mode nobody anticipated. A symptom alert fires exactly when users are hurt, whatever the cause,
+and that includes the causes not yet imagined.
 
 The practical test for an existing alert: if the response is "acknowledge, it self-heals", it is
 not an alert. Delete it or move it to a dashboard.
 
 ## Ratios, not counts
 
-`increase(errors[5m]) > 100` is wrong in both directions. It fires on a busy afternoon when the
+A fixed number of errors per window is wrong in both directions. It fires at peak traffic when the
 error *ratio* is unchanged, and it stays quiet during a traffic collapse when almost every
 remaining request is failing. Express the condition as a ratio of bad events to total events, and
 let the threshold come from the SLO rather than from a guess.
@@ -69,14 +69,13 @@ Four parts, all required:
 
 | Part | Example |
 |---|---|
-| The thing measured | Checkout POST requests |
-| The success criterion | Returns a non-5xx status within 800 ms |
-| The target | 99.9% of them |
+| The thing measured | Map tile downloads |
+| The success criterion | Returns a complete tile within 300 ms |
+| The target | 99.5% of them |
 | The compliance window | Rolling 30 days |
 
-An SLO missing the window is a slogan. An SLO whose criterion is "not 5xx" credits timeouts,
-connection failures and 4xx storms as successes — which is why the criterion has to be written
-positively (what counts as *good*) rather than as the absence of one failure mode.
+Define good events positively and specify a window. Without a window there is no deadline
+for consuming or recovering the budget.
 
 Pick three to five SLOs per service, tied to user-visible behaviour, measured automatically, and
 reviewed at least quarterly. Internal metrics — cache hit ratio, queue depth — are not SLOs; they
@@ -86,9 +85,12 @@ are the things you look at when an SLO is at risk.
 
 Each nine costs roughly an order of magnitude more than the last:
 
+For request-based objectives these are equivalent outage times only at uniform traffic;
+the actual budget is a count of bad requests, not a stopwatch.
+
 | Target | Allowed failure per 30-day month |
 |---|---|
-| 99% | ~7 h 18 m |
+| 99% | ~7 h 12 m |
 | 99.9% | ~43 m 12 s |
 | 99.95% | ~21 m 36 s |
 | 99.99% | ~4 m 19 s |
@@ -106,12 +108,11 @@ anything.
 
 Two recurring defects:
 
-**"Not 5xx" as the success criterion.** It counts as good: a request that timed out with no status
-at all, a 400 returned because the service corrupted its own request to a dependency, and every
-4xx storm caused by a broken client release. Define good explicitly — the status codes and the
-latency bound that constitute a successful request.
+**"Not 5xx" as the success criterion.** A negative matcher credits 4xx and series missing
+the status label. Requests never counted at all are invisible to both numerator and denominator.
+Measure all eligible attempts at a boundary that sees timeouts and define success positively.
 
-**A quantile of an average as the latency SLI.** `avg(rate(x_sum[5m]) / rate(x_count[5m]))` is an
+**A quantile of an average as the latency SLI.** A `_sum` rate divided by a `_count` rate is an
 average, whatever it is labelled. Averaging it further, or calling it p95, does not make it one.
 An average hides precisely the tail the objective exists to protect.
 
@@ -120,15 +121,19 @@ threshold, computed from histogram buckets. The threshold then appears in the SL
 where it can be reviewed, rather than inside an alert expression where it cannot.
 
 ```promql
-# Good-event ratio for a 800ms threshold, from histogram buckets.
-sum(rate(http_server_request_duration_seconds_bucket{le="0.8",job="checkout"}[5m]))
+# Good-event ratio for a 300 ms threshold with an explicit 0.3-second bucket.
+sum(rate(http_server_request_duration_seconds_bucket{le="0.3",job="tiles"}[5m]))
 /
-sum(rate(http_server_request_duration_seconds_count{job="checkout"}[5m]))
+sum(rate(http_server_request_duration_seconds_count{job="tiles"}[5m]))
 ```
 
-Note the unit: the stable convention metric is in **seconds**, so a threshold carried over from a
-millisecond-based predecessor is wrong by a factor of 1000. Any SLI migration that touches a
-duration metric must re-derive its thresholds rather than port them.
+Check the actual series first. The recommended OTel HTTP boundaries jump from **0.25 to 0.5**
+second; `le="0.3"` matches nothing unless configured. A summary's `_sum` and `_count`
+cannot reconstruct this fraction, nor can `histogram_quantile`, which returns a duration.
+Add a matching boundary or instrument explicit good and total counters. During an HTTP
+migration `OTEL_SEMCONV_STABILITY_OPT_IN=http/dup` takes precedence over `http`: old
+millisecond and new second metrics coexist. Use one family consistently and convert 300 ms
+to 0.3 s in thresholds and bucket definitions.
 
 ## Error budgets
 
@@ -142,8 +147,8 @@ if the policy has a consequence:
 | Roughly half spent | Slow down; prioritise reliability work |
 | Exhausted | Freeze risky changes until reliability recovers |
 
-"Discuss it in the weekly meeting" is not a policy. Write down what stops, who can override it,
-and what has to be true to resume — otherwise the budget is a chart nobody acts on.
+Scheduling a conversation is not a policy. Write down what stops, who can override it, and what
+has to be true to resume — otherwise the budget is a chart nobody acts on.
 
 ## Burn-rate alerting
 
@@ -176,11 +181,11 @@ Two windows per rule, not one, and both must be firing:
   ignore it. [official]
 
 ```promql
-# 14.4x fast burn against a 99.9% objective: both windows must exceed the threshold.
+# 14.4x fast burn against a 99.5% objective: both windows must exceed the threshold.
 (
-  checkout:error_ratio:rate1h  > (14.4 * 0.001)
+  tiles:error_ratio:rate1h  > (14.4 * 0.005)
   and
-  checkout:error_ratio:rate5m  > (14.4 * 0.001)
+  tiles:error_ratio:rate5m  > (14.4 * 0.005)
 )
 ```
 
@@ -215,11 +220,11 @@ Every paging alert links to a runbook. The minimum useful runbook is three lines
 lines beat twenty skimmed ones:
 
 ```markdown
-# Runbook: checkout fast burn
-**Means:** checkout is failing fast enough to spend 2% of the monthly budget in an hour.
-  Usually a bad deploy or the payment provider degrading.
-**First check:** error ratio by route and by provider for the last hour; then the deploy log.
-**Escalate to:** payments on-call, then the provider's status page.
+# Runbook: tile delivery fast burn
+**Means:** tile downloads fail fast enough to spend 2% of the monthly budget in an hour.
+  Usually a bad style release or the object store degrading.
+**First check:** error ratio by zoom level and by region for the last hour; then the release log.
+**Escalate to:** maps on-call, then the object store's status page.
 ```
 
 Expand beyond three lines only when the first check alone cannot decide what to do next. Update
@@ -232,24 +237,26 @@ Precompute the SLI so the alert expression stays readable and cheap:
 
 ```yaml
 groups:
-  - name: checkout-sli
+  - name: tiles-sli
     interval: 30s
     rules:
-      - record: checkout:error_ratio:rate5m
+      - record: tiles:error_ratio:rate5m
         expr: |
-          sum(rate(http_requests_total{job="checkout",status_code=~"5.."}[5m]))
-          /
-          sum(rate(http_requests_total{job="checkout"}[5m]))
+          1 - ((sum(rate(http_requests_total{job="tiles",status_code=~"2.."}[5m])) or vector(0))
+          / sum(rate(http_requests_total{job="tiles"}[5m])))
 ```
 
-The trap: aggregate **after** the rate, never before. `sum without (pod) (rate(x[5m]))` is
+This example counts only 2xx as good. The zero fallback covers a missing success series
+during a total outage, not a missing denominator. Keep no-traffic separate from success.
+
+The trap: aggregate **after** the rate, never before. `sum by (region) (rate(x[10m]))` is
 correct; summing a counter across pods and then taking `rate()` of the sum merges independent
 counter resets and produces nonsense — the same corruption as dropping a distinguishing label,
 expressed in PromQL instead of in a relabel rule. The inverted form usually arrives as a
-subquery, `rate(sum without (pod) (x)[5m:30s])`, which is valid syntax and reads plausibly, so it
+subquery, `rate(sum by (region) (x)[10m:1m])`, which is valid syntax and reads plausibly, so it
 survives review; every pod restart in the summed series then looks like a counter reset. Check
-the nesting order of any rule that both aggregates and rates, and prefer `sum without (...)` over
-`sum by (...)` so a new label cannot silently change the grouping.
+the nesting order of any rule that both aggregates and rates. `sum without (...)` retains
+new labels; `sum by (...)` keeps the grouping fixed.
 
 ## Auditing an alert set
 

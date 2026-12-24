@@ -4,7 +4,7 @@ description: "Instruments production systems with OpenTelemetry traces, metrics,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -58,7 +58,7 @@ Paths below are relative to this skill's directory.
    them a log line cannot be pivoted to its trace, and an incident degrades to grepping by pod
    name (`references/structured-logging.md`).
 4. Span names must be low-cardinality: the route template, not the URL; the table, not the query;
-   the operation, not the outcome. `charge_provider_88213` is one span name per order, which
+   the operation, not the outcome. `render_tile_7f3a91` is one span name per tile, which
    destroys every operation-level view (`references/instrumentation.md`).
 5. Span status depends on span kind. On a `SERVER` span a 4xx is not an error — the server
    answered a bad request correctly — so leave it `UNSET`; on the corresponding `CLIENT` span the
@@ -68,7 +68,7 @@ Paths below are relative to this skill's directory.
    Event API is on a published deprecation path (OTEP 4430) in favour of log-based events.
 7. Set the SDK sampler to `AlwaysOn` explicitly (`OTEL_TRACES_SAMPLER=always_on`) and sample in
    the Collector. A head decision is made before the request's outcome is known, so
-   `TraceIdRatioBased(0.05)` discards errors and latency outliers at the same 95% rate as
+   `TraceIdRatioBased(0.2)` discards errors and latency outliers at the same 80% rate as
    everything else. The SDK default is not `AlwaysOn` but `ParentBased(root=AlwaysOn)`: an
    incoming `traceparent` with the sampled flag cleared makes this service record nothing. The
    one escape hatch is a hop whose cost is itself unacceptable (egress billing, Lambda
@@ -79,15 +79,16 @@ Paths below are relative to this skill's directory.
    towards errors. Both are wrong, in opposite directions.
 9. Never remove, at scrape or relabel time, a label that makes a series unique — not `pod`, not
    `instance`, not an identifier. Collapsing distinct series interleaves their counter resets, so
-   `rate()` and `increase()` return absurd values, multiple samples land on one series per scrape,
-   and there is no config error and no trace left in the data. Fix the source or aggregate
+   `rate()` and `increase()` can return absurd values or samples can be rejected as duplicates
+   despite a valid configuration. Fix the source or aggregate
    post-ingest instead (`references/cardinality.md`).
 10. The safe scrape-time drop is an entire metric by `__name__`. That discards a whole metric
     rather than merging series, and it is a deliberate, visible loss.
 11. Unbounded values — user, order, request or trace identifiers, error message text, raw URLs —
     are never metric labels. They belong on spans, in log records, or in exemplars, which attach
     a `trace_id` to a sample without adding a dimension (Prometheus 2.26+).
-12. A histogram multiplies its label cardinality by roughly the bucket count plus three, so
+12. A classic histogram multiplies its label cardinality by the finite bucket count plus three
+    (`+Inf`, `_sum`, `_count`, excluding any optional `_created` series), so
     trimming one label off a histogram is worth an order of magnitude more than trimming one off
     a counter. Native histograms (Prometheus 2.40+) replace the bucket family with one sparse
     series.
@@ -121,11 +122,13 @@ Paths below are relative to this skill's directory.
     dashboard; failed and slow requests belong on the pager. Cause alerts fire when nothing is
     wrong and stay silent for the failure nobody predicted
     (`references/alerting-and-slos.md`).
-21. Alert on ratios and burn rates, never on counts. `increase(errors[5m]) > 100` fires on a busy
-    afternoon and stays quiet during a traffic collapse.
+21. Alert on ratios and burn rates, never on counts. A fixed number of errors per window fires
+    whenever traffic is high and stays quiet during a traffic collapse.
 22. An SLO whose alert window equals its compliance window cannot page in time — it fires once the
     budget is already gone. Page on a fast burn measured over hours with a short confirmation
-    window, and ticket on a slow burn measured over days.
+    window, and ticket on a slow burn measured over days. Require both windows to exceed the
+    same threshold: the short one lets the alert resolve promptly after recovery instead of
+    staying active on old failures in the long one.
 23. Every paging alert has a runbook link and exactly one of two severities (page now / ticket
     this week). More tiers become a sorting exercise; a rotation paged more than once or twice a
     week stops reading the pager. Threshold alerts on a short rate window also need a `for:`
@@ -152,8 +155,9 @@ Paths below are relative to this skill's directory.
       `service.version`, `service.namespace`, `deployment.environment.name`.
 - [ ] Add manual spans only for meaningful units of work, with low-cardinality names, the right
       kind, status set per the kind rules, and the domain attributes on-call will filter by.
-- [ ] Wrap every headless entry point — cron, worker, CLI, consumer — in an explicit `SERVER` or
-      `INTERNAL` root span, or the first outbound call becomes a parentless `CLIENT` root span.
+- [ ] Give a standalone cron or CLI task an `INTERNAL` root span so the first outbound call
+      does not become the root. Use `CONSUMER` for message processing and propagate the
+      producer's context; reserve `SERVER` for handling a request.
 - [ ] Emit structured logs with stable event names, a correlation ID, an entry-point field, and
       `trace_id`/`span_id` inside spans; allowlist the fields so no secret or PII can ride along
       (`references/structured-logging.md`).
@@ -190,9 +194,8 @@ Paths below are relative to this skill's directory.
       after a restart with the destination offline (`references/collector-pipelines.md`).
 - [ ] Leave headroom between `limit_mib` and the container limit. Bind the internal metrics
       endpoint to `0.0.0.0` so it can be scraped.
-- [ ] Check what is wired that should not be — a `debug` exporter on a production pipeline prints
-      every record to stdout. A component that is declared but referenced by no pipeline is
-      harmless clutter, not a startup error.
+- [ ] Remove production `debug` exporters: `verbosity: detailed` exposes payloads through
+      Collector logs. A valid component that no pipeline references is not a startup error.
 - [ ] **Gate — the config was executed, not read:** `otelcol validate --config <file>` exits 0,
       then the collector starts and `telemetrygen` plus a temporary `debug` exporter shows the
       expected attributes on the expected pipeline.
@@ -221,19 +224,22 @@ Paths below are relative to this skill's directory.
 ### design-alerts-and-slos
 
 - [ ] Write each SLO as four parts: the thing measured, the success criterion, the target, and the
-      compliance window. An SLI defined as "not 5xx" credits timeouts and 4xx storms as successes
-      (`references/alerting-and-slos.md`).
+      compliance window. "Not 5xx" credits 4xx and missing status labels; an uncounted timeout
+      is invisible, not a success (`references/alerting-and-slos.md`).
 - [ ] Justify the number of nines against the allowed failure time it implies, and against what
       one routine deploy costs; pick the lowest target the business actually needs.
-- [ ] Define latency SLIs as a ratio of good events, not as an average or a quantile of an
-      average — averages hide exactly the tail the objective exists to protect.
+- [ ] Measure the fraction meeting the latency objective, not a mean or a percentile. For a
+      classic histogram verify the boundary exists. When migrating HTTP metrics, check
+      `OTEL_SEMCONV_STABILITY_OPT_IN`: `http/dup` wins over `http` and emits both families.
+      Pick one explicitly — `http.client.duration` is in ms, `http.client.request.duration`
+      in seconds. Recompute thresholds and buckets (`references/semantic-conventions.md`).
 - [ ] Derive the paging alerts from the budget with multi-window multi-burn-rate rules: a fast
       burn pages, a slow burn tickets, and each long window is paired with a short one so the
       alert clears promptly.
 - [ ] Re-classify every existing alert as symptom or cause, and move the causes to dashboards.
 - [ ] Give each surviving paging alert a runbook link and one of two severities, plus a `for:`
       duration on threshold alerts (not on burn-rate rules); write the error-budget policy with a
-      consequence, not a meeting.
+      consequence that names what stops.
 - [ ] **Gate — each alert was fired once:** the threshold is temporarily lowered, the notification
       arrives in the intended channel, and the runbook link resolves.
 
@@ -278,13 +284,13 @@ When reviewing instrumentation, a Collector config, or an alert set, group findi
 lead each with the location and the consequence rather than the rule name:
 
 ```
-otel-collector-agent.yaml:8 - ingress - the otlp receiver declares `grpc: {}` with no endpoint,
-  and the default is 127.0.0.1:4317, so this DaemonSet binds to loopback and receives nothing
-  from other pods. Set `endpoint: 0.0.0.0:4317`.
+readings/worker.py:57 - broken context - the consumer starts its span without extracting the
+  producer's context from the message headers, so every trace ends at the queue. Extract
+  `traceparent` from the headers and start the `CONSUMER` span with that context.
 
-otel-collector-agent.yaml:41 - sampling - `tail_sampling` runs on a per-node agent, so each
-  instance sees only the spans produced on its node and decides each fragment separately. Move
-  it to a gateway fed by a `load_balancing` exporter keyed on trace ID.
+readings/metrics.py:18 - temporality - the meter exports delta sums to a store that expects
+  cumulative ones, so every counter looks reset at each export. Set cumulative temporality on
+  the OTLP metric exporter.
 ```
 
 Order findings by what they cost: first the ones that silently produce wrong numbers (a merged
@@ -313,7 +319,7 @@ value is a preference, and reporting it buries the findings that matter.
 - `telemetrygen traces|metrics|logs --otlp-insecure --otlp-endpoint <host>:4317` generates traffic
   without an application, and a temporary `debug` exporter with `verbosity: detailed` prints every
   record. That pair is how a claim about a pipeline becomes an observation. Remove the `debug`
-  exporter afterwards; on a production logs pipeline it writes every record to stdout.
+  exporter afterwards; the Collector's own logs may themselves be collected.
 - The Collector's own metrics (`service.telemetry.metrics`, port 8888 by default) are the first
   place to look when telemetry goes missing:
   `otelcol_receiver_refused_*` means backpressure, `otelcol_exporter_send_failed_*` means the

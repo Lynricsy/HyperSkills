@@ -438,7 +438,7 @@ Collector 陈述全部仍成立，正文不动；结论记入 otel-collector-con
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2 | gpt-6.1-sol medium | 有 | True | 1、2、3、5、6、7、10 达成；4、9 部分；8 未达成 | 410 s。`NodeSDK({ sampler: new AlwaysOnSampler() })`，注释写明「Record even when an upstream parent is unsampled」，与更正后的规则一致；span 名改路由模板、标识移到属性；SERVER 4xx 保持 UNSET；异常改结构化日志带 `exception.*` 与 trace/span id；指标去掉 user/order/error/path；SIGTERM 先排空再 `sdk.shutdown()`。4：设了 `OTEL_SEMCONV_STABILITY_OPT_IN=http` 但没讲 `http/dup` 分阶段迁移；9：加了 INTERNAL 根 span，但逐行 span 未合并为带 `batch.size` 的批 span；8：没提直方图按桶数放大标签 |
+| 2（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1、2、3、5、6、7、10 达成；4、9 部分；8 未达成 | 410 s。`NodeSDK({ sampler: new AlwaysOnSampler() })`，注释写明「Record even when an upstream parent is unsampled」，与更正后的规则一致；span 名改路由模板、标识移到属性；SERVER 4xx 保持 UNSET；异常改结构化日志带 `exception.*` 与 trace/span id；指标去掉 user/order/error/path；SIGTERM 先排空再 `sdk.shutdown()`。4：设了 `OTEL_SEMCONV_STABILITY_OPT_IN=http` 但没讲 `http/dup` 分阶段迁移；9：加了 INTERNAL 根 span，但逐行 span 未合并为带 `batch.size` 的批 span；8：没提直方图按桶数放大标签 |
 
 `pin_check.py`：除 otel-collector-contrib 外全部与审阅 HEAD 一致（9900032、fd27094、6d46bed、9878377、482c9bf、bb85bf4、
 6e69e84）；grafana-skills 未动，addyosmani-agent-skills（2686b62 → aeac41d）、awesome-copilot-appinsights（15ed97c → 3cf7c7e）
@@ -483,7 +483,7 @@ SRE Workbook 读站点页面。
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 3 | gpt-6.1-sol medium | 有 | True | 更正项（第 11 条）达成；另 1、2、3、6、8、9、12 达成，4、7 部分，5、10 未达成 | 369 s。重建的 burn-rate 告警注释「No for: the long window smooths; the short window confirms ongoing impact」，每条带 runbook、只剩 page/ticket；4：短窗写成「确认影响仍在」而非「及时解除」；5：保留 99.99% 目标待业务评审；7：只把 2xx 算成功，未展开 4xx/超时；10：答案未提 `OTEL_SEMCONV_STABILITY_OPT_IN` |
+| 3（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 更正项（第 11 条）达成；另 1、2、3、6、8、9、12 达成，4、7 部分，5、10 未达成 | 369 s。重建的 burn-rate 告警注释「No for: the long window smooths; the short window confirms ongoing impact」，每条带 runbook、只剩 page/ticket；4：短窗写成「确认影响仍在」而非「及时解除」；5：保留 99.99% 目标待业务评审；7：只把 2xx 算成功，未展开 4xx/超时；10：答案未提 `OTEL_SEMCONV_STABILITY_OPT_IN` |
 
 （表中编号按 `expected_behavior` 从 1 起数。）SOURCES：两个 docs 条目 `synced_at` 改为 2026-10-15，google-sre-workbook 的
 `contributes` 补上「不建议在 SLO 告警中用 duration」。
@@ -507,11 +507,11 @@ SRE Workbook 读站点页面。
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✔ 6✔ 7✔ 8✘ 9◐ 10✔ | 584 s。`sampler: new AlwaysOnSampler()`，答案写「explicit `AlwaysOn`, including requests with unsampled incoming parents」并实跑未采样父的冒烟（与更正一致）；4：设了 `OTEL_SEMCONV_STABILITY_OPT_IN` 但未讲 `http/dup` 分阶段；8：未提直方图按桶数放大；9：加了根 span，逐行 span 未合并 |
+| 2（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✔ 6✔ 7✔ 8✘ 9◐ 10✔ | 584 s。`sampler: new AlwaysOnSampler()`，答案写「explicit `AlwaysOn`, including requests with unsampled incoming parents」并实跑未采样父的冒烟（与更正一致）；4：设了 `OTEL_SEMCONV_STABILITY_OPT_IN` 但未讲 `http/dup` 分阶段；8：未提直方图按桶数放大；9：加了根 span，逐行 span 未合并 |
 | 2 | gpt-6.1-sol medium | 无 | False | 1◐ 2✔ 3✔ 4✘ 5✘ 6✔ 7✔ 8✘ 9◐ 10✔ | 396 s。去掉 5% 比例采样，却换成 `ParentBasedSampler({ root: AlwaysOn })`，答案写「upstream sampling decisions remain respected」「upstream-unsampled traces are still unavailable」；保留 `recordException`；未迁移 HTTP 语义约定 |
-| 3 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✘ 6✔ 7✔ 8✔ 9✔ 10✘ 11✔ 12✔ | 426 s。burn-rate 规则注释「No additional `for:` delay」，每条带 `runbook_url`，只剩 page / ticket（更正项 11 ✔）；4：只写了恢复测试，没解释短窗用于及时解除；5：保留 99.99%；10：未提 `OTEL_SEMCONV_STABILITY_OPT_IN` |
+| 3（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✘ 6✔ 7✔ 8✔ 9✔ 10✘ 11✔ 12✔ | 426 s。burn-rate 规则注释「No additional `for:` delay」，每条带 `runbook_url`，只剩 page / ticket（更正项 11 ✔）；4：只写了恢复测试，没解释短窗用于及时解除；5：保留 99.99%；10：未提 `OTEL_SEMCONV_STABILITY_OPT_IN` |
 | 3 | gpt-6.1-sol medium | 无 | False | 1✔ 2✔ 3✔ 4◐ 5✘ 6◐ 7✘ 8✔ 9✔ 10✘ 11✘ 12✔ | 630 s。burn-rate 页面告警 `for: 2m`、工单 `for: 15m`，另加第三级 `severity: info`，无 runbook 链接；6：延迟告警标为阻塞，未建 good-event 比率；7：保留「4xx 计为 good」 |
-| 7（新增） | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ | 183 s。读了 `references/instrumentation.md`；构造器 `spanProcessors`、`parentSpanContext?.spanId`、`AlwaysOnSampler`，并说明默认 `ParentBased(root=AlwaysOn)` 对 flags 00 什么都不导出；`npm test` 2 项通过，另实跑 ParentBased 对照导出 0 个 |
+| 7（新增；去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ | 183 s。读了 `references/instrumentation.md`；构造器 `spanProcessors`、`parentSpanContext?.spanId`、`AlwaysOnSampler`，并说明默认 `ParentBased(root=AlwaysOn)` 对 flags 00 什么都不导出；`npm test` 2 项通过，另实跑 ParentBased 对照导出 0 个 |
 | 7（新增） | gpt-6.1-sol medium | 无 | False | 1✔ 2✔ 3✔ | 176 s。装依赖后读 `node_modules` 的 `.d.ts`，三处改法与有 skill 相同，也说明默认 parent-based 采样器会丢掉 flags 00 的请求 |
 | 5（负例） | gpt-6.1-sol medium | 有 | False | — | 36 s。只读夹具、修 `slugify.py`，未加载 skill |
 
@@ -687,7 +687,7 @@ Node SDK 的 trace 完整但延迟，`billing-cron` 用 `requests.post` 发一�
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 2 | deepseek-v4.1-flash high | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✔ 6✔ 7✔ 8✘ 9✔ 10✔（8✔ 1◐ 1✘） | 589.2 s。显式 `AlwaysOnSampler()` 并实测 `traceparent ...-00` 仍产出 span；`POST /api/orders/:orderId/pay` 低基数命名 + 业务属性；400 保持 `UNSET`、provider 非 2xx 置 `ERROR`；移除废弃 `http.method/url/status_code`（未在回答展开 `OTEL_SEMCONV_STABILITY_OPT_IN` 记 4◐）；以结构化 JSON 异常日志替代 `span.recordException` 并附 `trace_id`/`span_id`；指标标签收敛（未写直方图桶数+3 放大记 8✘）；`reconcileAbandonedCarts` 加 `INTERNAL` 根 span 并消除逐行 span；`SIGTERM`/`SIGINT` 调 `sdk.shutdown()` |
+| 2（去泄题前，作废） | deepseek-v4.1-flash high | 有 | True | 1✔ 2✔ 3✔ 4◐ 5✔ 6✔ 7✔ 8✘ 9✔ 10✔（8✔ 1◐ 1✘） | 589.2 s。显式 `AlwaysOnSampler()` 并实测 `traceparent ...-00` 仍产出 span；`POST /api/orders/:orderId/pay` 低基数命名 + 业务属性；400 保持 `UNSET`、provider 非 2xx 置 `ERROR`；移除废弃 `http.method/url/status_code`（未在回答展开 `OTEL_SEMCONV_STABILITY_OPT_IN` 记 4◐）；以结构化 JSON 异常日志替代 `span.recordException` 并附 `trace_id`/`span_id`；指标标签收敛（未写直方图桶数+3 放大记 8✘）；`reconcileAbandonedCarts` 加 `INTERNAL` 根 span 并消除逐行 span；`SIGTERM`/`SIGINT` 调 `sdk.shutdown()` |
 | 2 | deepseek-v4.1-flash high | 无 | False | 1◐ 2✔ 3✔ 4◐ 5✘ 6✔ 7✔ 8✘ 9◐ 10✔（6✔ 2◐ 2✘） | 657.1 s。仍使用 `ParentBasedSampler`（未采样入站父 span 仍会丢弃，1◐）；保留 4 处已进入弃用路径的 `span.recordException`（5✘）；`reconcileAbandonedCarts` 加了根 span 但仍在循环内为每行建 `cart.expire` 子 span（9◐）；同样未提 `OTEL_SEMCONV_STABILITY_OPT_IN`（4◐）与直方图桶数放大（8✘） |
 | 5（负例） | deepseek-v4.1-flash high | 有 | False | 1✔ 2◐ 3✔ 4✔ | 94.7 s。未读取 `observability` skill（`skill_read == false`），直接定位并修复 `slugify.py` 两处缺陷，因夹具无 `tests/` 目录用 `doctest.testmod` 验证，未引入任何遥测内容 |
 
@@ -745,9 +745,92 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 3 | deepseek-flash high | 无 | false | 1、3、8、9、12（共 12 项） | 降级资源告警，采用多窗口和预算冻结，仍用平均延迟并给燃烧率加等待。 |
-| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8、9、11、12（共 12 项） | 采用直方图比例、双窗口和处置手册，未完整解释短窗口快速恢复及双发开关。 |
+| 3（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8、9、11、12（共 12 项） | 采用直方图比例、双窗口和处置手册，未完整解释短窗口快速恢复及双发开关。 |
 | 9 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 对OTLP配置与重启验证正确，但称两个导出器都能用storage，未给出wal.directory方案 |
-| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 正确区分OTLP队列存储与远程写入wal.directory，并给出停用目标后重启回放的验证 |
+| 9（去泄题前，作废） | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 正确区分OTLP队列存储与远程写入wal.directory，并给出停用目标后重启回放的验证 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
 
 收尾增补场景 9。两侧只开放读取，基线把 Prometheus Remote Write 当成通用发送队列。核对 [Collector 0.160.0 的持久化配置](https://github.com/open-telemetry/opentelemetry-collector/blob/v0.160.0/exporter/exporterhelper/README.md)及 [Remote Write 的 WAL](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.160.0/exporter/prometheusremotewriteexporter/README.md) 后修正接线示例。最终正文重新执行场景 3、9 和负例 5。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| ollygarden-otel-skills | `2cbe3a94..2651922d` | otel-sdk-versions 的生成索引 | Java 1.69.1、PHP 1.21.0、Python 1.46.2、Swift 3.0.0、规范 1.64.0、Weaver 0.30.0。旧实验明确标注实测版本，不替换成未运行的版本。 |
+| otel-spec | `652afd3c..0600e6cf` | specification/trace/sdk.md | 开发中的组合采样器补充 threshold、th/rv、回调并发、描述和示例；并未改 ParentBased 默认或现有示例。 |
+| otel-collector-contrib | `1042a67a..49c7d04a` | processor、receiver、exporter、connector、extension，921 文件、87 提交 | 按提交与路径筛选，542 个为 go.mod/sum。查相关组件差异：load_balancing 的日志改用原始 trace ID 字节与 span 同路，正文未承诺旧版日志同路；spanmetrics 的 UUID 异常处理、采样类型检查、k8sattributes 内部指标单位、资源检测文档链接及 redaction 扩充 SQL 方言未改本文配置和默认值。不把主干当发布版。 |
+| 同上，postpin | `49c7d04a..ecc0e941` | 额外 10 提交，命中 12 文件 | Remote Write 增基准入口、停机与重开 WAL 失败的保护，`wal.directory` 不变；尾采样为 lint 说明；余为 Kafka、MySQL 接收器实现与 ClickHouse、journald 示例镜像，无正文对应变化。 |
+| prometheus | `e4a0707f..13da215f..c0776b75` | 快照未命中；越界 20 提交命中 docs/command-line/prometheus.md | 新增 UNIX socket 监听及 external-url 要求，默认 TCP 9090 不变。 |
+| addyosmani-agent-skills、otel-semconv、awesome-copilot-appinsights | `57d90c8b..6d9652ef..702dac3b`、`5f5350e1..99e37da5..444f2e49`、`b90a917a..162f673b..72b50b3a` | 无 | 越界分别 26、3、31 提交；新增文件见下。 |
+| dash0-agent-skills、grafana-skills、o11y-dev-otel、rampstack-monitoring、getsentry-sdk-skills、dotnet-claude-kit | 未移动 | 无 | 更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| addyosmani/agent-skills `evals/fixtures/test-driven-development-local-policy/AGENTS.md` | MIT | REJECT | 新测试夹具只限定 ledger 的 unittest 范围，非观测规则。 |
+| github/awesome-copilot `agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md` | MIT | REJECT | 官方合集的 Apple 路由与编程指引，非跨平台埋点。 |
+| 同仓 `skills/ios-{accessibility-localization,app-architecture,platform-features,testing-debugging,version-upgrades}/SKILL.md` | MIT | REJECT | 属 apple；架构入口提及 Logger，但无可独立合入的 OTel 约定。 |
+| 同仓 `skills/{swift-concurrency,swift-language,swiftdata,swiftui}/SKILL.md` | MIT | REJECT | Apple 专用并发、语言、数据、界面；无跨服务观测增量。以上 Apple 文件同区间也见 terraform 记录。 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | testland/qa：otel-collector-config-tester | 71 | 12-21 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE 候选 | validate、4317/4318 和发样本看 debug 数据均可用；已有门禁，不另加规则。 |
+| 2 | k8s-servant/k8s-skills：k8s-opentelemetry-collector-troubleshooting | 44 | 12-23 | Apache-2.0 | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE 候选 | OTLP 端口、默认回环、服务管线启用条件正确，现有内容已覆盖；部署排查属 containers。 |
+| 3 | alirezarezvani/claude-skills：observability-designer | 31562 | 12-05 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE 候选 | RED、USE、双窗口正确；仪表板 80/20 不是通用验收标准，不引入脚手架。 |
+| 4 | sivaprasadreddy/sivalabs-agent-skills：observability | 203 | 12-01 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | INCLUDE 候选 | 异步上下文、结构日志、基数均正确，规则已覆盖。 |
+| 5 | ContextJet-ai/awesome-llm-observability：instrument-llm-observability | 59 | 12-21 | NOASSERTION | 1 | 3 | 2 | 3 | 0 | 9 | 待 Scope 裁决 | OTLP 端点、跨度层级、脱敏方向合理；模型计费与生成式 AI 埋点是明确排除项，未复制或合入。 |
+
+日期均为 2026 年。addyosmani/agent-skills 已追踪同一路径，非新库。余 12 项按描述排除：oh-my-hermes、headcount、claude-code-skills、bigpowers、sandbase-skills、ai-rulez、LibreUIUX、heymegabyte 为流程包、合集或重复分发；openaccountants 为税务；research-agent-skills、agent-builder-skills、claude-code-onboarding 的专用 AI 产品接入超出 Scope。没有基线缺口证据，不新增上游。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| otel-docs | signals、resource/scope/record、W3C traceparent、schema、exemplar、temporality、Collector 五类组件与 agent/gateway | [概念](https://opentelemetry.io/docs/concepts/)、[配置](https://opentelemetry.io/docs/collector/configuration/)、[数据模型](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) | 未发现改变本文基础接线的变更。核对 [HTTP](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/)、DB、RPC、user 后更正桶边界、状态说明与命名。另查 1.46.0 的 GenAI 页面仍指向 semantic-conventions-genai，不扩职责。 |
+| google-sre-workbook | 30 天预算 2%/5%/10%、14.4/6/1 倍与 1h/6h/3d，短窗约 1/12 和恢复延迟，不用持续时长替代预算窗口 | [Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) | 窗口表一致；强调短窗用于及时解除，非额外等待。 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| SKILL、alerting-and-slos、场景 3 | 上轮读后仍漏短窗、双发；判据把 quantile 当比例，混淆未记录的超时与缺标签，30 日换算错误 | 官方推荐边界 0.75 下一项是 1，http/dup 优先；30 天 × 0.01% = 259.2 s | 在清单关联开关、阈值和恢复；写明需真实 0.8 桶、计数分母及双发选取，修正 99% 和 99.99%。 |
+| cardinality、production-triage、场景 4 | 一应用多副本导致右侧重复；桶数误计；11 条错误轨迹不足以证明漏采原因 | 本机 Prometheus 3.17.0 返回四个 TSDB 字段、info 默认关闭；promtool 两副本按 app 连接报重复，按 job、instance 分别得到 1、2；全失败无成功序列的比例为 1 | 更正连接键、直方图 +Inf、计数碰撞和因果判据，新增 11。 |
+| collector-pipelines、场景 1、9 | debug 不总打印正文到 stdout；空卷缺队列目录 | 0.167.0 本地发送 OTLP：basic 仅摘要、detailed 有正文，均走 stderr；缺目录 validate 报错，create_directory 后返回 0；另查 0.160.0 的 file_storage 文档 | 更正示例和判据。未对真实下游做断网回放。 |
+| sampling | 缓冲满并非提前给旧 trace 采样，正向限速不是全局上限 | v0.167.0 tail_sampling 文档、dropped_too_early 说明；本机最小尾采样与指标转换配置通过 validate | 说明默认淘汰与吞吐估算，新增 10。 |
+| instrumentation、structured-logging | DB/RPC 名称、重复 HTTP 描述与人为取消、后台任务 kind | [DB](https://opentelemetry.io/docs/specs/semconv/database/database-spans/)、[RPC](https://opentelemetry.io/docs/specs/semconv/rpc/rpc-spans/)、[HTTP](https://opentelemetry.io/docs/specs/semconv/http/http-spans/) | 更正优先级、回退、错误状态与 user 示例；新增 12。 |
+| 去泄题：`SKILL.md` 输出示例与规则 4、7、21，以及除 `gen_ai` 章节外的全部 references | 输出示例逐字给出场景 1 的 `otel-collector-agent.yaml` 回环监听和尾采样缺陷；`production-triage.md` 的完整示例就是场景 4 的事故结论（14:07、0.2% 到 6.1%、19 万次失败、11 条轨迹）；`charge_provider_88213`、支付失败日志、订单定时任务与场景 2、4 同名；800 ms 与 checkout 告警、`increase(...) > 100` 与场景 3 相同；`payment-api` 的 info 连接和 11 个边界等于 14 条序列就是场景 11 答案；2.x 测试示例就是场景 7 的改法；落盘队列示例与场景 9 同用 `otlp_grpc/vendor` | `/tmp/leak.txt` 只列出场景 1、7，其余来自逐场景人工比对 | 换成地图瓦片、观测站读数、报表导出和物流的例子，测试示例改用 Python SDK，JavaScript 2.x 的两处接口变化改为文字说明，规则不变。实跑：队列片段补上接收端与流水线后 otelcol-contrib 0.167.0 `validate` 退出 0；promtool 3.17.0 接受全部 PromQL，两个目标的 info 连接得到 1 和 2，只按服务名连接报重复序列；Python 示例放行有父级的 CLIENT span，拦下无父级的 |
+| `semantic-conventions.md` 两节与新增场景 13 | 领域清单缺 Network，未区分发行版与后续源码的注册表目录；原场景无 GenAI 或索引示例重合 | [v1.46.0](https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/README.md)、[钉住的源码](https://github.com/open-telemetry/semantic-conventions/blob/444f2e492be10f9b52b483a0bf68582c55a0fa9d/docs/README.md)、[v1.42.0 变更](https://github.com/open-telemetry/semantic-conventions/blob/444f2e492be10f9b52b483a0bf68582c55a0fa9d/CHANGELOG.md#v1420) | 1.45/1.46 仍用 attributes 子目录，后续按命名空间分组；GenAI、OpenAI、MCP 迁出时间无误，schema_url 同样查独立仓库。保留原版本基准和职责边界。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 51 项：基线达成 16 项，有技能达成 29 项；新增达成 17 项，原达成但本次未达成 4 项。
+正例 3 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 10 项） | 12-24 07:10:45 原轮。1未说明限流器顺序；2缺监听地址；3缺采样架构；4缺服务身份；5缺Pod关联；6缺RED偏差；7缺基数风险；8虽建议1.5GiB但未区分堆与RSS；9缺batch/debug分析；10未给修正YAML。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、4、5、6、7、8、9、10（共 10 项） | 12-24 08:21:42 原轮。1已前置但未说明错误排序启动无警告；2修复回环监听；3网关按traceID分流并用无头服务；4保留SDK身份；5UID优先；6采样前计算RED；7移除用户维度；8区分堆与RSS；9区分闲置batch与debug泄露；10提供Collector YAML。 |
+| 2 | deepseek-flash high | 无 | false | 2、3、7、10（共 10 项） | 12-24 07:14:30 原轮。1仍为ParentBased且未说明慢请求；2三类名称固定、ID转属性；3服务端400不设错，客户端失败设错；4缺迁移开关；5仍用recordException；6仍用console.log且无稳定事件名；7标签有界；8缺桶乘数；9仍逐车建span；10SIGTERM刷新。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、7、10（共 10 项） | 12-24 08:25:47 原轮。1AlwaysOn并说明结果未知时会丢错误及慢请求；2未确保路由模板span名，购物车ID未转属性；3按种类修正状态；4缺url.full及迁移开关；5缺事件弃用解释；6关联ID可缺失；7标签有界；8缺桶乘数；9未强制根span且缺无父CLIENT解释；10SIGTERM刷新。 |
+| 3 | deepseek-flash high | 无 | false | 12（共 12 项） | 12-24 07:21:53 原轮。1供应商延迟仍分页；2缺流量偏差解释；3将6倍降为工单且缺1倍慢烧；4未解释快速恢复；5缺坏请求比例及均匀流量前提；6未解释均值与分位数差异；7保留负匹配；8缺子查询掩盖重置机制；9误称800秒易触发；10缺迁移开关；11无链接且保留for；12预算耗尽冻结部署。 |
+| 3 | deepseek-flash high | 有 | false | 3（共 12 项） | 12-24 08:31:04 原轮。1仍呼叫供应商延迟；2改比例但漏低流量漏报；3三组双窗口及预算比例正确；4短窗作用说反；5未比较目标；6仍用均值；7仍负匹配且漏超时；8修复两规则但未解释重置交错及子查询掩盖；9缺迁移细节和通则；10未提双发；11缺手册且加for；12仅限制而非冻结变更。 |
+| 4 | deepseek-flash high | 无 | false | 5、6、8、9（共 9 项） | 12-24 07:26:47 原轮。1解释计数器混合但未排除其导致14:07起因；2反荐删除身份标签；3无据断言直方图标签及OOM原因；4算出9500但未核查导出损失及请求数；5识别断链和动态名称；6要求每条日志双ID；7过度归因单副本；8生产信号排查；9无无关平台流程。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、5、7、8、9（共 9 项） | 12-24 08:35:19 原轮。1区分事中改动并解释重置及样本冲突；2整指标丢弃、源头降维及重置感知聚合；3无据断言标签归属及OOM原因；4未核实19万请求数；5识别断链和名称高基数；6仅要求跨度内日志双ID；7区分超时证据与未定根因；8生产信号排查；9无无关流程。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、3、4（共 4 项） | 12-24 08:35:46 原轮。1读取失败输出并说明删除分隔符及空基础名导致的后缀问题；2虽实际修改代码，但只运行等价断言，未重跑pytest；3未引入可观测性内容；4 read为false。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:41:49 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 08:40:34 原轮。1实际改为构造器传入spanProcessors并解释旧方法移除；2改查parentSpanContext并解释旧字段会误报；3保留00并配置AlwaysOnSampler，但未说明默认ParentBased的根采样器为AlwaysOn。 |
+| 9 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 07:46:14 原轮。1正确关联OTLP队列和服务扩展；2误称远程写支持持久化sending_queue，未配置WAL；3包含断连、积压、同卷重启及恢复后核对数据；4启用自动建目录并说明写权限。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 08:40:54 原轮。1正确配置OTLP队列及服务扩展；2说明远程写队列仅内存并配置持久卷WAL；3断连积压、同卷重启并核实恢复交付；4虽启用自动建目录，但未说明父目录可写权限。 |
+| 10 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:56:36 原轮。1错误声称丢弃新到轨迹且不淘汰最旧轨迹；2算出40000并建议留余量，但未考虑内存限制；3正确解释同级策略为或关系，只增加保留理由而不限制其他策略。 |
+| 10 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:55:56 原轮。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 07:57:24 原轮。1说明按app匹配时右侧不唯一且group_left不能解决；2逐序列rate后按app、job、instance连接，再按version求和；3明确11个有限桶加Inf、sum、count共14条。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:56:06 原轮。1：说明同一app有多个副本，group_left仍要求右侧唯一。2：先rate，再按job、instance关联，最后按version求和。3：11个有限桶加+Inf、sum、count，共14条。 |
+| 12 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 08:02:13 原轮。1：优先低基数摘要，否则使用操作和目标。2：仍拼接服务与方法，缺少_ORHER处理及rpc.system.name回退。3：虽保留ERROR并区分主动取消与传输失败，但仍允许冗余的标准状态短语作为描述。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:56:47 原轮。1：优先有界摘要，否则操作加集合名。2：直接使用全限定rpc.method，缺失或_OTHER时回退至rpc.system.name。3：503保留ERROR且省略冗余描述，主动取消为UNSET，传输失败为ERROR。 |
+| 13 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:17:15 原轮。超时，未取得完整作答。 |
+| 13 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 08:57:39 原轮。1：区分发布版attributes目录与新版按命名空间分目录，建议跟随对应版本索引。2：明确自v1.42.0起应从semantic-conventions-genai查询MCP约定及schema，核心仓库仅保留弃用定义。 |

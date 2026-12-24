@@ -54,7 +54,7 @@ Four questions, in order, all answerable from RED metrics:
 
 1. **When did it start?** A step change or a ramp, and whether it aligns with a deploy, a config
    change, a traffic shift or a dependency's own incident.
-2. **How much of the traffic?** An error ratio, not a count. "6% of checkouts" and "190,000
+2. **How much of the traffic?** An error ratio, not a count. "3% of uploads" and "12,000
    requests" are the same fact, but only the first tells you whether to page.
 3. **Which slice?** Break down by route, status class, version, tenant, region, instance. A
    failure confined to one version is a deploy; confined to one instance is that host; spread
@@ -104,7 +104,7 @@ sampled traces. What is still possible, in decreasing order of usefulness:
 1. **Join on time plus a coarse dimension.** Pod, instance or host, at second resolution. This
    works when concurrency per pod is low and degrades to guessing when it is not.
 2. **Join on a business identifier** that happens to appear both in a log message and in a span
-   attribute — an order number, an account. Fragile, but it often rescues a single-customer
+   attribute — a document number, an account. Fragile, but it often rescues a single-customer
    report.
 3. **Reason from the aggregate.** Error ratio by route by version, plus the shape of the recovery,
    supports a claim about *what class* of failure occurred without identifying any individual
@@ -139,14 +139,13 @@ prime suspect for any "the data is missing" claim.
 Separate three categories explicitly, because conflating them is how an incident review ends up
 fixing the wrong thing:
 
-- **Established** — the signals show it directly. "The error ratio went from 0.2% to 6.1% at
-  14:07 and returned at 14:48."
-- **Consistent with** — the signals do not contradict it and it explains them. "The log message
-  says upstream timeout and the recovery was self-driven, which is consistent with the provider
-  degrading."
-- **Not determinable from what exists** — and name the signal that would settle it. "Whether every
-  failure was the same upstream cannot be determined: eleven traces survived sampling and the log
-  records carry no `trace_id`. Trace correlation on log records would settle it."
+- **Established** — the signals show it directly. "The age of the oldest queued reading rose from
+  4 seconds to 19 minutes at 02:10 and was back to normal at 03:25."
+- **Consistent with** — the signals do not contradict it and it explains them. "Only the workers
+  in one zone slowed down, which is consistent with that zone's disk volume being throttled."
+- **Not determinable from what exists** — and name the signal that would settle it. "Whether any
+  reading was lost cannot be determined: nothing counts readings at the producer. A producer-side
+  counter would settle it."
 
 A stated gap is a complete answer. Filling it with a plausible root cause is not — it produces a
 fix for a hypothesis and leaves the real cause in place for the next occurrence.
@@ -169,29 +168,28 @@ the `debugging` skill for the local reproduction, and keep the observability fix
 
 ## Worked shape
 
-A compact example of the output this produces, on a self-recovering error spike with sparse
-signals:
+A compact example of the output this produces, on a queue backlog that cleared by itself:
 
 ```
 Established
-- Error ratio 0.2% -> 6.1% at 14:07, recovered 14:48, no deploy in the window.
-- Confined to POST /api/orders/:id/pay; other routes unaffected.
-- Prometheus was OOM-killed twice on 2026-08-17; checkout_latency has not reported for 3 days,
-  so latency during the incident is unmeasured.
+- Oldest queued reading 4 s -> 19 min at 02:10, normal again at 03:25, no release in the window.
+- Only workers in zone b slowed down; zones a and c kept their usual throughput.
+- The host exporter in zone b was down from 01:40, so disk latency there is unmeasured.
 
 Consistent with
-- Payment provider degradation: every sampled error trace fails at the provider CLIENT span,
-  and the log message is "upstream timeout".
+- Volume throttling in zone b: the traces that exist spend their time in the write span, and
+  the write rate sat at a flat ceiling until 03:25.
 
 Not determinable
-- Whether all 190k failures share that cause. 11 traces survived a 5% baseline with
-  decision_wait: 5s, and log records carry no trace_id, so no per-request attribution exists.
+- Whether readings were lost. Nothing counts readings at the producer, so the stored total has
+  nothing to be compared with.
 
 Observability fixes, in order
-1. trace_id/span_id on every log record - restores the log-to-trace pivot.
-2. decision_wait above the upstream timeout - stops force-deciding exactly the slow traces.
-3. Remove user_id/order_id from payment_attempts and checkout_latency - that is the OOM.
-4. Alert on the error ratio with a burn-rate rule; the count-based rule fired late.
+1. A counter of readings sent, at the producer - makes loss measurable.
+2. An alert on the exporter target being down - the disk signal was missing for 30 minutes
+   before anyone needed it.
+3. A page on queue age against its deadline; the backlog was found by a user.
+4. The volume's throttling metric on the queue dashboard, next to the write rate.
 ```
 
 <!-- sources: addyosmani-agent-skills, grafana-skills, dash0-agent-skills, ollygarden-otel-skills, o11y-dev-otel, rampstack-monitoring, otel-collector-contrib -->

@@ -131,10 +131,10 @@ that is a reason to scale the gateway rarely, not a reason to avoid the design.
 `decision_wait` is a deadline, not a hint. Distributed traces carry no end-of-trace marker, so
 when the timer expires the processor decides with whatever spans have arrived.
 
-Set it above the p99 duration of the slowest operation being sampled. A `decision_wait` of 5
-seconds in a system with 30-second batch jobs and 10-second upstream timeouts systematically
-force-decides exactly the traces that matter — the slow and timed-out ones — on partial data, and
-the result looks like missing instrumentation rather than a sampling misconfiguration.
+Set it above the p99 duration of the slowest operation being sampled. A `decision_wait` of 12
+seconds in a system with 45-second report exports systematically force-decides exactly the traces
+that matter — the slow and timed-out ones — on partial data, and the result looks like missing
+instrumentation rather than a sampling misconfiguration.
 
 Memory scales as roughly `decision_wait × traces_per_second × spans_per_trace × span_size`. Set
 the container limit from that estimate, and `memory_limiter.limit_mib` below it with headroom.
@@ -142,13 +142,13 @@ the container limit from that estimate, and `memory_limiter.limit_mib` below it 
 | Setting | Meaning | Guidance |
 |---|---|---|
 | `decision_wait` | How long to buffer before deciding | Above the p99 of the slowest sampled operation |
-| `num_traces` | Traces held in memory | Exceeding it force-decides the oldest; size from throughput × wait |
+| `num_traces` | Traces held in memory | By default overflow evicts the oldest, potentially **before** any decision. Watch `sampling_trace_dropped_too_early` and size above throughput × wait |
 | `expected_new_traces_per_sec` | Pre-allocation hint | Approximate traces per second |
 
 ## Policy design
 
-Policies are evaluated together and a trace is kept if any matches, so think of them as a union of
-reasons to keep something:
+The positive policies below form a union of reasons to keep a trace. A sibling rate limit
+cannot cap the other keep policies. Explicit drop policies are a separate veto.
 
 | Policy type | Keeps | Role |
 |---|---|---|
@@ -156,7 +156,7 @@ reasons to keep something:
 | `latency` | Traces over a duration threshold | Always — slow requests are the second |
 | `probabilistic` | A random baseline | Always — without a baseline there is nothing to compare an error trace against |
 | `string_attribute` | Traces matching an attribute value | Specific tenants, routes or operations that matter more |
-| `rate_limiting` | A fixed number per second | A predictable ceiling on volume |
+| `rate_limiting` | Traces within a spans-per-second budget | Limits this policy's contribution |
 
 The baseline policy is the one most often left out, and it is what makes the others useful: a
 corpus of only errors and slow requests cannot answer "is this latency unusual for this route?"
@@ -204,15 +204,15 @@ service:
 Keep the dimension list bounded. Every dimension multiplies the derived series count, so a
 per-request identifier as a dimension turns a useful RED metric into the cardinality problem the
 metric was meant to avoid. Route template, method, status code and `error.type` are the right
-shape; a user or order identifier is not.
+shape; an identifier of one person, device or document is not.
 
 ## Reading sampled data honestly
 
 This is where sampling causes wrong conclusions rather than missing data:
 
-- **A count of sampled traces is not a count of events.** Eleven error traces over a window whose
-  error-rate metric implies 190,000 failures is a sampling artefact, not a contradiction — and
-  reading it as "we only had eleven errors" inverts the investigation.
+- **A count of sampled traces is not a count of events.** Forty error traces over a window whose
+  error-rate metric implies 3,000 failures is no contradiction by itself — and reading it as "we
+  only had forty errors" inverts the investigation.
 - **Tail-sampled corpora are deliberately biased.** The proportion of error traces in storage is
   not the error rate, by design.
 - **Missing traces have three different causes** that look identical in a UI: the sampler dropped
@@ -241,15 +241,16 @@ tail sampling configured as if it were stateless.
 
 ## Diagnosing a sampling problem
 
-- Compare the trace count in storage to the request count from an unsampled metric. The ratio
-  should match the configured baseline; a large discrepancy points at `decision_wait` or a
-  gateway that is not receiving whole traces.
+- Compare like populations. Multiply the eligible error traces, not all failed requests,
+  by the baseline sampling probability as a sanity check. Check the request metric, span
+  status, filters, queue loss and actual policies before attributing the gap to sampling.
+  Per-entity span names hurt searches but do not prevent a status-code policy from matching.
 - Look for orphan spans and `CLIENT` root spans. A spike in either after a sampling change means
   traces are being split, not that instrumentation regressed.
 - Check `otelcol_processor_*` and exporter queue metrics on the gateway. A sampler that is
   dropping because it is out of buffer looks exactly like a sampler doing its job.
 - Check whether the errors you expect to be kept actually have `ERROR` status. A `status_code`
-  policy cannot match a failure that the instrumentation recorded as `UNSET` — which is what
-  happens when a `CLIENT` span sets `OK` regardless of the response.
+  policy cannot match a failure that the instrumentation recorded as `UNSET` or `OK` — which is
+  what happens when the code sets a status without looking at the outcome.
 
 <!-- sources: dash0-agent-skills, ollygarden-otel-skills, o11y-dev-otel, otel-collector-contrib, otel-docs, otel-spec -->
