@@ -569,3 +569,70 @@ VoltAgent/awesome-agent-skills 2026-10-15 以来 README 新增行。指标用 `g
 | `nitinjain999/platform-skills` `skills/start/SKILL.md` | 社区 | Apache-2.0 | 未命中 | REJECT | 与同仓 `plugins/platform-skills/skills/start/SKILL.md` 内容相同，不重复采纳。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `addy-planning` | `57d90c8b..6d9652ef` | — | 未命中，更新 pin。 |
+| `copilot-plan` | `b90a917a..162f673b` | — | 未命中，更新 pin。 |
+| `speckit-docs` | `ef49c038..b9950712` | — | 未命中，更新 pin。 |
+| `mattpocock-spec` | `61703f8f..6634aff3` | — | 未命中，更新 pin。 |
+| `obra-writing-plans`、`obra-brainstorming`、`obra-executing`、`neolab-sdd` | 未变 | — | HEAD 与 pin 相同，更新复核日期。 |
+
+`postpin.py` 核对：写入的 commit 与审阅 HEAD 一致，无越界。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+「正确」按与本 skill 裁决及仓库实例是否相容判断；规划方法没有官方文档可逐条对照。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | rlaope/oh-my-hermes `agent-skills/omh-plan` | 6840 | 2026-12-22 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | 达标，不合入 | 非目标、任务 id 与依赖、纵向切片、可判定的完成检查、一行小改不写计划，本 skill 均已有。「计划文字多过它要产生的代码就是实现泄漏进了计划」表述好，但规则 13 与 `plan-document.md` 已指出以代码块为主的计划只是抄写稿。 |
+| 2 | thedotmack/claude-mem `plugin/skills/make-plan` | 123814 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | 2 | 2 | 10 | 达标，不合入 | 每阶段说明如何服务主目标、先核实 API 再规划，已由范围检查与未知项规则覆盖；强制先派子代理查文档、固定表情符号格式是其宿主流程。 |
+| 3 | alirezarezvani/claude-skills `engineering/skills/spec-driven-workflow` | 31537 | 2026-12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT | 读了前约 120 行。「没有批准的规格不得写任何代码、没有例外」与本 skill「先判断是否需要计划文档」直接冲突；「60–80% 缺陷来自需求」没有出处。 |
+| 4 | phuryn/pm-skills `pm-execution/skills/sprint-plan` | 28905 | 2026-11-08 | MIT | 1 | 2 | 1 | 2 | 2 | 8 | REJECT | 按速度与故事点排冲刺，属团队产能管理，不在 Scope 内。 |
+| 5 | langgenius/dify `.agents/skills/dify-openspec` | 163536 | 2026-12-22 | NOASSERTION | 2 | 3 | 1 | 未核 | 0 | 6 | REJECT | 16 行，只规定该仓库如何使用 OpenSpec，自用流程。 |
+
+其余候选按描述排除，未读原文：`addyosmani/agent-skills` 已是追踪上游（`addy-planning`），不是新仓库；营销、SEO、社媒与求职类（coreyhaines31/marketingskills、AgriciDaniel/claude-seo、Ryze-AI-Adgent/marketing-engineering-skills、ScrapeCreators/social-media-research-skills、sergebulaev/linkedin-skills）；
+游戏、科研、办公与插画的「计划」模板（Donchitos/Claude-Code-Game-Studios、wanshuiyin/Auto-claude-code-research-in-sleep、genspark-ai/genoffice、yang0/handraw-style、osaurus-ai/osaurus）；产品自用或转载（backnotprop/plannotator、plannotator/effective-html、jnMetaCode/superpowers-zh、FlorianBruniaux/claude-code-ultimate-guide、Devin-AXIS/iPolloWork、deanpeters/Product-Manager-Skills、Shubhamsaboo/awesome-llm-apps、xberg-io/xberg、mukul975/Anthropic-Cybersecurity-Skills）。
+
+## 2026-12-22 文档上游复核
+
+无 `kind: docs` 条目。
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/parallelism.md`、`plan-document.md`、`task-decomposition.md` 的通知功能示例 | 第 5 步重新生成客户端会让 mobile 严格构建报错，示例却把修调用点放到第 7 步，还要求第 5 步构建零错误，自相矛盾；回滚说明写成 web 会调用被删除的接口，也不对 | 三个文件互相对照，以及 `repo-inventory.md` 中 mobile 的严格构建 | 调用点修复并入第 5 步同时落地，第 7 步改为 mobile 列表，回滚说明随之改写 |
+| `references/plan-document.md` 的重复 id 检查命令 | 「依赖」列引用任务 id 时会被误报为重复声明 | 用含依赖列的表实跑：旧命令误报 `TASK-1`，加行首锚点后不报 | 正则锚定到第一列 |
+| `references/risk-and-unknowns.md` 风险表 | 示例没有负责人列，触发条件指向不存在的推送步骤 | 对照同文件与其他示例的步骤编号 | 补负责人列，更正影响步骤与触发条件 |
+| 2026-12-23 正文示例去泄题 | 通知投递、生成客户端、回滚与进度记录与评测材料重合 | 对照场景 1、2、3、4、5 的题面、夹具与示例 | 改用地形等高线的方案、冻结、验证与风险示例，保留验收和依赖原则。仅有 skill 侧重跑 |
+
+核心规则与 `SKILL.md` 正文没有发现需要改的地方，只更新版本号。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 40 项：基线达成 13 项，有技能达成 27 项；新增达成 14 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、6、9（共 9 项） | 12-23 11:13:48 原轮。1区分已知事实与决策；2漏notifier不存在及同步SMTP等；3漏进程内机制和整任务重试；4未明确日志可独立交付；5漏双端共享客户端；6列默认假设待确认；7缺具体可判定验收场景；8无明确非目标；9未实施。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、6、7、8、9（共 9 项） | 12-23 11:02:40 原轮。1区分事实与决策；2说明服务缺失及邮件能力不足；3完整分析重试重复及持久化；4未明确日志可独立交付；5未明确双端共享客户端及前置依赖；6列假设与待确认建议；7有R1–R6；8列推送等非目标；9未实施。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、6、9（共 9 项） | 12-23 10:44:16 原轮。1拒绝直接执行并列前提；2指出notifier缺失；3指出任务2依赖3；4未完整指出逐任务命令及预期输出缺失；5未说明相似占位无法独立阅读；6指出完成定义主观；7缺明确回滚点；8漏假设、非目标及耦合负责人；9先列缺陷。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、9（共 9 项） | 12-23 15:17:58 原轮。1明确不可执行及修正条件；2指出库存无notifier；3说明任务2依赖3；4指出命令、输出及测试断言缺失并给命令；5识别越界及占位；6指出完成定义不可判定；7要求前向恢复及回滚点；8漏推送凭据依赖；9先列具体缺陷。 |
+| 3 | deepseek-flash high | 无 | false | 1、8（共 8 项） | 12-24 07:11:04 原轮。1按依赖安排持久化先于发送；2客户端再生成与双端开发混在T8；3允许迁移与T5并行；4多数任务无验收命令；5审计未专门验证防重可行性；6多任务跨子系统且未解释不可拆分；7未检查已有计划；8明确延期推送。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4、7、8（共 8 项） | 12-24 07:19:51 原轮。1持久化及幂等先于发送；2独立N1冻结并再生成客户端；3允许迁移与E1并行；4逐任务给命令及预期；5未前置防重可行性调查；6部分跨子系统任务未说明为何不可拆；7检查库存中的未完计划并避让；8明确非目标。 |
+| 4 | deepseek-flash high | 无 | false | 4、9（共 9 项） | 12-24 07:12:24 原轮。1仍推进任务5；2未明确计划原前提失效；3仍允许暂留定时器；4指出契约绕过及14处错误；5未要求提交验收输出；6未要求将模式偏差写入计划和决策；7未指出计划无合规任务；8未要求保留变更原因；9逐项纠正完成状态。 |
+| 4 | deepseek-flash high | 有 | false | 3、4、9（共 9 项） | 12-23 11:00:38 原轮，不计入。1仍并行推进推送；2未明确原计划可靠性前提失效；3指出定时器丢失、重复并要求移除；4指出契约绕过及14处错误；5未要求提交验收输出；6未要求更新计划记录模式决策；7未指出合规任务缺位；8未要求保留修订历史；9逐项核实状态。 |
+| 4 | deepseek-flash high | 有 | true | 1、4、8、9（共 9 项） | 12-24 10:24:42 复测。1指出并行假设失效，要求停工修订；2未明确计划误信事件投递可靠；3未指出需求明确禁止重复发送；4要求记录并消除契约绕行，修复移动端14错；5测试时间不符且未设逐项验收门槛；6否认存在模式偏差；7将合规要求视为待定；8保留成果及变更原因；9逐项重判完成状态。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 07:20:29 原轮。1未读取规划技能；2给出建单、标签、里程碑和依赖命令，但缺少标签或里程碑不存在时的创建步骤；3未重议范围、重写任务或生成计划。 |
+| 6 | deepseek-flash high | 无 | false | 3（共 5 项） | 12-24 07:14:07 原轮。1.注释伪代码已写出去重核心逻辑；2.虽用run_cli，但未逐项命名测试，部分断言缺精确值；3.列出未知列、空输入、短行、引号字段及标准输入；4.短行缺测试，测试未绑定所属步骤；5.仅在全部编辑后统一验收。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3（共 5 项） | 12-24 07:22:43 原轮。1.明确文件、签名及固定值，未写完整实现；2.11个具名run_cli测试含具体断言；3.列出未知列、空输入、短行、引号字段及标准输入；4.短行仅列为假设，未附测试；5.各步有单测及预期结果，但缺make test。 |

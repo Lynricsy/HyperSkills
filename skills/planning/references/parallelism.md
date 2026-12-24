@@ -56,7 +56,7 @@ something is settled first. This is the category people collapse into "safe",
 and it is where the expensive failures are.
 
 - Producer and consumer of an interface: freeze the interface, then both.
-- Two consumers of a generated client: regenerate once, then both.
+- Two consumers of a shared geometry type: agree on units and origin first.
 - Two features whose acceptance depends on the same new configuration.
 
 ## Freezing a contract
@@ -69,25 +69,20 @@ A freeze step's deliverable is the artefact, and its acceptance is that
 consumers can build against it:
 
 ```markdown
-## Step 5 — Freeze GET /notifications in openapi.yaml
+## Step 3 — Freeze the polyline representation
 
-Depends on: step 4 (the poller defines what a delivered notification contains).
-Files: modify openapi.yaml; commit the regenerated packages/api-client.
-Produces: `listNotifications(params: {cursor?: string}): Promise<{items:
-  Notification[]; nextCursor?: string}>` and the `Notification` type with
-  fields id, kind, createdAt, seenAt.
-Do: add the path and schema, then `make client`. Do not change either again
-  without updating steps 6 and 7.
-Accept: `make client` leaves no diff on a second run, and `make typecheck`
-  → 0 errors across all workspaces, including mobile's strict build.
+Depends on: step 2 (the raster reader defines the missing-cell mask).
+Files: terrain/polyline.py, tests/test_geometry.py, preview/overlay.py.
+Produces: `Polyline(level_m: float, points: tuple[Point, ...])`, tile-relative
+  coordinates with the origin at the top left.
+Do: settle the type and migrate the preview adapter in the same change.
+Accept: `pytest -q tests/test_geometry.py` → the known slope yields a single
+  contour at 640 m, and `mypy terrain preview` reports no errors.
 ```
 
-That last clause is the part usually skipped. On a generated client shared by
-two apps, regeneration is source-breaking for the stricter consumer: widening a
-union type makes existing call sites fail to compile. So the freeze step is not
-done when the file is committed — it is done when every consumer still
-typechecks. Leaving those errors for "whoever picks up the mobile task" means
-the contract was never frozen; it was published and abandoned.
+The last clause is easy to skip. A new coordinate type is not frozen until
+its existing consumers can still use it. A preview adapter that still
+expects screen pixels belongs in the same change as the new contract.
 
 Without the freeze, both sides land, disagree, and one is rewritten. The
 rewrite costs more than the serialisation would have.
@@ -111,15 +106,15 @@ owner for each and let that step run alone:
 Put the conclusion in the plan where the executor will see it, per step:
 
 ```markdown
-## Step 6 — web: bell and list
-Depends on: step 5 (frozen client).
-Parallel with: step 7 (mobile call sites) — different workspaces, no shared
-  files, both read the client from step 5 and neither changes it.
+## Step 4 — Preview: draw the overlay
+Depends on: step 3 (polyline representation).
+Parallel with: step 5. The renderers live in separate modules, each reading
+  the same immutable geometry.
 
-## Step 7 — mobile: update call sites for the regenerated client
-Depends on: step 5.
-Parallel with: step 6. Not parallel with step 5: regeneration is what breaks
-  these call sites.
+## Step 5 — Print: clip the contour paths to the page
+Depends on: step 3.
+Parallel with: step 4. Not parallel with step 3: that step sets the units
+  this one converts to page coordinates.
 ```
 
 "Not parallel with X because Y" is worth as much as the positive claim. It is
@@ -140,7 +135,7 @@ is either self-contained or it is a guess. Required:
   Without this, two delegates independently "fix" the same shared file.
 - The global constraints it inherits.
 
-Repeat rather than cross-reference. "Similar to step 3" is unusable to someone
+Repeat rather than cross-reference. "Follow step 3 as usual" is unusable to someone
 who is not reading step 3, and cross-references between steps are how two
 delegates end up reading two different versions of the same decision.
 

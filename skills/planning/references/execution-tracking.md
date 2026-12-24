@@ -54,18 +54,16 @@ A report exists so someone else can tell what is true. That means commands and
 outputs, not adjectives.
 
 ```markdown
-## Step 4 — Outbox poller — done
-Command: make test-one FILE=services/worker/jobs/deliver-notifications.test.ts
-Output: 7 passed, 0 failed
-Full suite: make test → 214 passed, 0 failed
-Diverged: the claim query needed SKIP LOCKED, which the step did not mention.
-  Recorded as an amendment to step 4; no other step affected.
+## Step 2 — Mask invalid cells — done
+Command: pytest -q tests/test_mask.py
+Output: 12 passed
+Diverged: the reader uses NaN, not a sentinel integer. Updated the step and
+  the downstream contour fixture to use the actual representation.
 
-## Step 5 — Freeze GET /notifications — in progress
-Command: make client && make typecheck
-Output: make client clean; make typecheck FAILS with 14 errors in mobile/
-Status: not done. The 14 errors are the step's remaining work, not a separate
-  task.
+## Step 3 — Trace contour segments — in progress
+Command: pytest -q tests/test_segments.py
+Output: 1 failed, 8 passed; a saddle cell connects the wrong pair of edges.
+Status: not done. The tie-breaking rule still needs to be implemented.
 ```
 
 "In progress" with the failing output is a useful report. "Done, tests pass"
@@ -91,12 +89,12 @@ Three kinds, with different handling:
 | Kind | Example | Handling |
 |---|---|---|
 | Detail | The query needed a lock hint the step did not mention | Amend the step; continue |
-| Shape | The table shipped with different columns than planned | Amend the step *and* every step that consumes it; check the consistency of the whole plan before continuing |
-| Premise | The event bus turned out not to be durable | Stop. The plan's foundation changed; see below |
+| Shape | The raster reader returns a mask instead of a sentinel | Amend the step and every consumer; check the consistency of the whole plan before continuing |
+| Premise | The input tiles have no spatial coordinates | Stop. The plan's foundation changed; see below |
 
 The dangerous one is a shape divergence handled as a detail. If a step
-delivered `(user_id, kind, payload_json, seen_at)` where the plan said
-something else, every later step's *consumes* block is now wrong, and each
+delivered pixel coordinates where the plan required geographic coordinates,
+every later step's *consumes* block is now wrong, and each
 will be discovered separately by whoever executes it.
 
 ## Stop triggers
@@ -115,7 +113,7 @@ these:
 4. **Work has appeared that no step covers.** A prerequisite nobody planned, a
    consumer nobody listed, a migration the plan does not contain.
 5. **A step can only pass by violating a constraint or a non-goal.** Bypassing
-   a frozen contract, hand-writing a request against a generated client,
+   a frozen contract, hard-coding a result for a demo,
    deleting a failing test, touching a file the step's non-goals excluded.
 6. **A blocker outside the plan.** A missing credential, an unavailable
    environment, an unanswered decision. Split the plan at the blockage so the
@@ -136,14 +134,13 @@ Revising a plan means amending the document. Completed steps stay, with the
 reason each change was made.
 
 ```markdown
-## Step 4 — Hook into events — SUPERSEDED 2026-09-13
-Delivered a handler plus a 30s setTimeout re-run. This does not satisfy the
-no-double-send requirement: the timer dies with the process and the re-run
-duplicates sends. Replaced by steps 4a-4c below. The handler is kept; the
-timer is removed in 4a.
+## Step 3 — Trace lines in screen space — SUPERSEDED
+The print path runs without a display. Screen coordinates cannot be the
+shared representation. Keep the interpolation tests, replace the output
+contract and split tracing from projection.
 
-## Step 4a — Remove the setTimeout re-run
-...
+## Step 3a — Trace lines in tile coordinates
+Accept: `pytest -q tests/test_tile_geometry.py` passes without a display.
 ```
 
 Regenerating the document destroys the only account of why the code looks the

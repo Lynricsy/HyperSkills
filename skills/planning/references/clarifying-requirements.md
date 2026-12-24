@@ -19,15 +19,14 @@ Run both before asking the requester anything. Both are cheap, both routinely
 end the conversation, and both are skipped almost always.
 
 **Already built.** Search for the behaviour by domain concept, not by the
-request's wording. A request for "notify users" will not match a module called
-`digest` or `announcements`. Search the schema and the route table too, not only
+request's wording. A request for "contours" may already be implemented as
+`isolines` or `level_sets`. Check the command palette and format registry, not only
 identifiers. Then say where you looked:
 
 ```
-Checked for an existing implementation: grepped services/ and packages/ for
-notify|alert|digest|announce, read the route table in api/routes.ts, and
-listed db/migrations for a notifications table. Nothing exists. The closest
-thing is services/mailer, which sends but records nothing.
+Checked for an existing implementation: searched terrain/ and layers/ for
+isolines, level sets and contouring; inspected the layer registry. The
+existing hillshade layer only changes pixel brightness.
 ```
 
 Reporting the search matters as much as running it. Without it, a reviewer who
@@ -53,14 +52,13 @@ clarification wastes everyone's time.
 | Ask | Two defensible answers with different costs, and the cost lands on the requester | Deciding it yourself commits them to a cost they never agreed to |
 | Assume | Neither discoverable nor decision-shaped, and does not change this round's decomposition | Leaving it unwritten means nobody knows the plan rested on it |
 
-Concretely, in a request to add notifications:
+Concretely, for a map editor:
 
-- *Which test command does this repo use?* — look up (Makefile, CI workflow).
-- *Does the event bus guarantee delivery?* — look up (read the bus).
-- *Immediate or digest?* — ask. It changes the design and the user experience.
-- *Email, in-app, or push for v1?* — ask. It changes the scope by weeks.
-- *Do we notify on every event type or the three support named?* — ask.
-- *Timestamps in UTC* — assume, and write it down.
+- *Which test command does the project use?* — look up in CI.
+- *Are elevations stored as metres?* — inspect the raster reader.
+- *Contours at fixed intervals or user-defined levels?* — ask; the controls differ.
+- *Is vector export required?* — ask; a screen overlay alone will not do it.
+- *Use the existing palette* — assume, and write it down.
 
 ## Making a requirement decidable
 
@@ -70,22 +68,21 @@ two honest people disagree about whether it is met".
 
 | Not decidable | Decidable |
 |---|---|
-| "Feels instant but not spammy" | "A notification appears within 60s of the event. At most one per user per event." |
-| "Must not double-send on retry" | "Replaying the same event id after a worker retry produces no second delivery." |
-| "Handles errors gracefully" | "A send failure leaves the notification unsent and retryable, and surfaces in the worker's error output." |
-| "Works on mobile too" | "The same list renders in `mobile/` against the generated client with no hand-written request code." |
-| "Enterprise can retrieve what we sent" | "For any account, every message sent in the last N days can be listed with its body and timestamp." |
+| "Clear labels" | "Adjacent labels do not overlap at the default zoom." |
+| "Works offline" | "With networking disabled, open a local tile and render contours." |
+| "Handles gaps" | "No line crosses cells marked as missing." |
+| "Respects units" | "A 100 m contour is labelled 328 ft in the imperial view." |
 
 Given-When-Then is a reliable forcing function because each slot has to be
 filled with something observable:
 
 ```
-AC-1. Given a user with notifications enabled,
-      when an event they subscribe to is committed,
-      then exactly one notification row exists for that user and event id.
+AC-1. Given an elevation tile with one missing cell,
+      when the user enables contours,
+      then no contour crosses that cell.
 ```
 
-The value is not the format. It is that "then feels instant" cannot be written
+The value is not the format. It is that "then looks clear" cannot be written
 in the *then* slot without noticing it is not an outcome.
 
 ## Requirements, constraints, guidelines
@@ -100,10 +97,9 @@ mixes them gets negotiated as one block.
   already depends on. Dropping one means shipping something unusable.
 - **Guideline** — a preference. Dropping one costs consistency and nothing else.
 
-The common failure is a constraint filed as a guideline. "Enterprise accounts
-must be able to retrieve anything we sent them" is a compliance constraint; once
-it reads like a nice-to-have it is the first thing cut, and the cut is
-discovered during an audit.
+The common failure is a constraint filed as a guideline. A field device that
+must work without connectivity cannot depend on a remote map provider.
+Calling offline use a preference defers the failure until a field trip.
 
 ## Finding the constraint nobody stated
 
@@ -113,19 +109,19 @@ all. Sweep for these:
 - **Words like "obviously" and "of course".** They mark a requirement the writer
   believes is too evident to specify. It is usually the hardest one in the
   request.
-- **A deadline attached to something unrelated.** "before the audit window"
+- **A deadline attached to something unrelated.** "before the field trip"
   is a constraint on scope and on what evidence must exist, not just on timing.
 - **Comments by people other than the reporter.** Each is a candidate
   requirement from someone who will review the result. List them separately;
   do not silently merge them into the reporter's request, and do not silently
   drop them either.
 - **"Just like <product> does it."** An analogy, not a requirement. Ask which
-  property of that product matters — the immediacy, the grouping, the badge, the
-  mute controls. They are four different features.
-- **"Nothing fancy" / "keep it small".** A constraint on scope. It gives you
-  authority to declare non-goals, and it conflicts with any comment asking for
-  an extra channel. Surface the conflict rather than resolving it quietly.
-- **An existing asset cited as a shortcut.** "We already have the templates"
+  property of that product matters — the colours, the zoom interaction or
+  the export format. They are different features.
+- **"Prototype only."** A constraint on scope. It gives you authority to
+  declare non-goals and may conflict with a request for a distribution-ready
+  installer. Surface the conflict rather than resolving it quietly.
+- **An existing asset cited as a shortcut.** "We already have a raster layer"
   is a claim to verify, not a fact. Verify it and report what is actually
   reusable.
 
@@ -137,11 +133,9 @@ when an assumption falls, you already know the blast radius.
 
 ```
 ## Assumptions
-A1. "Important" means the three event types support named, not every domain
-    event. — if false: R2 changes, and steps 3 and 5 grow by one handler each.
-A2. In-app only for v1; no email, no push. — if false: step 6 is replaced and
-    a delivery-channel abstraction becomes a prerequisite.
-A3. Timestamps are UTC and formatted client-side. — if false: step 4 only.
+A1. Elevations are in metres. If false, normalise units in the reader.
+A2. Display only. If false, the geometry must be serialisable for export.
+A3. The existing palette is acceptable. If false, revisit the style step.
 ```
 
 An assumption with no dependents is noise: delete it. An assumption whose
@@ -161,10 +155,10 @@ and gives the requester no view of the whole decision surface; a recommendation
 turns a quiz into a review, which is faster to answer and easier to correct.
 
 ```
-❓ Q1 — Immediate or digest
-Send each notification as its event lands, or batch them?
-➡️ Recommended: immediate for v1. Batching needs a scheduler we do not have,
-   and "not spammy" is achievable by limiting which events qualify.
+Q1 — Who chooses the level spacing?
+Use a fixed interval or let the surveyor choose arbitrary levels?
+Recommendation: fixed intervals for this prototype; a custom level editor
+would need its own validation and persistence.
 ```
 
 Do not ask more than about five; more than that usually means the request needs
@@ -178,12 +172,12 @@ is now settled, not only what is still open:
 
 ```
 ## Established
-- Three qualifying events: plan changed, invoice failed, member invited.
-- In-app only for v1. Push is deferred (see non-goals).
-- Retrievability is a separate capability, tracked on its own.
+- Local elevation tiles only.
+- Fixed intervals for the prototype.
+- Use the current style palette.
 
 ## Still open
-- Q2 (retention window) — blocks the send-log schema only.
+- Q2 (vector export) — blocks the choice of rendering backend.
 ```
 
 Without the *established* half, the next session re-asks questions that already
@@ -220,7 +214,7 @@ Four checks, once, on the finished requirements:
 1. **Placeholders.** Any TBD, any unresolved `[NEEDS CLARIFICATION]`, any
    section that says what it will say.
 2. **Contradictions.** Does any requirement conflict with another, or with a
-   constraint? "Keep it small" against "web, mobile, and push" is a
+   constraint? "Offline only" against "live satellite imagery" is a
    contradiction to surface, not average out.
 3. **Ambiguity.** Could any requirement be read two ways? Pick one reading and
    make it explicit; an ambiguity that survives into a plan becomes two

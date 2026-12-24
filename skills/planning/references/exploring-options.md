@@ -28,8 +28,8 @@ A choice deserves explicit options when at least one holds:
 - Someone will ask "why not X" later, and X is a reasonable question.
 
 Otherwise state the choice, its reason, and move on. A single sentence
-(`Using the existing worker rather than a new service: the retry semantics are
-already there`) is a complete decision record for a reversible choice.
+(`Reuse the palette picker: it already supports named colours`) is a complete
+decision record for a reversible choice.
 
 ## Two or three real options
 
@@ -54,17 +54,16 @@ Options that differ in many ways at once cannot be compared. Before listing
 them, name the single axis that actually separates them, and hold everything
 else equal.
 
-Worked example — delivering notifications reliably on a stack whose event bus
-is in-process and fire-and-forget:
+Worked example — choosing how to represent contour lines:
 
-| | Outbox table | Broker (SQS/Rabbit) | Idempotency key only |
+| | Tile coordinates | Screen pixels | Geographic coordinates |
 |---|---|---|---|
-| Axis: where durability lives | in our database | in infrastructure | nowhere; dedupe on arrival |
-| Build cost | one migration, one writer, one poller | new infra, credentials, local dev story | one column, one lookup |
-| After | no new operational surface | a queue to monitor and pay for | duplicates still possible on crash between send and record |
-| Forecloses | nothing; a broker can read the outbox later | little | reliability; needs redoing when volume grows |
+| Axis: where projection happens | at render time | while tracing | on import |
+| Build cost | reuse tile transform | least code | add projection library |
+| After | preview and print share geometry | recompute on zoom | maintain CRS metadata |
+| Forecloses | export without a transform | headless output | tiles without georeferencing |
 
-The axis here is *where durability lives*. Once that is explicit, the choice is
+The axis here is *where projection happens*. Once that is explicit, the choice is
 a real decision rather than a preference, and the rejection reasons write
 themselves.
 
@@ -94,17 +93,14 @@ Lead with the recommendation, then the alternatives. Burying the
 recommendation after three neutral paragraphs makes the reader do your work.
 
 ```
-Recommended: outbox table.
-The durability requirement is non-negotiable and this keeps it in the database
-we already operate. One migration, one writer, one poller in the existing
-worker.
+Recommended: tile coordinates. Both preview and print can reuse the existing
+transform and the same traced geometry.
 
-Rejected — broker: correct at ten times the volume, but it adds infrastructure,
-credentials and a local-dev story to a change that is otherwise three files.
-Revisit when the outbox poller becomes the bottleneck.
+Rejected — pixels: simplest for the preview but incompatible with printing
+without a display.
 
-Rejected — idempotency key alone: does not survive a crash between send and
-record, which is exactly the case the request names.
+Rejected — geographic coordinates: excludes local surveys with no CRS.
+Revisit when overlaying surveys on a georeferenced base map is required.
 ```
 
 Present it and stop. A design presented and immediately implemented in the same
@@ -122,7 +118,7 @@ existing convention. If it has an ADR directory, write an ADR:
 
 ```markdown
 ---
-title: "ADR-0010: Durable notification delivery via an outbox table"
+title: "ADR-0042: Trace contours in tile coordinates"
 status: Accepted
 date: 2026-09-11
 supersedes: ""
@@ -130,26 +126,20 @@ superseded_by: ""
 ---
 
 ## Context
-packages/events is an in-process EventEmitter with no persistence; the worker
-retries whole jobs at least once. The request requires no duplicate delivery.
-Neither property can be met by the current stack.
+Preview and print target different resolutions. Some surveys have no
+geographic reference, but all provide a regular elevation grid.
 
 ## Decision
-Write notifications to an outbox table inside the same transaction as the
-triggering change; a poller in services/worker delivers and marks them,
-keyed by event id.
+Trace contours in tile coordinates. Transform the resulting polylines
+at the output boundary.
 
 ## Consequences
-Positive: durability lives in a database we already back up; delivery is
-retryable without duplicating; the outbox is readable for the audit trail.
-Negative: adds a polling loop and a table that grows; delivery latency is
-bounded by the poll interval, not by the event.
+Positive: preview and print share one tracing algorithm.
+Negative: each renderer is responsible for projection and clipping.
 
 ## Alternatives considered
-- Broker: rejected — new infrastructure and local-dev burden for a change that
-  is otherwise three files. Reconsider if poll latency becomes the constraint.
-- Idempotency key alone: rejected — does not survive a crash between send and
-  record, the exact failure the request names.
+- Screen pixels: not reusable by the headless print renderer.
+- Geographic coordinates: would exclude surveys with no CRS.
 ```
 
 Numbered sequentially, one decision per file, never renumbered. The sections
@@ -165,10 +155,10 @@ mind, or tell them when to change it back.
 
 | Weak | Useful |
 |---|---|
-| "Too complex" | "Adds a broker, credentials and a local-dev path to a three-file change" |
-| "Not a good fit" | "Requires at-least-once delivery, which the in-process bus does not provide" |
-| "We prefer X" | "X is already operated here and has the retry semantics we need" |
-| "Rejected for now" | "Rejected until the outbox poller is the latency bottleneck — that is the trigger to revisit" |
+| "Too complex" | "Adds a projection library and a CRS selector" |
+| "Not a good fit" | "Needs a display, but print runs headless" |
+| "We prefer X" | "X can reuse the existing tile transform" |
+| "Rejected for now" | "Revisit geographic coordinates when a georeferenced overlay is required" |
 
 The last row is the pattern worth copying: a rejection with a re-evaluation
 trigger is a decision that ages gracefully. Without a trigger, "for now" means

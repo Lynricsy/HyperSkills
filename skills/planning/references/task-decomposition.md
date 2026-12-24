@@ -21,18 +21,14 @@ thought, which is roughly the reverse of the executable order.
 Write the graph down. ASCII is enough:
 
 ```
-outbox table + writer
+elevation reader
    |
-   +-- poller (delivers, marks delivered)
-   |      |
-   |      +-- send log  (reads outbox rows)
-   |
-   +-- openapi.yaml: GET /notifications   <-- frozen contract
+   +-- missing-cell mask
           |
-          +-- regenerated api-client
+          +-- polyline type + existing preview adapter (land together)
                  |
-                 +-- web: bell + list
-                 +-- mobile: call-site updates
+                 +-- preview overlay
+                 +-- print renderer
 ```
 
 Two things fall out of the graph immediately: the build order (bottom-up from
@@ -57,11 +53,10 @@ rather than layers that deliver nothing until the last one lands.
 
 ```
 Horizontal (avoid)                Vertical (prefer)
-1. all the schema                 1. one event type end to end: outbox row
-2. all the endpoints                 written, delivered, visible in web
-3. all the UI                     2. second event type (handler only)
-4. wire it together               3. third event type (handler only)
-                                  4. read-state and the unread badge
+1. all the geometry               1. one level on a slope, from raster
+2. all the renderers                 to a line visible in preview
+3. all the controls               2. multiple levels with labels
+4. wire it together               3. printed page
 ```
 
 Horizontal slicing hides integration risk in the last step, which is also the
@@ -69,7 +64,7 @@ step with the least time left. Vertical slicing pays the integration cost
 first, on the smallest possible case, where fixing it is cheap.
 
 Vertical does not mean ignoring the graph: the first slice still needs the
-outbox before the poller. It means the slice is cut through the layers rather
+mask before tracing. It means the slice is cut through the layers rather
 than along them.
 
 Two honest exceptions:
@@ -104,7 +99,7 @@ Consequences of the definition:
 Split when any of these is true. Each is observable from the plan, not from
 how the work feels:
 
-- **The title contains "and".** `Add the outbox and the poller` is two steps
+- **The title contains "and".** `Draw contours and export paths` is two steps
   with two acceptance checks.
 - **The acceptance check needs more than about three assertions to describe**,
   or needs two different commands to be complete.
@@ -135,8 +130,8 @@ atomically — a rename that crosses a package boundary, a schema field and its
 single writer. Say so in the step:
 
 ```
-Cannot be split: the generated client and mobile's call sites must land
-together or mobile's strict build is red on main between the two steps.
+Cannot be split: changing coordinates from pixels to metres without updating
+preview scaling would move existing overlays off the map.
 ```
 
 That sentence is what turns an unsplittable step from an oversight into a
@@ -149,9 +144,9 @@ whole system rather than one step:
 
 ```markdown
 ## Checkpoint — after step 4
-- `make test` → full suite green
-- `make typecheck` → 0 errors including mobile strict mode
-- One real event produces exactly one delivery, verified by replaying it twice
+- `pytest -q` → all tests pass
+- `mypy terrain preview` → no errors
+- Zooming the test map leaves the 640 m contour anchored to the peak.
 ```
 
 Checkpoints catch the class of error individual steps cannot: an interaction
@@ -167,7 +162,7 @@ early is worth more than any amount of detail on the wrong scope.
 Decompose first when:
 
 - the request names capabilities with their own consumers or data (identity,
-  billing, notifications, reporting);
+  terrain, print layout, cartographic labels);
 - its acceptance criteria cluster into groups that could be verified
   separately;
 - one capability could be cut or replaced without rewriting the others'
@@ -176,15 +171,15 @@ Decompose first when:
 Then propose a capability map — a table and a build order, not a project plan:
 
 ```markdown
-# Capability map — notifications initiative
+# Capability map — terrain editor
 
 | Module | Responsibility | Depends on |
 |---|---|---|
-| outbox | Durable event capture and delivery | — |
-| notifications | User-facing list, read state | outbox |
-| send-log | Retention and retrieval for compliance | outbox |
+| terrain | Read and interpret elevation tiles | — |
+| preview | Interactive display | terrain |
+| print | Headless rendering | terrain |
 
-Build order: outbox → notifications, send-log
+Build order: terrain → preview, print
 ```
 
 Three rules make the map useful rather than decorative:
@@ -194,8 +189,8 @@ Three rules make the map useful rather than decorative:
 - **One-way dependencies, no cycles.** If two modules each need the other, they
   are one module — splitting them creates two plans that cannot be executed in
   either order.
-- **Interfaces live at the boundary.** The map records that `notifications`
-  depends on `outbox`; the contract between them belongs in the provider's
+- **Interfaces live at the boundary.** The map records that `preview`
+  depends on `terrain`; the contract between them belongs in the provider's
   own plan.
 
 Get the map agreed before writing any module's requirements. Reviewing ten
@@ -232,8 +227,8 @@ Within the dependency order, several sequences are valid. Prefer, in order:
    build against it.
 3. **Irreversible things late**, unless something depends on them. A migration
    applied on day one constrains every later decision about the schema.
-4. **Thinnest end-to-end path first.** One event type all the way through beats
-   three event types with no delivery.
+4. **Thinnest end-to-end path first.** One visible contour beats a catalogue
+   of geometry primitives that no renderer can consume.
 5. **Then whatever unblocks the most parallel work**, if any real parallelism
    exists.
 

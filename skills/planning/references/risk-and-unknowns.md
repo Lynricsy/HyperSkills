@@ -17,14 +17,14 @@ Unknowns behave differently and need different steps. Sort each one:
 
 | Kind | Example | What it gets |
 |---|---|---|
-| Answerable by reading | Does the event bus persist? What does the worker do on throw? | Nothing. Read it now, before planning. |
-| Answerable by running | Does the generated client still typecheck in the strict workspace? Does the migration apply cleanly? | An investigation step, first |
-| Decision | Immediate or digest? Which events qualify? | A question to the requester |
-| External | Do we have store credentials? What does compliance require? | A dependency with an owner and a date, outside the plan |
+| Answerable by reading | Does the raster reader expose missing cells? | Nothing. Read it now, before planning. |
+| Answerable by running | Does printing work without a display? | An investigation step, first |
+| Decision | Should users be able to edit the interval? | A question to the requester |
+| External | Is redistribution of the sample tiles allowed? | A dependency with an owner and date |
 | Genuinely unknowable now | How will this behave at ten times the volume? | A recorded risk with a trigger, not a step |
 
 The failure mode is filing an *answerable by reading* unknown as a risk. "Risk:
-the event bus may not be durable" is not a risk; it is a question with an
+the reader may discard the mask" is not a risk; it is a question with an
 answer sitting in the repository, and writing it as a risk means the plan was
 built without reading the code it changes.
 
@@ -38,17 +38,16 @@ The reason is arithmetic: everything built before an unknown is settled rests
 on a guess. If the guess was wrong, that work is redone — and the later the
 unknown is settled, the more work there is to redo.
 
-Worked example. The request says notifications must not double-send. The plan
-assumes the event bus supports at-least-once delivery with dedupe. That
-assumption underlies every step. Settling it costs twenty minutes of reading
-and one scratch script; deferring it until the delivery step means the schema,
-the writer and the handler are all built against the wrong model.
+A plan to reuse a preview component for headless printing assumes the
+component can run without a display. Try rendering one line without a
+window before committing to that design. Discovering a dependency on a GPU
+surface after implementing the entire print path would force a rewrite.
 
 The cheapest thing that answers it is rarely the full implementation. Order of
 preference:
 
 1. Read the code or the spec. Free.
-2. Run the existing tool and observe (`make typecheck` after a regeneration, a
+2. Run the existing tool and observe (an offscreen rendering probe, a
    migration on a scratch database, one command with `--dry-run`).
 3. A throwaway script that exercises the one behaviour in question.
 4. A prototype that gets deleted. Label it throwaway before starting, and say
@@ -64,18 +63,14 @@ An investigation step answers exactly one question and its deliverable is the
 answer, written down.
 
 ```markdown
-## Step 1 — Investigation: can the current stack meet no-double-send?
+## Step 1 — Investigation: can the preview renderer print headlessly?
 
-Question: with packages/events fire-and-forget in-process and services/worker
-retrying whole jobs, is there any handler-level arrangement that delivers each
-event exactly once?
-Do: read packages/events and services/worker. Write a scratch script that
-  emits an event, kills the process mid-handler, restarts, and reports whether
-  the event was delivered zero, one, or two times.
-Accept: a written answer with the observed counts. If the answer is no, step 2
-  becomes "outbox table" and steps 4-6 are re-planned before any are started.
-Timebox: stop after the counts are observed. Do not start building the outbox
-  inside this step.
+Question: does the renderer require a display server?
+Do: run its line-drawing example in the headless build environment and
+  inspect the resulting page, not just the process exit code.
+Accept: record the command, environment and whether the line is visible.
+  If not, split the renderer from the geometry before implementing print.
+Timebox: stop at the first conclusive result. Do not build the print path.
 ```
 
 Three properties make it a step rather than a detour:
@@ -91,9 +86,9 @@ Three properties make it a step rather than a detour:
 
 Recurring cases where twenty minutes up front routinely saves a rewrite:
 
-- **A generated artefact with multiple consumers.** Regenerate on a branch and
-  run the strictest consumer's typecheck. The answer is a number of errors,
-  which is the real size of the "just add an endpoint" task.
+- **A generated artefact with multiple consumers.** Regenerate in isolation
+  and check the most restrictive consumer. Count incompatible outputs
+  before estimating the migration.
 - **A migration on a forward-only tool.** Apply it to a scratch database and
   read the resulting shape. The shape has to be right the first time.
 - **A dependency upgrade.** Upgrade in isolation, build, run the suite. The
@@ -112,11 +107,11 @@ trigger:
 
 ```markdown
 ## Risks
-| # | Risk | If it happens | Trigger to act |
-|---|---|---|---|
-| R1 | Poll interval makes "instant" unacceptable | Move delivery onto a broker; steps 4-5 change | A user-visible latency complaint, or P95 above 60s |
-| R2 | Outbox table growth outpaces cleanup | Add a retention job; no step changes | Table above 10M rows |
-| R3 | Store credentials never arrive | Push stays a non-goal permanently | Not resolved by the time step 7 would start |
+| # | Risk | If it happens | Trigger to act | Owner |
+|---|---|---|---|---|
+| R1 | Labels overlap | Cull minor labels in preview | Dense tile shows collisions | preview maintainer |
+| R2 | Full tiles exceed device memory | Process in strips | Peak RSS above device limit | geometry lead |
+| R3 | Sample licence not cleared | Substitute synthetic terrain | Still unresolved at packaging | data owner |
 ```
 
 The trigger column is what makes the table useful later. A risk without a
@@ -133,12 +128,9 @@ manageable is the blast radius, so record that and not a likelihood:
 
 ```markdown
 ## Assumptions
-A1. Support's three named event types are the whole of "important".
-    — if false: R2 changes, steps 4 and 6 grow one handler each. Cheap.
-A2. In-app only for v1. — if false: step 6 is replaced and a channel
-    abstraction becomes a prerequisite for steps 4-6. Expensive; this is the
-    assumption to confirm first.
-A3. Timestamps are UTC, formatted client-side. — if false: step 7 only.
+A1. Source elevations are metres. If false, normalise in the reader.
+A2. One palette is enough. If false, add style controls to the preview.
+A3. Printed pages are monochrome. If false, revisit the print tests.
 ```
 
 Sorting assumptions by blast radius tells you which one to spend a question on.
@@ -155,8 +147,8 @@ Where an unknown blocks a specific sentence rather than the whole plan, mark it
 in place:
 
 ```markdown
-Do: deliver through `services/mailer` with a per-recipient rate cap of
-[NEEDS CLARIFICATION: cap value — support has the complaint data].
+Do: label major contours at intervals of
+[NEEDS CLARIFICATION: spacing in metres — survey lead to confirm].
 ```
 
 Two reasons in-place markers beat a separate open-questions list: the unknown

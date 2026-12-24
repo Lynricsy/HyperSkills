@@ -4,7 +4,7 @@ description: "Turns vague software requests into executable plans with dependenc
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -48,7 +48,7 @@ Not covered — do not answer from this skill:
 Each rule is an invariant; the clause after the dash is what violating it costs.
 
 1. A requirement is finished only when a third party can judge it true or
-   false — "instant but not spammy" cannot be, so it is built, then rejected.
+   false — "beautiful contours" is a preference, not a pass condition.
 2. Every requirement not stated by the requester is written down as an
    assumption, before decomposition — an unrecorded assumption is
    indistinguishable from a requirement until it proves wrong, and then the
@@ -87,8 +87,8 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
 12. A plan states where the work can be abandoned and the state it leaves.
     With forward-only migrations or an applied deploy, "revert the commit" is
     not a rollback, and mid-incident is the worst time to learn that.
-13. No placeholders in a finished plan: no TBD, no "add appropriate error
-    handling", no "write tests for the above", no "similar to step N", no
+13. No placeholders in a finished plan: no TBD, no "polish it", no
+    "add coverage later", no "repeat the usual process", no
     reference to a type no step defines — each defers a decision onto the
     executor at the moment they have the least context. The opposite failure
     is a transcript: a code step carries the file, the exact signature and
@@ -242,7 +242,7 @@ exist; "and" in a step title; a requirement quoted from the request verbatim
 because it resisted rephrasing; an assumption you noticed and did not write
 down; a parallel claim with no argument; a rollback described as "revert the
 commit" over a forward-only migration; a progress report with no command
-output in it; a definition of done that mentions how the team feels.
+output in it; a definition of done based on a subjective impression.
 
 ## Topic router
 
@@ -331,25 +331,18 @@ Verdict: executable | executable after the fixes below | not executable
 Worked example:
 
 ```
-## docs/plans/2026-08-notifications.md
+## design/terrain-print.md
 
-Verdict: not executable
+## Findings
 
-docs/plans/2026-08-notifications.md:9 - Task 1: targets services/notifier/,
-which does not exist in this repository.
-  Fails as: the first step's executor stops to invent a service boundary the
-  plan never decided, and every later step's paths are guesses.
-  Fix: state whether the notifier is a new service or lives inside
-  services/mailer/, and name the files either way.
+design/terrain-print.md:27 - The acceptance check compares only the file size.
+  Fails as: a blank page padded with metadata can pass the check.
+  Fix: render the known peak fixture and check the labelled contour at 640 m.
 
-docs/plans/2026-08-notifications.md:5 - "All tasks are independent and can be
-worked in parallel": false.
-  Fails as: Task 2 calls GET /notifications, which Task 3 creates. Whoever
-  takes Task 2 first writes against an endpoint that does not exist.
-  Fix: make the OpenAPI change its own step, freeze it, and mark Tasks 2 and 3
-  as its dependents.
+design/terrain-print.md:34 - The preview uses metres while the print legend uses feet.
+  Fails as: the same point has different elevations in the two views.
+  Fix: use the unit selected in the document for both legends.
 
 ## Missing
-Nothing covers the retrievability requirement from the request, so the plan
-can be fully executed and still fail acceptance.
+No step tests the behaviour of a tile with no elevation data.
 ```

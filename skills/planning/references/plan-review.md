@@ -50,14 +50,14 @@ that column for is a preference, not a defect — drop it.
 | Step has no acceptance command | It can never be finished, only abandoned; it gets reported done when someone stops looking |
 | Acceptance command is not the repository's own | The first command fails, and the plan's credibility goes with it |
 | Acceptance has a command but no expected output | Any output is accepted, including a skipped suite or a passing run of the wrong file |
-| "Run tests" or "write tests for the above" as a step | No behaviour named, no seam, no assertion; whatever gets written is unrelated to the requirement |
+| "Check the output" or "improve coverage" as a step | No behaviour named, no seam, no assertion; whatever gets written is unrelated to the requirement |
 | Dependencies not stated | The consumer is built first and has nothing to call |
 | Blanket "all tasks are parallel" | The undeclared dependency becomes a merge conflict or a red build in someone else's workspace |
 | Parallel consumers of an unfrozen contract | Both sides land, disagree, and one is rewritten |
 | No non-goals | Every adjacent good idea is arguably in scope; the plan grows and the request stays unfinished |
-| No rollback point, or "revert the commit" over a forward-only migration | Discovered mid-incident, when there is no time to work it out |
+| No rollback point, or no recovery path for existing file versions | Discovered mid-incident, when there is no time to work it out |
 | No assumptions recorded | The plan's premises are invisible until one is wrong, and then the blast radius is unknown |
-| Placeholder text (TBD, "appropriate error handling", "similar to step N") | The decision lands on the executor at the moment they have the least context |
+| Placeholder text (TBD, "make it robust", "as before") | The decision lands on the executor at the moment they have the least context |
 | A step that consumes a signature no step produces | Integration fails on a name, and nobody can tell which side is wrong |
 | Mismatched names between produces and consumes | Same, but later, and it looks like a bug in working code |
 | A step spanning two subsystems with no reason given | Cannot be partially approved, and a failure cannot be localised |

@@ -37,13 +37,9 @@ Each entry point has a recognisable phrase and a specific response.
 | Requirement inflation | "Obviously it should also handle…" | Back to clarification. This is a new requirement, not a detail. |
 | Fixing what you noticed | "This other bug is right there" | Record it as a finding. Fixing it inside this plan makes the diff unreviewable. |
 
-The riskiest is migration by opportunity, because it looks like completion. A
-plan that builds a new notification pipeline and *also* moves four existing
-billing receipt templates onto it has doubled its blast radius: the new
-pipeline is unproven, and the thing now riding on it is transactional money
-mail. The correct sequencing is obvious once stated — prove the pipeline on the
-new low-stakes traffic, migrate the high-stakes traffic later, as its own
-plan with its own rollback.
+Migration by opportunity can look like completion. A new hillshade renderer
+need not take over every existing map style. Prove it on a single layer;
+treat converting saved styles as separate work with its own rollback.
 
 ## The definition-drift test
 
@@ -53,21 +49,18 @@ added to the plan; the meaning of an existing term grows.
 Ask, for each key term: is it being used with exactly the meaning it had when
 the requirements were agreed?
 
-- "Notify users" agreed as in-app, now being built as in-app plus email plus
-  push. Same sentence, three times the work.
-- "Important events" agreed as three named types, now "any domain event".
-- "Retrievable" agreed as a list of what was sent, now an immutable audit log
-  with a retention policy.
-- "Works on mobile" agreed as the list renders, now push notifications with
-  device-token lifecycle and store review.
+- "Overlay" agreed as a preview, now also a vector export.
+- "Label" agreed as a number, now a multilingual annotation editor.
+- "Offline" agreed as reading local tiles, now a cache synchronisation system.
+- "Printable" agreed as a single page, now a tiled poster layout.
 
 The tell is that the requirement text has not changed while the estimate has.
 When a term's meaning has drifted, pin it in the requirements with an explicit
 definition and a non-goal for the excluded readings:
 
 ```markdown
-R2. "Important event" means exactly: plan changed, invoice failed, member
-    invited. Any other event type is a non-goal for this round.
+R2. "Label" means a numeric elevation with its unit. Free-form annotations
+    and editing tools are outside this round.
 ```
 
 ## Creep that arrives in a comment
@@ -82,27 +75,21 @@ Handle each explicitly, in one of three ways:
 - **Deferred**, named in the non-goals, with where it goes instead.
 - **Declined**, with a reason, visible to the person who asked.
 
-What does not work is treating a comment as context. "This should work for the
-mobile app too" either changes the plan or is a non-goal; there is no third
-state in which it has been dealt with.
-
-Where two comments conflict — one asking for an extra channel, another asking
-to keep it small — surface the conflict rather than averaging it. Averaging
-produces a plan that satisfies neither and that both reviewers will reject.
+Treat "include a scale bar" as a proposed change, not background context.
+Record its disposition. If another reviewer wants a borderless image with
+no annotations, surface the conflict instead of silently picking a side.
 
 ## Creep that arrives as a shortcut
 
 Some creep is created by taking a shortcut rather than by adding a feature. It
 does not look like extra scope; it looks like less work.
 
-- Hand-writing a request against a generated client because regenerating breaks
-  a consumer. The regeneration is still owed, the consumer's errors are still
-  owed, and now there is a second source of truth to remove as well.
-- Adding a table column with a shape that differs from the plan because it was
-  faster, on a forward-only migration tool. Every consumer is now planned
-  against the wrong shape and the schema cannot be reverted.
-- Wrapping a handler in a retry instead of making delivery durable. The
-  original requirement is unmet and a duplicate-delivery bug has been added.
+- Painting labels directly onto source tiles to avoid adding a preview
+  layer. The editor now needs a way to recover the original pixels.
+- Hard-coding one survey's projection to avoid implementing the transform.
+  Every other survey will render at the wrong scale.
+- Replacing missing cells with zero. A gap becomes a fictitious valley,
+  and correcting the terrain now requires recovering the original mask.
 
 Each converts a blocked step into a silent debt plus a new defect. The response
 is the same: the shortcut is recorded as a divergence, the owed work is added
@@ -116,8 +103,8 @@ wrong plan. Losing it is a real cost, so:
 
 1. Write it down where the project keeps such things — a follow-up section in
    the plan, a findings list, the issue tracker.
-2. Say what triggers it: "after the pipeline has run for a cycle without
-   duplicate reports", "when a second channel is actually requested".
+2. Name the trigger: "when a second palette is requested" or "after field
+   testing confirms the print size".
 3. Leave it.
 
 A findings list at the end of a plan is the cheapest version of this and
@@ -125,10 +112,9 @@ usually enough:
 
 ```markdown
 ## Findings — not in this plan
-- services/mailer has no send log. Blocks any retry or audit story; needed if
-  email becomes a channel. No step here depends on it.
-- packages/events has no dead-letter path. Every consumer will hit this;
-  worth its own decision record.
+- Pixel snapping differs between preview and print. Investigate if the
+  field trial shows broken lines.
+- Cached hillshade tiles have no expiry. Address before adding live data.
 ```
 
 Findings do not need acceptance criteria or a rollback point. That is the point

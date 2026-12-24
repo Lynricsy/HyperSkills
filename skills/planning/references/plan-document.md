@@ -45,20 +45,19 @@ beside an existing one costs more than the question.
 ## Header and global constraints
 
 ```markdown
-# Notifications v1 — plan
+# Terrain contours — plan
 
-Goal: users see an in-app notification for three qualifying events within 60s.
-Approach: outbox table written in the triggering transaction; poller in
-services/worker delivers; web reads through the generated client.
-Requirements: docs/plans/2026-09-notifications-requirements.md
-Decision record: docs/adr/adr-0010-notification-outbox.md
+Goal: draw a labelled contour at each selected elevation on a local map.
+Approach: mask the raster, trace polylines in tile coordinates, then project
+  them separately for preview and print.
+Requirements: design/terrain-brief.md
+Decision record: design/decisions/0042-tile-coordinates.md
 Rollback point: after step 3. See below.
 
 ## Global constraints
-- Node 22 (the worker's runtime floor; the repo's CI matrix pins it).
-- No new infrastructure this cycle.
-- `openapi.yaml` is the only source of API shape; never hand-write a request.
-- Enterprise sends must remain retrievable — do not delete outbox rows.
+- No network access in the field.
+- Use the existing raster reader and palette.
+- Preview and print must agree on elevation units.
 ```
 
 Global constraints are the project-wide bounds every step inherits: version
@@ -74,10 +73,9 @@ reviewed, only obeyed.
 
 ```markdown
 ## Non-goals
-- Push notifications. Needs store credentials nobody has; deferred, not dropped.
-- Email delivery. services/mailer stays as it is; no step touches it.
-- The 7-year retention send log. Separate capability, its own plan.
-- Digest/batching. Requires a scheduler; revisit if "too spammy" is reported.
+- Vector export: separate capability, revisit with the survey interchange work.
+- Online map overlays: incompatible with field use.
+- Custom palettes: deferred until the built-in palette is tested outdoors.
 ```
 
 Each non-goal says where the thing went: deferred, separate plan, or dropped
@@ -93,19 +91,16 @@ called out as outside it.
 State where work can stop, and what state stopping leaves behind. Two things
 make this non-obvious and both are common:
 
-- **Forward-only migrations.** Reverting the deploy does not revert the schema.
-  If the plan applies a migration in step 2, then from step 2 onward the
-  rollback is "a new forward migration", not "revert".
-- **Anything already released or applied to a shared environment.** Once the
-  generated client has landed in a consumer, rolling back the producer breaks
-  the consumer.
+- **Forward-only migrations.** Code and database schema have independent
+  lifecycles. Record the corrective migration needed to undo a schema change.
+- **Anything already released or applied to a shared environment.** Once a
+  file in the new format has been saved, removing support for it strands
+  whoever saved that file.
 
 ```markdown
-Rollback point: after step 3 the outbox exists but nothing reads it, which is
-inert and safe to leave. From step 4 on, rollback means a forward migration
-dropping the table (db/migrations is forward-only; adr-0009) plus reverting the
-poller. Do not stop between steps 5 and 6: web would call an endpoint that has
-been removed from openapi.yaml.
+Rollback point: after step 3, the geometry library is present but the overlay
+is disabled. From step 4, disable the overlay before removing the renderer.
+Keep the reader for saved map files that refer to a contour layer.
 ```
 
 ## The step block
@@ -113,22 +108,18 @@ been removed from openapi.yaml.
 One block per step, in dependency order.
 
 ```markdown
-## Step 4 — Outbox poller in the worker
+## Step 4 — Draw a contour in the preview
 
-Depends on: step 3 (the table and its writer must exist).
+Depends on: step 3 (tile coordinates agreed).
 Files:
-  create services/worker/jobs/deliver-notifications.ts
-  create services/worker/jobs/deliver-notifications.test.ts
-  modify services/worker/index.ts  (register the job)
-Consumes: `claimOutboxBatch(limit: number): Promise<OutboxRow[]>` and
-  `markDelivered(id: string): Promise<void>` from step 3.
-Produces: nothing other steps import.
-Do: claim a batch, deliver each row, mark it delivered in the same
-  transaction as the delivery record. On throw, leave the row unclaimed so the
-  next tick retries it; never mark a row delivered before the write succeeds.
-Accept: `make test-one FILE=services/worker/jobs/deliver-notifications.test.ts`
-  → passes, including the case where delivery throws and the row stays
-  claimable. Then `make test` → full suite green.
+  create preview/contours.py and tests/test_overlay.py
+  modify preview/layers.py (register the renderer)
+Consumes: `Polyline(level_m: float, points: tuple[Point, ...])` from step 3.
+Produces: `draw_contour(canvas: Canvas, line: Polyline) -> None`.
+Do: project the points with the existing tile transform. Clip to the
+  viewport; draw nothing for an empty path.
+Accept: `pytest -q tests/test_overlay.py` passes, including the known slope
+  at 640 m and an empty path that leaves the canvas unchanged.
 ```
 
 Sizing: a step is the smallest unit that carries its own acceptance check and
@@ -151,7 +142,7 @@ separately, and the one most often omitted.
 The executor of step 6 sees step 6. Without *produces* on step 3 they invent a
 name, and the integration fails on a rename rather than on anything real. This
 is also where a plan's internal contradictions become visible: if step 3
-produces `markDelivered(id)` and step 6 consumes `markSent(row)`, writing both
+produces `project(point)` and step 6 consumes `project_line(path)`, writing both
 blocks makes the mismatch impossible to miss.
 
 Keep the types identical across blocks, character for character. `clearLayers()`
@@ -176,8 +167,8 @@ Some steps are not test-shaped. They still get a command:
 
 | Step kind | Acceptance |
 |---|---|
-| Schema change | `make migrate` on a scratch database, then a query showing the new shape |
-| Interface change | `make client && make typecheck` → 0 errors across all workspaces |
+| Schema change | apply to a scratch database, then query the resulting columns and types |
+| Interface change | `mypy terrain preview` → no errors in either package |
 | Dependency upgrade | build and full suite green, plus the specific behaviour the upgrade was for |
 | Config or CI change | the pipeline run, or the tool's own validate/dry-run subcommand |
 | Deletion | full suite green plus a search proving no remaining references |
@@ -198,8 +189,9 @@ A declared-twice identifier means two different things share a name, and every
 citation of it is now ambiguous. This is mechanically checkable:
 
 ```bash
-# Declarations in table rows must be unique.
-grep -oE '\| (TASK|GOAL)-[0-9]+ \|' "$PLAN" \
+# Declarations in table rows must be unique. Anchored to the first column, so a
+# "depends on" cell that cites a task is not counted as declaring it again.
+grep -oE '^\| (TASK|GOAL)-[0-9]+ \|' "$PLAN" \
   | sed -E 's/.*((TASK|GOAL)-[0-9]+).*/\1/' | sort | uniq -d
 
 # Declarations in bullet lines must be unique.
@@ -219,14 +211,14 @@ Each of these is a decision deferred onto the executor at the moment they have
 the least context. In a finished plan they are defects, not shorthand:
 
 - `TBD`, `TODO`, "details to follow", "fill in during implementation"
-- "Add appropriate error handling", "add validation", "handle edge cases" —
+- "Recover cleanly", "validate input", "handle edge cases" —
   which cases, and what happens in each
-- "Write tests for the above" — which behaviour, at which seam, asserting what
-- "Similar to step N" — repeat it; steps are read out of order
+- "Increase coverage" — which behaviour, at which seam, asserting what
+- "As before" — repeat it; steps are read out of order
 - A step that says what to do without saying how, where the how is the
   difficult part
 - A reference to a type, function or table that no step creates
-- A command with a placeholder argument (`make test-one FILE=<...>`) left
+- A command with a placeholder argument (`pytest <path>`) left
   unfilled
 
 ## No transcripts
