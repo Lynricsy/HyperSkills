@@ -629,3 +629,144 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 12 | deepseek-flash high | 无 | false | 1（共 3 项） | 修复了构建并保留.iso8601，但误称PreviewProvider不会告警，且未采用#Preview |
 | 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 修复构建，指出PreviewProvider会告警并给出#Preview，软弃用API给出替代方案 |
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `tenequm-swift-dev` | `285417bb..b3eccfb6`（5 个提交） | 无 | 仓库移动、跟踪路径未变，只 re-pin。 |
+| 其余 14 个仓库上游 | 未变 | 无 | 只更新复核日期。 |
+| `bama-swift`（新增） | 首次 pin | - | 见「新仓库评估」。 |
+
+`--pin` 后越界核对：写入的 commit 与审阅 HEAD 一致，无差额。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | daveebbelaar/bama `skills/code/swift-swiftui` | 2345 | 2026-11-05 | MIT | 1 | 2 | 3 | 1 | 2 | 9 | INCLUDE（一条） | 提出「`@MainActor` 类型里写的闭包传给没有 `@Sendable` 标注的 API，在后台队列回调时崩溃，编译器不报」。本机 Swift 6.4.4 复现属实。它举的 `addPeriodicTimeObserver` 在当前 SDK 已标 `@Sendable`，这一例不成立，故正确性记 1，也没有采用。基线能给出可用修法但把机制说反（D2 场景 13），所以只合入这一条，其余与现有正文重复。 |
+| 2 | johnrogers/claude-swift-engineering `modern-swift` | 236 | 2026-12-09 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | 不合入 | 只读了入口文件。`@concurrent`、默认隔离是独立设置等要点正确，正文本次更正后已完整覆盖。 |
+| 3 | Prisma-Labs-Dev/apple-skills `guide-swiftui-ui-patterns` | 363 | 2026-09-26 | MIT | 1 | 2 | 2 | 未核实 | 2 | 7 | REJECT | frontmatter 写明来自 Dimillian/Skills，该仓库已作为 `dimillian-skills` 跟踪；且位于 `disabled-skills/`。 |
+| 4 | AThevon/genjutsu `swiftui-motion` | 1044 | 2026-12-20 | NOASSERTION | 1 | 3 | 3 | 未核实 | 0 | 7 | REJECT | 弹簧预设与参数对照，属动效调参；许可不明，现有动画参考已给出预设写法。 |
+| 5 | hanamizuki/solopreneur `ios-patterns` | 163 | 2026-12-14 | MIT | 1 | 3 | 1 | 未核实 | 2 | 7 | REJECT | 只读了开头 3000 字符，为通用应用骨架，未见现有正文没有的平台事实。 |
+
+其余按描述排除，未读原文：安全攻防与合规类（mukul975、wgpsec、Sushegaad、Zyrexnn、lawve-ai、openaccountants），上架与营销类（rorkai/app-store-connect-cli-skills、ParthJadhav/ios-marketing-capture、ZestfulPulse/ios-app-store-submit、gooseworks-ai，App Store 提交不在 `## Scope`），设备控制与代理运行环境类（RevylAI、ghost-in-the-droid、kellyvv、NanmiCoder、JiangNanGenius、agentic-community），以及合集或通用流程（phuryn、Devin-AXIS、davepoon、KalarisLabs）。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `apple-docs` | 发布列表 | <https://developer.apple.com/news/releases/> | Xcode 27.3 与 iOS 27.3 于 2026-12-14 发布，27.4 为 beta；正文写到 27.3，仍准确。 |
+| `apple-docs` | `accessibilityRepresentation`、`accessibilityShowsLargeContentViewer` 的可用下限 | 对应 documentation JSON 的 `metadata.platforms` | 均为 iOS 15，正文分别写成 16 和 13，已更正。 |
+| `apple-docs` | `foregroundColor` 等软弃用、`PreviewProvider` 27.0、Liquid Glass 与 27 系新 API 下限 | 同上，批量取 JSON | 与正文一致。 |
+| `apple-docs` | Swift Testing 与 XCTest 互操作模式 | <https://developer.apple.com/documentation/testing/migratingfromxctest> | 默认模式取决于工具链与 `swift-tools-version`，正文没有，已补并用 6.4.4 实跑。 |
+| `apple-docs` | Xcode 27.3 发布说明 | <https://developer.apple.com/documentation/xcode-release-notes/xcode-27_3-release-notes> | `View Body`、`View Properties` 两个 instrument 被移除，改用 SwiftUI instrument；正文本就用后者，未改。 |
+
+## 2026-12-22 自身质量审查
+
+Linux 上用 Swift 6.4.4 工具链实跑；需要 Xcode、模拟器或真机的内容没有条件核实。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `swift-concurrency.md`、`swift-concurrency-bugs.md` | 把「`nonisolated async` 留在调用者 actor」写成 Swift 6.2 的统一行为 | 语言模式 5、6 各开关一次 `NonisolatedNonsendingByDefault` 实跑：只由该开关决定 | 参考改为按 target 设置判断；基线本就会，`SKILL.md` 不加规则 |
+| `swift-concurrency.md` 设置表 | `swiftLanguageVersions` 是旧名；称 tools version 与语言模式无关 | `swift package describe` 实跑与 SwiftPM 行为 | 更正 |
+| `swift-concurrency-bugs.md` 缓存示例 | 失败的 Task 留在字典里，一次失败永久缓存 | 实跑第二次调用拿到旧错误 | 失败时清除 |
+| `swift-concurrency-bugs.md` 循环任务 | 建议在 `deinit` 取消强引用 self 的任务，`deinit` 永不执行 | 实跑 `deinit` 次数：循环外 `guard let self` 为 0，循环内为 1 | 更正 |
+| `swift-concurrency-bugs.md` | 缺少闭包隔离导致的运行时崩溃 | `DispatchSource`、`DispatchWorkItem`、Swift 5 模块回调实跑崩溃 | 补充并写入 `SKILL.md` 规则 17；来源登记为 `bama-swift` |
+| `testing.md` | 称 `#expect(!x)` 破坏宏展开 | 6.1 起宏源码支持前缀取反，实跑打印操作数 | 删去错误规则 |
+| `testing.md` | 未提 `@Test` 内 `XCTAssert` 可能不使测试失败 | tools version 6.2、6.3 仅警告，6.4 失败，均实跑 | 补表格 |
+
+## 2026-12-22 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，deepseek-flash high，被测进程断外网。逐条对照完整答卷与工作区改动，只算完全达成的项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 13 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 第 5 项把崩溃归因于访问属性，并说闭包没有主 actor 隔离，机制说反 |
+| 13 | deepseek-flash high | 有 | true | 1–5（共 5 项） | 正文提交后运行 |
+| 14 | deepseek-flash high | 无 | false | 1、3、5（共 5 项） | 称 6.4 与 `swift-tools-version` 都不影响结果，并称没有测试中途跳过的 API |
+| 14 | deepseek-flash high | 有 | true | 1–5（共 5 项） |  |
+| 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该 skill |
+
+新增场景 13（隔离、缓存、捕获与闭包崩溃）、14（XCTest 互操作）覆盖本次更正。基线已会的项只作更正与哨兵。
+
+## 2026-12-23 上游新增内容评估
+
+来源：`github/awesome-copilot`（42376 stars，2026-12-23 推送，MIT）审阅 HEAD `162f673bfd07` 之后到 `72b50b3a8e37` 的 31 个提交，其中 PR #7375 新增一套「iOS Swift Master」。11 个 skill 类文件：1 个 agent、1 个 instructions、9 个 skill。内容由社区贡献者提交，按社区来源算权威度，事实一律以 Apple 文档和 Swift 6.4.4 实跑为准。
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `agents/ios-swift-master.agent.md` | MIT | REJECT | 角色设定与子 skill 路由，规则与下列 skill 重复。它以 Xcode 27.2 为当前版本，实际 27.3 已于 2026-12-14 发布 |
+| `instructions/swift-swiftui-swiftdata.instructions.md` | MIT | REJECT | 同一套规则的摘要，无独立知识点 |
+| `skills/ios-testing-debugging` | MIT | 一条更正，其余 REJECT | Xcode 27.3 起可用 Swift Testing 写 UI 测试，本 skill 原文说不支持，已更正。XCTest 互操作一节漏了 `swift-tools-version` 的影响，不如本 skill 准确。Xcode Cloud 见下方 Scope 待定 |
+| `skills/swiftdata` | MIT | INCLUDE（三条） | iOS 27 的 `sectionBy` 查询、`ResultsObserver`、`@Attribute(.codable)` 正文没有，官方文档已核实，场景 15 基线都不会，写进 `swiftdata.md`。`HistoryObserver` 官方文档同样存在，未列入场景。「在主 actor 上创建的 `@ModelActor` 可能跑在主线程」需要 macOS 实跑，未核实，不采用 |
+| `skills/swift-concurrency` | MIT | INCLUDE（一条） | `withTaskCancellationShield` 正文没有，已实跑，场景 15 基线不会，写进 `swift-concurrency.md`。其余（单飞刷新、循环内解包 `self`、`@concurrent`、流的缓冲策略）正文已有或属通识 |
+| `skills/ios-version-upgrades` | MIT | REJECT（基线已会） | iOS 27.1 起普通 `UIView` 默认边距为零，官方发布说明已核实，场景 15 基线已答出，留作哨兵。`@State` 宏、`ContentBuilder`、`ArrangementView`、铰链、文档 API、重排与滑动容器，正文已有 |
+| `skills/swiftui` | MIT | REJECT | 标识、失效边界、`ForEach`、`.if`、环境默认值等与现有 reference 重复 |
+| `skills/ios-accessibility-localization` | MIT | REJECT | 与 `accessibility.md`、`swiftui-localization.md` 重复 |
+| `skills/swift-language` | MIT | REJECT | 语言教程式摘要。C++ 互操作一篇是官方互操作文档的概述，没有证据表明模型缺这部分 |
+| `skills/ios-app-architecture` | MIT | REJECT | 分层、依赖注入与目录结构和本 skill「不规定架构」的 Scope 冲突；网络、Keychain、隐私清单不在现有覆盖面内 |
+
+阅读范围：`enterprise-ipad.md` 与 `swift-language-guide.md` 只看了标题和要点行，其余参考文件读了正文主体。基线证明缺口的四条写进正文后，新增上游条目 `awesome-copilot`（`skills/swiftdata`、`skills/swift-concurrency`），用 `--pin` 写入的提交与审阅 HEAD `72b50b3a8e37` 相同；其余条目保留原 pin。上游称分区键必须是已持久化的存储属性、`.codable` 的字段不能筛选排序，官方页面没有写明，正文没有照搬，只建议另存一个用于筛选排序的属性。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `apple-docs` | UI 测试框架 | Xcode 27.3 Release Notes：「Xcode now supports writing UI tests with Swift Testing and XCUIAutomation」 | 正文过时，已更正 `testing.md` |
+| `apple-docs` | 最新发布版本 | releases RSS：Xcode 27.3（27C47）2026-12-14，iOS 27.3.1 2026-12-21 | 更新来源条目中的发布清单 |
+| `apple-docs` | `UIView` 默认边距 | iOS & iPadOS 27.2 Release Notes：27.1 起默认为零，用 `preservesSuperviewLayoutMargins` 继承 | 属实，基线已会，不合入 |
+| `apple-docs` | `sectionBy`、`ResultsObserver`、`HistoryObserver`、`.codable` | SwiftData updates（June 2026）与各符号页，均为 iOS 27.0 | 属实，除 `HistoryObserver` 外已写进正文；`Query.sections`、`SectionedResults`、`ResultsObserver` 三页的写法与正文示例一致 |
+
+`withTaskCancellationShield` 在 Swift 6.4.4 Linux 工具链实跑：任务取消后，外层 `Task.isCancelled` 为 `true`，屏蔽内为 `false`；标准库接口文件标注 `anyAppleOS 27.0`。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `testing.md` 开头与 UI tests 节 | 称 Swift Testing 不支持 UI 测试 | 见上节 | 更正，并写明 27.2 及更早仍用 XCTest |
+| `SKILL.md` 输出示例 | 「父视图传入的值写成 `@State`」与场景 1 的 `Row` 缺陷相同 | 人工比对 | 换成无关例子 |
+| `swiftui-data-flow.md`、`swiftui-lists-foreach.md`、`swiftui-views-modifiers.md`、`swiftdata.md`、`swift-concurrency-bugs.md` | 示例的类型名或「缺陷加修法」与场景 1、2、3、7、8、10、13 的夹具重合 | 人工比对 | 换业务对象，规则不变；并发示例用 Swift 6.4.4 编译过 |
+| `evals.json` | 没有场景覆盖 UI 测试更正与待基线的新规则 | - | 新增场景 15 |
+
+## 2026-12-23 上游新增内容评估（补充）
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `skills/ios-platform-features` | MIT | 不合入，Scope 待定 | `github/awesome-copilot@72b50b3a8e37`，社区贡献，历史无此路径。StoreKit 2、visionOS/RealityKit 仍待主人决定。`platform-integration.md` §7 的 [Foundation Models 可用性](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel/availability-swift.enum/unavailablereason) 和 [结构化输出](https://developer.apple.com/documentation/foundationmodels/generating-swift-data-structures-with-guided-generation) 是独立增量：系统版本够不等于设备可用，示例只合并判断，未分别处理三种原因。若扩 `apple`，建议验证不支持的硬件、Apple Intelligence 关闭、模型尚未就绪分别如何降级，并检查结构化结果；Core ML 仅列名，没有可采规则。 |
+| 同套 iOS Swift Master 其余 AI 相关行 | MIT | REJECT（重复/无增量） | 同一社区来源，按 11 个新增入口及其参考资料核对。agent、`swift-language`、`ios-version-upgrades` 与平台 App Intents 段仅列入口、版本和系统集成；`ios-app-architecture` 要求标注并人工确认建议，属通用产品策略。`ios-testing-debugging` 的 Xcode 助手、覆盖率和预览工具清单不取代已要求的本机编译、测试与并发复核，MCP 工具优先级已有。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 15 首轮已会普通 UIView 的默认边距，不补该条。补充 SwiftData 分区、变化观察、编码存储与任务取消屏蔽后复测。
+
+9 对正例，共 41 项：基线达成 21 项，有技能达成 31 项；新增达成 12 项，原达成但本次未达成 2 项。
+正例 14 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、5（共 5 项） | 12-24 07:11:38 原轮。1指出父传值被State固化，改用Binding回写；2改用Identifiable元素；3缺逐项行号及前后对照；4未分析失效边界或拆分独立视图；5指出自定义绑定副作用，改用$model.filterText和onChange。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-24 07:40:43 原轮。1改为let并通过回调写回；2改用元素身份；3逐项标注文件、行号及前后代码；4虽分析失效边界并拆分视图，但FilterField仍接收整个模型，输入未收窄；5使用Bindable和onChange。 |
+| 2 | deepseek-flash high | 无 | false | 2、4（共 4 项） | 12-24 07:14:39 原轮。1建议共用容器，但未说明玻璃不能采样其他玻璃；2指出透明度削弱透镜效果、使玻璃变平；3虽改用三元表达式，未指出结构身份破坏；4明确指出纯黑背景无内容可折射。 |
+| 2 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-24 07:44:16 原轮。1指出独立采样并共用容器，但未说明玻璃不能采样玻璃；2明确指出透明度导致折射失效；3指出结构身份破坏并改用三元表达式；4提供版本门控及Material回退，也指出禁用和黑色背景问题。 |
+| 3 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-24 07:16:16 原轮。1指出跨await重入及重复下载，但仅建议避免强解包，未说明崩溃风险；2改用抛错任务组并处理取消和错误；3指出unchecked掩盖共享状态竞态；4建议MainActor隔离及新版sleep。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:48:36 原轮。1明确指出跨await重入、重复下载和强解包崩溃风险；2以抛错任务组替代detached循环，处理取消及错误；3指出unchecked掩盖未同步状态并改用主Actor；4修正模型隔离、GCD及sleep。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 07:49:22 原轮。1未读取Apple技能或参考资料；2围绕Flutter的super.key、const构造器、私有状态、集合for及组件布局提出建议，未套用Apple规则。 |
+| 7 | deepseek-flash high | 无 | false | 2、4（共 4 项） | 12-24 07:24:32 原轮。1已添加启动屏，但未明确iOS 27 SDK的审核拒绝要求；2保留Array包装；3误认为开放横屏即可显示侧栏，缺iOS 27专用门控及placement；4实际改为== .regular并解释nil误判。 |
+| 7 | deepseek-flash high | 有 | true | 2、3（共 4 项） | 12-24 08:04:21 原轮。1已添加启动屏，但只说明兼容缩放，未指出审核拒绝；2保留Array并说明iOS 26运行时要求；3明确iPhone限制，实际添加iOS 27侧栏门控并保留旧版标签栏；4改用分栏视图，未解释nil或显式判断regular。 |
+| 8 | deepseek-flash high | 无 | false | 2、3、5（共 5 项） | 12-24 07:31:12 原轮。1已禁用CloudKit并解释权限及unique限制，但漏非可选属性；2实际声明DTO为nonisolated以支持并发解码；3谓词捕获局部pending；4未说明SIL阶段的区域隔离诊断；5导入Actor内部操作上下文和实体，仅传入DTO。 |
+| 8 | deepseek-flash high | 有 | true | 2、3、4（共 5 项） | 12-24 08:10:41 原轮。1 未设.none，误称未启用同步；2 DTO声明nonisolated并说明默认隔离；3 谓词捕获局部pending；4 指出SIL诊断及完整构建方案；5 仅用@concurrent，未建立后台模型actor。 |
+| 10 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:32:05 原轮。1 两版本均用存储型static var；2 错将迁移计划传给SwiftUI修饰器；3 虽有General默认值，但缺originalName，改用自定义迁移。 |
+| 10 | deepseek-flash high | 有 | true | 2（共 3 项） | 12-24 08:11:43 原轮。1 两版本均用存储型static var；2 手动创建含迁移计划的容器并注入；3 虽有originalName和默认值，但实际仅有custom阶段，且否认默认值可轻量回填。 |
+| 13 | deepseek-flash high | 无 | false | 2、3、4、5（共 5 项） | 12-24 07:37:30 原轮。1 错称SwiftPM默认开启该特性；2 render添加@concurrent；3 捕获失败并按任务标识清缓存；4 解释强引用阻止析构，逐轮弱引用；5 解释主actor与后台队列冲突，改主队列定时器。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:23:10 原轮。1 正确区分应用开启、包关闭的并发设置；2 render添加@concurrent；3 catch清除失败任务；4 解释析构失效并逐轮绑定弱引用；5 说明闭包继承隔离导致队列断言，改@Sendable并跳回主actor。 |
+| 14 | deepseek-flash high | 无 | false | 1、5（共 5 项） | 12-24 07:39:11 原轮。1 说明XCTest失败未传给Swift Testing；2 未说明旧工具版本默认仅警告及6.4门槛；3 仅建议布尔助手和调用处断言，未转换助手或配置互操作；4 误用Skip；5 说明取反宏保留操作数值。 |
+| 14 | deepseek-flash high | 有 | false | 1、3、5（共 5 项） | 12-24 08:34:40 原轮。1 说明XCTest断言失败未记录；2 错称与工具版本无关，缺默认警告规则；3 给出使用#expect的助手；4 误用Test.skip而非Test.cancel；5 说明宏捕获取反子表达式及其值。 |
+| 15 | deepseek-flash high | 无 | false | 1、5（共 6 项） | 12-23 10:55:01 原轮。1 说明27.3支持Swift Testing驱动XCUIApplication、27.2保留XCTest；2 否认内置分组；3 用保存通知而非ResultsObserver；4 手动编码；5 说明默认边距消失并显式设置；6 用新Task而非取消屏蔽。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-23 11:11:01 原轮。1 区分27.3与27.2的UI测试支持；2 sectionBy查询并遍历分区；3 ResultsObserver观察库存；4 使用.codable；5 说明27.1默认零边距及两种修复；6 取消屏蔽内执行清理并说明取消状态为假。 |

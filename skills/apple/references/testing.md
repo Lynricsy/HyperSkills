@@ -1,9 +1,9 @@
 # Testing
 
-Verified against: Swift 6.2 / Xcode 26 toolchain.
+Verified against: Swift 6.4.4 toolchain (Swift Testing 6.4.4); Xcode 27.3 release notes.
 
-Swift Testing for unit and integration tests; XCTest for UI tests, because Swift Testing
-does not support them.
+Swift Testing for unit and integration tests, and for new UI tests from Xcode 27.3. On an
+earlier Xcode, UI tests stay in XCTest.
 
 ## Contents
 
@@ -39,9 +39,8 @@ does not support them.
 
 - `#expect(condition)` records a failure and continues; `try #require(condition)` throws and
   stops the test. Use `#require` for preconditions whose failure makes the rest meaningless.
-- **Never negate with a leading bang inside an expectation.** `#expect(!isLoggedIn)` defeats
-  the macro's expansion and produces an unhelpful failure message. Write
-  `#expect(isLoggedIn == false)`.
+- `#expect(!isLoggedIn)` is fine: the macro expands through the negation and prints the operand.
+  Do not rewrite it to `== false`.
 - `try #require(optional)` unwraps, replacing `XCTUnwrap`.
 - `Issue.record("…")` is the manual failure, replacing `XCTFail`.
 - `withKnownIssue { }` asserts that a failure *does* occur and fails when it does not — for
@@ -133,7 +132,7 @@ Do **not** rewrite existing XCTest suites unless asked. When asked:
 | XCTest | Swift Testing |
 |---|---|
 | `XCTAssertEqual(a, b)` | `#expect(a == b)` |
-| `XCTAssertTrue(x)` / `XCTAssertFalse(x)` | `#expect(x)` / `#expect(x == false)` |
+| `XCTAssertTrue(x)` / `XCTAssertFalse(x)` | `#expect(x)` / `#expect(!x)` |
 | `XCTAssertLessThan(a, b)` | `#expect(a < b)` |
 | `XCTAssertIdentical(a, b)` | `#expect(a === b)` |
 | `XCTAssertThrowsError` | `#expect(throws:)` |
@@ -141,7 +140,20 @@ Do **not** rewrite existing XCTest suites unless asked. When asked:
 | `XCTFail("m")` | `Issue.record("m")` |
 | `XCTestExpectation` + `wait` | `await confirmation { }` |
 | `setUp` / `tearDown` | `init()` / `deinit` |
-| `XCTSkip` | `.enabled(if:)` / `.disabled(…)` |
+| `XCTSkip` | `.enabled(if:)` / `.disabled(…)` when known up front; `try Test.cancel("reason")` from inside a running test (Swift 6.3+) |
+
+**Shared helpers that still call `XCTAssert…` are the trap.** Reached from a `@Test`, their
+failures depend on the toolchain and on the package's `swift-tools-version`:
+
+| Toolchain | Tools version | `XCTAssert…` failing inside a `@Test` |
+|---|---|---|
+| before 6.4 | any | ignored — the test passes silently |
+| 6.4+ | below 6.4 | a warning; the test still passes |
+| 6.4+ | 6.4+ | fails the test |
+
+Convert helpers to `#expect` before the tests that use them (on 6.4+ `#expect` also reports inside
+an `XCTestCase`). Until then run CI with `SWIFT_TESTING_XCTEST_INTEROP_MODE=complete` on a 6.4+
+toolchain. `[verified]`
 
 Convert in this order: keep the same type names (class to struct) and the same test methods
 (drop the `test` prefix, add `@Test`), swap assertions for expectations, then look for
@@ -150,8 +162,11 @@ traits last.
 
 ## UI tests
 
-Swift Testing does not support UI tests. `XCUIApplication` and `XCTestCase` remain the tool
-there, and that is not a legacy choice.
+Xcode 27.3 is the first release that supports UI tests written with Swift Testing: import
+`Testing` and `XCUIAutomation`, and drive `XCUIApplication` from a `@Test`. On Xcode 27.2 and
+earlier, `XCUIApplication` in an `XCTestCase` is the only supported form, so check the Xcode
+version on CI as well as locally. Existing XCTest UI suites keep working; do not rewrite them
+just for this.
 
 UI tests are slow and flaky relative to unit tests. Use them only for what genuinely cannot
 be covered lower down: navigation flows across screens, system-integration surfaces such as

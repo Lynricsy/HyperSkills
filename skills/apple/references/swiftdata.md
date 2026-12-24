@@ -1,6 +1,6 @@
 # SwiftData
 
-Verified against: iOS 26.6 SDK.
+Verified against: iOS 26.6 SDK; iOS 27 items against Apple's documentation.
 
 Failure modes that compile cleanly. Several of these crash at runtime rather than at build
 time, which is why they survive in generated code.
@@ -27,6 +27,11 @@ time, which is why they survive in generated code.
 - `@Attribute(.externalStorage)` is a *hint*, applies only to `Data`, and SwiftData decides.
 - Enum properties must conform to `Codable`. Enums with associated values do work, despite
   frequent claims to the contrary.
+- A `Codable` type you do not own is stored with `@Attribute(.codable)` from iOS 27, for
+  example `@Attribute(.codable) var currency: Locale.Currency`. SwiftData then saves the
+  type's encoded representation, so it needs no wrapper struct and no hand-encoded `Data`
+  property. Treat the value as opaque: keep a separate stored property for anything you
+  filter or sort on. `[official]`
 - `#Unique` appears **once** per model, inside the class. Multiple constraints go in one
   macro as separate key-path arrays: `#Unique<Foo>([\.email], [\.username])`.
 - Put an explicit migration schema in place even for lightweight migrations. Retrofitting
@@ -65,7 +70,35 @@ time, which is why they survive in generated code.
 ## Queries and fetching
 
 - `@Query` works **only inside SwiftUI views**. In a model or service, use
-  `modelContext.fetch(FetchDescriptor<T>())`.
+  `modelContext.fetch(FetchDescriptor<T>())` for a one-off read.
+- For results that must stay current outside a view, use `ResultsObserver` (iOS 27), not a
+  timer or repeated fetches. It is `Observable` and picks up changes from its own context,
+  other contexts of the container, other processes and CloudKit. The second type parameter
+  is the section title, `Never` when unsectioned: `[official]`
+
+  ```swift
+  let unread = try ResultsObserver<Message, Never>(
+      filterBy: #Predicate { !$0.isRead },
+      modelContext: context
+  )
+  // unread.results.count
+  ```
+- To group a list, let the query section it (iOS 27) instead of building a dictionary in
+  `body`. `sectionBy:` takes a `String` or `String?` key path; `nil` lands in the section
+  titled `""`. `[official]`
+
+  ```swift
+  @Query(sort: \Recipe.title, sectionBy: \Recipe.course)
+  private var recipes: SectionedResults<Recipe, String>
+
+  ForEach(recipes) { section in
+      Section(section.title) {
+          ForEach(section) { RecipeRow(recipe: $0) }
+      }
+  }
+  ```
+
+  A property typed `[Recipe]` still works; its sections are at `_recipes.sections`.
 - `ModelContext.fetchCount()` with a fetch descriptor is cheaper when you only need a count,
   but it does **not** live-update — the view must be invalidated by something else.
 - `FetchDescriptor.relationshipKeyPathsForPrefetching` avoids N+1 faulting when you know a
@@ -98,8 +131,8 @@ Does not compile: `hasSuffix`, `lowercased`, `map`, `reduce`, `count(where:)`,
 `starts(with:)`.
 
 Enum cases cannot be named inside the closure — a compile error from the `#Predicate` macro
-itself. `$0.status == .pending` fails with "member access without an explicit base is not
-supported in this predicate", and `$0.status == Status.pending` with "key path cannot refer
+itself. `$0.carrier == .express` fails with "member access without an explicit base is not
+supported in this predicate", and `$0.carrier == Carrier.express` with "key path cannot refer
 to enum case". Capture the case in a local constant first and keep the filter in the
 predicate. Verified only as far as the macro expansion and in-memory `Predicate.evaluate`;
 whether SwiftData translates it into the store query (rather than failing at fetch time) is
@@ -109,10 +142,10 @@ filtering in memory; if the fetch does fail, persist the raw value (a stored `St
 property, with the enum as a computed accessor) and filter on that:
 
 ```swift
-let pending = Status.pending
-let descriptor = FetchDescriptor<Entry>(
-    predicate: #Predicate { $0.status == pending },
-    sortBy: [SortDescriptor(\.bookedAt, order: .reverse)]
+let express = Carrier.express
+let descriptor = FetchDescriptor<Shipment>(
+    predicate: #Predicate { $0.carrier == express },
+    sortBy: [SortDescriptor(\.trackingNumber)]
 )
 ```
 
@@ -179,4 +212,4 @@ Deep subclass chains complicate migrations; two levels is already a smell.
 `PersistentIdentifier` *are* `Sendable`: send the identifier and re-fetch in the destination
 context. `@ModelActor` generates the boilerplate for an actor that owns its own context.
 
-<!-- sources: twostraws-swiftdata, twostraws-swiftui, tenequm-swift-dev, apple-docs -->
+<!-- sources: twostraws-swiftdata, twostraws-swiftui, tenequm-swift-dev, awesome-copilot, apple-docs -->

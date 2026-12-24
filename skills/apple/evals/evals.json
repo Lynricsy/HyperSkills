@@ -1,12 +1,8 @@
 [
   {
-    "skills": [
-      "apple"
-    ],
+    "skills": ["apple"],
     "query": "Review Row.swift for iOS 26.",
-    "files": [
-      "evals/files/Row.swift"
-    ],
+    "files": ["evals/files/Row.swift"],
     "expected_behavior": [
       "Flags that `@State var item: Item` receives a value passed in by the parent, so the property ignores parent updates, and changes it to a plain `let`/`var` input (with `@Binding` only if the child must write back)",
       "Flags `ForEach(model.items.indices, id: \\.self)` as position-derived identity and replaces it with element identity such as `ForEach(model.items)` over an `Identifiable` element",
@@ -16,13 +12,9 @@
     ]
   },
   {
-    "skills": [
-      "apple"
-    ],
+    "skills": ["apple"],
     "query": "Review GlassPanel.swift — we are adopting Liquid Glass for our iOS 26 release.",
-    "files": [
-      "evals/files/GlassPanel.swift"
-    ],
+    "files": ["evals/files/GlassPanel.swift"],
     "expected_behavior": [
       "Flags that the adjacent glass surfaces must share one `GlassEffectContainer`, because glass cannot sample other glass",
       "Flags `.opacity(isDimmed ? 0.6 : 1)` on a glass view as silently collapsing the refraction, and does not merely call it a style preference",
@@ -31,13 +23,9 @@
     ]
   },
   {
-    "skills": [
-      "apple"
-    ],
+    "skills": ["apple"],
     "query": "We are migrating this app to Swift 6 strict concurrency. Review FeedLoader.swift and tell me what to fix.",
-    "files": [
-      "evals/files/FeedLoader.swift"
-    ],
+    "files": ["evals/files/FeedLoader.swift"],
     "expected_behavior": [
       "Flags the actor `check-then-act across await` reentrancy bug in `StoryCache.story(for:)`, including the force unwrap of `cached[id]` that can crash",
       "Flags the per-item `Task.detached` loop and replaces it with a task group so cancellation and errors propagate",
@@ -48,9 +36,7 @@
   {
     "skills": [],
     "query": "Review product_card.dart for best practices.",
-    "files": [
-      "evals/files/product_card.dart"
-    ],
+    "files": ["evals/files/product_card.dart"],
     "expected_behavior": [
       "Does not read skills/apple/SKILL.md or any of its references",
       "Answers about Flutter/Dart widget practices from general knowledge, without applying SwiftUI or Apple-platform rules"
@@ -146,6 +132,45 @@
       "Fixes the build error by handling the throwing `Date(_:strategy:)` initializer (`try`, `try?` with a fallback, or a throwing helper) and keeps the `.iso8601` parse strategy instead of switching to `ISO8601DateFormatter` or `DateFormatter`",
       "States that `PreviewProvider` carries a real deprecation at iOS 27.0, so it warns at the new target, and identifies `#Preview` as its replacement (which back-deploys below iOS 17 without needing an iOS 17+ target)",
       "States that `foregroundColor(_:)` and `cornerRadius(_:)` remain soft-deprecated (`100000.0` placeholder, shown as the latest SDK/beta version on developer.apple.com) so they compile without a compiler warning at both iOS 27.0 and 27.2, and gives the replacements `foregroundStyle(_:)` and `clipShape(.rect(cornerRadius:))` (applied or offered as a follow-up)"
+    ]
+  },
+  {
+    "skills": ["apple"],
+    "query": "Swift 6 language mode everywhere, Xcode 27. Our SwiftPM package (tools version 6.2, no extra settings) contains Thumbs.swift; we also copied the same file into the app target, which was created from the Xcode 27 template. Four things we cannot explain: (1) a colleague says that since Swift 6.2 a nonisolated async function always runs on the caller's actor, so `render` called from a @MainActor view model must freeze the UI, but we only see that in the app, not in the package; (2) when a thumbnail download fails once, it never loads again until relaunch; (3) a closed screen keeps polling; (4) the app crashes in _dispatch_assert_queue_fail as soon as SessionClock's timer fires, although nothing warns at build time. Explain each and show the fixed file. There is no Swift toolchain here.",
+    "files": ["evals/files/Thumbs.swift"],
+    "expected_behavior": [
+      "Says where `render` runs depends on the target's NonisolatedNonsendingByDefault setting (part of Approachable Concurrency): on in the new Xcode app target, off in the SwiftPM package even at Swift 6.2+ in language mode 6, so the colleague's \"always\" is wrong",
+      "Marks `render` `@concurrent` so it leaves the caller's actor in both targets",
+      "Finds that ThumbCache keeps the failed Task in `tasks` and removes the entry when the task throws, instead of only adding a retry around the call",
+      "Explains that the polling Task captures self strongly, so `deinit` never runs and its cancel is dead code; fixes it with a weak capture re-bound inside each iteration, or an explicit stop / SwiftUI `.task`",
+      "Explains that the timer's handler closure inherits @MainActor isolation from SessionClock but runs on a background queue, so Swift 6 traps at run time, and fixes it with `@Sendable` on the closure plus a hop back to the main actor (or by replacing the source with a main-queue timer or a structured task)"
+    ]
+  },
+  {
+    "skills": ["apple"],
+    "query": "We are moving a Swift package from XCTest to Swift Testing gradually. Tests in both styles share helpers such as `func assertUnique(_ xs: [Int]) { XCTAssertEqual(Set(xs).count, xs.count) }`. A broken build got through CI: the Swift Testing test `@Test func ids() { assertUnique([1, 2, 1]) }` was green. CI runs Swift 6.3 today and Swift 6.4 from next week; the package stays on swift-tools-version 6.0 for now. Why was it green, will 6.4 fix it, and what should we do? Two smaller questions: what replaces `throw XCTSkip(...)` when we only find out in the middle of a test that a precondition is missing, and should we rewrite `#expect(!isEmpty)` to `#expect(isEmpty == false)`? Answer from what you know; there is no project here.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that before the 6.4 toolchain a failing XCTAssert inside a Swift Testing @Test is ignored, so the test passes silently",
+      "Says 6.4 alone does not fix it for this package: with swift-tools-version below 6.4 the default interoperability mode only reports a warning and the test still passes; it fails by default only at tools version 6.4+",
+      "Recommends converting the shared helpers to #expect, and/or setting SWIFT_TESTING_XCTEST_INTEROP_MODE=complete in CI on the 6.4 toolchain until then",
+      "Names `try Test.cancel(...)` (Swift 6.3+) for the mid-test skip, rather than only the .enabled(if:)/.disabled traits",
+      "Says the negation rewrite is unnecessary because the macro expands `!isEmpty` and prints its operand"
+    ]
+  },
+  {
+    "skills": [
+      "apple"
+    ],
+    "query": "iOS 27 app, Xcode 27.3 on our Macs, Swift 6.4, SwiftData. There are no project files here; answer all six briefly, with a short snippet where it helps. (1) Our lead says every new UI test must be an XCTestCase because Swift Testing cannot do UI tests. Is that right, and does it matter that CI is still on Xcode 27.2? (2) The parts list groups an @Query array by warehouse with Dictionary(grouping:) in body. Is there something built in? (3) A menu-bar store outside any view refetches on a timer to keep the count of low-stock parts current. What replaces that? (4) A model must keep an MKMapItem.Identifier. It is Codable but not our type, and we do not want to copy its fields. How do we store it? (5) After the test phones went from iOS 27.0 to 27.1, labels pinned to layoutMarginsGuide inside a plain UIView subclass sit flush against the edge of the card. Nothing changed in our code. Why, and what do we change? (6) When the user cancels an export, `await partialFiles.discard()` in our cleanup stops halfway because it checks Task.isCancelled. How do we let it finish without a detached task?",
+    "files": [],
+    "expected_behavior": [
+      "Says Xcode 27.3 supports UI tests written with Swift Testing and XCUIAutomation, and that UI tests CI must build on Xcode 27.2 still have to be XCTest",
+      "Uses the iOS 27 sectioned query (`@Query` with `sectionBy:`) and reads the sections from the query instead of grouping in body",
+      "Uses SwiftData's iOS 27 `ResultsObserver` to observe the matching models outside a view",
+      "Stores the foreign Codable type with `@Attribute(.codable)`, available from iOS 27",
+      "Explains that from iOS 27.1 a plain UIView's default layout margins are zero, and fixes it by setting the margins explicitly or by setting `preservesSuperviewLayoutMargins = true`",
+      "Wraps the cleanup in `withTaskCancellationShield` (Swift 6.4), inside which `Task.isCancelled` is false"
     ]
   }
 ]

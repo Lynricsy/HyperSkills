@@ -38,7 +38,7 @@ alternative.
 - **`onTapGesture` instead of `Button`.** If it is unavoidable, add
   `.accessibilityAddTraits(.isButton)` and a label.
 - **Scaling chrome with Dynamic Type.** Navigation bars, toolbars, and tab bars should not
-  grow; use the Large Content Viewer (`accessibilityShowsLargeContentViewer`, iOS 13+).
+  grow; use the Large Content Viewer (`accessibilityShowsLargeContentViewer`, iOS 15+).
 
 ## VoiceOver
 
@@ -63,7 +63,7 @@ alternative.
 - `AccessibilityFocusState` (iOS 15+) moves VoiceOver focus after a state change, such as
   to a newly presented error.
 - `.accessibilityRotor` (iOS 15+) gives fast navigation through a long list's key items.
-- `.accessibilityRepresentation` (iOS 16+) lets a custom control borrow a standard
+- `.accessibilityRepresentation` (iOS 15+) lets a custom control borrow a standard
   control's accessibility semantics wholesale.
 - Use the dedicated modifiers, never the legacy generic `accessibility(label:)` family.
 

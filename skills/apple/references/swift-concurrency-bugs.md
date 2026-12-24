@@ -1,6 +1,6 @@
 # Concurrency failure modes and diagnostics
 
-Verified against: Swift 6.2 / Xcode 26 toolchain.
+Verified against: Swift 6.4.4 toolchain.
 
 What to grep for, what the compiler is actually telling you, and how to test async code.
 
@@ -32,24 +32,25 @@ What to grep for, what the compiler is actually telling you, and how to test asy
 **Actor reentrancy: check-then-act across `await`.**
 
 ```swift
-// Bug: two callers both see nil and both download; a third clearing the cache
-// during the suspension turns the force unwrap into a crash.
-actor Cache {
-    var data: [String: Data] = [:]
-    func load(_ key: String) async throws -> Data {
-        if data[key] == nil { data[key] = try await download(key) }
-        return data[key]!
+// Bug: two callers both see nil and both renew; a sign-out during the suspension
+// turns the force unwrap into a crash.
+actor SessionVault {
+    private var token: Token?
+    func currentToken() async throws -> Token {
+        if token == nil { token = try await renew() }
+        return token!
     }
 }
 
-// Fix: capture into a local, and deduplicate with in-flight task handles.
-actor Cache {
-    private var tasks: [String: Task<Data, Error>] = [:]
-    func load(_ key: String) async throws -> Data {
-        if let existing = tasks[key] { return try await existing.value }
-        let task = Task { try await download(key) }
-        tasks[key] = task
-        return try await task.value
+// Fix: share one in-flight task, and never read actor state back after the await.
+actor SessionVault {
+    private var renewal: Task<Token, Error>?
+    func currentToken() async throws -> Token {
+        if let renewal { return try await renewal.value }
+        let task = Task { try await renew() }
+        renewal = task
+        do { return try await task.value }
+        catch { renewal = nil; throw error }  // a kept failure would be replayed to every caller
     }
 }
 ```
@@ -79,8 +80,15 @@ catch is CancellationError { }
 catch { model.errorMessage = error.localizedDescription }
 ```
 
-**Blocking the main actor with synchronous work.** More likely since Swift 6.2, because
-`nonisolated` async functions now stay on the caller's executor. Offload with `@concurrent`.
+**Blocking the main actor with synchronous work.** More likely in targets with Approachable
+Concurrency, where `nonisolated` async functions stay on the caller's actor. Offload with
+`@concurrent`.
+
+**Crash in `_dispatch_assert_queue_fail` with no compiler warning.** A closure written inside a
+`@MainActor` type inherits main-actor isolation. Pass it to an API that has no `@Sendable` on the
+parameter and calls back on another queue (`DispatchSource` handlers, `DispatchWorkItem`, a
+callback in a Swift 5 module) and Swift 6 mode traps when it runs. Write `{ @Sendable in … }` and
+hop back with `Task { @MainActor in … }`; the compiler then checks the body. `[verified]`
 
 **Unbounded `AsyncStream` buffer.** A producer faster than its consumer grows memory without
 limit under the default `.unbounded` policy. Specify `.bufferingNewest(n)` or
@@ -90,8 +98,10 @@ limit under the default `.unbounded` policy. Specify `.bufferingNewest(n)` or
 properties, it removes the diagnostic and keeps the race.
 
 **Retain cycles in long-lived tasks.** A `Task` stored on an object that captures `self`
-strongly keeps the object alive until the task finishes. Cancel in `deinit` or capture
-weakly at the boundary.
+strongly keeps the object alive until the task finishes, so cancelling in `deinit` is dead code:
+`deinit` never runs. Capture `[weak self]` and re-bind it inside each iteration (a `guard let
+self` above the loop is strong again), then `deinit` can cancel; or stop the task from an
+explicit lifecycle call or SwiftUI's `.task`.
 
 **`Thread.current` in async code.** Unavailable from async contexts, and the wrong mental
 model: reason about isolation, not threads.
@@ -155,4 +165,4 @@ SwiftData's `ModelContext` and model instances.
 - Test cancellation explicitly. Start the operation, cancel the task, and assert that the
   effect did not land — cancellation bugs do not surface any other way.
 
-<!-- sources: twostraws-concurrency, avdlee-concurrency, twostraws-testing, tenequm-swift-dev, apple-docs -->
+<!-- sources: twostraws-concurrency, avdlee-concurrency, twostraws-testing, tenequm-swift-dev, bama-swift, apple-docs -->

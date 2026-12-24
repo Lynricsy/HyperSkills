@@ -37,23 +37,23 @@ ownership the framework does not actually give the caller. If you find a non-pri
 ## Passed values are never @State
 
 The single most damaging data-flow bug in generated SwiftUI. `@State` initialises its
-storage on first appearance and then **ignores the initialiser argument forever**. A row
+storage on first appearance and then **ignores the initialiser argument forever**. A view
 declared this way shows the value it was first created with and never updates:
 
 ```swift
-// Wrong: the parent's updated `item` is dropped after first render.
-struct Row: View {
-    @State var item: Item
+// Wrong: the parent's updated `level` is dropped after first render.
+struct BatteryGauge: View {
+    @State var level: Double
 }
 
 // Right: an input the parent owns.
-struct Row: View {
-    let item: Item
+struct BatteryGauge: View {
+    let level: Double
 }
 
-// Right, when the row must write back:
-struct Row: View {
-    @Binding var item: Item
+// Right, when the view must write back:
+struct BrightnessKnob: View {
+    @Binding var level: Double
 }
 ```
 

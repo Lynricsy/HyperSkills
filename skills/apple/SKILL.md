@@ -4,7 +4,7 @@ description: "Develops Apple platform apps in Swift with SwiftUI and UIKit for i
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -68,7 +68,9 @@ Violations of these are bugs, not preferences.
     cannot sample glass.
 16. Never set `opacity < 1` on a glass view or any ancestor; refraction silently collapses.
 17. Prefer structured concurrency. `Task { }` inside a loop is a task group; `Task.detached`
-    needs a documented reason.
+    needs a documented reason. A closure written in a `@MainActor` type inherits that isolation;
+    handed to an API that calls it on another queue, it compiles without a warning and traps at
+    run time. Mark it `@Sendable`.
 18. Any actor method that reads state, awaits, then acts on that read is a reentrancy bug —
     and force-unwrapping actor state after an `await` is a latent crash.
 19. Never reach for `@unchecked Sendable`, `nonisolated(unsafe)`, or `@preconcurrency` to
@@ -186,43 +188,44 @@ macOS only; `xcrun xctrace` ships with Xcode. Full interpretation guide in
 Use exactly this shape for review workflows. Group by file, skip files with no findings, and
 end with a prioritised summary.
 
-### ContentView.swift
+### WorkoutEditor.swift
 
-**Line 12: Use `foregroundStyle()` instead of `foregroundColor()`.**
+**Line 18: Async work belongs in `.task` — `onAppear` starts a task nobody cancels.**
 
 ```swift
 // Before
-Text("Hello").foregroundColor(.red)
+.onAppear { Task { await loadHeartRates() } }
 
 // After
-Text("Hello").foregroundStyle(.red)
+.task { await loadHeartRates() }
 ```
 
-**Line 24: Icon-only button is invisible to VoiceOver — give it a text label.**
+**Line 27: A number is edited through a string — bind the field to the value.**
 
 ```swift
 // Before
-Button(action: addUser) { Image(systemName: "plus") }
+TextField("Reps", text: $repsText)
 
 // After
-Button("Add User", systemImage: "plus", action: addUser)
+TextField("Reps", value: $reps, format: .number)
+    .keyboardType(.numberPad)
 ```
 
-**Line 31: A value passed in by the parent must not be `@State` — updates are ignored.**
+**Line 40: The label repeats the control's trait — VoiceOver reads "Shuffle button, button".**
 
 ```swift
 // Before
-struct Row: View { @State var item: Item }
+.accessibilityLabel("Shuffle button")
 
 // After
-struct Row: View { let item: Item }
+.accessibilityLabel("Shuffle")
 ```
 
 ### Summary
 
-1. **Data flow (high):** `Row` on line 31 silently ignores every update after first render.
-2. **Accessibility (high):** the add button on line 24 has no VoiceOver label.
-3. **Deprecated API (medium):** `foregroundColor()` on line 12.
+1. **Task lifetime (high):** loading on line 18 keeps running after the editor is dismissed.
+2. **Input (high):** line 27 accepts text that never becomes a number.
+3. **Accessibility (medium):** redundant trait in the label on line 40.
 
 When the user asked for changes rather than a review, apply the same rules and edit the
 files directly instead of returning a report.

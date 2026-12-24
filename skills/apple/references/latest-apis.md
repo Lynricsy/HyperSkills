@@ -164,6 +164,10 @@ it back-deploys.
   `asyncImageURLSession(_:)` supplies a custom session.
 - `ReadableDocument` / `WritableDocument` replace `FileDocument` /
   `ReferenceFileDocument` for new document apps targeting 27+.
+- SwiftData: sectioned `@Query(sectionBy:)`, `ResultsObserver` for live results outside a
+  view, and `@Attribute(.codable)` for types you do not own (`references/swiftdata.md`).
+  Swift 6.4: `withTaskCancellationShield` for cleanup that must finish after cancellation
+  (`references/swift-concurrency.md`). `[official]`
 - Inside sheets and popovers, `controlSize`, `buttonSizing`, `buttonRepeatBehavior`,
   `menuIndicatorVisibility`, and `ButtonBorderShape` reset to defaults when built against
   the 27 SDK. Buttons in sheets can silently change size after an SDK bump. `[verified]`

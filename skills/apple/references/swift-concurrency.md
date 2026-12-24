@@ -1,6 +1,6 @@
 # Swift concurrency
 
-Verified against: Swift 6.2 / Xcode 26 toolchain.
+Verified against: Swift 6.4.4 toolchain; Xcode 27.3 build settings.
 
 Isolation, `Sendable`, structured concurrency, and Swift 6 migration. Diagnostics and
 failure modes have their own reference.
@@ -23,11 +23,11 @@ Concurrency advice is wrong without the target's configuration. Read `Package.sw
 
 | Setting | SwiftPM | Xcode |
 |---|---|---|
-| Language mode | `swiftLanguageVersions` / `-swift-version` (the `// swift-tools-version:` line is not a proxy) | Swift Language Version |
-| Strict concurrency | `.enableExperimentalFeature("StrictConcurrency=targeted")` | `SWIFT_STRICT_CONCURRENCY` |
+| Language mode | package `swiftLanguageModes:` or per-target `.swiftLanguageMode(.v5)`; without either, tools version 6.0+ means mode 6 | Swift Language Version |
+| Strict concurrency | complete in mode 6; in mode 5, `.enableExperimentalFeature("StrictConcurrency=targeted")` | `SWIFT_STRICT_CONCURRENCY` |
 | Default isolation | `.defaultIsolation(MainActor.self)` | `SWIFT_DEFAULT_ACTOR_ISOLATION` |
 | Upcoming features | `.enableUpcomingFeature(...)` | `SWIFT_UPCOMING_FEATURE_*` |
-| Approachable concurrency | individual upcoming features | `SWIFT_APPROACHABLE_CONCURRENCY` |
+| Approachable concurrency | individual upcoming features, all off by default even in mode 6 | `SWIFT_APPROACHABLE_CONCURRENCY` |
 
 Projects created in Xcode 26 commonly start with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`
 and `SWIFT_APPROACHABLE_CONCURRENCY = YES`. Treat that as a likely default, not a confirmed
@@ -52,6 +52,17 @@ error collection, and any way to await completion — that is a task group.
 
 `Task.detached` is rarely correct. It sheds actor isolation *and* priority; usually the
 author wanted `@concurrent` or a task group. Require a documented reason.
+
+Short cleanup that must finish even though the task was cancelled goes in a cancellation
+shield (Swift 6.4, iOS 27 / macOS 27 runtime), not in a detached task:
+
+```swift
+await withTaskCancellationShield { await socket.sendGoodbye() }
+```
+
+Inside it `Task.isCancelled` is `false` and `Task.checkCancellation()` does not throw, so
+callees that check for cancellation run to the end. The task is still cancelled when the
+scope exits. Do not wrap long work in it. `[verified]`
 
 Never use Grand Central Dispatch in new app-level code. `DispatchQueue.main.async` is
 `await MainActor.run { }` or main-actor isolation on the function. GCD remains legitimate in
@@ -126,10 +137,14 @@ from the conformance, or stop passing the metatype across the boundary.
 
 ## Swift 6.2 behaviour changes
 
-- **`nonisolated` async functions stay on the caller's actor.** Calling a plain `async`
-  helper from `@MainActor` code no longer hops off the main actor by itself. This removes a
-  whole class of sending diagnostics — and it means "it's async, so it's in the background"
-  is now false. Offload deliberately with `@concurrent`.
+- **Where a `nonisolated` async function runs depends on a setting, not on the Swift version.**
+  With `NonisolatedNonsendingByDefault` (part of Approachable Concurrency, so on in new Xcode 26+
+  app targets) it stays on the caller's actor: a plain `async` helper called from `@MainActor`
+  code blocks the UI. Without it — the default for every SwiftPM target, language mode 6 included
+  — it hops to the concurrent pool. The same file can therefore behave differently in the app and
+  in a package. Read the setting before claiming either, and make the intent explicit so it
+  survives a move: `@concurrent` to leave the actor, `nonisolated(nonsending)` to stay.
+  `[verified]`
 - **`@concurrent`** marks an `async` function that should leave the caller's actor for the
   concurrent pool. Use it for parsing, image processing, compression, large transforms. Do
   not use it for ordinary I/O, which already suspends.
@@ -169,4 +184,4 @@ properties leaves the race in place and removes the diagnostic that would have f
 Never use a semaphore or ad-hoc lock inside an async context to wait for async work; that
 is how you deadlock the cooperative pool. Express ownership with an actor or `Mutex`.
 
-<!-- sources: avdlee-concurrency, twostraws-concurrency, dimillian-skills, apple-docs -->
+<!-- sources: avdlee-concurrency, twostraws-concurrency, dimillian-skills, awesome-copilot, apple-docs -->

@@ -24,16 +24,16 @@ shares the parent's invalidation boundary, so it reduces nothing. A separate `Vi
 with narrow inputs invalidates only when *its* inputs change.
 
 ```swift
-// Wrong shape. Toggling `isExpanded` re-evaluates header, details, and footer.
+// Wrong shape. Toggling `isExpanded` re-evaluates banner, details, and stats.
 struct ProfileView: View {
     @State private var isExpanded = false
     let user: User
 
-    var body: some View { VStack { header; details; footer } }
+    var body: some View { VStack { banner; details; stats } }
 
-    private var header: some View { … }
+    private var banner: some View { … }
     private var details: some View { … }
-    private var footer: some View { … }
+    private var stats: some View { … }
 }
 
 // Right shape. Only ProfileDetails re-evaluates.
@@ -43,9 +43,9 @@ struct ProfileView: View {
 
     var body: some View {
         VStack {
-            ProfileHeader(name: user.name)
+            ProfileBanner(name: user.name)
             ProfileDetails(bio: user.bio, isExpanded: isExpanded)
-            ProfileFooter(followers: user.followers)
+            ProfileStats(followers: user.followers)
         }
     }
 }
@@ -53,7 +53,7 @@ struct ProfileView: View {
 
 This bites hardest on the shape a prompt asks for most often: a detail screen with named
 sections (`ProductDetailView`, `RecipeDetailView`, `ArticleDetailView`). The training-data
-answer is one `View` with `private var header: some View`. Factor each named section into
+answer is one `View` with a computed property per section. Factor each named section into
 its own `View` struct taking only the fields it renders, and leave the parent as a thin
 composition.
 
@@ -103,10 +103,10 @@ two different view types, so toggling the condition changes structural identity:
 
 ```swift
 // Wrong
-Text("Hello").if(isHighlighted) { $0.foregroundStyle(.red) }
+Text(invoice.due, style: .date).if(isOverdue) { $0.bold() }
 
 // Right
-Text("Hello").foregroundStyle(isHighlighted ? .red : .primary)
+Text(invoice.due, style: .date).bold(isOverdue)
 ```
 
 When the modifier has no neutral value, gate inside a `ViewModifier` instead. If you meet an

@@ -38,13 +38,13 @@ property. Do not add `Identifiable` to a type that has no meaningful identity ju
 ```swift
 // Wrong. After a reorder or an insert, index 3 refers to a different element and
 // SwiftUI reads it as "the element at 3 changed", not "B moved from 3 to 4".
-ForEach(items.indices, id: \.self) { index in
-    ItemRow(item: items[index])
+ForEach(tracks.indices, id: \.self) { position in
+    TrackCell(track: tracks[position])
 }
 
 // Right.
-ForEach(items) { item in
-    ItemRow(item: item)
+ForEach(tracks) { track in
+    TrackCell(track: track)
 }
 ```
 
@@ -53,32 +53,32 @@ defect. `enumerated()` itself is fine when the row genuinely needs its position 
 id from the element and pass the index as ordinary data:
 
 ```swift
-ForEach(items.enumerated(), id: \.element.id) { index, item in
-    ItemRow(number: index + 1, item: item)
+ForEach(tracks.enumerated(), id: \.element.id) { position, track in
+    TrackCell(position: position + 1, track: track)
 }
 ```
 
 On an iOS 26 / macOS 26 (or later) target no `Array(...)` wrapper is needed, and the
 wrapper forces an eager copy on every body pass. The `RandomAccessCollection` conformance
 of `enumerated()` ships in the Swift 6.2 standard library, so it is availability-gated to
-those OS releases; earlier targets keep `ForEach(Array(items.enumerated()), id: \.element.id)`.
+those OS releases; earlier targets keep `ForEach(Array(tracks.enumerated()), id: \.element.id)`.
 
 ## Identity must outlive the view
 
 Deriving an id from a mutable property destroys the row every time the property changes:
 
 ```swift
-// Wrong: typing in the row's text field renames the item, which changes its id,
+// Wrong: typing in the row's text field renames the folder, which changes its id,
 // which recreates the row. Focus is lost on every keystroke.
-struct Item: Identifiable {
-    var id: String { title }
-    var title: String
+struct Folder: Identifiable {
+    var id: String { name }
+    var name: String
 }
 
 // Right: identity is independent of editable content.
-struct Item: Identifiable {
+struct Folder: Identifiable {
     let id: UUID
-    var title: String
+    var name: String
 }
 ```
 
@@ -88,9 +88,9 @@ synthesised one because it survives a round trip through storage.
 ## Do not mint ids inside body
 
 ```swift
-// Wrong: `Item(title:)` runs a fresh `UUID()` on every body evaluation, so ForEach
+// Wrong: `Folder(name:)` runs a fresh `UUID()` on every body evaluation, so ForEach
 // sees the entire collection replaced each time.
-ForEach(titles.map { Item(title: $0) }) { item in Text(item.title) }
+ForEach(names.map { Folder(name: $0) }) { folder in Text(folder.name) }
 ```
 
 `let id = UUID()` as a default is fine; constructing the value somewhere that does not
