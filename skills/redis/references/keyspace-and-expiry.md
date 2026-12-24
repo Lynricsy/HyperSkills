@@ -1,6 +1,6 @@
 # Key space, expiry and eviction
 
-Verified against: Redis 8.10.1.
+Verified against: Redis 8.10.5 and 8.12.2.
 
 ## Contents
 
@@ -66,10 +66,13 @@ makes a key immortal, or a "sliding" session that never actually slides. Measure
 | `HSET h f 1`, `EXPIRE h 100`, then `HSET h g 2` | `100` — a new field does not extend the key |
 | `SET a v EX 100`, `SET b w`, then `RENAME a b` | `100` on `b` — the TTL travels with the value |
 | `HEXPIRE sess 100 FIELDS 1 a` then `HTTL sess FIELDS 2 a b` | `100`, `-1` |
+| `HEXPIRE h 100 FIELDS 1 a` then `HSET h a 9` | field TTL `-1` — overwriting a field drops its TTL |
+| `HEXPIRE h 100 FIELDS 1 a` then `HINCRBY h a 1` | field TTL `100` |
 
 The rule underneath: commands that *replace the whole key* (`SET` without `KEEPTTL`, `GETSET`,
-`SET ... GET`) discard the expiry; commands that *modify the existing value* keep it. When in
-doubt, re-set the expiry explicitly — an extra `EXPIRE` costs a round trip, an immortal session
+`SET ... GET`) discard the expiry; commands that *modify the existing value* keep it. The same
+rule applies one level down: `HSET` replaces the field, so its field TTL goes. Write the field with
+`HSETEX key EX 300 FIELDS 1 f v` (8.0+), or repeat `HEXPIRE` after the `HSET`. When in doubt, re-set the expiry explicitly — an extra `EXPIRE` costs a round trip, an immortal session
 key costs memory forever.
 
 ## How a key actually expires
@@ -146,6 +149,10 @@ allkeys-lru,  no TTLs  -> OK; 3000 writes leave DBSIZE 1553 with evicted_keys 14
 - **Mixed instance** — `volatile-lru` *and* an invariant that every cache key is written with a
   TTL. Verify the invariant rather than assuming it: a single code path writing without `EX`
   turns the policy into `noeviction`.
+  The other half of the invariant is that whatever must survive has *no* TTL. Measured
+  `[verified]`: 500 sessions with a 24-hour expiry shared a `volatile-lru` instance with cache
+  keys expiring in 60 seconds; after a burst of cache writes at most 7 sessions were left. On
+  8.12+ `BLESS SET <key> NO-EVICT` exempts single keys under any policy `[official]`.
 
 Leave headroom. Replication backlog, client output buffers, the AOF buffer and a fork for a
 background save all need memory that is not counted in your data size; sizing `maxmemory` at
@@ -161,8 +168,8 @@ administrative or monitoring connection so it survives the incident it is there 
 - Both sample `maxmemory-samples` keys (default 5) and evict the best candidate among them, so
   the eviction order is close to, not equal to, true LRU/LFU. Raising the sample count trades
   CPU for accuracy.
-- LFU has a decay: `lfu-decay-time` (minutes) halves counters so yesterday's hot key does not
-  stay hot forever, and `lfu-log-factor` controls how quickly the counter saturates.
+- LFU has a decay: every `lfu-decay-time` minutes (default 1) without access takes one off the
+  counter, so yesterday's hot key does not stay hot forever, and `lfu-log-factor` controls how quickly the counter saturates.
 - `OBJECT FREQ key` returns the LFU counter but errors unless an LFU policy is active:
   `ERR An LFU maxmemory policy is not selected, access frequency not tracked` `[verified]`.
   `OBJECT IDLETIME` is the LRU equivalent and needs a non-LFU policy.

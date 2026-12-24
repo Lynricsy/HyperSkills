@@ -1,6 +1,6 @@
 # Transactions, scripting and locks
 
-Verified against: Redis 8.10.1.
+Verified against: Redis 8.10.5 and 8.12.2.
 
 ## Contents
 
@@ -117,9 +117,10 @@ operation.
 
 - A script runs to completion with nothing interleaved, which is how to make a
   read-then-conditional-write atomic without a `WATCH` retry loop.
-- **Declare every key in `KEYS`.** Not a style rule: Cluster routes by the declared keys, and a
-  key accessed without being declared makes the script incorrect on a cluster (and is rejected
-  when it lands in another slot).
+- **Declare every key in `KEYS`.** Not a style rule: Cluster routes by the declared keys. An
+  undeclared key on another node fails, but one in a different slot of the *same* node succeeds
+  silently, so the script passes tests and breaks after a resharding `[verified]`. Start the
+  script with `#!lua` to have the server reject that case too.
 - Every key in one script must be in one slot on Cluster. A script that touches `cart:<id>` and
   a global counter must either bring them into one slot with a hash tag or move the counter out
   of the script.
@@ -127,14 +128,19 @@ operation.
   no preemption. `busy-reply-threshold` (formerly `lua-time-limit`) only controls when the
   server starts answering `BUSY` to *other* clients — it does not interrupt the script.
   `SCRIPT KILL` works only for a script that has not yet written.
-- Scripts must be deterministic. Do not use `math.random` without seeding from an argument, do
-  not read the clock inside the script, and do not iterate an unordered reply
-  (`HGETALL`, `SMEMBERS`, `KEYS`) in a way that affects what you write — sort it first.
+- Scripts need not be deterministic. Redis replicates the resulting writes, not the script text
+  (the default since 5.0, the only mode since 7.0), so `TIME` followed by a write is legal and
+  `math.random` is seeded afresh on every call `[verified]`. Reading the clock with
+  `redis.call('TIME')` is better than passing the caller's clock in `ARGV`. Older advice to seed
+  from an argument or sort replies before writing applies to servers before 5.0.
 - `redis.call` raises on error and aborts the script; `redis.pcall` returns the error so the
   script can handle it. Since there is no rollback, validate with `redis.call` reads *before*
   any write.
 - `EVALSHA` saves sending the body. Handle `NOSCRIPT` by falling back to `EVAL` — a restart or
-  a `SCRIPT FLUSH` empties the cache, and a replica may not have the script.
+  a `SCRIPT FLUSH` empties the cache, a replica may not have the script, and scripts that entered
+  through `EVAL` are evicted beyond the 500 most recent (7.4+): 700 distinct bodies left
+  `number_of_cached_scripts:500` and `evicted_scripts:201` `[verified]`. A growing
+  `evicted_scripts` means values are being concatenated into script bodies.
 
 ## Functions
 
@@ -184,7 +190,12 @@ this cache entry") and insufficient for correctness ("only one process may write
 # acquire
 SET lock:<name> <random-token> NX PX <ttl_ms>     -> OK or nil        [verified]
 
-# release, via a function or script so it is compare-and-delete
+# release, compare-and-delete in one command (8.4+)
+DELEX lock:<name> IFEQ <random-token>             -> 1, or 0 if someone else holds it [verified]
+# extend, only while still the holder (8.4+)
+SET lock:<name> <random-token> IFEQ <random-token> PX <ttl_ms>   -> OK or nil        [verified]
+
+# before 8.4: the same comparison inside a function or script
 if GET lock:<name> == <token>: DEL lock:<name>
 ```
 
@@ -196,7 +207,7 @@ Rules that come from the failure modes:
   `DEL lock:<name>` lets a slow holder whose lease already expired delete the lock the *next*
   holder took, so two workers then run concurrently and neither knows.
 - **The TTL is a bet on the work's duration.** Size it from the measured worst case. Extending
-  it from a watchdog (re-`PEXPIRE` only if the token still matches) narrows the window but
+  it from a watchdog (only if the token still matches) narrows the window but
   never closes it.
 - **There is no fencing token.** Redis does not give you a monotonically increasing lock
   generation that the protected resource can check, so a paused holder that resumes after its

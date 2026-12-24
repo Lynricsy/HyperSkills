@@ -1,6 +1,6 @@
 # Cluster, slots and client connections
 
-Verified against: Redis 8.10.1.
+Verified against: Redis 8.10.5 and 8.12.2.
 
 ## Contents
 
@@ -25,8 +25,7 @@ command affects it. Each primary owns a contiguous-ish set of slots and serves o
 Two consequences drive every design decision below:
 
 1. **One key is always in exactly one slot on exactly one primary.** Sharding distributes keys,
-   never the contents of a key. A 60M-member sorted set is one key and therefore one core and
-   one shard's memory, no matter how many shards exist.
+   never the contents of a key. A giant bitmap consumes memory on just one shard.
 2. **A command touching several keys must find them all in one slot.** The server refuses
    otherwise; it will not fan out on your behalf.
 
@@ -40,35 +39,34 @@ Anything with more than one key, plus a few things that do not look like they ha
 |---|---|
 | Multi-key reads/writes | `MGET`, `MSET`, `MSETNX`, `DEL k1 k2`, `UNLINK k1 k2`, `EXISTS k1 k2`, `TOUCH` |
 | Set/zset algebra | `SINTER`, `SUNION`, `SDIFF` and their `*STORE` forms, `ZUNIONSTORE`, `ZINTERSTORE`, `ZDIFF`, `ZRANGESTORE`, `SINTERCARD` |
-| Move/copy between keys | `RENAME`, `COPY`, `SMOVE`, `LMOVE`, `BLMOVE`, `RPOPLPUSH`, `GEOSEARCHSTORE`, `ZPOPMIN` over several keys |
+| Move/copy between keys | `RENAME`, `COPY`, `SMOVE`, `LMOVE`, `BLMOVE`, `RPOPLPUSH`, `GEOSEARCHSTORE`, `ZMPOP`/`BZPOPMIN`/`BLPOP` over several keys |
 | Transactions | every key inside one `MULTI`/`EXEC` |
-| Scripts | every key in `KEYS`, and any key the script touches without declaring it |
+| Scripts | every key in `KEYS`; an undeclared key fails only when another node owns it, or when the script starts with `#!lua` |
 | Bit operations | `BITOP` across source keys |
 | Pub/Sub | non-shard channels are broadcast cluster-wide; `SSUBSCRIBE`/`SPUBLISH` are slot-routed |
 
 The error text differs by path: a multi-key command gives
-`CROSSSLOT Keys in request don't hash to the same slot`, a script gives
-`ERR Lua script attempted to access keys of different slots`, and a pipeline sent by a
+`CROSSSLOT Keys in request don't hash to the same slot`, a script that reaches past its declared
+keys gives `ERR Script attempted to access a non local key in a cluster node` or, with `#!lua`,
+`ERR Script attempted to access keys that do not hash to the same slot` `[verified]`, and a pipeline sent by a
 single-node client against a cluster gives `MOVED` per command instead.
 
 ## Hash tags
 
 If a key name contains `{` followed later by `}`, only the substring between the **first** `{`
-and the **first following** `}` is hashed. An empty `{}` or a `}` before any `{` disables the
-tag and the whole name is hashed.
+and the **first following** `}` is hashed. An empty first pair `{}` or a missing closing
+brace leaves the whole key as the hash input. A `}` before the first `{` is ignored.
 
 ```
-user:{1001}:profile        slot(1001)
-user:{1001}:settings       slot(1001)      -> MGET of both is legal
-{user:1001}:profile        slot("user:1001")
-user:1001:profile          slot("user:1001:profile")  -> different slot from :settings
+{venue:42}:seats        slot("venue:42")
+{venue:42}:holds        slot("venue:42")
+{venue:43}:seats        slot("venue:43")
 ```
 
 Rules that come from real failures:
 
-- **Scope the tag to the entity, not the bare id.** `{1001}` puts `order:{1001}`,
-  `employee:{1001}` and `invoice:{1001}` on the same slot for no reason, concentrating unrelated
-  traffic and unbalancing the cluster. Use `{user:1001}` or `user:{1001}:...`.
+- **Scope the tag to the entity, not the bare id.** Only bytes inside the braces count.
+  Moving the entity type outside makes unrelated namespaces share slots for matching ids.
 - **Tag only where a multi-key operation actually exists.** A tag is a constraint on placement;
   applying it everywhere by habit collapses the keyspace onto a few slots and recreates a
   single-node bottleneck inside the cluster.
@@ -110,7 +108,10 @@ Rules that come from real failures:
 ## Resharding and rebalancing
 
 - `redis-cli --cluster reshard` and `--cluster rebalance` move slots. Moving a slot moves its
-  keys, so a slot holding one 8 GB key blocks on that key's migration.
+  keys one by one, so a slot holding one 8 GB key blocks on that key's migration.
+- `CLUSTER MIGRATION IMPORT <start> <end>` (8.4+), sent to the destination node, moves whole slot
+  ranges atomically as a background task; follow it with `CLUSTER MIGRATION STATUS ALL`
+  `[official]`.
 - Rebalancing counts *slots*, not bytes or traffic. An even slot distribution over uneven keys
   is still an uneven cluster; check per-node `DBSIZE` and `INFO memory` rather than the slot
   count.
@@ -169,7 +170,7 @@ Rules either way:
   legitimate `BITCOUNT` over a large string may take longer than the connect budget.
 - Blocking commands need their server-side timeout (`BLPOP key 5`) to be *shorter* than the
   client's command timeout, or the client gives up on a healthy blocking read. Measured with
-  redis-py 8.1.0 defaults `[verified]`: `BLPOP key 10` against an empty list raised
+  redis-py 8.2.1 defaults `[verified]`: `BLPOP key 10` against an empty list raised
   `TimeoutError` only after ~59 s, because each 5 s socket timeout was retried with backoff.
 - Retry only idempotent commands automatically. A retried `INCR` or `LPUSH` after a timeout can
   double-apply, because a timeout does not tell you whether the server ran the command. A client

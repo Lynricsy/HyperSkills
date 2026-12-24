@@ -1,6 +1,6 @@
 # Persistence, replication and diagnosis
 
-Verified against: Redis 8.10.1.
+Verified against: Redis 8.10.5 and 8.12.2.
 
 ## Contents
 

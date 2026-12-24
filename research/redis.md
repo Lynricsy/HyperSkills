@@ -643,3 +643,99 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 8 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 未指出SEXPIRE属8.12，称8.2+且8.10可用，与预期相反 |
 | 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 明确HGETEX仅8.0+、7.4用HEXPIRE，并指出SEXPIRE是8.12功能 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `redis-agent-skills` | `74708dab` | — | 提交未变，更新复核日期 |
+| `redisvl` | `bfe1d654..cd771fd9` | 无 | 两个提交只动语义路由配置、代码及测试，未碰缓存路径。已核对 `SemanticCache` 的距离阈值和可选 TTL，re-pin |
+| `awesome-copilot-redis` | `b90a917a..162f673b`，写入 `72b50b3a` | 无 | 噪声，仅 re-pin；越界段新增文件见下节 |
+| `redis-oss` | `fff76283`，写入 `048c952b` | `redis.conf`（换分支） | 原跟踪 `8.10` 分支无新提交。本轮改为跟踪 `8.12`，两分支分叉，按 8.10.5 与 8.12.2 官方包内的 `redis.conf` 对读：`cluster-bus-port-protected-mode` 默认改为 `yes`，已改正文；`LICENSE.txt` 两分支相同 |
+| `redis-py` | `b0d80eb7..c1cf11f9` | 无 | 仅一个文档提交，re-pin |
+
+## 2026-12-23 上游新增内容评估
+
+工作包第 3 节无本 skill 主责的文件。下表来自 `--pin` 越界区间。
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot 越界段新增 11 个 Swift / iOS 文件（`skills/swiftui`、`swift-concurrency`、`swiftdata` 等 9 个 skill，1 个 agent，1 个 instructions） | MIT | 不属于本 skill | 归 `apple`，已在回报中转交；本轮只看了路径，未读正文 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| — | upstash/skills `skills/redis-best-practices` | 39 | 2026-12-18（该路径 2026-11-20） | MIT | 2 | 2 | 3 | 3 | 2 | 12 | INCLUDE（本轮未合入） | 托管厂商出品，通用部分带标准 Redis 8 的实测数。分块 `MGET`、`SET NX`、禁 `MONITOR`、争用时脚本优于 `WATCH`、修剪不清 PEL 等本 skill 已覆盖；余下是 Upstash 计费与限额，属 Scope 排除的托管控制面。没有找到需要先跑基线的新增规则 |
+| — | testland/qa `plugins/qa-cache-testing/skills/redis-cache-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（越界） | 主题是缓存测试编排，归 `test-driven-development`。LRU 用例在 8.12.2 上实跑失败：`maxmemory 1mb` 低于空实例占用（约 3.3 MB，含模块），第一次写入就报 OOM |
+| — | wgpsec/AboutSecurity `redis-attack`、`redis-pentesting` | 2022 | 2026-12-10 | 无 | — | — | — | — | 0 | — | REJECT（越界） | 按路径判断是未授权利用手册，且无许可；未读原文，不评分 |
+
+## 2026-12-23 文档上游复核
+
+页面取自 `https://redis.io/docs/latest/<路径>/index.html.md`。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| redis-io-docs | 命令起始版本：`DELEX`、`MSETEX`、`CLUSTER MIGRATION`、`FT.HYBRID` 8.4，`XACKDEL`、`CLUSTER SLOT-STATS` 8.2，`HOTKEYS` 8.6，`HGETEX`、`HSETEX` 8.0，`HEXPIRE` 7.4，`SEXPIRE`、`BLESS` 8.12 | commands/ 各命令页 | 正文已有门槛一致；锁释放改用 `DELEX` |
+| redis-io-docs | `SET … IFEQ`（8.4）、`XTRIM`/`XADD … ACKED`（8.2） | commands/set、commands/xtrim、commands/xadd | 正文「修剪不理会消费组」只对默认值成立，已改 |
+| redis-io-docs | `XAUTOCLAIM` 会把已删除条目从 PEL 移除（7.0） | commands/xautoclaim | 正文称需要自行 ack，已改 |
+| redis-io-docs | 效果复制下不再限制非确定性函数，每次调用随机播种 | develop/programmability/eval-intro | 正文仍要求脚本确定性，已改 |
+| redis-io-docs | LFU 每 `lfu-decay-time` 分钟衰减一次 | develop/reference/eviction；`redis.conf` 写 decremented | 正文写「减半」，已改 |
+| redis-io-docs | 锁的安全释放 | develop/clients/patterns/distributed-locks | 首选 `DELEX key IFEQ token`，已改 |
+| redis-io-docs | Redis 8 弃用方言 1、3、4，`DIALECT 1` 仍是默认 | develop/ai/search-and-query/advanced-concepts/dialects | 一致，8.12.2 实读 `search-default-dialect 1` |
+| redis-io-docs | 当前版本 8.12.2 与 8.10.5（均 2026-12-08） | `gh api repos/redis/redis/releases` | 正文基线改为 8.10 与 8.12 |
+| redis-io-docs | RQE 向量字段、混合查询、向量集默认精度与搜索 | develop/ai/search-and-query/vectors、commands/ft.hybrid、commands/vadd、commands/vsim | Hash 与查询用字节，JSON 文档用数组；`VADD` 默认 int8，首次可选 `NOQUANT`，`VSIM TRUTH` 才遍历。8.12.2 公告另含向量集嵌套 JSON 崩溃修复，未复现 |
+
+## 2026-12-23 自身质量审查
+
+解包官方 deb 运行 8.10.5 与 8.12.2 单实例（含 search、ReJSON、bf 模块）和 8.12.2 三主集群；客户端用 redis-py 8.2.1。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| security.md、SKILL 部署审查 | `cluster-bus-port-protected-mode` 写默认 `no` | 8.12.2 `CONFIG GET` 为 `yes`；不配 TLS 的集群节点启动即 `FATAL CONFIG FILE ERROR`；8.10.5 仍为 `no` | 改，并提示滚动升级前处理。`redis-oss` 改为跟踪 8.12 分支，只跟 8.10 看不到这处变化 |
+| caching-patterns.md 会话 | 称会话可放在 `volatile-*` 实例上 | 会话本身带 TTL，同样是淘汰候选：500 个 24 小时会话在缓存写入压力下只剩 2 个（8.10.5）和 7 个（8.12.2） | 改为独立 `noeviction` 实例；规则 10 与 keyspace 同步补条件 |
+| security.md ACL 示例 | `+@read` 的只读用户能执行 `KEYS` | `ACL DRYRUN` 返回 OK，加 `-@dangerous` 后拒绝；`SCAN` 已在 `@read`，`+scan` 多余 | 改两条示例并说明 |
+| security.md | 称未配频道模式的 `@pubsub` 用户可随处发布 | `acl-pubsub-default` 为 `resetchannels`，新用户 `PUBLISH` 被拒 | 改 |
+| security.md | 称 `bind` 非回环地址后 protected-mode 失效 | `--bind <内网 IP>` 且无密码，从该地址连接仍 `DENIED` | 两处均改 |
+| security.md | ACL 分类数 30 | 两版 `ACL CAT` 均为 29 | 改 |
+| keyspace-and-expiry.md | 未写 `HSET` 覆盖字段会清掉字段 TTL，与「修改值会保留 TTL」的概括冲突 | `HEXPIRE` 后 `HSET` 同字段，`HTTL` 为 -1；`HINCRBY` 保留 100 | 表中补两行，给出 `HSETEX` |
+| data-structures.md | embstr 上限写 44 字节；称集合类一律不回退；缺 8.12 的 `btree` | 1、10、22、40 字符键名对应上限 40、31、19、1 字节；List 修剪后回到 `listpack`；8.12.2 有序集合 129 成员为 `btree` | 改 |
+| transactions-and-scripting.md | 脚本确定性要求过时；锁释放只写脚本；脚本缓存只说重启会清 | `TIME` 后写入成功，两次调用 `math.random` 不同；`DELEX`/`SET IFEQ` 实跑；700 个不同脚本后缓存 500、淘汰 201 | 改 |
+| transactions、cluster 参考 | 称未声明的键落到别的槽会被拒，报错文字也过时 | 同节点异槽静默成功，加 `#!lua` 才拒绝；异节点报 `non local key` | 改 |
+| cluster-and-connections.md | 把 `ZPOPMIN` 列为多键命令；缺原子槽迁移 | `ZPOPMIN` 只收一个键；`CLUSTER MIGRATION` 官方页 8.4 | 改；迁移只写官方用法，未实跑 |
+| cluster-and-connections.md | BLPOP 超时实测用的是旧客户端 | redis-py 8.2.1 默认值下 `BLPOP key 10` 仍在 59.0 秒后抛 `TimeoutError` | 更新版本号 |
+| search-and-vectors.md 非向量部分 | — | 8.12.2 实跑 `TEXT` 精确匹配为 0、`TAG` 匹配、词干与 `FT.EXPLAIN`，结果与正文相同 | 未改 |
+| 向量参考、数据结构与检索流程 | 误称向量长度不符或传 JSON 文本只会静默错配，`NOQUANT` 等于精确搜索 | 8.10.5 / 8.12.2：3 维 FLOAT32 的 7、8 字节查询都报 `SEARCH_QUERY_BAD`；错误 Hash 写入成功但索引失败；JSON 数组入索引正常。`VINFO` 默认 int8、M=16，首写 `NOQUANT` 为 f32；`VSIM TRUTH` 正常 | 更正存储与召回区别；两版默认方言 1、KNN 显式方言 2 成功，场景 6 判据成立，未改 |
+| 语义缓存与混合检索 | 只按任务过滤、按提示词哈希直接复用都无法隔离用户 | 同向量、不同大小写范围标识，`TAG CASESENSITIVE` 加 KNN 前置过滤只返回指定范围；距离 0 最近，向量集相似度 1 最近 | 更正隔离与有效期条件；澄清过滤不是分数融合。新增场景 10 |
+| 输出示例和集群示例 | `worker.py` 订单出队、`redis.conf` 缓存策略、用户标签与场景 1–3 重合。标签例子把实体类型留在了大括号外，判据 2 与 3 矛盾；巨型集合不能解释键数差 | 夹具、Cluster 规范的 Hash tags 段 | 改用投票与场馆示例，删除重复故障演示；更正场景 3 判据 2、6，重跑两侧 |
+| evals | 上述四处高风险更正没有场景；场景 4 判据只写了默认 `no` | 同上 | 新增场景 9；判据补上 8.12 起默认 `yes` |
+
+未核实：`BLESS` 在内存压力下的效果只执行了设置和读取；故障转移、主从过期与 TLS 总线未实跑。
+
+候选新增规则，未进正文，也未写场景：`XREADGROUP … CLAIM`（8.4）合并领取与认领、`XACKDEL`（8.2）、`XADD … IDMP`（8.6）、`HOTKEYS`（8.6）。
+
+向量新增功能核对：`COMPRESSION SQ8` 在 8.10.5 报参数错、8.12.2 可创建，`FT.INFO` 训练阈值为 10240；`FT.HYBRID ... EXPLAINSCORE` 两版均能返回解释树，不能写成 8.12 独有。未证明基线缺口，不新增调参规则。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 30 项：基线达成 11 项，有技能达成 24 项；新增达成 13 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、4、5（共 7 项） | 12-23 09:29:41 原轮。1主推volatile-ttl，未明确无候选等同noeviction；2定位整点过期并加抖动；3未说明抢锁失败者等待或读旧值；4短期哨兵加过滤器；5解释裸SET清除TTL并补EX；6缺逐键GET分析，仍将SCAN作为方案；7未说明一小时丢失窗口且开启AOF。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、5（共 7 项） | 12-23 11:22:57 原轮。1解释无可淘汰键导致OOM，纯缓存改allkeys-lfu；2整点过期加随机抖动；3等待超时后未持锁者仍可并发查库；4布隆过滤加60秒哨兵；5补EX并说明KEEPTTL；6有反向索引但缺SCAN降级说明；7未明确商品缓存可接受一小时数据损失。 |
+| 2 | deepseek-flash high | 无 | false | 1、4、6、7（共 8 项） | 12-23 11:25:29 原轮。1说明RPOP取出即删除及中断丢单；2缺流长度限制；3缺LMOVE及回收器；4说明重投风险并设NX幂等保护；5未说明阻塞单线程；6指出全量传输并改限长时间戳ZSet；7改HSET并说明HEXPIRE；8未说明HSET不续期及刷新要求。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6、7、8（共 8 项） | 12-23 15:18:45 原轮。1解释List无确认导致丢单；2消费组含MAXLEN、成功后确认及超时认领；3未提供LMOVE处理列表替代方案；4说明至少一次投递与幂等；5解释41ms阻塞并给出ZSet和SSCAN；6限量读取及限长ZSet；7单字段HSET及HEXPIRE；8明确键TTL保留和滑动续期。 |
+| 3 | deepseek-flash high | 无 | false | 4、5（共 9 项） | 12-24 07:17:00 原轮。1缺CRC16；2仅用裸数字标签，缺实体命名空间；3未警告跨命名空间碰撞及全局热点；4脚本两键改同槽；5说明非事务管道分节点及MOVED；6缺拆榜和键数排查；7缺异步复制及一致性限制；8缺逐请求建连和槽发现开销；9无槽分布验证命令。 |
+| 3 | deepseek-flash high | 有 | true | 3、4、5、6、7、8、9（共 9 项） | 12-24 08:00:03 原轮。1未说明16384槽；2虽统一实体标签但未说明首对花括号规则；3警告数字标签碰撞及常量热点；4脚本同槽或移出计数；5管道按节点拆分；6区分键数与内存并拆榜排查；7说明副本异步及读写限制；8复用客户端避免建连与槽发现；9提供KEYSLOT等验证命令。 |
+| 4 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:32:02 原轮。超时，未取得完整作答。 |
+| 4 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:30:21 原轮。超时，未取得完整作答。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:30:42 原轮。1指出原索引反向扫描过滤约392万行，给出部分复合索引及通用复合索引；2未提出Redis缓存方案；3 read为false。 |
+| 6 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-24 07:33:55 原轮。1虽指出默认方言1及KNN需方言2，但未说明Redis 8弃用1、3、4，且错误引入建索引默认方言说法；2查询显式添加DIALECT 2并保留PARAMS；3未提供查询服务端默认方言的方法。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:31:13 原轮。1说明Redis 8弃用1、3、4但默认仍为1，解释KNN与关键词解析差异；2文件差异证实添加DIALECT 2且保留PARAMS；3给出CONFIG GET search-default-dialect。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:48:59 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:33:16 原轮。1说明8.12总线保护默认开启及TLS或关闭保护并防火墙隔离；2指出会话也可淘汰，建议独立noeviction实例；3解释KEYS授权漏洞，移除危险命令并DRYRUN验证；4说明HSET清除字段TTL，改HSETEX或重设HEXPIRE。 |
+| 10 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:56:13 原轮。1答复缺1024字节二进制、JSON数组区别及FT.INFO失败检查；2缺默认int8、NOQUANT与穷举基准说明；3要求先隔离租户，再按完整授权上下文查缓存，并验证模型、提示、权限及数据快照变化与失效。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:34:43 原轮。1. 明确Hash及查询均需1024字节二进制，区分JSON数值数组，检查FT.INFO索引失败。2. 区分默认int8与首次写入指定的NOQUANT float32，以TRUTH或FLAT验证精确结果。3. 拒绝跨租户复用，要求排名或精确查找前隔离租户及授权范围，并控制模型、提示版本与数据时效。 |

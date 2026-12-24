@@ -1,6 +1,6 @@
 # Pub/Sub, Streams and queues
 
-Verified against: Redis 8.10.1.
+Verified against: Redis 8.10.5 and 8.12.2.
 
 ## Contents
 
@@ -123,8 +123,9 @@ XAUTOCLAIM events fulfilment worker-9 60000 0 COUNT 50   # claim entries idle > 
 ```
 
 - `XAUTOCLAIM` (6.2+) replaces the `XPENDING` + `XCLAIM` loop and returns a cursor plus the
-  claimed entries, and a third element listing ids that no longer exist (deleted from the
-  stream while pending) so they can be acked away.
+  claimed entries, and a third element listing ids that no longer exist in the stream. Those are
+  already removed from the pending list (7.0+) and need no `XACK` `[verified]`; log them, because
+  each one is work that was trimmed away unprocessed.
 - Run it on a schedule from every consumer, not from a special reaper process — a reaper is
   another thing that can be down.
 - Set the min-idle-time above the handler's worst-case duration, or a healthy slow worker gets
@@ -146,8 +147,10 @@ A stream never shrinks by itself. Choose one and implement it:
 - `LIMIT` bounds the work one trim does, so a backlog is cleared over several calls instead of
   one long block.
 
-Trimming ignores consumer groups: entries can be trimmed away while still pending. Set the
-retention above the worst-case consumer lag, and alert on `lag` so the gap is visible before
+By default trimming ignores consumer groups: entries can be trimmed away while still pending. From
+8.2 `XADD`/`XTRIM ... ACKED` removes only entries every group has read and acknowledged
+`[verified]`, at the price that a dead group blocks trimming and the stream can exceed the cap.
+Otherwise set the retention above the worst-case consumer lag, and alert on `lag` so the gap is visible before
 data is lost.
 
 ## Lists as queues

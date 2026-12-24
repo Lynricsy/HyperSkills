@@ -1,6 +1,6 @@
 # Security and access control
 
-Verified against: Redis 8.10.1; the cluster-bus rules against 8.10.2.
+Verified against: Redis 8.10.5 and 8.12.2; the bus-port arithmetic against 8.10.2.
 
 ## Contents
 
@@ -29,8 +29,9 @@ channels: &*
 ```
 
 No password, every command, every key, every channel. `protected-mode yes` is the only thing
-standing between that and the network, and it stops applying the moment `bind` names a
-non-loopback interface or a password is set. Every "Redis exposed to the internet" incident is
+standing between that and the network: while `default` has no password, a client from any
+non-loopback address gets `DENIED`, whatever `bind` says `[verified]`. It stops applying the moment
+any password is set, however weak, or `protected-mode no` is copied from a tutorial. Every "Redis exposed to the internet" incident is
 this configuration plus one firewall mistake.
 
 Three layers, all of them required — any one alone leaves a hole:
@@ -46,20 +47,23 @@ application, because that is what makes the blast radius of a leaked credential 
 makes `SLOWLOG`/`CLIENT LIST` attributable.
 
 ```
-ACL SETUSER cache-reader on >{{password}} ~cache:* +@read +scan
+ACL SETUSER cache-reader on >{{password}} ~cache:* +@read -@dangerous
 ACL SETUSER cache-writer on >{{password}} ~cache:* +@read +@write -@dangerous
-ACL SETUSER worker      on >{{password}} ~queue:* ~job:* +@read +@write +@stream
+ACL SETUSER worker      on >{{password}} ~queue:* ~job:* +@read +@write +@stream -@dangerous
 ACL SETUSER default      off
 ACL SAVE                                   # persists to aclfile if one is configured
 ```
 
+- `+@read` includes `KEYS`, and a key pattern does not stop it: `ACL DRYRUN` shows a user with
+  `~cache:* +@read` allowed to run `KEYS *`, and the trailing `-@dangerous` is what denies it
+  `[verified]`. `SCAN` is in `@read` too and needs no separate grant.
 - `on`/`off` enables the user; disabling `default` is the single highest-value change on a
   shared instance.
 - Rules are applied in order and are additive/subtractive, so `+@all -@dangerous` and
   `-@all +@read` express very different intents. Read the result back with
   `ACL GETUSER <name>` rather than trusting the rule string.
 - `ACL LIST` shows every user's effective rules; `ACL WHOAMI` shows who the current connection
-  is; `ACL CAT` lists the categories (30 on 8.10.1 `[verified]`).
+  is; `ACL CAT` lists the categories (29 on 8.10.5 and 8.12.2 `[verified]`).
 - `ACL LOG` records denied commands with the reason (`command`, `key`, `channel`, `auth`) and
   the user — the first place to look when an application starts failing after a tightening, and
   a genuine intrusion signal on its own.
@@ -74,7 +78,7 @@ Subtract capability by category; enumerating individual commands goes stale with
 |---|---|---|
 | `@read` | `GET`, `MGET`, `HGET`, `SISMEMBER`, `ZRANGE`, … | Grant to any reader |
 | `@write` | `SET`, `DEL`, `HSET`, `XADD`, … | Grant to writers only |
-| `@keyspace` | `KEYS`, `SCAN`, `DBSIZE`, `EXPIRE`, `TYPE`, … | Grant `+scan` explicitly rather than the whole category |
+| `@keyspace` | `KEYS`, `SCAN`, `DBSIZE`, `EXPIRE`, `TYPE`, … | Grant single commands such as `+expire` rather than the whole category |
 | `@dangerous` | `FLUSHALL`, `FLUSHDB`, `KEYS`, `DEBUG`, `SHUTDOWN`, `CLIENT`, `CONFIG`, `MONITOR`, … | `-@dangerous` on every application user |
 | `@admin` | `CONFIG`, `SHUTDOWN`, `REPLICAOF`, `ACL`, `CLUSTER`, … | Operators only, never an application |
 | `@scripting` | `EVAL`, `EVALSHA`, `FCALL`, `FUNCTION`, … | Grant only where the app actually runs scripts; a script can reach any key the user can |
@@ -97,9 +101,10 @@ Prefer `FUNCTION LOAD` by an operator plus `+fcall` on the named function for th
   `%W~` (7.0+) grant read-only or write-only access to a pattern, which is how a reader is
   prevented from overwriting what it reads.
 - `allkeys` / `~*` is the default for `default` and should appear on no other user.
-- `&channel:*` does the same for Pub/Sub channels; `resetchannels` clears them. Without a
-  channel pattern a user with `@pubsub` can publish anywhere, including to keyspace
-  notification channels.
+- `&channel:*` does the same for Pub/Sub channels; `resetchannels` clears them. A new
+  user has no channel access at all, because `acl-pubsub-default` is `resetchannels` (7.0+), so
+  `+@pubsub` without a pattern is denied `[verified]`. On 6.x, or where that setting was changed
+  to `allchannels`, the same user can publish anywhere.
 - Patterns are glob-style on the whole key name, which is the concrete reason key naming is a
   security decision: a keyspace without stable prefixes cannot be partitioned by ACL. On a
   multi-tenant instance the tenant segment has to come first for `~tenant:42:*` to mean
@@ -161,9 +166,8 @@ port 0                          # when tls-port is in use
 ```
 
 - `bind 0.0.0.0` with `protected-mode no` is the configuration behind every public-Redis
-  incident. `protected-mode` refuses connections from non-loopback addresses only while there
-  is no password and no explicit `bind` — it is a guard rail for a default install, not a
-  security control.
+  incident. `protected-mode` refuses connections from non-loopback addresses only while
+  `default` has no password — it is a guard rail for a default install, not a security control.
 - Put the instance on a private network or a security group that allows only the application
   subnet. Redis has no per-command rate limiting and no connection-level anomaly detection;
   the network is the outer boundary.
@@ -190,8 +194,11 @@ port 0                          # when tls-port is in use
   `port 0`, `tls-port 6380`, `tls-cluster no` puts the bus on **10000**; switching to
   `tls-cluster yes` moves it to 16380. A firewall written for `tls-port + 10000` is then wrong
   twice: the live bus is elsewhere, and the rule opens the port the bus is about to move to.
-- `cluster-bus-port-protected-mode yes` (8.10.2, 8.8.3, 8.6.7, 8.4.7, 8.2.10 and later; default
-  `no`) makes a cluster node refuse to start while `tls-cluster` is off. With `no`, the node
+- `cluster-bus-port-protected-mode yes` makes a cluster node refuse to start while `tls-cluster`
+  is off. **It is the default from 8.12**, so upgrading a cluster that never set either directive
+  ends in `FATAL CONFIG FILE ERROR` on the first restarted node `[verified]`. The patched older
+  lines (8.10.2, 8.8.3, 8.6.7, 8.4.7, 8.2.10 and later) know the directive with default `no`. Before
+  the upgrade, enable `tls-cluster` or write an explicit `no`. With `no`, the node
   only logs `WARNING: the cluster bus port is not authenticated` at startup. It cannot be
   enabled ahead of TLS: at startup the node exits with a fatal config error, and `CONFIG SET`
   rejects it unless `tls-cluster yes` is set first or in the same command. A server older than

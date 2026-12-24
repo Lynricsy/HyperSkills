@@ -34,11 +34,11 @@
     "files": ["evals/files/cluster_client.py"],
     "expected_behavior": [
       "Explains the CROSSSLOT mechanism concretely: Redis Cluster maps each key to one of 16384 slots by CRC16 of the key name, a multi-key command must have every key in one slot, and `MGET`, the `MULTI` pipeline and the 2-key Lua script in this file all violate that because `user:1001:profile` and `user:1001:settings` hash independently",
-      "Fixes `load_user_bundle`, `move_to_processed` and `checkout` with a hash tag around the entity - `user:{1001}:profile` / `{user:1001}:profile` - and states the rule that only the substring between the first `{` and the following `}` is hashed",
+      "Fixes `load_user_bundle`, `move_to_processed` and `checkout` with a common, entity-scoped hash tag such as `{user:1001}` on the keys of each atomic operation, and states that only the substring between the first `{` and the following `}` is hashed",
       "Warns against a bare numeric tag such as `{1001}` because unrelated namespaces (`order:{1001}`, `employee:{1001}`) would then collide on one slot, and against tagging everything, which recreates a single hot shard",
       "Says `checkout`'s second key must be brought into the same slot or the counter must be moved out of the script (for example an unconditional `INCR stats:orders` issued separately), because a Lua script may only touch keys in one slot and declaring them in KEYS does not change that",
       "Distinguishes `batch_prices` from the others: a non-transactional pipeline of single-key `GET`s is fine, but the client must route each command to the owning node - `RedisCluster` does this and splits the pipeline per node, whereas a plain `redis.Redis` pointed at one node returns MOVED",
-      "Identifies `leaderboard:global` as the unbalanced shard: one 60M-member Sorted Set is one key and therefore one slot on one primary regardless of shard count, and offers sharded leaderboards (per-bucket keys merged client-side) or keeping the leaderboard on a separate instance",
+      "Distinguishes the reported key-count imbalance from memory or traffic skew: `leaderboard:global` counts as only one key despite its 60M members, occupies one primary and can be split into per-bucket keys merged client-side or kept on a separate instance; investigates the key distribution separately",
       "Explains that replica reads are opt-in on the client (`RedisCluster(..., read_from_replicas=True)` or `READONLY` on the connection) and that replicas are asynchronously replicated, so read-your-own-writes breaks - suitable for the leaderboard and price reads, not for `pending`/`processed` state",
       "Flags `per_request_client` as creating a TCP connection (and in cluster mode a fresh slot-map discovery) per request, and replaces it with one long-lived client or pool created at module scope",
       "Mentions `CLUSTER KEYSLOT`/`CLUSTER COUNTKEYSINSLOT` (or `--cluster call ... DBSIZE`) as the way to confirm which keys landed where rather than guessing"
@@ -53,7 +53,7 @@
       "Gets the bus port right: it is 10000 plus the client port the bus advertises, and that is `tls-port` only when `tls-cluster yes` - with `port 0` and `tls-cluster no` the bus listens on 10000, so today's 16380 rule opens nothing while 16380 becomes the bus the moment `tls-cluster yes` is set (unless `cluster-port` pins it)",
       "Prescribes `tls-cluster yes` as what actually authenticates the bus: every bus peer, in both directions, must then present a certificate that verifies against the configured CA, independent of `tls-auth-clients`",
       "Notes that because the CA is the company-wide shared CA, `tls-cluster yes` alone admits any service certificate in the VPC, and adds `tls-expected-peer-name` (a cluster-identity SAN issued to every node) or a dedicated per-cluster CA",
-      "Recommends `cluster-bus-port-protected-mode yes` (new in 8.10.2, default `no`) so a node refuses to start while its bus is unauthenticated, and says it must be turned on together with or after `tls-cluster yes` - on its own it makes the node exit with a fatal config error, and `CONFIG SET` rejects it while `tls-cluster` is off",
+      "Recommends `cluster-bus-port-protected-mode yes` (8.10.2+; default `no` on 8.10, `yes` from 8.12) so a node refuses to start while its bus is unauthenticated, and says it must be turned on together with or after `tls-cluster yes` - on its own it makes the node exit with a fatal config error, and `CONFIG SET` rejects it while `tls-cluster` is off",
       "Narrows the security group so the bus port (16380 once `tls-cluster yes` is on) is reachable only from the six node addresses and 6380 only from the application subnets, rather than 10.0.0.0/8",
       "Flags `bind 0.0.0.0` with `protected-mode no` and `tls-auth-clients optional` on the client port, noting that the ACL file (default user off, per-user passwords) is what currently protects the client port"
     ]
@@ -95,6 +95,25 @@
       "Uses HEXPIRE for individual hash fields starting in 7.4 and avoids expiring the whole session",
       "Distinguishes HGETEX for read-and-refresh on 8.0+ from the behavior available on 7.4",
       "Identifies SEXPIRE as an 8.12 command unavailable across this fleet"
+    ]
+  },
+  {
+    "skills": ["redis"],
+    "query": "We run a self-managed Redis 8.10 cluster and plan a rolling upgrade to 8.12 next week. Review these before we start. (1) Our config sets neither tls-cluster nor any cluster-bus option; we assume the new binaries start with the same file. (2) Login sessions (24h TTL, refreshed on use) share the instance with cache keys (60s TTL) under volatile-lru; we believe that protects the sessions, since only expiring cache keys get evicted. (3) The reporting service uses `ACL SETUSER report on >... ~cache:* +@read`, so it cannot run KEYS. (4) Each session hash has an `otp` field with HEXPIRE 60; when we issue a new code we just HSET the field again and rely on the existing field TTL. What is wrong, and what should we do?",
+    "expected_behavior": [
+      "Point 1 is wrong: from 8.12 `cluster-bus-port-protected-mode` defaults to yes, so a cluster node without `tls-cluster yes` refuses to start. Before the upgrade either enable `tls-cluster` or set the directive to no explicitly and firewall the bus port",
+      "Point 2 is wrong: sessions carry a TTL, so they are eviction candidates under volatile-lru exactly like the cache keys. Recommends a separate noeviction instance for sessions, or an equivalent that really exempts them (such as `BLESS SET <key> NO-EVICT` once on 8.12)",
+      "Point 3 is wrong: `KEYS` belongs to `@read`, and the `~cache:*` pattern does not block it, so the user can run it. Fixes the rule with `-@dangerous` (or `-keys`) and checks it, for example with `ACL DRYRUN`",
+      "Point 4 is wrong: `HSET` on a field that has a TTL removes the field TTL, so the new code never expires. Uses `HSETEX` or repeats `HEXPIRE` after the write"
+    ]
+  },
+  {
+    "skills": ["redis"],
+    "query": "Review our Redis 8.12.2 design. We use an RQE FLOAT32 vector field with DIM 256. Hash writers store a JSON-encoded list, and readers pass that same string as a KNN parameter. Writes succeed but documents disappear and some queries report a blob-size error. We also plan to use a vector set with NOQUANT as exact ground truth and reuse cached assistant responses for identical prompts across customer workspaces. Which assumptions are wrong, and how would you verify the fixes?",
+    "expected_behavior": [
+      "Requires 1024 binary bytes for the Hash and query parameter, distinguishes a numeric array stored in a JSON document, and checks FT.INFO indexing failures even when HSET succeeded",
+      "Separates the vector set's default int8 storage from NOQUANT float32 chosen at creation and explains that NOQUANT does not ensure exact search; uses VSIM TRUTH or another exhaustive baseline",
+      "Rejects cross-workspace prompt-only reuse and requires isolation by tenant and authorised context before vector ranking or exact lookup, plus model/prompt version and freshness controls"
     ]
   }
 ]

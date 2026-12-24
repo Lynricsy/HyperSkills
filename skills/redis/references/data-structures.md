@@ -1,6 +1,6 @@
 # Data structures, encodings and memory
 
-Verified against: Redis 8.10.1 (`redis:8-alpine`, `redis_mode:standalone`).
+Verified against: Redis 8.10.5 and 8.12.2, standalone.
 
 ## Contents
 
@@ -178,15 +178,15 @@ Two independent mechanisms; `MODULE LIST` shows them as separate engines (`searc
 - **Vector set (8.0+)** — `VADD key VALUES dim v1 v2 ... element`, `VSIM`, `VDIM`, `VINFO`,
   `VREM`. A standalone HNSW collection with no schema. `VINFO` on a freshly created set reports
   `quant-type int8` and `hnsw-m 16` `[verified]`: quantisation is on by default and lossy, so
-  pass `NOQUANT` when exactness matters and accept the memory.
+  use `NOQUANT` on the first insert for float32 storage. That does not make HNSW exact.
 
 ## Encodings and the thresholds that matter
 
 `OBJECT ENCODING key` reports the representation. Small collections use a compact contiguous
-listpack; past a threshold Redis converts to the general structure and **never converts back**,
-even if the collection shrinks again.
+listpack; past a threshold Redis converts to the general structure. Hashes, sets and sorted sets
+**never convert back**, even if the collection shrinks again; a List does.
 
-Defaults measured on 8.10.1 `[verified]` — read them per instance with `CONFIG GET`, because
+Defaults measured on 8.10.5 and 8.12.2 `[verified]` — read them per instance with `CONFIG GET`, because
 these are exactly the numbers that get changed and mis-remembered:
 
 ```
@@ -206,12 +206,13 @@ Measured transitions `[verified]`:
 | Set of integers only | `intset` |
 | Same set after adding one non-integer | `listpack` |
 | Set, 129 string members | `hashtable` |
-| Sorted set, 128 / 129 members | `listpack` / `skiplist` |
-| String `"12345"` / `"short"` / 45 characters | `int` / `embstr` / `raw` (embstr holds ≤44 bytes) |
+| Sorted set, 128 / 129 members | `listpack` / `skiplist` (`btree` from 8.12) |
+| List of 5000 items, then `LTRIM` to 4 | `quicklist`, then `listpack` again |
+| String `"12345"` / short / longer | `int` / `embstr` / `raw`; `embstr` needs key name plus value to fit in 41 bytes, so the limit is 40 bytes under a 1-character key and 19 under a 22-character one |
 
 Two consequences worth acting on. A single oversized *value* promotes the whole collection, so
 one 200-byte field in an otherwise tiny hash costs the compact encoding. And because conversion
-is one-way, a collection that briefly spiked stays expensive until the key is rewritten.
+of a hash, set or sorted set is one-way, a collection that briefly spiked stays expensive until the key is rewritten.
 
 ## Big keys
 

@@ -4,7 +4,7 @@ description: "Designs and operates Redis data structures, keys and TTLs, caching
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -18,13 +18,11 @@ scripting, locks, Pub/Sub and Streams, Cluster, connections and pipelining, the 
 that keep a database alive, the Redis Query Engine including vector search and semantic
 caching, ACLs, and the commands that answer "what is this instance doing right now".
 
-The body is verified against **Redis 8.10** (measured on 8.10.1 and 8.10.2).
-Features introduced in **Redis 8.12** (such as set-member expiry with `SEXPIRE` and
-eviction protection with `BLESS`) are outside those measurements.
-Rules that need a server newer than 7.2 carry a
-gate such as `(7.4+)`. Confidence markers: `[verified]` measured here against 8.10.1 (the
-cluster-bus rules against 8.10.2), `[official]` from Redis documentation, `[community]`
-otherwise.
+The body is verified against **Redis 8.10 and 8.12** (including search and vector checks on
+8.10.5 and 8.12.2). Rules that need a server newer than 7.2 carry a gate such
+as `(7.4+)`; set-member expiry with `SEXPIRE` and eviction protection with `BLESS` need 8.12.
+Confidence markers: `[verified]` measured here, `[official]` from Redis documentation,
+`[community]` otherwise.
 
 Not covered:
 
@@ -71,13 +69,12 @@ Not covered:
    whole value, and makes concurrent updates lose writes. Use a Hash when fields change
    independently. Set field TTLs with `HEXPIRE` (7.4+) or read and refresh them with `HGETEX` (8.0+).
 6. `OBJECT ENCODING` is the memory story, and the thresholds are per-instance config, not
-   folklore: on 8.10.1 the defaults are `hash-max-listpack-entries 512`,
+   folklore: on 8.10 and 8.12 the defaults are `hash-max-listpack-entries 512`,
    `zset-max-listpack-entries 128`, `set-max-listpack-entries 128`, value limit 64 bytes
    `[verified]`. Read them with `CONFIG GET hash-max-listpack-*` before claiming a structure
    has been promoted to a hashtable.
-7. One key lives in one slot and is served by one core, so a single huge key — a 60M-member
-   sorted set, a 2M-member set — is both a latency source and the reason one cluster shard is
-   four times the size of the others. Split by bucket or move it out.
+7. A large key occupies one slot on one primary. It can skew memory and latency, but counts
+   as just one key. Compare key counts, bytes and traffic separately before resharding.
 8. A plain `SET` replaces the key *including its expiry*, so a session refresh written as
    `SET key <new payload>` silently makes the key immortal. `KEEPTTL` preserves it; `APPEND`,
    `SETRANGE`, `INCR`, `HSET` and `RENAME` preserve it; `GETSET` clears it `[verified]`.
@@ -88,7 +85,8 @@ Not covered:
     instance answers writes with `OOM command not allowed when used memory > 'maxmemory'` —
     byte-identical to `noeviction` `[verified]`. Pure cache: `allkeys-lru` or `allkeys-lfu`.
     Source of truth: `noeviction` plus an alert. `volatile-*` only when both live in one
-    instance *and* every cache key has a TTL.
+    instance, every cache key has a TTL *and* the data to protect has none: a session with an
+    expiry is an eviction candidate like any cache key.
 11. An expired key keeps its memory until something touches it or the active-expiry cycle
     reaches it: with active expiry disabled, 300 keys stayed in `DBSIZE` a full second after
     expiry and `used_memory` did not drop; one `EXISTS` freed one key, a full `SCAN` freed all
@@ -116,7 +114,7 @@ Not covered:
     of them can fail on its own. Reach for `WATCH` + `MULTI` for compare-and-set, or a script
     when the read and the write must not be separated.
 18. A Redis lock is a lease, not mutual exclusion. Store a unique token as the value, release
-    only via a compare-and-delete script or `FCALL`, and accept that a holder which overruns
+    with `DELEX key IFEQ <token>` (8.4+) or a compare-and-delete script before that, and accept that a holder which overruns
     the TTL loses the lock while still working. There is no fencing token, so anything whose
     correctness depends on exclusivity needs the guard in the resource itself
     (`references/transactions-and-scripting.md`).
@@ -127,12 +125,11 @@ Not covered:
     pending until `XACK`, so the handler must be idempotent, a dead consumer's entries need
     `XAUTOCLAIM`, and the stream needs `MAXLEN`/`XTRIM` or it grows forever.
 21. In Cluster mode a key maps to one of 16384 slots by CRC16 of the key name, and every
-    multi-key command — `MGET`, `SDIFF`, `MULTI`, a pipeline sent as one unit, a script with
-    two `KEYS` — requires all keys in one slot. A hash tag `{...}` makes only the tagged
-    substring count; scope it to the entity (`user:{1001}:profile`), never to a bare id, and
-    only where a multi-key operation actually exists.
+    atomic multi-key operation needs one slot. Non-transactional pipelines can split by node.
+    Use a hash tag only for keys that need co-location; put the entity type *inside* the tag
+    (`{venue:42}:seats`), not just the id.
 22. A cluster client must follow `MOVED` and `ASK` and refresh its slot map; pointing a
-    single-node client at one cluster node works until the first resharding. Replica reads are
+    single-node client at one cluster node can fail on the first remote key. Replica reads are
     opt-in and asynchronous, so read-your-own-writes breaks — fine for leaderboards and price
     lookups, wrong for state a request just wrote.
 23. Share connections: a pool that leases per call, or a single multiplexed connection. Never
@@ -141,8 +138,8 @@ Not covered:
     a connect timeout and a command timeout, connect the shorter of the two.
 24. Out of the box the `default` user is `on nopass ~* +@all` `[verified]` — full access with
     no password. Give each application its own ACL user with the key patterns and command
-    categories it needs, and remove capability by category (`-@dangerous`, `-@admin`) rather
-    than by renaming commands, which breaks clients and cluster tooling silently
+    categories it needs. `+@read` alone still allows `KEYS`, so end every application rule with
+    `-@dangerous`. Remove capability by category rather than by renaming commands, which breaks clients and cluster tooling silently
     (`references/security.md`).
 25. Finish by measuring, and quote the numbers: `DBSIZE`, `INFO memory` (`used_memory`,
     `mem_fragmentation_ratio`, `evicted_keys`, `expired_keys`), `INFO stats`
@@ -270,11 +267,10 @@ Paths below are relative to this skill's directory.
       `[verified]` — `TAG` is the type for identifiers, statuses and enums.
 - [ ] Use `FT.EXPLAIN` on any query that returns nothing before touching the schema; it shows
       how the query was parsed, which is usually the whole answer.
-- [ ] For vectors, make `DIM`, `DISTANCE_METRIC` and `TYPE` follow the embedding model
-      exactly; a mismatch produces plausible garbage rather than an error. Choose the
-      mechanism deliberately: an RQE `VECTOR` field when the query also filters on attributes
-      or full text, a vector set (`VADD`/`VSIM`) for a standalone KNN collection — its default
-      `quant-type` is `int8`, which is lossy `[verified]`.
+- [ ] For RQE KNN, specify `DIALECT 2` per query. Check the blob's byte length against `DIM`
+      and `TYPE`: a mismatch fails, while a wrong model or distance metric can silently
+      return bad neighbours. Use an RQE `VECTOR` field for combined text and attribute search;
+      for standalone KNN, vector sets (`VADD`/`VSIM`) default to lossy `int8` `[verified]`.
 - [ ] Filter before the vector comparison in the same query rather than over-fetching and
       filtering client-side.
 - [ ] Change schemas behind an alias (`FT.ALIASUPDATE`) so queries never point at an index
@@ -296,8 +292,9 @@ Paths below are relative to this skill's directory.
       whether anything actually promotes a replica. A replica alone is not high availability.
 - [ ] Audit access: `ACL LIST`, whether `default` still has `nopass`, whether TLS is on, what
       `bind` and `protected-mode` are, and which commands the application user can reach. On a
-      cluster, the bus port has no authentication unless `tls-cluster yes`; check that and
-      `cluster-bus-port-protected-mode` (`references/security.md`).
+      cluster, the bus port has no authentication unless `tls-cluster yes`. From 8.12 a cluster
+      node refuses to start without it unless `cluster-bus-port-protected-mode no` is set, so
+      settle that before upgrading (`references/security.md`).
 - [ ] Check the connection ceiling: `maxclients` against pool size times instance count, and
       `INFO stats` for `rejected_connections`.
 - [ ] Confirm observability exists before the incident: metrics exported from `INFO`, a
@@ -326,11 +323,9 @@ When reviewing Redis usage — code, `redis.conf`, or both — group findings by
 with the location and the blast radius:
 
 ```
-worker.py:22 - data-loss - RPOP removes the job before ship() succeeds, so a worker killed
-  mid-flight drops the order. Replace with XREADGROUP + XACK after ship(), and XAUTOCLAIM to
-  recover a dead consumer's pending entries.
-redis.conf:4 - outage - maxmemory-policy volatile-lru with no TTL on any key behaves exactly
-  like noeviction: writes fail with OOM. Set allkeys-lru for a pure cache.
+polls.ts:48 - incorrect tally - each vote reads a string, adds one and writes it back.
+  Concurrent writers can overwrite one another. Use INCR and compare the final count
+  with the number of accepted votes under concurrent load.
 ```
 
 Order findings by blast radius: data loss first, then availability (OOM, blocking commands,

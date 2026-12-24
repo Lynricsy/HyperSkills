@@ -1,7 +1,7 @@
 # Redis Query Engine, vectors and semantic search
 
-Verified against: Redis 8.10.1 (`MODULE LIST` reports `search 81000`, `ReJSON 81000`,
-`vectorset 1`, `bf 81001`, `timeseries 81000`).
+Verified against: Redis 8.10.5 (`search 81001`) and 8.12.2 (`search 81201`); both report
+`vectorset 1` in `MODULE LIST`.
 
 ## Contents
 
@@ -105,10 +105,9 @@ Rule: if a human would not read the value as a sentence, it is a `TAG`. Escape `
   Both matter: the default returns whole documents.
 - `SORTBY field [ASC|DESC]` needs the field to be `SORTABLE` to be cheap.
 - The default is still `DIALECT 1` on 8.x, even though Redis 8 deprecates dialects 1, 3 and 4:
-  8.10.2 reports `search-default-dialect 1`, and a KNN query sent without `DIALECT 2` fails
-  with `SEARCH_SYNTAX Syntax error` `[verified]`. Pass `DIALECT 2` on every query, or set
-  `CONFIG SET search-default-dialect 2` on the instance; a query written for dialect 2
-  silently parses differently under dialect 1.
+  check `CONFIG GET search-default-dialect` on the instance. Pass `DIALECT 2` on the query
+  for KNN syntax (dialect 1 gives `SEARCH_SYNTAX`). Changing the instance default affects
+  every query that omits the dialect, including older text queries.
 - `PARAMS 2 name value` plus `$name` in the query is how to pass a value — required for
   vectors (binary) and the right habit for user input generally.
 - Stop words are dropped from `TEXT` queries, so a search for a phrase made of stop words
@@ -161,10 +160,9 @@ FT.AGGREGATE idx:orders '@status:{shipped}'
 embedding VECTOR HNSW 6 TYPE FLOAT32 DIM 1536 DISTANCE_METRIC COSINE
 ```
 
-Three settings must match the embedding model exactly, and a mismatch produces plausible
-nonsense rather than an error:
+Check three settings against the model and the client's encoding:
 
-- `DIM` — the model's output dimensionality.
+- `DIM` — the model's output dimensionality. A `FLOAT32` query requires `4 × DIM` bytes.
 - `DISTANCE_METRIC` — `COSINE` for normalised text embeddings (the common case), `IP` for
   unnormalised inner product, `L2` for Euclidean. The query's ordering is meaningless if this
   disagrees with how the vectors were produced.
@@ -178,8 +176,10 @@ FT.SEARCH idx:docs '*=>[KNN 5 @embedding $vec AS score]'
   DIALECT 2
 ```
 
-- The vector is passed as raw bytes, not as text. A vector serialised as JSON silently fails to
-  match anything.
+- Send raw bytes for the query parameter and for Hash fields. Store vectors **in JSON
+  documents** as numeric arrays instead. Wrong-sized query blobs raise `SEARCH_QUERY_BAD`;
+  wrong-sized Hash values can succeed at `HSET` yet fail indexing. Inspect `FT.INFO` for
+  indexing failures. Equal byte lengths do not prove equal embedding spaces.
 - `SORTBY score` is needed to get the results in similarity order; without it the order is the
   engine's.
 - Algorithm choice: `FLAT` is exact and cheap to build, fine below roughly ten thousand vectors
@@ -203,11 +203,12 @@ VDIM vs                                      ->  3
 VINFO vs  ->  quant-type int8  hnsw-m 16  vector-dim 3  size 3 ...
 ```
 
-All verified `[verified]`. Two things to know before using one:
+Verified on both versions. Three things to know before using one:
 
 - **Quantisation is on by default.** `VINFO` reports `quant-type int8` on a set created with no
-  options, which is lossy. Pass `NOQUANT` when exactness matters and accept roughly four times
-  the memory, or `BIN` for binary quantisation when memory dominates.
+  options. Choose `NOQUANT` on the first `VADD` to store float32, or `BIN` for binary
+  quantisation. Storage precision and recall are separate: `VSIM` still uses approximate
+  search with `NOQUANT`; `TRUTH` scans the stored vectors exhaustively.
 - `VSIM` scores are similarities in `[0, 1]` where 1 is identical — the opposite direction from
   a distance. Getting this backwards inverts a threshold.
 - Elements can carry attributes (`VSETATTR`/`VADD ... SETATTR`) and `VSIM ... FILTER` applies a
@@ -230,7 +231,7 @@ apart.
 
 Two different things get called hybrid:
 
-**Filter-then-vector** (any version) — attribute filters narrow the candidate set before the
+**Filtered KNN** (vector-capable RQE, dialect 2+) — attribute filters narrow the candidate set for the
 similarity comparison, inside one query:
 
 ```
@@ -244,12 +245,8 @@ ranked below the cut.
 
 **Score fusion** (`FT.HYBRID`, 8.4+) — a lexical leg and a vector leg with an explicit fusion
 stage (`COMBINE RRF` or `LINEAR`). Use it when a keyword match and a semantic match should both
-contribute to ranking. On servers below 8.4 the approximation is filter-then-vector plus
-client-side re-ranking, and it is an approximation.
-
-A filtered KNN can under-return: if the filter is very selective, the approximate search may
-not find `K` matching neighbours in the candidates it explored. Iterative or exhaustive search
-modes exist for this case; the symptom is fewer rows than `K` with no error.
+contribute to ranking. Before 8.4, fetch lexical and vector candidates separately and fuse
+in the application. A text filter on KNN is not score fusion: it excludes vector-only hits.
 
 ## Index lifecycle
 
@@ -274,7 +271,7 @@ FT.CREATE idx:llmcache ON HASH PREFIX 1 llmcache:<model>:
   SCHEMA
     prompt      TEXT NOINDEX
     response    TEXT NOINDEX
-    task        TAG
+    scope       TAG CASESENSITIVE
     prompt_vec  VECTOR HNSW 6 TYPE FLOAT32 DIM <model dim> DISTANCE_METRIC COSINE
 ```
 
@@ -282,9 +279,9 @@ FT.CREATE idx:llmcache ON HASH PREFIX 1 llmcache:<model>:
   dimensionality. Changing models means a new index and a cold cache; there is no migration.
 - Every entry gets a TTL. A semantic cache without expiry is a permanent record of one day's
   model behaviour and of whatever the underlying data said then.
-- `task` is a mandatory filter, not a nicety: a support prompt and a code prompt can be close
-  in embedding space and their answers are unrelated. Filter on it in the query, or use
-  separate indexes.
+- Filter by a server-derived `scope` before KNN, or use separate indexes. Encode the tenant,
+  authorised audience, task, response model and prompt revision as one opaque, delimiter-free
+  value. A near-identical prompt outside that scope is not a cache hit.
 - The threshold is the whole design. Decide whether your client exposes a similarity (larger is
   stricter) or a distance (smaller is stricter), then measure: embed a few hundred prompt pairs
   you consider equivalent and a few hundred you do not, plot the two distributions, and put the
@@ -293,6 +290,7 @@ FT.CREATE idx:llmcache ON HASH PREFIX 1 llmcache:<model>:
 - Store the prompt embeddings in a second, longer-lived key space: a repeated prompt's embedding
   is reusable even when the response must be regenerated.
 - Never semantically cache answers where a near-miss is harmful — prices, balances,
-  entitlements, medical or legal text. Hash the normalised prompt and cache exactly instead.
+  entitlements, medical or legal text. Bypass caching if an exact, scoped key and a freshness
+  check cannot establish that the result is still valid.
 
 <!-- sources: redis-agent-skills, redisvl, redis-io-docs -->
