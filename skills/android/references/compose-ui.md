@@ -11,7 +11,7 @@
 
 ## Designing a composable API
 
-- Name UI-emitting composables as nouns in `PascalCase` (`ArticleRow`), and composables
+- Name UI-emitting composables as nouns in `PascalCase` (`StationRow`), and composables
   that return a value or run an effect as verbs in `camelCase`
   (`rememberScrollBehavior`). A composable that both emits UI and returns a value is doing
   two jobs.
@@ -57,8 +57,8 @@ that needs a ViewModel.
 @PreviewLightDark
 @PreviewFontScale
 @Composable
-private fun ArticleRowPreview() {
-    AppTheme { ArticleRow(article = sampleArticle, onClick = {}) }
+private fun StationRowPreview() {
+    AppTheme { StationRow(station = sampleStation, onClick = {}) }
 }
 ```
 

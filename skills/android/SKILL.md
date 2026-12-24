@@ -4,7 +4,7 @@ description: "Develops native Android apps with Kotlin, Jetpack Compose and Grad
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: platform
 ---
 
@@ -73,8 +73,9 @@ Paths below are relative to this skill's directory.
     is a silent staleness bug rather than a visible one.
 14. Modifier order is semantics, not style: `.clickable` before `.padding` makes the
     padding tappable, and `.background` after `.padding` paints only the inner bounds.
-15. Judge performance only on a release build with R8 enabled. Debug builds add Live
-    Literals, which distorts Compose compiler reports and Layout Inspector counts.
+15. Judge performance only on a non-debuggable release build with R8 enabled. A debuggable
+    app runs without R8 and with ART optimisations held back, so its frame times say
+    nothing about what users get.
 16. Read the AGP version and the release block before touching keep rules. AGP 9.3's
     `optimization { enable = true }` already includes the default rules and resource
     shrinking, and project rules belong in `src/<variant>/keepRules/*.keep`; nothing
@@ -176,8 +177,9 @@ Paths below are relative to this skill's directory.
 - [ ] For a repository or data source: fake the boundary below it (rule 21) and assert the
       request that was actually issued, not just the stubbed reply.
 - [ ] For Compose behaviour: launch with `createAndroidComposeRule<ComponentActivity>()`,
-      match by semantics first and fall back to `testTag` only when a match needs more than
-      three matchers, and cover state restoration.
+      importing the rule from `androidx.compose.ui.test.junit4.v2` on Compose 1.11+ (the
+      un-versioned one is deprecated), match by semantics first and fall back to `testTag`
+      only when a match needs more than three matchers, and cover state restoration.
 - [ ] For screenshots: screen-level shots across compact/medium/expanded widths plus a
       font-scale variant; component-level shots per theme. Screenshots assert appearance,
       never behaviour.
@@ -233,7 +235,7 @@ Paths below are relative to this skill's directory.
 | Gradle and AGP | Version catalogs, convention plugins, AGP 9 migration, build speed | `references/gradle-build.md` |
 | Testing | Choosing a test type, source set, framework, or fixing a flaky test | `references/testing.md` |
 | Platform runtime | Lifecycle, insets and edge-to-edge, permissions, WorkManager, Intent security | `references/platform-runtime.md` |
-| Kotlin Multiplatform | Sharing code with iOS/desktop, `expect`/`actual`, Compose Multiplatform | `references/kmp-compose-multiplatform.md` |
+| Kotlin Multiplatform | Sharing code with iOS/desktop, `expect`/`actual`, test source sets, a `commonTest` that fails only on iOS, Compose Multiplatform | `references/kmp-compose-multiplatform.md` |
 
 ## Output format
 
@@ -241,16 +243,15 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-feature/news/src/main/kotlin/.../NewsScreen.kt
-  L48 blocking - @Immutable on Article, which holds `var readCount` and a MutableList.
-       The contract is broken, so edits are not recomposed.
-       before: @Immutable data class Article(..., var readCount: Int, val tags: MutableList<String>)
-       after:  data class Article(..., val readCount: Int, val tags: List<String>)
-  L71 important - items(articles) has no key; insert/remove discards composition state
-       and scroll position. Use items(articles, key = { it.id }).
-  L96 minor - .clickable before .padding makes the 16dp margin tappable.
+feature/reminders/src/main/kotlin/.../ReminderReceiver.kt
+  L31 blocking - PendingIntent built with FLAG_MUTABLE around an implicit Intent: it throws
+       with targetSdk 34+, and below that another app can redirect it.
+       before: PendingIntent.getActivity(context, 0, Intent(ACTION_VIEW), FLAG_MUTABLE)
+       after:  PendingIntent.getActivity(context, 0, Intent(context, ReminderActivity::class.java), FLAG_IMMUTABLE)
+  L58 important - GlobalScope.launch outlives the component; inject an application scope.
+  L12 minor - legacyChannelId is never read; delete it.
 
-feature/news/src/main/kotlin/.../NewsViewModel.kt
+feature/reminders/src/main/kotlin/.../ReminderRepository.kt
   ✓ pass
 ```
 

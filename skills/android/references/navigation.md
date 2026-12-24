@@ -163,7 +163,8 @@ acting on it, and never forward it into another component unchecked.
 
 ## Migrating 2 → 3
 
-Migrate per module and keep both running side by side through the transition:
+The official guide assumes a single atomic change, not Navigation 2 and 3 side by side in
+the same flow. Land step 1 on its own first, then switch the graph in one go:
 
 1. Convert string routes to `@Serializable` types under Navigation 2 first. This is
    valuable on its own and is the bulk of the work.

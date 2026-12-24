@@ -25,13 +25,15 @@ findViewById<ComposeView>(R.id.compose_root).apply {
 }
 ```
 
-- The composition strategy matters. The default disposes when the `View` detaches from the
-  window, which is wrong inside a `Fragment` using `viewLifecycleOwner`, inside a
-  `RecyclerView` item, and inside a transition that detaches temporarily.
-  `DisposeOnViewTreeLifecycleDestroyed` is the right default for Fragment-hosted content.
-- In a `RecyclerView`, a `ComposeView` per item costs a composition per item and loses the
-  pooling that made `RecyclerView` fast. Migrate the whole list to `LazyColumn` rather than
-  Composifying rows one at a time.
+- The composition strategy matters. The default
+  (`DisposeOnDetachedFromWindowOrReleasedFromPool`) disposes when the `View` detaches from
+  the window, which is wrong inside a `Fragment` and inside a transition that detaches
+  temporarily. Set `DisposeOnViewTreeLifecycleDestroyed` for Fragment-hosted content.
+- Leave the default alone inside a `RecyclerView` item (RecyclerView 1.3+): it recognises
+  the pooling container, keeps the composition while the holder is pooled, and disposes it
+  when the pool drops the holder. The older `DisposeOnDetachedFromWindow`, or a
+  `disposeComposition()` call in `onViewRecycled`, throws that reuse away. Mixed rows are
+  fine as a migration step; the end state for the whole list is `LazyColumn`.
 - `ComposeView` needs a `ViewTreeLifecycleOwner`, `ViewTreeSavedStateRegistryOwner` and
   `ViewTreeViewModelStoreOwner`. Inside an Activity or Fragment those are set for you; in
   a custom window, dialog or `RemoteViews`-adjacent context you must set them yourself.

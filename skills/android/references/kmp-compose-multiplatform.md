@@ -75,8 +75,9 @@ Not all of AndroidX is multiplatform. Some artifacts publish multiplatform varia
 (`lifecycle-viewmodel`, `lifecycle-runtime-compose`, `datastore-preferences`, Room in
 recent versions) and many do not, with availability and API surface varying by version.
 
-Before adding any AndroidX or Jetpack dependency to `commonMain`, check Maven Central (or
-the library's own docs) that the artifact publishes for every target you declare. The
+Before adding any AndroidX or Jetpack dependency to `commonMain`, check Google Maven
+(`androidx.*`), or Maven Central for JetBrains' `org.jetbrains.androidx.*` builds, that the
+artifact publishes for every target you declare. The
 failure mode is late and confusing: the Gradle sync succeeds for Android and the iOS
 target fails to resolve.
 
@@ -92,7 +93,12 @@ cosmetic:
 
 - Shared modules move from `com.android.library` + `org.jetbrains.kotlin.multiplatform`
   to the single `com.android.kotlin.multiplatform.library` plugin, whose Android
-  configuration lives inside the `kotlin { androidLibrary { … } }` block.
+  configuration lives inside the `kotlin { android { … } }` block (AGP 8.12+;
+  `androidLibrary { }` is its older, now deprecated name).
+- The Android test source sets are renamed and off by default: `src/androidHostTest`
+  (host-side, was `androidUnitTest`) needs `withHostTestBuilder { }` and
+  `src/androidDeviceTest` (was `androidInstrumentedTest`) needs `withDeviceTestBuilder { }`.
+  The plugin reads only the new directories, so move the files along with the plugin.
 - A module that today applies both KMP and `com.android.application` must be split: the
   Android application goes into its own subproject that depends on the shared one. The
   new KMP integration does not support the two in one subproject.
@@ -123,8 +129,16 @@ and Compose performance rule applies unchanged. What differs:
 ## Testing shared code
 
 Put shared tests in `commonTest` so they run on every target; that is the point of the
-shared module. Platform-specific tests go in `androidUnitTest`/`androidInstrumentedTest`
-and `iosTest`.
+shared module. Platform-specific tests go in `iosTest` and, on the Android side, in
+`androidHostTest`/`androidDeviceTest` with `com.android.kotlin.multiplatform.library`, or
+`androidUnitTest`/`androidInstrumentedTest` with the older `androidTarget()` setup.
+
+A green `jvmTest` does not prove that `commonTest` compiles for iOS. Kotlin/Native rejects
+names containing any of `. ; , ( ) [ ] { } / < > : \ $ & ~ * ? # | § % @`, even inside
+backticks, while Kotlin/JVM accepts the comma and most of the rest. Spaces are fine on both.
+So `` `offline, sync is queued` `` fails with `name contains illegal characters` only
+in the iOS job: drop the comma, keep the sentence. Run `allTests`, or
+`iosSimulatorArm64Test` on a Mac, before calling a shared test done.
 
 Use `kotlin.test` assertions and `kotlinx-coroutines-test` in `commonTest`; JUnit-specific
 APIs are not available there. Anything that depends on a platform engine — the device
@@ -140,4 +154,4 @@ functions exposed as completion handlers or through a wrapper.
 The Xcode-side integration, Swift interop details and the CocoaPods→Swift Package Manager
 migration are outside this skill's scope.
 
-<!-- sources: mmiani-kmp, jetbrains-kotlin, meetmiyani-compose, android-official, kotlin-docs -->
+<!-- sources: mmiani-kmp, jetbrains-kotlin, meetmiyani-compose, android-official, android-docs, kotlin-docs, rcosteira-android -->

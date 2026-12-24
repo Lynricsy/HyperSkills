@@ -33,7 +33,7 @@ Box(Modifier.offset(x = dragOffset.dp))
 Box(Modifier.alpha(progress.value))
 
 // Layout/Draw-phase read: only layout or draw re-runs.
-Box(Modifier.offset { IntOffset(dragOffset.roundToPx(), 0) })
+Box(Modifier.offset { IntOffset(dragOffset.dp.roundToPx(), 0) })
 Box(Modifier.graphicsLayer { alpha = progress.value })
 Box(Modifier.drawBehind { drawRect(color, alpha = progress.value) })
 ```
@@ -68,7 +68,7 @@ Strong skipping is the default from Kotlin **2.0.20**. It does two things:
 
 The common misreading is "stability no longer matters". It does, for a concrete reason:
 `===` on a freshly allocated `List` is always false, so a composable taking
-`List<Article>` that is rebuilt by `map` upstream never skips. The opposite misreading is
+`List<Station>` that is rebuilt by `map` upstream never skips. The opposite misreading is
 just as costly: "make it stable" is not free. A stable parameter is compared with
 `equals` on every recomposition, so `ImmutableList`, `@Immutable` or a stability-config
 entry on a model that holds a large collection turns the O(1) identity check into an O(N)
@@ -159,11 +159,11 @@ reads to static expressions and elide equality probes.
 ```kotlin
 LazyColumn {
     items(
-        items = articles,
+        items = stations,
         key = { it.id },              // stable, unique, not the index
         contentType = { it.kind },    // only for mixed feeds
-    ) { article ->
-        ArticleRow(article, Modifier.animateItem())
+    ) { station ->
+        StationRow(station, Modifier.animateItem())
     }
 }
 ```
@@ -182,8 +182,8 @@ LazyColumn {
 - Prefetch is on by default; only reach for an explicit prefetch strategy when a profile
   shows the default window is too small for your item cost.
 
-An unstable item composable cancels all of the above: the row recomposes on every scroll
-tick even with perfect keys.
+Keys do not stop recomposition by themselves: a row whose parameters are re-allocated on
+every emission fails the `===` check and recomposes each time, however good its key is.
 
 ## Modifier chains
 
@@ -191,11 +191,11 @@ Order is evaluated top-down for layout and inside-out for drawing, which makes t
 semantic rather than cosmetic:
 
 ```kotlin
-// The 16dp margin is tappable, and the ripple overflows the visible card.
-Modifier.clickable(onClick = onClick).padding(16.dp).background(Color.Red)
+// The outer margin is tappable, and the ripple overflows the visible card.
+Modifier.clickable { open() }.padding(horizontal = 20.dp).background(cardColor)
 
 // Tap target and background match the visible card; padding is inside it.
-Modifier.background(Color.Red).clickable(onClick = onClick).padding(16.dp)
+Modifier.background(cardColor).clickable { open() }.padding(horizontal = 20.dp)
 ```
 
 - `background` before `padding` paints the outer bounds; after `padding` it paints only the
@@ -215,25 +215,26 @@ inside a hot item lambda.
 often than the output**:
 
 ```kotlin
-// Good: index changes per scrolled item, the boolean flips twice.
-val showFab by remember { derivedStateOf { listState.firstVisibleItemIndex > 5 } }
+// Good: the offset changes every frame, the boolean flips once.
+val collapsed by remember(headerHeightPx) {
+    derivedStateOf { scrollState.value > headerHeightPx }
+}
 
 // Pure overhead: both change at the same rate.
 val fullName by remember { derivedStateOf { "$first $last" } }   // just compute it
 ```
 
 The silent bug is capturing a non-snapshot value inside the `remember` block: the captured
-`threshold` is frozen at first composition and later values are ignored forever. Either
-make it state, or pass it as a `remember` key.
+value is frozen at first composition and later values are ignored forever. Either make it
+state, or pass it as a `remember` key as above.
 
 When the goal is a *side effect* rather than a value, use `snapshotFlow` instead —
 `derivedStateOf` has no place to run a side effect, and a side effect in a composable body
 runs on every recomposition:
 
 ```kotlin
-LaunchedEffect(listState) {
-    snapshotFlow { listState.firstVisibleItemIndex }
-        .map { it > 5 }
+LaunchedEffect(pagerState) {
+    snapshotFlow { pagerState.settledPage }
         .distinctUntilChanged()
         .collect { analytics.log(it) }
 }
@@ -244,12 +245,12 @@ before collection removes emissions the frame budget cannot use anyway.
 
 ## Measuring: debug lies
 
-Four mechanisms make a debug build unrepresentative: Live Literals wraps every constant in
-a getter, the code runs without R8 optimisation, no Baseline Profile is applied, and
-Layout Inspector counts are sampled approximations. Consequences:
+A debug build is unrepresentative because it is debuggable (ART holds back optimisations),
+runs without R8, and has no Baseline Profile applied. Before AGP 9 it could also carry Live
+Literals, which wrap constants in getters. Consequences:
 
-- Compiler reports read from a debug build show false-positive unstable parameters.
-- Layout Inspector recomposition counts can double or halve in release.
+- Read compiler reports from the release variant, so they describe the code you ship.
+- Layout Inspector recomposition counts locate a suspect; they do not size the problem.
 - A Macrobenchmark against a debug target under `CompilationMode.None` measures JIT warmup,
   not your app.
 

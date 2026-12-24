@@ -20,13 +20,13 @@ The standard shape is a stateful screen wrapper around a stateless content compo
 
 ```kotlin
 @Composable
-fun NewsRoute(viewModel: NewsViewModel = hiltViewModel(), onOpen: (String) -> Unit) {
+fun StationsRoute(viewModel: StationsViewModel = hiltViewModel(), onOpen: (String) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    NewsScreen(state = state, onRefresh = viewModel::refresh, onOpen = onOpen)
+    StationsScreen(state = state, onRefresh = viewModel::refresh, onOpen = onOpen)
 }
 
 @Composable
-fun NewsScreen(state: NewsUiState, onRefresh: () -> Unit, onOpen: (String) -> Unit) { … }
+fun StationsScreen(state: StationsUiState, onRefresh: () -> Unit, onOpen: (String) -> Unit) { … }
 ```
 
 Three rules follow from this:

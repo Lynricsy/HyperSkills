@@ -124,6 +124,7 @@ attribute.
 | Need | Use |
 |---|---|
 | Deferrable, must survive process death and reboot | `WorkManager` |
+| Short, user-initiated, starts now and must finish even if the user leaves (submit a payment, file a report) | `WorkManager` with `setExpedited(...)` |
 | Work tied to the current screen | `viewModelScope` |
 | Work that must outlive the screen but not the process | an injected application scope |
 | User-visible ongoing work (playback, navigation, recording) | a foreground service with the right type |
@@ -134,8 +135,13 @@ attribute.
 identifiers in the input `Data` (it has a size limit — put the payload in a database and
 pass the id), and set constraints rather than polling.
 
-Do not use `WorkManager` for immediate work: the framework batches it and may delay
-execution by minutes. A coroutine in the right scope is the answer for "do this now".
+A plain `WorkRequest` may be deferred by Doze, battery saver or its constraints, so it does
+not mean "now". For work that must start now, decide by whether it may die with the
+process: if it may, use a coroutine in the right scope; if it may not, use
+`setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)`. Expedited work has a
+system quota, takes only network and storage constraints, and cannot carry an initial
+delay. Below Android 12 it runs as a foreground service, so the worker must override
+`getForegroundInfo()`.
 
 ## Exported components and Intent security
 

@@ -48,15 +48,15 @@ the code breaks.
 
 ```kotlin
 @Test
-fun `adds bookmark and surfaces it in state`() = runTest {
-    val repo = FakeBookmarksRepository()
-    val vm = BookmarksViewModel(repo)
+fun `closing a ticket removes it from the open list`() = runTest {
+    val repo = FakeTicketRepository(open = listOf("T-1"))
+    val vm = TicketQueueViewModel(repo)
     backgroundScope.launch { vm.uiState.collect {} }   // see below
 
-    vm.addBookmark("https://example.com", "Example")
+    vm.close("T-1")
     advanceUntilIdle()
 
-    assertThat(vm.uiState.value.items).hasSize(1)
+    assertThat(vm.uiState.value.open).isEmpty()
 }
 ```
 
@@ -103,8 +103,16 @@ a broken migration corrupts user data and cannot be hotfixed retroactively.
 ## Compose behaviour tests
 
 ```kotlin
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule   // Compose 1.11+
+
 @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 ```
+
+The import decides the behaviour. The un-versioned `androidx.compose.ui.test.junit4` rules
+are deprecated and run composition on `UnconfinedTestDispatcher`; the `v2` rules use
+`StandardTestDispatcher`, so a launched coroutine is queued. A test that asserts on
+ViewModel state right after calling a method passes on v1 and fails on v2: call
+`waitForIdle()` or `runOnIdle { }` before the assertion.
 
 `ComponentActivity` rather than a bare `createComposeRule()` gives access to resources and
 the activity lifecycle, which is what state-restoration assertions need.
@@ -142,8 +150,9 @@ an AGP test suite — `android { testOptions { screenshotTests.create("screensho
 engineVersion = …; targetVariants.add(…) } } }`, enabled with
 `android.experimental.enableScreenshotTest=true` and
 `android.experimental.testSuiteSupport=true`, tests annotated `@PreviewTest` under
-`src/<suiteName>/kotlin/`, recorded with `update<Suite><Target><Variant>TestSuite` and
-checked with `test<Suite><Target><Variant>TestSuite`. Below AGP 9.5 only the deprecated
+`src/<suiteName>/kotlin/`, recorded with `update<Variant><Suite><Target>TestSuite` and
+checked with `test<Variant><Suite><Target>TestSuite` (for the `debug` variant and the
+default target: `updateDebugScreenshotTestDefaultTestSuite`). Below AGP 9.5 only the deprecated
 plugin exists, and the suite DSL is still experimental, so on an older AGP or where
 experimental flags are unwelcome, Roborazzi is the steadier choice.
 

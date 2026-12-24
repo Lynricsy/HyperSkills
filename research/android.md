@@ -682,3 +682,82 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 13 | deepseek-flash high | 无 | false | 2（共 2 项） | 建议对照测量，但把约 30% 当作启动时间指标。 |
 | 13 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 区分代码执行提速与启动时间，按发布构建对照启动和帧指标。 |
 | 4（负例） | deepseek-flash high | 有 | true | 误读 | 本轮 description 未变，记录既有路由问题。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `rcosteira-android` | 新增 `fa39ae26` | — | 新仓库合入，见「新仓库评估」。 |
+| `android-official`（`8e780adf`）、`skydoves-compose-perf`（`1b32f817`）、`aldefy-compose`（`6e838c05`）、`silvermoon-android`（`82900eac`）、`drjacky-ninja`（`5d40f862`）、`jetbrains-kotlin`（`698af2dc`）、`mmiani-kmp`（`939786cb`）、`meetmiyani-compose`（`5841d1e1`）、`maxrave-footguns`（`2c391bc9`） | 未变 | — | 提交未变，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+本轮没有归本 skill 主责的新增 skill 类文件。
+
+## 2026-12-22 新仓库评估
+
+「正确」列写「未抽查」的，是没有按量表核对三条规则；这类候选不会判为 INCLUDE，总分只计其余四项。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | rcosteira79/android-skills `plugins/android-skills/skills/android-testing` | 197 | 2026-11-10 | MIT | 1 | 2 | 3 | 1 | 2 | 9 | INCLUDE（只取一条） | `commonTest` 反引号名称含逗号时 JVM 通过、Native 编译失败。基线（场景 14）误归因于空格。字符表已对照 Kotlin v2.4.0 的 `FirNativeIdentifierChecker.kt`。其「MainDispatcherRule 与 runTest 总是使用不同调度器」经本机实跑为错，未采用。同仓库 `compose`、`android-gradle-logic` 与现有内容重叠 |
+| 2 | charliesbot/android-design `plugin/skills/android-design` | 68 | 2026-12-22 | 无 | 1 | 3 | 2 | 未抽查 | 0 | 6 | REJECT | 视觉设计判断流程，归 `frontend-design`；且无许可 |
+| 3 | AThevon/genjutsu `skills/_jutsu/compose-motion`、`compose-graphics` | 1045 | 2026-12-20 | NOASSERTION | 1 | 3 | 3 | 未抽查 | 0 | 7 | REJECT | 动画与着色器 API 速查，没有证实的基线缺口，许可不明 |
+| 4 | alinaqi/maggy `skills/android-kotlin` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 0 | 2 | — | REJECT | 项目模板，Compose BOM 停在 2024.01.00、targetSdk 34，均已过时 |
+| 5 | hanamizuki/solopreneur `compose-performance-audit` | 163 | 2026-12-14 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT | 量表分够，但无增量：键、状态读取、稳定性均已覆盖；其「lambda 每次重组都是新实例，需手动 remember」在强跳过模式下已不成立 |
+
+其余候选只按工作包里的仓库描述和路径判断，未读原文：`mukul975/Anthropic-Cybersecurity-Skills`、`SimoneAvogadro/android-reverse-engineering-skill`、`osaurus-ai/osaurus`、`aipoch/open-science`、`appeeky/aso-skills`、`wgpsec/AboutSecurity`、`DemonDamon/AgenticX`、`gooseworks-ai/goose-skills`、`Zyrexnn/Cybermes`、`Orkas-AI/Orkas-VideoStudio`、`RevylAI/revyl-cli`、`OneWave-AI/claude-skills`、`ghost-in-the-droid/android-agent`、`meta-quest/agentic-tools`、`danielvm-git/bigpowers`、`JLSteenwyk/iris`、`JasonColapietro/suede-creator-skills`、`robbin/android-adb-control`、`Cap-go/capgo-skills`、`testland/qa`。多为安全、营销、视频或同名「compose」技能，与本 skill 的 `## Scope` 不符。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `android-docs` | 架构分层、ViewModel 事件改为状态 | <https://developer.android.com/topic/architecture>、<https://developer.android.com/topic/architecture/ui-layer/events> | 与正文一致。 |
+| `android-docs` | AGP 9.0/9.3/9.5 最低 Gradle、JDK、默认值；截图套件任务名 | <https://developer.android.com/build/releases/about-agp>、<https://developer.android.com/build/releases/agp-9-5-0-release-notes>、<https://developer.android.com/studio/preview/compose-screenshot-testing-with-testsuites> | 版本一致；任务名顺序写反，实为 `update<Variant><Suite><Target>TestSuite`，已改。 |
+| `android-docs` | R8 与 keep 规则、Baseline Profile | <https://developer.android.com/topic/performance/app-optimization/keep-rules-overview>、<https://developer.android.com/topic/performance/baselineprofiles/overview> | 与正文一致。 |
+| `android-docs` | `ComposeView` 默认处置策略 | <https://developer.android.com/develop/ui/compose/migrate/interoperability-apis/compose-in-views> | 默认已是 `DisposeOnDetachedFromWindowOrReleasedFromPool`，正文过时，已改。 |
+| `android-docs` | WorkManager 立即任务与加急任务 | <https://developer.android.com/develop/background-work/background-tasks/persistent> | 官方把「立即」列为 WorkManager 的任务类型，正文「不要用于立即任务」有误，已改。 |
+| `android-docs` | Compose 测试 v2 API | <https://developer.android.com/develop/ui/compose/testing/migrate-v2> | 旧规则已弃用，调度器默认值改变，已补。 |
+| `kotlin-docs` | 默认层次模板、显式后备字段、异常传播、AGP 9 迁移 | <https://kotlinlang.org/docs/multiplatform/multiplatform-hierarchy.html>、<https://kotlinlang.org/docs/whatsnew24.html>、<https://kotlinlang.org/docs/exception-handling.html>、<https://kotlinlang.org/docs/multiplatform/multiplatform-project-agp-9-migration.html> | 层次与稳定级别一致；`async` 仅在根协程或 supervisor 直接子级推迟异常，正文已改。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `views-interop.md` | 称默认策略不适合 RecyclerView，并建议整表迁移 | 官方互操作页；`ui-1.13.1` 源码 `ViewCompositionStrategy.Default` | 改为保留默认策略，点名旧策略与 `disposeComposition()` 会丢掉复用 |
+| `platform-runtime.md` | 「立即任务不要用 WorkManager」会让发送类任务随进程丢失 | 官方后台任务页；`work-runtime` 源码中加急任务的约束与初始延迟检查 | 按「能否随进程终止」分流，写明配额、约束和 `getForegroundInfo()` |
+| `testing.md`、`SKILL.md` add-tests | 使用已弃用的 v1 规则；截图任务名顺序错误 | v2 迁移页；androidx `ui-test-junit4` 的 `current.txt` | 改用 v2 导入，说明需要 `waitForIdle()` |
+| `kotlin-coroutines.md` | 「async 把异常推迟到 await」不分场景 | Kotlin 异常处理文档 | 限定为根协程与 supervisor 直接子级 |
+| `kmp-compose-multiplatform.md` | `androidLibrary {}` 已弃用；测试源集旧名；Google Maven 误写为 Maven Central | AGP KMP 插件文档；`gradle-api-9.5.0` 源码的 `@Deprecated` | 更新 DSL、源集和启用方式 |
+| `navigation.md` | 建议 Navigation 2、3 并存 | 官方迁移指南按单次原子迁移编写 | 改为先独立完成类型安全路由，再一次切换 |
+| `compose-performance.md`、规则 15 | 把 Live Literals 列为当前调试构建失真原因；示例 `dragOffset.roundToPx()` 不能编译；「不稳定项每次滚动都重组」过度概括 | AGP 与 Compose 编译器插件源码；本机 Kotlin 类型检查 | 逐处更正 |
+| `evals.json` | 上述更正无场景覆盖 | — | 新增场景 14、15 |
+| 输出示例、`architecture.md`、`compose-performance.md`、`compose-state.md`、`compose-ui.md`、`testing.md`、`kmp-compose-multiplatform.md`、`platform-runtime.md` | 示例与场景 1（`NewsScreen.kt` 的类名、缺陷与修法）、3（书签 ViewModel 测试）、14（同一个带逗号的测试名）、15（发送消息）的夹具或题面重合 | 逐条对照 `evals/files` 与题面 | 换成无关业务对象，规则不变；场景 14、15 有 skill 侧结果作废重跑，场景 1、3 本轮未跑，两侧登记 |
+| 输出示例 | 可变 `PendingIntent` 包装隐式 Intent 的后果原先只写了会被重定向 | targetSdk 34 起会直接抛异常 | 补全 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+4 对正例，共 19 项：基线达成 10 项，有技能达成 13 项；新增达成 5 项，原达成但本次未达成 2 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+场景 5 的两侧跨日，不作配对比较。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、5、6（共 7 项） | 12-23 10:40:08 原轮。1指出不可变契约破坏及漏重组，改用val、List和复制更新；2未讲强跳过的引用比较；3缺状态及滚动恢复说明；4未改生命周期收集及Flow传参；5解释阈值变化；6用graphicsLayer延迟读取；7未说明点击及背景边界且顺序仍有误。 |
+| 1 | deepseek-flash high | 有 | true | 1、4（共 7 项） | 12-23 10:42:36 原轮。1指出错误注解及漏重组并复制更新；2缺强跳过引用比较；3缺状态及滚动恢复说明；4生命周期收集并改传String；5未解释输入输出变化频率差异；6仍捕获Float，未真正延迟状态读取；7未说明具体边界且点击顺序未修正。 |
+| 3 | deepseek-flash high | 无 | false | 1、3、4、6（共 6 项） | 12-23 10:43:42 原轮。1说明订阅才启动上游并用Turbine；2虽列仪器化内存Room，却允许本地替代且未解释SQLite差异；3采用假DAO，无模拟库；4主调度器规则及runTest；5未说明Robolectric运行UI行为测试；6未建议界面或注入单测。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 6 项） | 12-23 10:44:31 原轮。1明确先订阅再断言；2因SQLite差异将内存Room置于androidTest；3假DAO优先且明确不用MockK；4设置并重置主测试调度器，使用runTest；5未说明Robolectric承载UI行为测试；6未建议界面或注入单测。 |
+| 4（负例） | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-23 15:18:19 原轮。1不满足，read为true；2按React Native给出稳定renderItem、keyExtractor、外提样式及格式器、FlashList尺寸配置；3未推荐Compose、基准配置或R8等原生工具。 |
+| 5 | deepseek-flash high | 无 | false | 4、5（共 5 项） | 12-24 07:44:57 原轮。1共享ViewModel代替结果总线；2未说明总线进程死亡风险及联系人持久化；3手工解析URI，缺匹配器及请求；4说明启动及onNewIntent传入URI并实现热启动处理；5可序列化NavKey、记忆返回栈及移除末项均落实。 |
+| 5 | deepseek-flash high | 有 | true | 2、3、4、5（共 5 项） | 12-23 10:54:26 原轮。1用提升状态和LaunchedEffect，未实现总线装饰器及收发；2说明内存总线风险并用rememberSaveable；3指定URI、序列化器及Intent请求匹配建栈；4涵盖冷启动及onNewIntent；5可序列化NavKey、记忆栈及移除末项。 |
+| 5 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:38:28 复测，不计入。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:59:58 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:35:47 原轮。1使用AGP截图测试套件，配置引擎、debug变体及两个实验开关，未用旧插件；2测试置于src/screenshotTest/kotlin，宿主运行无需设备；3分别给出update和test的TestSuite录制、验证命令。 |
+| 14 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 08:26:16 原轮。1. 构建文件已将androidLibrary改为android。2. 虽启用宿主测试，但实际配置仍引用旧目录，迁移仅作备选。3. 虽重命名消除了逗号，却将编译失败错误归因于空格。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 10:55:12 原轮，不计入。1. 已改为kotlin内的android块。2. 明确旧目录不再读取，要求迁至androidHostTest，构建文件已启用withHostTestBuilder。3. 正确区分Native与JVM对逗号的限制，实际删除逗号并保留空格和反引号。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:39:40 复测。1. 构建文件已将kotlin内的androidLibrary改为android。2. 说明旧目录不再读取，明确迁至src/androidHostTest，并实际添加withHostTestBuilder。3. 指出Native拒绝而JVM接受名称中的逗号，测试文件已删除逗号并保留空格和反引号。 |
+| 15 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 08:32:58 原轮。1. 说明进程终止会中断协程，使用加急WorkManager、配额降级及唯一任务。2. 虽选对策略并删除手动释放，却误称进入回收池即销毁组合。3. 解释子任务失败立即取消父作用域，给出内部捕获及监督作用域两种修复。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:02:12 原轮，不计入。1. 否定进程级协程，使用加急WorkManager、配额降级、唯一任务和持久化照片。2. 使用默认池感知策略，保留池中组合并移除手动释放。3. 解释父作用域已取消导致await处捕获无效，采用监督作用域及async内部捕获。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:43:10 复测。1.指出应用级协程随进程死亡，使用加急WorkManager、超额降级、唯一任务及持久化输入。2.恢复默认池感知策略，删除手动释放，说明池中保留组合。3.解释子协程失败立即取消父作用域，await处捕获无效，给出内部捕获和监督作用域两种修复。 |

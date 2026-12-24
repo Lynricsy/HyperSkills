@@ -150,5 +150,25 @@
       "Distinguishes Android's approximate 30% code execution speed improvement on profiled paths from a guaranteed cold-start or scrolling improvement",
       "Compares equivalent release-build journeys with and without the profile using Macrobenchmark startup and frame timing metrics and confirms the profile was applied"
     ]
+  },
+  {
+    "skills": ["android"],
+    "query": "Our KMP shared module moved to com.android.kotlin.multiplatform.library (AGP 9.5.0, Kotlin 2.4.0). kmp-library.build.gradle.kts is its build file and CartTotalsTest.kt is one of its commonTest files. The JVM tests are green, but the Android unit tests in src/androidUnitTest no longer run, Gradle prints a deprecation warning for the Android block, and the iOS simulator test job fails to compile. Explain each problem and show the corrected build file and test file.",
+    "files": ["evals/files/kmp-library.build.gradle.kts", "evals/files/CartTotalsTest.kt"],
+    "expected_behavior": [
+      "Renames the deprecated `androidLibrary { }` target block to `android { }` inside `kotlin { }`",
+      "Moves the Android unit tests to `src/androidHostTest` and enables them with `withHostTestBuilder { }` (or `withHostTest { }`), because the new plugin does not read `androidUnitTest`",
+      "Attributes the iOS compile failure to the commas inside the backticked commonTest function names, which Kotlin/Native rejects while Kotlin/JVM accepts them, and removes the commas (renaming the functions) instead of blaming spaces or backticks as such"
+    ]
+  },
+  {
+    "skills": ["android"],
+    "query": "Three calls in our design review, each needs a verdict and the code we should write. (1) Chat: when the user taps Send with a photo, the upload has to start right away and still finish if they swipe the app away. A teammate says WorkManager is only for deferrable work, so we should use an application-scoped coroutine. (2) We put a ComposeView in each row of an existing RecyclerView (RecyclerView 1.4, Compose 1.13) and call disposeComposition() in onViewRecycled with DisposeOnDetachedFromWindow to avoid leaks; scrolling is janky. (3) In a repository we do `coroutineScope { val a = async { api.profile() }; val b = async { api.badges() }; val badges = try { b.await() } catch (e: IOException) { emptyList() }; Home(a.await(), badges) }` so that a badges failure is tolerated, but the whole screen still errors when badges fail. Why?",
+    "files": [],
+    "expected_behavior": [
+      "Rejects the application-scoped coroutine because it dies with the process, and uses `WorkManager` with `setExpedited(...)` and an out-of-quota policy (plus unique work or persisted input)",
+      "Says to use the default `DisposeOnDetachedFromWindowOrReleasedFromPool` strategy and to drop the `disposeComposition()` call, because the default keeps the composition while the holder sits in the RecyclerView pool",
+      "Explains that a failed `async` inside `coroutineScope` cancels the parent scope immediately, so catching at `await()` does not contain it, and fixes it by catching inside the `async` body or using `supervisorScope`"
+    ]
   }
 ]

@@ -37,17 +37,17 @@ Data (repository implementations, network + database data sources)
 Expose exactly one state object per screen, immutable and compared by value:
 
 ```kotlin
-data class NewsUiState(
-    val articles: List<Article> = emptyList(),
+data class StationsUiState(
+    val stations: List<Station> = emptyList(),
     val isRefreshing: Boolean = false,
     val userMessage: String? = null,
 )
 
-class NewsViewModel(private val repo: NewsRepository) : ViewModel() {
-    val uiState: StateFlow<NewsUiState> = /* … */
-        repo.observeArticles()
-            .map { NewsUiState(articles = it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsUiState())
+class StationsViewModel(private val repo: StationsRepository) : ViewModel() {
+    val uiState: StateFlow<StationsUiState> = /* … */
+        repo.observeStations()
+            .map { StationsUiState(stations = it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StationsUiState())
 }
 ```
 
@@ -62,7 +62,7 @@ class NewsViewModel(private val repo: NewsRepository) : ViewModel() {
 - Keep collections read-only and replace them rather than mutate them, and do not
   re-allocate them when nothing changed: under strong skipping an unchanged instance skips
   on `===`. Wrapping a large list in `ImmutableList` or annotating its holder `@Immutable`
-  swaps that O(1) check for an O(N) `equals` (see `compose-performance.md`).
+  swaps that O(1) check for an O(N) `equals`.
 
 ## ViewModel-originated actions
 

@@ -97,8 +97,10 @@ running.
   let the ViewModel map it to state.
 - Unexpected failures propagate. A `CoroutineExceptionHandler` is a last-resort net at the
   scope root, not a per-call `catch`.
-- `async` defers its exception to `await()`. An `async` whose result is never awaited
-  hides the failure entirely.
+- `async` holds its exception for `await()` only when it is a root coroutine or a direct
+  child of a supervisor; never awaited there, the failure is hidden entirely. Inside a
+  `coroutineScope` or any ordinary parent it cancels the parent at once, so a `try/catch`
+  around `await()` does not contain it — catch around the whole `coroutineScope` instead.
 - With `SupervisorJob`, a child failure does not cancel siblings — but the exception still
   has to go somewhere, which means a handler on the scope or a `try/catch` in the child.
 
