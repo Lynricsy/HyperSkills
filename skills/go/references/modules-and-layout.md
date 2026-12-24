@@ -71,9 +71,10 @@ need to know about its siblings? If yes, it earns a package.
 `internal/` is a compiler rule, not an architecture: a package under `internal/` can only
 be imported by code rooted at the parent of that `internal/` directory.
 
-- **Application (a binary):** nobody can import your `main` module anyway, so `internal/`
-  adds a path segment and no protection. Skip it unless the repository also publishes a
-  library.
+- **Application (a binary):** only `package main` itself cannot be imported; every other
+  package in the module can be. Go's own layout guide therefore puts a server's packages
+  under `internal/`. Do that when code outside the module can reach the repository; in a
+  private repository with no outside importers it only adds a path segment.
 - **Library:** use it for the subsystems you must share between your own packages but
   refuse to freeze as public API.
 
@@ -103,19 +104,22 @@ Avoid `log.Fatal` outside `main`: it calls `os.Exit`, so deferred cleanups never
 ## go.mod and go.sum
 
 ```
-module github.com/acme/widget      // must match the repository URL, or `go get` cannot find it
+module github.com/example/widget   // where `go get` looks: the repository URL, or a vanity path serving a go-import tag
 
-go 1.25                            // the language version this module is written against
+go 1.25                            // language version and minimum toolchain
 
 require (
     golang.org/x/sync v0.10.0
 )
 ```
 
-- The `go` directive is a language-version contract, not a minimum toolchain: it decides
-  which features compile and which vet checks apply. Raise it deliberately, in its own
-  commit, and only when you use something that needs it. On Go 1.27 `go test` runs the
-  `stdversion` vet check, which reports standard-library symbols newer than this line.
+- The `go` directive is both the language version and a mandatory minimum toolchain (since
+  Go 1.21; advisory before that). An older toolchain refuses the module, and every module that
+  depends on it, with `requires go >= X`, or downloads a newer toolchain when `GOTOOLCHAIN`
+  allows. In a library, raising it raises the floor for every consumer even if no new API is
+  used, so raise it deliberately, in its own commit, and only when you need to. It also picks
+  the default `GODEBUG` settings. On Go 1.27 `go test` runs the `stdversion` vet check, which
+  reports standard-library symbols newer than this line. [verified]
 - A separate `toolchain` line pins the toolchain used to build; leave it to the `go`
   command rather than editing it by hand.
 - `go.sum` is committed. It holds the checksum of every module version in the graph, and
@@ -182,7 +186,8 @@ module resolution for anyone who has it.
 
 ## Publishing a module
 
-- The module path must equal the repository URL. Tag releases `vX.Y.Z`.
+- The module path must resolve to the repository: its URL, or a vanity path. Tag releases
+  `vX.Y.Z`.
 - Major version 2 and above changes the import path: the module path gets a `/v2` suffix
   and the tag is `v2.0.0`. There is no way around this and no way to do it silently.
 - Anything exported is frozen for the life of the major version. Before the first tag,
@@ -222,7 +227,7 @@ directory can be embedded.
 | `service/`, `repository/`, `controller/` | Domain packages: `auth/`, `billing/`, `jobs/` |
 | `utils/`, `common/`, `helpers/` | Put the function where it is used |
 | Import cycle worked around with an interface package | Move the boundary |
-| Module path that is not the repository URL | Fix it before the first tag |
+| Module path that does not resolve to the repository | Fix it before the first tag |
 | Committed `replace` pointing at a local path | `go.work`, uncommitted |
 | `tools.go` with blank imports | `go get -tool` and `go tool` (Go 1.24+) |
 | `go.sum` in `.gitignore` | Commit it; it is the supply-chain check |

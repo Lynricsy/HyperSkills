@@ -50,25 +50,28 @@ Two structural rules follow:
 first error, cancels the siblings through the derived context, and caps concurrency:
 
 ```go
-func FetchAll(ctx context.Context, urls []string, limit int) ([]*Result, error) {
-    results := make([]*Result, len(urls))
+func HashFiles(ctx context.Context, paths []string, limit int) ([][sha256.Size]byte, error) {
+    sums := make([][sha256.Size]byte, len(paths))
     g, ctx := errgroup.WithContext(ctx)
-    g.SetLimit(limit) // 0 workers spawned beyond this; replaces a hand-rolled pool
+    g.SetLimit(limit) // never more than limit goroutines; replaces a hand-rolled pool
 
-    for i, u := range urls {
+    for i, path := range paths {
         g.Go(func() error {
-            r, err := fetch(ctx, u)
-            if err != nil {
-                return fmt.Errorf("fetching %s: %w", u, err)
+            if err := ctx.Err(); err != nil {
+                return err // a sibling already failed
             }
-            results[i] = r // distinct index per goroutine: no shared write, no mutex
+            data, err := os.ReadFile(path)
+            if err != nil {
+                return fmt.Errorf("hashing: %w", err)
+            }
+            sums[i] = sha256.Sum256(data) // distinct index per goroutine: no shared write, no mutex
             return nil
         })
     }
     if err := g.Wait(); err != nil {
         return nil, err
     }
-    return results, nil
+    return sums, nil
 }
 ```
 
@@ -78,7 +81,7 @@ Points that matter in that shape:
   the *derived* context, otherwise a sibling's failure cancels nothing.
 - Writing to distinct elements of a pre-sized slice is race-free and keeps output order
   aligned with input. This is almost always better than a results channel plus a collector.
-- Loop variables are per-iteration since Go 1.22. Do not emit `u := u`.
+- Loop variables are per-iteration since Go 1.22. Do not emit `path := path`.
 - `g.Wait()` returns only the first error. When you need all of them, collect into the
   pre-sized slice and `errors.Join` afterwards.
 
@@ -217,8 +220,8 @@ go build -race -o /tmp/app ./cmd/app           # to run a real binary under it
 ```
 
 The detector reports only races it observes, so a single run proving nothing is not
-evidence; `-count=10` and realistic concurrency are. Expect roughly 2× slowdown and
-substantially more memory, which is why it belongs in CI rather than in a latency test.
+evidence; `-count=10` and realistic concurrency are. Expect 2–20× the run time and 5–10× the
+memory, which is why it belongs in CI rather than in a latency test.
 
 Reading a report: the first two stacks are the conflicting accesses (one is always a
 write), and the trailing `Goroutine N (running) created at:` stack is where the goroutine

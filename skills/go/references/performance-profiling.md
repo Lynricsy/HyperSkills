@@ -77,7 +77,7 @@ Inside `go tool pprof`:
 ```
 top            # by flat: the functions that spend time in their own frames
 top -cum       # by cumulative: the functions whose subtrees are expensive
-list ParseUser # annotated source, cost per line
+list ParseLine # annotated source, cost per line
 peek regexp    # callers and callees of matching functions
 web            # SVG call graph (needs graphviz)
 ```
@@ -91,8 +91,10 @@ web            # SVG call graph (needs graphviz)
 - `runtime.mallocgc`, `runtime.growslice`, `runtime.mapassign` and `runtime.convT*` near
   the top are **symptoms**, not causes. They mean your code allocates; cross-reference the
   allocation profile to find where.
-- `runtime.gcBgMarkWorker` and `runtime.scanobject` high in a CPU profile means the GC is
-  the load, which is again an allocation problem.
+- `runtime.gcBgMarkWorker` or `runtime.gcDrain` with a high `cum` means the GC is the load,
+  which is again an allocation problem. The leaf names depend on the collector:
+  `scanSpan*`, `scanObjectsSmall` and `tryDeferToSpanScan` with Green Tea (default since
+  Go 1.26), `runtime.scanobject` before it.
 - `syscall.Syscall` / `runtime.netpoll` high means the process is waiting on I/O, and the
   answer is batching or concurrency, not micro-optimisation.
 
@@ -174,8 +176,10 @@ never before — it is slower than `Mutex` when writes are frequent.
   approaches it. In a container, set it a little below the cgroup limit so the collector
   reacts before the OOM killer does.
 - `GOMAXPROCS` defaults to the number of CPUs the process sees. Since Go 1.25 the runtime
-  is cgroup-aware and derives it from the CPU limit, so a container with a fractional
-  quota no longer needs the manual override that older deployments used.
+  on Linux also applies the cgroup CPU limit, rounded up and never below 2, so the manual
+  override that older deployments used can go. This needs `go 1.25` or later in the main
+  module's `go.mod`: with an older line, `containermaxprocs=0` stays the default whatever
+  toolchain builds the binary.
 - `GODEBUG=gctrace=1` prints one line per collection — the fastest way to see whether GC
   frequency is the problem before opening a profile.
 

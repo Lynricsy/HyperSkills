@@ -24,8 +24,8 @@ check the `go` directive in `go.mod` before using one.
 
 ```go
 slices.Sort(s)                                   // any cmp.Ordered element type
-slices.SortFunc(s, func(a, b User) int { return cmp.Compare(a.Name, b.Name) })
-slices.SortStableFunc(s, less)
+slices.SortFunc(s, func(a, b Track) int { return cmp.Compare(a.Title, b.Title) })
+slices.SortStableFunc(s, byName)                 // same three-way comparison, not a less func
 slices.Contains(s, v)
 slices.Index(s, v)                               // -1 when absent
 slices.IndexFunc(s, pred)
@@ -111,8 +111,8 @@ rand.Perm(n)
 ```
 
 Never use either `math/rand` for anything security-relevant — tokens, keys, session ids,
-password resets. `crypto/rand.Text()` returns a securely generated random string, and
-`crypto/rand.Read` fills bytes.
+password resets. `crypto/rand.Text()` (Go 1.24) returns a securely generated random string,
+and `crypto/rand.Read` fills bytes.
 
 ## encoding/json
 
@@ -149,7 +149,7 @@ is the standard way to hot-reload a config without a lock.
 ```go
 logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 logger.Info("server started", "addr", addr)
-logger.Error("saving user", "err", err, "user_id", id)
+logger.Error("rendering tile", "err", err, "tile_id", id)
 
 reqLog := logger.With("request_id", rid)         // derived logger, fields carried along
 reqLog.Debug("cache miss", "key", key)
@@ -166,9 +166,9 @@ removes the usual reason to import a router:
 
 ```go
 mux := http.NewServeMux()
-mux.HandleFunc("GET /users", listUsers)
-mux.HandleFunc("POST /users", createUser)
-mux.HandleFunc("GET /users/{id}", func(w http.ResponseWriter, r *http.Request) {
+mux.HandleFunc("GET /tracks", listTracks)
+mux.HandleFunc("POST /tracks", createTrack)
+mux.HandleFunc("GET /tracks/{id}", func(w http.ResponseWriter, r *http.Request) {
     id := r.PathValue("id")
     ...
 })
@@ -238,8 +238,10 @@ Middleware alone does not justify one.
 - Keep a client wrapper stateless: base URL, `*http.Client`, credentials, default headers.
   Never store an `*http.Request` on it — build one per call, or the second concurrent
   caller sends the first one's body.
-- `defer resp.Body.Close()` on every non-error response, and read the body to completion
-  (or `io.Copy(io.Discard, resp.Body)`) if you want the connection returned to the pool.
+- `defer resp.Body.Close()` on every non-error response. Built with Go 1.27+, `Close` drains a
+  modest unread HTTP/1 body itself, so the connection is reused; built with 1.26 or earlier an
+  unread body discards the connection, so read it out first (`io.Copy(io.Discard, resp.Body)`).
+  A very large unread body costs the connection on every version. [verified]
 - Cap what you read from an untrusted peer: `io.ReadAll(io.LimitReader(resp.Body, max))`.
 - Check `resp.StatusCode` explicitly. A 500 with an HTML error page is not an error from
   `Do`'s point of view.

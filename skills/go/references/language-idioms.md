@@ -38,10 +38,10 @@ constructor that is the only way to build it (unexported fields, exported `New`)
 document the invariant on the type.
 
 `cmp.Or(a, b, c)` (Go 1.22+; the `cmp` package itself is 1.21) returns the first non-zero argument, which replaces the
-`if cfg.Timeout == 0 { cfg.Timeout = ... }` shape:
+`if opts.PageSize == 0 { opts.PageSize = ... }` shape:
 
 ```go
-cfg.Timeout = cmp.Or(cfg.Timeout, 30*time.Second)
+opts.PageSize = cmp.Or(opts.PageSize, tenant.PageSize, 50)
 ```
 
 ## Declarations, nil and empty
@@ -228,7 +228,7 @@ these, so the first sentence is the summary people actually read.
 | Interface exported next to its implementation | Declare it in the consumer |
 | Returning an interface from a constructor | Return the concrete type |
 | Returning a nil `*MyError` as `error` | Return a literal `nil` |
-| `func (u *User) GetName() string` | `func (u *User) Name() string` |
+| `func (t *Track) GetTitle() string` | `func (t *Track) Title() string` |
 | `userId`, `parseUrl` | `userID`, `parseURL` |
 | `Repository[T]` | A concrete interface with the methods you need |
 | Main logic inside `else` | Handle the error and return |

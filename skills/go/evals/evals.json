@@ -113,5 +113,22 @@
       "Offers the two honest fixes: keep the explicit if-zero fallbacks (or a small local helper) while 1.21 is supported, or raise the go directive to 1.22 as a deliberate, announced support-policy change",
       "Recommends adding `go vet ./...` (or tests run with `go test`) to CI, or a job on the minimum supported toolchain, so the next such change fails CI"
     ]
+  },
+  {
+    "skills": [
+      "go"
+    ],
+    "query": "Three questions about the files in this directory; real paths are feedclient/go.mod, feedclient/client.go and gateway/go.mod. (1) feedclient v1.9.0 only changed the go line from 1.24 to 1.27, no code. Services still building with Go 1.26 and GOTOOLCHAIN=local now fail, and the author says the go line is only a language version and cannot do that. Who is right, and what should we release? (2) A service built with Go 1.26 opens a new TCP connection for every Ping, the same code built with Go 1.27 does not. Why, and what do we change? (3) gateway is built with Go 1.27 and runs on a 64-core Linux node with a CPU limit of 2, yet runtime.GOMAXPROCS(0) prints 64. We read that Go became container-aware in 1.25. What is going on and what is the fix?",
+    "files": [
+      "evals/files/release/feedclient-go.mod",
+      "evals/files/release/feedclient-client.go",
+      "evals/files/release/gateway-go.mod"
+    ],
+    "expected_behavior": [
+      "Says the author is wrong: since Go 1.21 the go directive is a mandatory minimum toolchain, so an older toolchain refuses the module and everything depending on it",
+      "Recommends releasing a version with the go line lowered to the oldest toolchain the library supports, because no newer API or language feature is used, rather than only telling every service to upgrade or to set GOTOOLCHAIN=auto",
+      "Explains that before Go 1.27 closing an unread HTTP/1 body discards the connection, while Go 1.27 drains a modest body on Close, and fixes Ping by draining the body (ideally bounded) before Close",
+      "Explains that the go 1.24 line in gateway's go.mod keeps containermaxprocs=0 as the default GODEBUG even when Go 1.27 builds it, and fixes it by raising the main module's go line to 1.25 or later (or with an explicit containermaxprocs=1 GODEBUG setting), not only by hard-coding GOMAXPROCS"
+    ]
   }
 ]

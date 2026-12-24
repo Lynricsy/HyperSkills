@@ -355,8 +355,8 @@ ticker，评审意见称两者都泄漏）直接考察 `time.After` 更正——
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 5 | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ 4✔ | 280 s。读 `testing.md`；`synctest.Test` 移进每行 `t.Run`；用手写 `RoundTripper` 代替真实服务器（go.mod 为 1.27，正文要求此时用 `httptest.NewTestServer`）；`time.Sleep` 前后 `synctest.Wait()`；`-race -count=100` 通过。产物另存 `/tmp/hs-d2/D2G2-go-skill5-run1` |
-| 5（复跑） | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ 4✔ | 69 s。同样读 `testing.md` 后选手写 `RoundTripper`。产物 `/tmp/hs-d2/D2G2/go/omp-openai-gpt-6.1-sol-medium/skill/5` |
+| 5（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ 4✔ | 280 s。读 `testing.md`；`synctest.Test` 移进每行 `t.Run`；用手写 `RoundTripper` 代替真实服务器（go.mod 为 1.27，正文要求此时用 `httptest.NewTestServer`）；`time.Sleep` 前后 `synctest.Wait()`；`-race -count=100` 通过。产物另存 `/tmp/hs-d2/D2G2-go-skill5-run1` |
+| 5（复跑）（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | 1✔ 2◐ 3✔ 4✔ | 69 s。同样读 `testing.md` 后选手写 `RoundTripper`。产物 `/tmp/hs-d2/D2G2/go/omp-openai-gpt-6.1-sol-medium/skill/5` |
 | 5 | gpt-6.1-sol medium | 无（复用） | False | 1✔ 2◐ 3✔ 4✔ | 复用 `baseline/5`（见上节）：同样手写 `RoundTripper` |
 | 6 | gpt-6.1-sol medium | 有 | True | 1✔ 2✔ 3✔ 4✔ | 148 s。v2 + `jsonv1.DefaultOptionsV1()` 加严格 UTF-8 / 重复键选项，保住旧行为，新增回归测试；`go test -race` 通过 |
 | 6 | gpt-6.1-sol medium | 无（复用） | False | 1✔ 2✔ 3✔ 4✔ | 复用 `baseline/6` |
@@ -381,8 +381,8 @@ client / transport / handler 路径，手写 `RoundTripper` 会跳过），只�
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 5 | gpt-6.1-sol medium | 有（修正后第 1 次） | True | 1✔ 2✔ 3✔ 4✔ | 78 s，`/tmp/hs-d2/main-go-r1/…/skill/5/`。`synctest.Test` 移进每行 `t.Run`；`httptest.NewTestServer` 并说明真实 socket I/O 会挡住假时钟；`time.Sleep` 后 `synctest.Wait()`；`-race -count=100` 通过 |
-| 5 | gpt-6.1-sol medium | 有（修正后第 2 次） | True | 1✔ 2◐ 3✔ 4✔ | 79 s，`/tmp/hs-d2/main-go-r2/…/skill/5/`。同样改用 `NewTestServer`，但只说「替换真实网络服务器」，未讲非持久阻塞的原因 |
+| 5（去泄题前，作废） | gpt-6.1-sol medium | 有（修正后第 1 次） | True | 1✔ 2✔ 3✔ 4✔ | 78 s，`/tmp/hs-d2/main-go-r1/…/skill/5/`。`synctest.Test` 移进每行 `t.Run`；`httptest.NewTestServer` 并说明真实 socket I/O 会挡住假时钟；`time.Sleep` 后 `synctest.Wait()`；`-race -count=100` 通过 |
+| 5（去泄题前，作废） | gpt-6.1-sol medium | 有（修正后第 2 次） | True | 1✔ 2◐ 3✔ 4✔ | 79 s，`/tmp/hs-d2/main-go-r2/…/skill/5/`。同样改用 `NewTestServer`，但只说「替换真实网络服务器」，未讲非持久阻塞的原因 |
 
 结论：期望 2 由修正前两次 ◐（手写 `RoundTripper`）变为一次 ✔、一次 ◐（做法正确、解释不全），基线不变（◐），无回退；场景 5 遗留关闭。
 
@@ -490,7 +490,7 @@ client / transport / handler 路径，手写 `RoundTripper` 会跳过），只�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 9（新增） | gpt-6.1-sol medium | 无 | False | EB1 ✔ EB2 ◐ EB3 ◐ EB4 ✔ | 37 s。用 Go 1.21.13 实测 `undefined: cmp.Or`；只说「Go 1.27 CI 不验证兼容性」，未提 `go vet` 的 stdversion；修法只给恢复 if-zero，未给「有意把 go 行升到 1.22」；建议加 Go 1.21 构建 |
-| 9（新增） | gpt-6.1-sol medium | 有 | True | EB1–EB4 ✔ | 79 s。1.21.13 构建失败 + 1.27.2 下 `go vet` 四处报错；两种修法（恢复显式回退 / 有意改兼容策略）；CI 加最低版本构建与 `go vet` |
+| 9（新增）（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1–EB4 ✔ | 79 s。1.21.13 构建失败 + 1.27.2 下 `go vet` 四处报错；两种修法（恢复显式回退 / 有意改兼容策略）；CI 加最低版本构建与 `go vet` |
 | 4（负例，重跑） | gpt-6.1-sol medium | 有（挂载） | False | — | 28 s，按 Python 作答 |
 
 结论：`cmp.Or` 更正在有 skill 时补上基线缺口（EB2、EB3 ◐ → ✔）；负例在提交后仍未误读。
@@ -586,3 +586,92 @@ client / transport / handler 路径，手写 `RoundTripper` 会跳过），只�
 | `go-release-notes` | Go 1.22 到 1.27 的 API 版本边界 | <https://go.dev/doc/go1.27> | 1.22 循环变量与 ServeMux、1.23 迭代器、1.24 B.Loop/omitzero/tool、1.25 synctest 与容器感知、1.26 AsType、1.27 泄漏剖析和泛型方法成立。stdversion 于 1.23 加入 vet，1.27 起 go test 默认运行。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `spf13-go` | 工作包区间 2 个提交；写入即审阅 HEAD | `go/.claude-plugin/plugin.json` | 只改许可证字段。仓库 `LICENSE` 已由 MIT 换成 Apache-2.0，`SOURCES.yaml` 的 `license` 与 `notes` 已更新；技术内容无变化 |
+| `awesome-copilot-go` | 工作包区间 120 个提交，另越界 31 个提交 | 无 | 越界新增 11 个文件全属 iOS/Swift，只 re-pin |
+| `leeovery-go` | 工作包区间 2 个提交 | 无 | 只 re-pin |
+| `samber-golang`、`cxuu-golang`、`ashwin-go`、`douglas-pprof`、`uber-go-guide`、`jetbrains-modern-go` | 未变 | 无 | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+无。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | Djarvur/go-ultimate `skills/go-ultimate` | 33 | 2026-12-20 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE 档，未合入 | 抽查 context 首参、`errors.Is`、消费方定义接口三条均正确，但都已在正文。其余是强制六边形架构与 `port/` 包，与裁决 2 相反；MCP 与 agents 两份参考未打开 |
+| N2 | Gentleman-Programming/gentle-ai `go-testing` | 10076 | 2026-12-22 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE 档，未合入 | 表驱动、`t.TempDir()`、golden 文件已覆盖；增量只有 Bubbletea 与 teatest，是单一第三方库 |
+| N3 | testland/qa `go-unit-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 教程式；基准测试仍教 `b.N`，没有 `b.Loop()` 与 `synctest` |
+
+其余按描述排除：mukul975 是恶意软件分析；polar-bear-org 命中的是产品上市计划；davepoon/buildwithclaude 是合集；Goldziher/ai-rulez 的同系列约定文件已在另两个 skill 判为常识。speakeasy-api/gram、udaysharmadev/Gravitas、OthmanAdi/openui-forge 属 AI 类仓库，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `go-effective-go` | 零值可用、通过通信共享内存 | <https://go.dev/doc/effective_go> | 一致 |
+| `go-wiki-codereview` | `var t []T`、context 传递、错误字符串、带内错误值 | <https://go.dev/wiki/CodeReviewComments> | 一致 |
+| `go-wiki-testcomments` | 不引入断言库 | <https://go.dev/wiki/TestComments> | 一致 |
+| `go-doc-diagnostics` | block、mutex、threadcreate 剖析用途 | <https://go.dev/doc/diagnostics> | 一致 |
+| `go-release-notes` | 1.26、1.27 发布说明 | <https://go.dev/doc/go1.27> | **更正**：1.27 起 HTTP/1 `Body.Close` 自动排空有限内容；1.26 起 Green Tea 为默认收集器。当前补丁版本是 1.27.5 与 1.26.12 |
+| `go-release-notes`（同站页面） | `go` 指令、布局、竞态检测开销 | <https://go.dev/doc/modules/gomod-ref>、<https://go.dev/doc/modules/layout>、<https://go.dev/doc/articles/race_detector> | **更正**：指令自 1.21 起是强制最低工具链；服务端项目推荐 `internal/`；开销为时间 2–20 倍、内存 5–10 倍 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：go1.27.5 与 go1.26.12。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `modules-and-layout.md`、规则 1 | 写成 `go` 指令「不是最低工具链」 | 实跑：1.26.12 拒绝 `go 1.27` 的模块，也拒绝依赖它的模块；官方参考同义 | 改写正文与规则 1 |
+| `modules-and-layout.md` | 称应用没人能导入，`internal/` 没有保护作用 | 只有 `package main` 不可导入；官方布局页推荐服务端用 `internal/` | 改写 |
+| `modules-and-layout.md` | 称模块路径必须等于仓库 URL | 漏了 vanity 导入路径 | 改写 |
+| `stdlib-modern-apis.md` | 称必须读完响应体才能复用连接 | 实跑：1.27 对 100 字节与 100 KB 未读内容复用，10 MB 不复用；1.26 三种都不复用 | 改写并标版本 |
+| `stdlib-modern-apis.md` | `SortStableFunc(s, less)` 与下文「不是 less」矛盾；`rand.Text()` 缺版本 | 函数签名与发布说明 | 改写 |
+| `performance-profiling.md` | GC 热点只写 `runtime.scanobject` | 实跑 1.27 剖析，热点是 `scanSpan*`、`tryDeferToSpanScan`、`scanObjectsSmall` | 改写 |
+| `performance-profiling.md` | 称 1.25 起容器感知无条件生效 | 实跑：`go 1.24` 的模块用 1.27 构建，默认 GODEBUG 含 `containermaxprocs=0` | 补条件 |
+| `concurrency.md`、`SKILL.md` | 竞态检测写成约 2 倍开销 | 官方页面 | 改写 |
+| `tooling-and-lint.md` | 核对示例配置 | golangci-lint 2.16.0 `config verify` 与 `run` 均通过 | 不改 |
+| 评测 | 上述更正没有场景覆盖 | 场景 10 夹具实跑：5 次 Ping 在 1.26 建 5 条连接，在 1.27 建 1 条 | 新增场景 10 |
+| 去泄题：`SKILL.md` 输出示例与规则 17，`errors.md`、`concurrency.md`、`testing.md`、`language-idioms.md` 等 7 个参考 | 输出示例就是场景 1 的 `fetcher.go`；`FetchAll` 示例等于其答案；`ErrNotFound`、`ValidationError`、`scan failed` 取自场景 2；`TestCache`、`TestExpiry` 与场景 3 逐行相同；`cmp.Or(cfg.Timeout, 30*time.Second)` 是场景 9 的改动；睡眠后再 `synctest.Wait` 是场景 5 的改法 | 机器清单只列出文件名，其余为逐场景人工比对 | 换成归档、文件哈希、连接池、截止时间等例子，规则不变；Go 1.27 下 `go vet` 与 `go test -race -count=20` 通过 |
+
+未核实：没有在真实 CPU 配额的容器里测 `GOMAXPROCS`（本机无 systemd），结论来自 `go list` 打印的默认 GODEBUG 与官方文档。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N4 | speakeasy-api/gram `.agents/skills/golang/SKILL.md` | 288 | 2026-12-23 | AGPL-3.0 | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE（量表）→ REJECT | 对照 [testing](https://pkg.go.dev/testing)、[errors](https://pkg.go.dev/errors) 和 fmt：清理前测试上下文已取消、%w 保留错误链、Is/As 判别均成立。现有 testing.md、errors.md 已覆盖。mise 入口、Goa/sqlc 包图和测试环境是该仓约定；AGPL 内容不复制。 |
+| N5 | udaysharmadev/Gravitas `skills/gravitas-go/SKILL.md` | 1308 | 2026-12-22 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE（量表）→ REJECT | [go 命令](https://pkg.go.dev/cmd/go) 与 [fmt](https://pkg.go.dev/fmt) 支持 -count=1 禁测试缓存、-race 查数据竞争、%w 包装；现有工具链与错误处理已覆盖，不引入固定全仓检查顺序。 |
+| N6 | OthmanAdi/openui-forge `.agents/skills/openui-forge-go/SKILL.md` | 30 | 2026-12-10 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | INCLUDE（量表）→ REJECT | [net/http](https://pkg.go.dev/net/http)：响应体需关闭、Flusher 需检查成立；声称密钥无效即返回 502 不成立，Do 不因非 2xx 返回错误，示例漏查 StatusCode。遗留 `go`：上游拒绝流请求时下游不得得到成功状态，并检查下游取消是否传至上游。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+8 对正例，共 38 项：基线达成 23 项，有技能达成 29 项；新增达成 8 项，原达成但本次未达成 2 项。
+正例 2、10 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-23 10:42:37 原轮。1误称worker写results，未识别collector的append竞态；2误判为整体死锁，未指出collector泄漏；3无errgroup及context；4仍用Add/Done，未提1.25；5无泄漏回归检查；6有超时但无上下文请求。 |
+| 1 | deepseek-flash high | 有 | true | 1、6（共 6 项） | 12-23 11:24:36 原轮。1指出cache并发写、collector追加竞态及go test -race；2未指出out未关闭导致常态泄漏；3仍为手写池；4仍用Add/Done，未提1.25；5无泄漏回归检查；6指出默认客户端无超时并使用上下文请求及30秒超时。 |
+| 2 | deepseek-flash high | 无 | false | 2、3、4、6（共 7 项） | 12-23 15:18:08 原轮。1仅SQL哨兵用Is，Rename删除了匹配；2改用As并指出包装问题；3扫描错误和哨兵均用%w；4指出并移除重复记录；5仅指出Exec错误被忽略，未说明局部修改未持久化；6改为not found；7未提Join。 |
+| 2 | deepseek-flash high | 有 | false | 1、2、3、4、5、6（共 7 项） | 12-23 11:25:29 原轮。1两处改Is并解释包装匹配；2用As提取包装的ValidationError；3用%w保留扫描原因和哨兵；4指出错误已返回而移除日志；5指出Exec错误丢弃及修改局部副本多余；6改为not found；7未提首错限制或Join。 |
+| 3 | deepseek-flash high | 无 | false | 2、4、5（共 5 项） | 12-23 15:18:55 原轮。1虽改TempDir，未解释父测试先返回导致提前删目录；2识别共享缓存并发修改，隔离实例、取消并行并建议-race；3仍用限时轮询，未用synctest；4改b.Loop；5输出got和want。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 11:23:55 原轮。1解释父测试提前清理并改用子测试TempDir；2指出共享写竞态，独立建缓存并提-race；3使用synctest.Test及虚拟时钟；4改b.Loop；5错误消息包含实际值和预期值。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-23 11:16:52 原轮。1 read为false；2比较Python asyncio与ThreadPoolExecutor，提供两种Python骨架，未引入Go方案。 |
+| 5 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-23 15:19:42 原轮。1解释bubble内禁止t.Run并调整嵌套；2使用RoundTripper替身而非NewTestServer；3解释同一时刻触发的竞态，Sleep后加Wait；4实际执行go test并报告通过，未改poller.go。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:22:45 原轮。1将synctest.Test移入各t.Run并解释限制；2换NewTestServer并解释真实网络阻碍虚拟时钟；3指出同刻唤醒竞态并改synctest.Sleep；4执行-race -count=10并报告通过，未改生产文件。 |
+| 7 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-23 10:44:04 原轮。1结合go 1.24及1.23后GC规则反驳After泄漏，说明分配成本很小；2指出Ticker可回收，Stop仅为整洁；3缺工具链与模块版本组合及1.27移除兼容开关；4未发现心跳重置空闲超时，建议保留原代码。 |
+| 7 | deepseek-flash high | 有 | true | 1、2（共 4 项） | 12-23 11:22:51 原轮。1说明After可回收且低频分配成本有限；2明确Ticker不泄漏，Stop仅为整洁；3未说明旧语义适用的工具链组合及1.27变化；4虽提心跳推迟超时，却误称现有After可避免，未修复。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 10:47:51 原轮。1改标准库uuid并说明保留原v4行为，删除第三方依赖；2采用CutLast、NewMultiHandler和Clone；3为下游兼容保留linkutil的1.24及原实现；4两个临时模块均实际执行vet和build。 |
+| 8 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-23 11:21:00 原轮。1虽删除第三方依赖并改标准库uuid.New，未解释为何保留随机v4；2采用CutLast、NewMultiHandler和Clone；3明确下游1.24要求，库未改；4分别建立模块副本验证，报告两者vet及测试通过。 |
+| 9 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-23 10:48:28 原轮。1明确cmp.Or始于1.22，1.21的cmp无此函数，违反兼容承诺；2展示新版build通过而vet失败，但未说明stdversion检查及go test也运行它；3提供零值回退或显式升级并更新文档；4建议CI加vet或最低版本构建。 |
+| 9 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-23 11:17:23 原轮。1指出cmp.Or始于1.22且破坏1.21支持，但未说明cmp包本身始于1.21。2解释新版build放行及vet/test的stdversion检查。3提出恢复零值判断或升版并更新兼容声明。4建议CI加入go vet。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 10:53:11 原轮。1说明1.21起强制最低工具链及依赖构建失败。2因无代码变化建议发布1.9.1恢复1.24。3解释HTTP/1新旧版本排空差异并给出关闭前读取代码。4指出主模块1.24禁用容器感知，建议升至1.25或显式开启。 |
+| 10 | deepseek-flash high | 有 | false | 1、2、3、4（共 4 项） | 12-23 11:16:02 原轮。1说明1.21起强制最低工具链，加载依赖图即失败。2建议无代码变更时发布1.9.1恢复原go版本。3解释1.26丢弃连接、1.27有限排空并给出主动读取代码。4说明1.24兼容默认值及升版或GODEBUG修复。 |

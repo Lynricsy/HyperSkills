@@ -79,7 +79,7 @@ code without opening the test:
 
 ```go
 t.Errorf("Normalize(%q) = %q, want %q", in, got, want)   // good
-t.Errorf("bad")                                          // costs a debugging session
+t.Errorf("failed")                                       // costs a debugging session
 t.Errorf("expected %v", want)                            // omits what actually happened
 ```
 
@@ -121,13 +121,13 @@ failure is reported against the parent while the subtest still prints `--- PASS`
 returned*. Two consequences:
 
 ```go
-func TestCache(t *testing.T) {
-    dir, _ := os.MkdirTemp("", "cache")
-    defer os.RemoveAll(dir)          // runs BEFORE any parallel subtest body
+func TestRender(t *testing.T) {
+    fonts := loadFonts(t)            // read-only, so the subtests may share it
+    t.Cleanup(fonts.Close)           // after every subtest; a defer here would run before them
     for _, tc := range cases {
         t.Run(tc.name, func(t *testing.T) {
             t.Parallel()
-            useFilesIn(dir)          // directory is already gone
+            checkGolden(t, tc.name, Render(fonts, tc.text))
         })
     }
 }
@@ -138,7 +138,7 @@ Verified on Go 1.26: the parent's `defer` prints first, then the subtest bodies.
 
 The second trap is shared mutable state. Parallel subtests that write to one value shared
 by the table need either their own instance per case or no `t.Parallel()` at all. Parallel
-subtests over three map operations buy nothing and cost a data race; `go test -race`
+subtests that finish in microseconds buy nothing and cost a data race; `go test -race`
 reports it.
 
 Loop variables are per-iteration since Go 1.22, so the old `tc := tc` line is dead weight
@@ -151,16 +151,18 @@ only when every goroutine in the bubble is blocked, so timeouts, tickers and con
 deadlines become instant and deterministic:
 
 ```go
-func TestExpiry(t *testing.T) {
+func TestRetryStopsAtDeadline(t *testing.T) {
     synctest.Test(t, func(t *testing.T) {
-        c := New()
-        c.PutTTL("k", "v", 50*time.Millisecond)
+        ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+        defer cancel()
 
-        time.Sleep(200 * time.Millisecond) // instant: the fake clock jumps
-        synctest.Wait()                    // let the expiry goroutine run
-
-        if got := c.Get("k"); got != "" {
-            t.Errorf("Get(k) = %q after TTL, want empty", got)
+        start := time.Now()
+        err := Retry(ctx, func() error { return io.ErrUnexpectedEOF }) // backs off until ctx ends
+        if !errors.Is(err, context.DeadlineExceeded) {
+            t.Errorf("Retry() error = %v, want deadline exceeded", err)
+        }
+        if took := time.Since(start); took != 5*time.Second { // exact: the clock is fake
+            t.Errorf("Retry() took %v, want 5s", took)
         }
     })
 }
@@ -193,20 +195,20 @@ Prefer a hand-written fake implementing the small consumer-defined interface. It
 dozen lines, it is readable in the test file, and it does not need code generation:
 
 ```go
-type stubStore struct {
-    users map[string]*User
-    err   error
+type stubGeocoder struct {
+    places map[string]Point
+    err    error
 }
 
-func (s *stubStore) User(ctx context.Context, id string) (*User, error) {
+func (s *stubGeocoder) Locate(ctx context.Context, address string) (Point, error) {
     if s.err != nil {
-        return nil, s.err
+        return Point{}, s.err
     }
-    u, ok := s.users[id]
+    p, ok := s.places[address]
     if !ok {
-        return nil, ErrNotFound
+        return Point{}, ErrUnknownAddress
     }
-    return u, nil
+    return p, nil
 }
 ```
 
@@ -310,7 +312,7 @@ rather than dropping the check.
 | Polling with a deadline instead of a fake clock | `synctest.Test` + `synctest.Wait` |
 | `for i := 0; i < b.N; i++` | `for b.Loop()` (Go 1.24+) |
 | `b.ResetTimer` after setup | Unnecessary with `b.Loop()` |
-| `t.Errorf("bad")` | Print call, got and want |
+| `t.Errorf("failed")` | Print call, got and want |
 | `err != nil` as the error assertion | `errors.Is(err, tt.wantErr)` |
 | `reflect.DeepEqual` on structs | `cmp.Diff(want, got)` |
 | `assert.New(t)` in the parent, used in subtests | Build it inside each subtest |

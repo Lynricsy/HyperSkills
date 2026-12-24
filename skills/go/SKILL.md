@@ -4,7 +4,7 @@ description: "Guides Go development: idioms, goroutines, modules, go test and pp
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: framework
 ---
 
@@ -37,7 +37,8 @@ Paths below are relative to this skill's directory.
 
 1. Read the `go` directive in `go.mod` before proposing anything version-gated. Every
    `(Go 1.x+)` marker below is a build-breaking constraint on a module pinned lower, and
-   `go test` runs the `stdversion` vet check that catches it (Go 1.27+).
+   `go test` runs the `stdversion` vet check that catches it (Go 1.27+). The directive is a
+   mandatory minimum: raising it in a library locks out every consumer on an older toolchain.
 2. Every goroutine has a visible exit: a context, a closed channel, or a bounded loop.
    The garbage collector never reclaims a goroutine blocked on an unreachable channel, so
    a leak accumulates until the process dies. An unstopped `Timer` or `Ticker` is not a
@@ -82,7 +83,7 @@ Paths below are relative to this skill's directory.
 16. Introduce generics only when the same algorithm already exists for three or more
     types. A generic `Repository[T]` is a Java class hierarchy wearing Go syntax.
 17. Table tests name every case and run it through `t.Run`; the failure message prints
-    what was called, what came back and what was wanted. `t.Errorf("bad")` costs a
+    what was called, what came back and what was wanted. `t.Errorf("failed")` costs a
     debugging session.
 18. In a parallel test, register cleanup with `t.Cleanup` or `t.TempDir` — never a `defer`
     in the parent. The parent function returns *before* its `t.Parallel()` subtests run,
@@ -239,17 +240,17 @@ When reporting on existing code rather than editing it, group findings by file, 
 by severity within a file, and skip preamble:
 
 ```
-internal/fetch/fetcher.go
-  L31 blocking - package-level `cache` map written from N worker goroutines; `go test -race`
-       reports it and production hits a fatal `concurrent map writes`.
-       fix: drop the map, or guard it with a mutex owned by the type.
-  L52 blocking - `time.Sleep(100ms)` used as synchronization; the collector goroutine also
-       leaks because `out` is never closed.
-       fix: errgroup.WithContext + g.SetLimit(workers), collect after g.Wait().
-  L57 important - `http.Get` uses http.DefaultClient, which has no timeout.
-       fix: http.NewRequestWithContext with a client that sets one.
+internal/archive/writer.go
+  L31 blocking - `buf` goes back to the sync.Pool while the caller still holds `buf.Bytes()`;
+       the next Get overwrites data that was already returned.
+       fix: return bytes.Clone(buf.Bytes()), then Put.
+  L52 blocking - `int32(len(data))` wraps above 2 GiB and writes a negative length prefix.
+       fix: reject len(data) > math.MaxInt32 before writing the header.
+  L74 important - `defer f.Close()` inside the entry loop keeps every file open until the
+       function returns, so a large archive runs out of descriptors.
+       fix: move the loop body into its own function.
 
-internal/fetch/parse.go
+internal/archive/reader.go
   ✓ pass
 ```
 
@@ -280,6 +281,6 @@ go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 ```
 
 `golangci-lint` is the one tool worth a project config: a committed `.golangci.yml` is the
-source of truth for which linters run, and CI must run the same file. `-race` roughly
-doubles runtime and increases memory use, so run it on the package under change locally and
-on the whole tree in CI.
+source of truth for which linters run, and CI must run the same file. `-race` costs 2–20×
+the run time and 5–10× the memory, so run it on the package under change locally and on the
+whole tree in CI.

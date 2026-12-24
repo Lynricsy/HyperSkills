@@ -21,12 +21,12 @@ Pick from what the caller has to do, not from habit.
 | Caller needs | Build | Example |
 |---|---|---|
 | Nothing but a message | `fmt.Errorf("...: %w", err)` | Most call sites |
-| To branch on one specific condition | Sentinel: `var ErrNotFound = errors.New("not found")` | `io.EOF`, `sql.ErrNoRows` |
-| To read structured data off the failure | Typed error with fields | `*ValidationError{Field: "email"}` |
+| To branch on one specific condition | Sentinel: `var ErrLocked = errors.New("lease is held")` | `io.EOF`, `fs.ErrNotExist` |
+| To read structured data off the failure | Typed error with fields | `*SyntaxError{Line: 12}` |
 | Nothing — the detail is internal | Opaque: wrap with `%v`, not `%w` | Crossing a public API boundary |
 
 A sentinel or a typed error is part of your API: once a caller writes
-`errors.Is(err, ErrNotFound)`, removing it is a breaking change. Introduce one only when a
+`errors.Is(err, ErrLocked)`, removing it is a breaking change. Introduce one only when a
 caller actually branches.
 
 `%v` at a boundary is a deliberate choice, not an oversight. Wrapping a database driver's
@@ -65,25 +65,25 @@ func (e *QueryError) Unwrap() error { return e.Err }
 ## Inspecting
 
 ```go
-if errors.Is(err, sql.ErrNoRows) { ... }             // sentinel identity, anywhere in the chain
+if errors.Is(err, fs.ErrNotExist) { ... }            // sentinel identity, anywhere in the chain
 
-ve, ok := errors.AsType[*ValidationError](err)        // Go 1.26+
-if ok { log.Info("bad field", "field", ve.Field) }
+se, ok := errors.AsType[*SyntaxError](err)            // Go 1.26+
+if ok { log.Info("template rejected", "line", se.Line) }
 
-var ve *ValidationError                               // Go 1.25 and below
-if errors.As(err, &ve) { ... }
+var se *SyntaxError                                   // Go 1.25 and below
+if errors.As(err, &se) { ... }
 ```
 
 The two failure modes this replaces are both silent:
 
-- `err == ErrNotFound` stops matching as soon as any layer wraps the error, and nothing
+- `err == ErrLocked` stops matching as soon as any layer wraps the error, and nothing
   warns you. The comparison simply becomes false and the caller takes the wrong branch.
-- `ve, ok := err.(*ValidationError)` has the same problem for typed errors. If the producer
-  writes `fmt.Errorf("checking name: %w", &ValidationError{...})`, the assertion never
+- `se, ok := err.(*SyntaxError)` has the same problem for typed errors. If the producer
+  writes `fmt.Errorf("parsing footer: %w", &SyntaxError{...})`, the assertion never
   succeeds.
 
 `errors.AsType[T](err)` (Go 1.26+) is the generic form: it returns `(T, bool)` instead of
-requiring a pre-declared target variable, so there is no `var ve *ValidationError` line to
+requiring a pre-declared target variable, so there is no `var se *SyntaxError` line to
 get wrong. Use `errors.As` when the target is a non-error interface or the module is pinned
 below 1.26.
 
@@ -97,20 +97,19 @@ notice.
 when every argument is nil, which makes the accumulate-and-return shape clean:
 
 ```go
-func (u *User) Validate() error {
+func (p *Pool) Close() error {
     var errs []error
-    if u.Name == "" {
-        errs = append(errs, &ValidationError{Field: "name"})
-    }
-    if u.Email == "" {
-        errs = append(errs, &ValidationError{Field: "email"})
+    for _, conn := range p.conns {
+        if err := conn.Close(); err != nil {
+            errs = append(errs, fmt.Errorf("closing %s: %w", conn.RemoteAddr(), err))
+        }
     }
     return errors.Join(errs...) // nil when errs is empty
 }
 ```
 
-This is the difference between telling a user one problem at a time and telling them all of
-them. Use it for validation, for fan-out results, and for a `Close` that must run several
+This is the difference between reporting one problem at a time and reporting all of them.
+Use it for validation, for fan-out results, and for a `Close` that must run several
 shutdowns and report whatever failed.
 
 For a deferred close that must not swallow its error:
@@ -134,13 +133,13 @@ An error is handled exactly once: logged, or returned, never both.
 ```go
 // Wrong: two log lines for one failure, and the caller logs it again.
 if err != nil {
-    log.Printf("scan failed: %v", err)
-    return nil, fmt.Errorf("scan failed: %w", err)
+    log.Printf("rendering tile: %v", err)
+    return nil, fmt.Errorf("rendering tile: %w", err)
 }
 
 // Right: add context, return, and let the boundary decide.
 if err != nil {
-    return nil, fmt.Errorf("scanning user %s: %w", id, err)
+    return nil, fmt.Errorf("rendering tile %d/%d: %w", x, y, err)
 }
 ```
 
@@ -148,7 +147,7 @@ The boundary is where the error stops travelling: an HTTP handler, a CLI `main`,
 consumer's message loop, the top of a worker goroutine. That is the one place that logs it,
 maps it to a status code, and increments a metric.
 
-Never discard an error with `_`. `_, _ = db.Exec(...)` turns a failed write into a
+Never discard an error with `_`. `_ = os.Rename(tmp, path)` turns a failed write into a
 successful return, which is the most expensive kind of bug because nothing is observable.
 The only defensible `_` is on a call that cannot fail in a way you can act on, and it gets
 a comment saying so.
@@ -161,7 +160,7 @@ From Go Wiki, Code Review Comments:
   punctuation, because the string is printed inside a longer message.
 - Say what failed, not that something failed: `"parsing port: invalid syntax"`, not
   `"an error occurred"`.
-- Sentinel names read as `ErrX`: `ErrNotFound`, `ErrClosed`, `ErrTimeout`.
+- Sentinel names read as `ErrX`: `ErrLocked`, `ErrClosed`, `ErrTimeout`.
 
 ## panic and recover
 
@@ -197,7 +196,7 @@ logged elsewhere the stack is gone.
 - Levels carry meaning: `Debug` for internal state, `Info` for lifecycle events, `Warn` for
   recovered problems, `Error` for something that needs a human. Logging every handled error
   at `Error` makes the level useless.
-- Log the error value, not its text: `logger.Error("saving user", "err", err)`. Handlers
+- Log the error value, not its text: `logger.Error("flushing index", "err", err)`. Handlers
   can then render the chain, and a JSON handler keeps it as one field.
 
 ## Common mistakes
@@ -209,9 +208,9 @@ logged elsewhere the stack is gone.
 | `%v` where the caller must inspect | `%w` |
 | `%w` on a driver error in an exported API | `%v` or a domain error, and say why |
 | Log then return | Return; log once at the boundary |
-| `_, _ = f()` | Check it, or comment why it cannot matter |
+| `_ = f()` | Check it, or comment why it cannot matter |
 | `fmt.Errorf("Failed to open file!")` | `fmt.Errorf("opening %s: %w", path, err)` |
-| `strings.Contains(err.Error(), "not found")` | Sentinel plus `errors.Is` |
+| `strings.Contains(err.Error(), "timeout")` | Sentinel plus `errors.Is` |
 | Validation that stops at the first field | Accumulate and `errors.Join` |
 | `recover()` expected to catch another goroutine | Recover inside that goroutine |
 
