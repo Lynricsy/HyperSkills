@@ -77,30 +77,38 @@ whole thing.
 ## UI Toolkit: the runtime shape
 
 Runtime UI Toolkit needs a `UIDocument` component referencing a `PanelSettings` asset and a
-`VisualTreeAsset` (UXML). The tree is not GameObjects; nothing about it appears in the scene
-hierarchy.
+`VisualTreeAsset` (UXML). The tree is not GameObjects; before 6.7 nothing about it appears
+in the scene hierarchy. From **Unity 6.5** the `Panel Renderer` component is the
+replacement and `UIDocument` sits under the *Legacy* menu. `Panel Renderer` does not expose
+its root element: register its UI reload callback and query there. `[official]`
 
 ```csharp
 public class HudController : MonoBehaviour
 {
     [SerializeField] private UIDocument _document;
     private Label _score;
+    private Button _pause;
 
     private void OnEnable()
     {
         var root = _document.rootVisualElement;
         _score = root.Q<Label>("score");          // by name, from the UXML
-        root.Q<Button>("pause").clicked += Pause; // unsubscribed below
+        _pause = root.Q<Button>("pause");
+        _pause.clicked += Pause;
     }
 
-    private void OnDisable() => _document.rootVisualElement.Q<Button>("pause").clicked -= Pause;
+    // Use the cached element: UIDocument.OnDisable sets rootVisualElement to null, and on a
+    // GameObject being deactivated it may already have run.
+    private void OnDisable() => _pause.clicked -= Pause;
 }
 ```
 
 Points that cause real bugs:
 
-- `rootVisualElement` is only valid once the `UIDocument` is enabled. Querying it in
-  `Awake` returns null.
+- `rootVisualElement` is only valid while the `UIDocument` is enabled. Querying it in
+  `Awake` returns null, and disabling then re-enabling the document builds a **new** tree,
+  so elements cached before that point to a detached one. Re-query in `OnEnable`.
+  `[verified]`
 - `Q<T>(name)` is a tree search. Cache the elements in `OnEnable`; do not query per frame.
 - Elements are pure C# objects; `Destroy` does not apply and neither does the GameObject
   lifecycle. Removal is `parent.Remove(element)`.
@@ -121,9 +129,9 @@ public partial class HealthBar : VisualElement
 ```
 
 `UxmlFactory` and `UxmlTraits` carry `[Obsolete("... will be removed. Use
-UxmlElementAttribute instead.")]` in Unity 6.3. The class must be `partial` — the attribute
-generates the registration code. Code written against tutorials older than Unity 2023.2
-will compile with warnings and then stop compiling.
+UxmlElementAttribute instead.")]` in Unity 6.3 and are **gone in 6.6**. The class must be
+`partial` — the attribute generates the registration code. Code written against tutorials
+older than Unity 2023.2 compiles with warnings up to 6.5 and not at all from 6.6.
 
 ## USS versus CSS
 
@@ -135,8 +143,10 @@ USS is CSS-*like*, not CSS. The differences that waste the most time:
 - selectors support type, class (`.name`), name (`#name`), descendant and a limited
   pseudo-state set (`:hover`, `:active`, `:focus`, `:checked`, `:disabled`); no
   `:nth-child`, no attribute selectors, no media queries;
-- custom properties exist (`--my-color`) but `calc()` support is limited;
-- transitions animate a documented subset of properties; there are no `@keyframes`.
+- custom properties exist (`--my-color`), and there is no `@keyframes`; transitions animate
+  a documented subset of properties;
+- `gap`, `z-index`, `box-shadow`, gradients and `animation-name` (a UI Animation Clip) exist
+  only from **Unity 6.7**. On 6.3 use margins and hierarchy order. `[official]`
 
 Reaching for a CSS idiom and finding it silently ignored — USS drops unknown properties
 with a console warning at import, which is easy to miss — is the standard first day.
@@ -164,9 +174,9 @@ refresh or a C# event raising a setter. Do not poll in `Update`.
 - A TMP font asset has a fixed atlas. A glyph outside it either falls back (if a fallback
   list is configured) or renders as a box. CJK and user-generated text need dynamic
   atlases or a fallback chain — this is the "Chinese text shows squares in the build" bug.
-- UI Toolkit has its own text backend and uses TMP font assets through `PanelSettings`;
-  the uGUI TMP components do not apply there. "Always use TextMeshPro" is uGUI advice, not
-  a universal rule.
+- UI Toolkit has its own text backend (TextCore) with its own Font Asset type, assigned with
+  `-unity-font-definition` in USS; the uGUI TMP components do not apply there. "Always use
+  TextMeshPro" is uGUI advice, not a universal rule. `[official]`
 - Rich text tags work in both systems but the supported tag sets differ.
 
 ## Input and event routing

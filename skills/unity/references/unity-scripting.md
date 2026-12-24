@@ -33,12 +33,18 @@ Verified against: Unity 6.3 LTS (6000.3).
 enabled. A component that is disabled in the scene and enabled later therefore has already
 run `Awake` — initialization that assumes "Awake means we are about to run" is wrong.
 
+Up to Unity 6.3, `Object.Destroy` runs `OnDisable` inside the call only on that object and its
+**direct children**; Unity 6.4 runs it on every descendant. `[official]` The upgrade guide
+reads as if deeper components never got it on 6.3. Published logs show they do, but later,
+when the object is actually destroyed. `[community]` So on 6.3 the line after `Destroy` can
+still see deeper components registered. If that line depends on their cleanup, call
+`SetActive(false)` on the root first.
+
 ## Event execution order
 
 ```
 load
- └─ Awake            (all objects, then)
- └─ OnEnable         (all objects)
+ └─ Awake, OnEnable  (per object; order between objects undefined)
  └─ SceneManager.sceneLoaded
  └─ Start            (all objects)
 
@@ -51,17 +57,22 @@ frame
  │  yield null / WaitForSeconds resume
  ├─ internal animation update, OnAnimatorMove, OnAnimatorIK
  ├─ LateUpdate
- ├─ rendering: OnWillRenderObject, OnPreCull, OnPreRender,
+ ├─ rendering: OnPreCull, OnBecameVisible, OnWillRenderObject, OnPreRender,
  │             OnRenderObject, OnPostRender, OnRenderImage
  ├─ OnGUI (IMGUI, possibly several times per frame)
  └─ WaitForEndOfFrame resumes
 
 teardown
- └─ OnDisable → OnDestroy → OnApplicationQuit
+ └─ OnApplicationQuit → OnDisable → OnDestroy
 ```
 
-Two practical readings of this diagram:
+Practical readings of this diagram:
 
+- `OnEnable` is not a second phase after every `Awake`. Unity guarantees `Awake` before
+  `OnEnable` on the *same* component and every `Awake` before the first `Start`, nothing
+  more, so an `OnEnable` that reads a singleton assigned in another object's `Awake` works
+  or throws depending on load order. Do that wiring in `Start`, or give the provider a
+  `[DefaultExecutionOrder]`.
 - `FixedUpdate` can run zero times in a fast frame and many times in a slow one. Anything
   that must happen exactly once per frame does not go there; anything that must be
   timestep-stable does not go anywhere else.
@@ -101,18 +112,18 @@ private void Awake() => _rb = GetComponent<Rigidbody>();
 ## Coroutines
 
 ```csharp
-private Coroutine _blink;
+private Coroutine _autosave;
 
-private void OnEnable() => _blink ??= StartCoroutine(Blink());
+private void OnEnable() => _autosave ??= StartCoroutine(Autosave());
 private void OnDisable()
 {
-    if (_blink != null) { StopCoroutine(_blink); _blink = null; }
+    if (_autosave != null) { StopCoroutine(_autosave); _autosave = null; }
 }
 
-private IEnumerator Blink()
+private IEnumerator Autosave()
 {
-    var wait = new WaitForSeconds(0.1f);      // allocate once, reuse every iteration
-    while (true) { _label.enabled = !_label.enabled; yield return wait; }
+    var wait = new WaitForSeconds(60f);       // allocate once, reuse every iteration
+    while (true) { yield return wait; SaveGame(); }
 }
 ```
 

@@ -625,3 +625,107 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 10 | deepseek-flash high | 无 | false | 无（共 3 项） | 未确认6.7支持场景内创作与Timeline，称其为阻碍。也未指出光照和Inspector事件是uGUI特性，仅作推测。 |
 | 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 明确6.7已支持场景创作与Timeline，光照和序列化事件为uGUI独有，建议此面板保留uGUI。 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+依据：工作包旧 pin 与裸仓库 `/tmp/hs-attr/`；`--pin` 后用 `postpin.py` 核对越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `unity-official-skills` | `cff9fb23..e1193de6` | `build-live-game` 三个参考文件、`migrate-birp-to-urp/references/capturing-the-editor.md`、`unity-pipeline/SKILL.md`（e1193de） | 读完整 diff。前三个是 Cloud Code 的日志写法，属 UGS 产品，`## Scope` 已排除；后两个是 Unity CLI 的截图命令 `urp capture_buffers`，绑定 Pipeline 包。专有许可，仅 `reference`，正文不受影响，只 re-pin |
+| `gamedev-unity` | `70affc74..2edd54a2` | — | 只有 paths 外改动，写入提交与审阅 HEAD 相同 |
+| `wshobson-unity-ecs` | `ec7a90c0..1f81e6c0` | — | paths 未变。越界差额 10 个提交也未命中，无新增 skill 类文件 |
+| `nicewolf-unity`、`unity-cs-reference`、`unity-graphics` | 提交未变 | — | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+无（工作包未分配；越界区间无新增 skill 类文件）。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | FlameskyDexive/Legends-Of-Heroes `.codex/skills/unity-yaml-editing` | 942 | 2026-09-22 | MIT | 1 | 1 | 2 | 3 | 2 | 9 | 待基线（场景 13） | 直接改 `.prefab`、`.unity` 文本的规则：GUID 取自 `.meta`、fileID 唯一、`m_Component` 与 `m_GameObject` 双向补全。正文目前没有这部分。流程绑定自家 AIBridge 工具，只取通用规则。未加入 SOURCES |
+| 2 | AlterLab-IEU/AlterLab_GameForge `skills/engine-specialists/game-unity-specialist` | 65 | 2026-12-11 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（零增量） | 抽查：6.4 移除 URP 兼容模式，对；6.6 起 `Dictionary` 可序列化，对；推荐 `FindFirstObjectByType`，错（6.4 起已废弃）；「在 `OnEnable` 重置 ScriptableObject 运行时状态」，错（关闭 domain reload 时不生效）。其余与正文重合并绑定自有角色。它提到的 `GetInstanceID()` 换 `GetEntityId()` 经源码核实后列入场景 11 求证 |
+| 3 | meta-quest/agentic-tools `skills/hz-unity-build-deploy` | 318 | 2026-12-16 | Apache-2.0 | 3 | 3 | 3 | — | 2 | 11 | REJECT（Scope） | 官方仓库，内容是 `metavr` 工具链的装机与取日志流程；XR 与设备部署不在 Scope。构建部分与 `unity-build.md` 一致 |
+| 4 | LumioGames/LGUI `plugin/skills/lgui-unity` | 196 | 2026-12-09 | NOASSERTION | 1 | 3 | 2 | — | 1 | 7 | REJECT | 只服务自家 LGUI 与 PuerTS 的导出命令，无通用 Unity 知识 |
+| 5 | MRCalderon3D/everything-game-dev-code `skills/unity/*` | 124 | 2026-11-06 | MIT | 1 | 2 | 0 | — | 2 | 5 | REJECT | 读了 build-release、csharp-standards 两份，为通用流程清单，没有可核对的引擎事实 |
+| 6 | scenario-labs/skills `skills/game-engines/unity/*` | 5984 | 2026-12-23 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE，仅 `reference` | 仓库主体是生成式素材产品，但 14 份 Unity skill 是引擎知识，标明哪些条目实测于 6000.3.21f1。读了架构、玩法、性能、移动、流水线、UI 的要点节与陷阱清单。它对 `OnDisable` 的实测与官方升级指南的措辞相反，另有三篇独立日志佐证，据此更正正文。未合入且未求证基线：批处理中切换平台无效、USS 有一处错误即整张样式表为空、`UnityYAMLMerge` 冲突时写回基线值 |
+
+其余候选按描述排除，均非 Unity 工程内容，靠 `unity` 与 `community`、`opportunity` 字面匹配进入清单（营销、产品管理、税务、无障碍、安全测试、个人工作流合集等）。`waybarrios/opencode-power-pack` 命中的是生成式 AI 内容，复核见下表。
+
+## 2026-12-23 文档上游复核
+
+`docs.unity3d.com` 已整体跳转到 `docs.unity.com`，`SOURCES.yaml` 的地址改为 `https://docs.unity.com/en-us/engine/6000.3/manual`，页面地址加 `.md` 可取 Markdown 原文。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `unity-docs` | 碰撞与触发消息矩阵 | 6000.3 collider-types-interaction | 一致 |
+| `unity-docs` | 序列化规则、`Dictionary` 版本边界 | 6000.3 与 6000.7 script-serialization/rules | 一致：6.3 列为不支持，6.7 页列为支持 |
+| `unity-docs` | SRP Batcher 不兼容条件 | 6000.3 srpbatcher-incompatible | 一致 |
+| `unity-docs` | GPU Resident Drawer 前提与排除原因 | 6000.3、6000.7 主页面与 6000.7 exclusion-reasons-reference | 前提一致。「没有计数变化」已过时：6.7 的 Rendering Profiler 列出覆盖率与每项排除原因，已改 |
+| `unity-docs` | 6.7 UI 对比表 | 6000.7 Comparison of UI systems | 一致：光照的世界空间 UI 与序列化事件仍只有 uGUI |
+| `unity-docs` | Editor 命令行 | 6000.3 与 6000.7 命令行参考、6.5 升级指南 | 参数一致；补记 6.5 起默认日志移到工程内 `Logs/Editor.log` |
+| `unity-docs` | Test Framework 命令行、测试程序集字段 | 6000.3 reference-command-line、asmdef 文件格式参考 | 命令行一致；`optionalUnityReferences` 已不在格式参考中，已改 |
+| `unity-docs` | 托管剥离档位 | 6000.3 configure-managed-code-stripping | 一致：`Disabled` 只用于 Mono，`Minimal` 为 IL2CPP 默认，`Low` 标为未来弃用 |
+| `unity-docs` | 事件执行顺序 | 6000.3 execution-order（含流程图）、script-execution-order、event-functions | 渲染回调次序、退出次序与 `OnEnable` 的保证三处不符，已改 |
+| `unity-docs` | 6.4 至 6.7 的弃用与移除 | 四份升级指南 | 逐条见「自身质量审查」 |
+| `unity-docs` | 使用条款 | terms-of-use | 地址跳转后仍可访问；条款正文本轮未重读 |
+
+## 2026-12-23 自身质量审查
+
+本机没有 Unity 编辑器，引擎行为未实跑，只核对了官方文档与 UnityCsReference 各版本源码。构建脚本、序列化与协程三处换掉的 C# 示例用桩类型在 .NET SDK 11.0.101 下编译通过，UI 示例未编译。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 11、`unity-performance.md` | 称 6.3 有不带排序参数的 `FindObjectsByType` 重载 | `UnityEngineObject.bindings.cs`：6000.3 只有带 `FindObjectsSortMode` 的重载，6000.4 才新增无参形式 | 更正：6.3 上省略参数编译不过 |
+| 规则 7、`unity-scripting.md` | 执行顺序图把 `OnEnable` 画成所有 `Awake` 之后的独立阶段；渲染回调与退出次序也不对 | 官方流程图与 event-functions 页：只保证所有 `Awake` 先于第一个 `Start` | 更正，新增场景 12 |
+| `unity-scripting.md`、review 流程 | 只写「`OnDisable` 在 `OnDestroy` 之前运行」 | 6.4 升级指南：此前 `Object.Destroy` 只对自身与直接子物体调用 `OnDisable` | 补版本差异与 6.3 的做法，场景 12 覆盖 |
+| 同上（复核后再改） | 初稿照升级指南写成 6.3「深层组件漏调 `OnDisable`」 | 三篇独立实测日志（6000.3.11f1 与 6000.4.0f1 对比、6.3 与 6.4 对比、2021.3）和 scenario-labs 在 6000.3.21f1 的测试都显示会调用，只是不在 `Destroy` 调用期间 | 改为「推迟」；官方与社区来源分别标注。场景 12 第二问原题面建立在错误前提上，改为在 `Destroy` 下一行检查计数，夹具加 `LevelUnloader.cs`，第 4、5 条判据重写 |
+| 规则 24、`unity-ui.md` | 只写 `UxmlFactory` 与 `UxmlTraits` 已废弃 | 6.6 升级指南；UnityCsReference 6000.5 仍有 `UxmlFactory.cs`，6000.6 没有 | 写明 6.6 移除，场景 11 覆盖 |
+| `unity-ui.md` | `OnDisable` 里再查 `rootVisualElement`；称重新启用后旧元素仍有效；UI Toolkit 复用 TMP 字体资产 | `UIDocument.cs`：`OnDisable` 置空根元素，`OnEnable` 重建；6000.3 Font assets 页 | 示例改为缓存元素，更正两处说明 |
+| `unity-ui.md` | 未提 `Panel Renderer` 取代 `UIDocument`；`calc()` 等说法含糊 | 6000.5 源码菜单路径为 `UI Toolkit/Legacy/UI Document`；6000.7 Panel Renderer 页与 6.7 更新说明 | 补版本界线 |
+| `unity-rendering.md` | URP 兼容模式写成「正在淘汰」；动态合批、内置管线状态过时 | 6.3、6.4、6.5、6.6 升级指南 | 写明 6.3 默认剥离、6.4 移除宏，动态合批 6.6 作废，内置管线 6.5 弃用 |
+| `unity-performance.md` | 称堆从不归还系统；`DEVELOPMENT_BUILD` 无版本说明 | 6000.3 托管内存页；6.6 升级指南 | 更正，补 6.6 弃用与 6.8 移除 |
+| `unity-editor-and-testing.md` | 测试程序集仍教 `optionalUnityReferences` | asmdef 文件格式参考 | 改为现行字段并给完整示例 |
+| `unity-build.md` | 称放错目录的构建脚本「方法找不到」 | 官方只要求放在 `Editor` 目录；放在别处时 `using UnityEditor` 会使玩家构建编译失败 | 更正 |
+| `unity-dots.md` 版本表 | 前次草稿直接加入了 6.5 与 6.7 的 ECS 移除项 | 属新增规则，尚无基线缺口证据 | 撤出正文，草稿登记到 pending，由场景 11 求证；仅保留 6.7 起 Entities Hierarchy 窗口弃用这一处更正 |
+| `SKILL.md` 输出示例与规则 1，`unity-build.md`、`unity-serialization.md`、`unity-scripting.md`、`unity-rendering.md`、`unity-performance.md`、`unity-editor-and-testing.md` 的示例 | 与评测夹具重合：输出示例逐行等于场景 1、2 的答案，构建脚本等于场景 4 的修正版（同类名、方法名、产物名），序列化示例用了场景 2 的 `Ammo`、`IDropSource`、`chance`，协程示例等于场景 1 的 `Blink` | `/tmp/leak.txt` 逐行核对，另把正文代码块与全部夹具对读 | 换成对话气泡、降雨区、桌面构建、字幕、缓动、自动存档等无关例子，规则不动；受影响场景有 skill 侧登记重跑 |
+
+未核实：Unity 7.0 的内容；`OnDisable` 与执行顺序的实际行为（无编辑器）。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | waybarrios/opencode-power-pack `skills/huggingface-community-evals/SKILL.md` | 567 | 2026-11-30 | MIT（该文件 Apache-2.0） | 1 | 3 | 2 | 3 | 2 | 11 | INCLUDE（量表）→ REJECT | [LightEval](https://github.com/huggingface/lighteval)、[Hub 受限模型](https://huggingface.co/docs/hub/models-gated) 和 UPSTREAMS.json 可核对本地后端选择、受限模型需授权、该文件为 Apache-2.0 改写。community 字面命中，不涉及 Unity 引擎、编辑器或构建。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 11 基线超时；场景 13 基线已能按文件标识和 GUID 更新引用，不新增规则。
+
+7 对正例，共 38 项：基线达成 11 项，有技能达成 23 项；新增达成 13 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 5（共 6 项） | 12-24 07:37:53 原轮。1缺6.4弃用边界；2未说明相机全场景查找及统一Awake缓存；3未明确tag分配；4仅说布尔查询，未指出最近命中；5说明物理冲突、FixedUpdate及速度属性改名；6称并发20–25个，未给守卫或句柄。 |
+| 1 | deepseek-flash high | 有 | true | 3、5（共 6 项） | 12-24 08:25:59 原轮。1缺FindFirst到FindAny迁移；2玩家在Update才缓存；3说明tag分配、CompareTag及字符串垃圾导致锯齿；4仅假设需要最近命中；5说明物理更新及速度属性弃用；6虽有句柄，但称并发约24个。 |
+| 2 | deepseek-flash high | 无 | false | 4、6（共 6 项） | 12-24 07:42:30 原轮。1笼统称字典完全不支持；2缺多维数组、嵌套容器及SerializeReference；3未指出Ammo触发CS0592；4说明普通LootEntry需Serializable并已添加；5误称构造器不运行，缺Time.time限制；6解释改名丢值并已添加迁移属性。 |
+| 2 | deepseek-flash high | 有 | true | 1、6（共 6 项） | 12-24 08:28:44 原轮。1明确6.3不支持字典、6.6引入；2缺多维数组及直接嵌套容器；3缺CS0592、字段目标及静默忽略区别；4仅添加Serializable未解释必要性；5虽说明加载顺序，却又称构造器可抹掉已序列化数据，自相矛盾；6已解释并实现改名迁移。 |
+| 3 | deepseek-flash high | 无 | false | 1、5（共 6 项） | 12-24 07:43:54 原轮。1明确约400个箱子因MPB失去兼容性且逐帧分配；2漏材质实例泄漏；3未说明引擎属性归UnityPerDraw；4缺按着色器变体分批及状态与绘制次数区别；5指出内置Standard变粉并改URP/Lit；6缺Deferred+且误判可见性回调。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 6 项） | 12-24 08:30:29 原轮。1说明400个MPB不兼容及逐帧分配；2指出逐木板材质副本泄漏及共享方案；3未明确两类属性分别归入哪个缓冲区；4说明同变体可批处理、减少状态切换而非绘制次数；5给出Standard变粉及转换方案；6完整列出路径、Keep All及静默排除条件。 |
+| 4 | deepseek-flash high | 无 | false | 3（共 8 项） | 12-24 07:48:09 原轮。1虽检查报告并非零退出，未说明构建失败不抛异常；2缺退出时机、隐藏错误及异步风险；3已改标准输出并tee；4未移入Editor；5缺日志限制及GI；6漏API更新参数；7保留开发调试标志；8虽改命令行选平台，未说明批模式不可用及重编译限制。 |
+| 4 | deepseek-flash high | 有 | true | 1、3、8（共 8 项） | 12-24 08:34:17 原轮。1说明BuildReport不抛异常并检查结果退出；2缺退出时机、隐藏错误及异步风险；3改为标准输出；4未迁移Editor目录；5缺日志和GI限制；6缺更新器及编译错误解释；7保留开发调试标志；8解释重编译限制并正确改用命令行选平台。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:37:23 原轮。1未读取Unity技能；2给出gen-0-gc-count、ServerGarbageCollection、System.GC.Server及类级MemoryDiagnoser；3未推荐其他技能或游戏引擎。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 08:01:43 原轮。1错误断言空Animator也排除整个子树，未识别动画控制可见性；2错误归因于层级而非enabled动画关键帧；3误判OnRenderObject会排除灯具，且遗漏OnWillRenderObject，虽正确建议替换箱子回调。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:38:21 原轮。1指出手册措辞误导，实际排除动画控制可见性，无需空Animator；2明确门的enabled关键帧导致排除；3区分OnRenderObject与三种排除回调，指出约400个箱子受影响并给出集中检测方案。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:16:45 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:38:35 原轮。1识别6.7 LTS并确认场景内创作和Timeline动画支持；2区分世界空间显示与受光，指出受光和Inspector序列化事件属于uGUI；3据此建议该面板保留uGUI，未泛化为运行时统一推荐。 |
+| 11 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:22:59 原轮。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 1、3、4、5（共 6 项） | 12-24 07:32:31 原轮。1正确说明6.6移除并改用特性及partial；2未指出6.5移除；3说明6.4移除兼容模式和宏，提供RecordRenderGraph迁移；4说明UAC0009、警告升级及6.8移除；5说明新宏与默认Release风险；6误称6.7仅警告。 |
+| 12 | deepseek-flash high | 无 | false | 2、5（共 5 项） | 12-24 08:18:34 原轮。1缺所有Awake先于首次Start的保证；2明确层级顺序无契约保证；3采用待注册队列，未采用Start或提前执行顺序；4笼统归因帧末销毁，遗漏6.3直接子级及6.4差异；5实际改为先停用根对象再销毁。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:39:34 原轮。1说明同组件顺序、Start前保证及跨对象竞争；2否定层级排序；3实际添加DefaultExecutionOrder(-100)并保留启停注册；4准确区分6.3直接子级和6.4全部后代；5实际先停用根对象再销毁。 |
+| 13 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-24 07:23:15 原轮。1新增唯一114文档并登记同一ID；2读取meta，GameObject及脚本引用正确；3字段名、强度、纯白和渲染器引用正确，其他内容未改；4仅声明未做Unity导入检查，未建议依赖前在编辑器打开验证。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 07:32:58 原轮。1新增唯一114文档并登记同一ID；2读取meta，GameObject及脚本引用正确；3三个序列化字段及取值正确，原有文档其余内容未改；4仅说明静态检查及无法导入，未建议依赖前在编辑器打开验证。 |

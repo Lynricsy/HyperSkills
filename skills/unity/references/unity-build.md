@@ -1,7 +1,7 @@
 # Unity builds: player pipeline, batch mode and CI
 
-Verified against: Unity 6.3 LTS (6000.3); Editor command-line facts checked on the Unity 6.6
-manual.
+Verified against: Unity 6.3 LTS (6000.3); Editor command-line facts checked on the Unity 6.3
+and 6.7 manuals.
 
 ## Contents
 
@@ -78,24 +78,23 @@ fails. Ignoring the return value is what makes a CI job green while shipping not
 `[official]`
 
 ```csharp
-// Assets/Editor/CI/BuildScript.cs  — must be under an Editor folder (or an Editor-only asmdef)
+// Assets/Editor/Release/DesktopBuild.cs — under an Editor folder (or an Editor-only asmdef)
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-namespace CI
+namespace Release
 {
-    public static class BuildScript
+    public static class DesktopBuild
     {
         // Exit codes: 0 ok, 1 build failed/cancelled, 2 unexpected exception, 3 bad setup.
-        public static void BuildAndroid()
+        public static void Run()
         {
-            // SwitchActiveBuildTarget is not available in batch mode: launch the Editor with
-            // -buildTarget android so scripts already compiled for Android, then verify it.
-            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            // The platform comes from -buildTarget on the command line; only verify it here.
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneLinux64)
             {
-                Debug.LogError("active build target is not Android; pass -buildTarget android");
+                Debug.LogError("wrong active build target; pass -buildTarget linux64");
                 EditorApplication.Exit(3);
                 return;
             }
@@ -104,9 +103,9 @@ namespace CI
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled)
                                             .Select(s => s.path).ToArray(),
-                locationPathName = "artifacts/MyGame.apk",
-                target = BuildTarget.Android,
-                options = BuildOptions.StrictMode,   // no Development/AllowDebugging in a release
+                locationPathName = "dist/linux/Tidewater.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.StrictMode,   // release: no development-only options
             };
 
             try
@@ -142,9 +141,8 @@ namespace CI
 Four requirements this satisfies that are easy to miss:
 
 1. **The script must live under an `Editor` folder** (or an assembly definition with
-   `Editor` as its only platform) for `-executeMethod` to resolve it. `Assets/CI/BuildScript.cs`
-   is a runtime script that happens to `using UnityEditor`; it does not compile into the
-   player and the method is not found at build time in the way you expect. `[official]`
+   `Editor` as its only platform) for `-executeMethod`. `[official]` Anywhere else it is a
+   runtime script, and its `using UnityEditor` breaks the player build.
 2. **The method sets the exit code.** Either throw (batch mode exits 1) or call
    `EditorApplication.Exit(nonZero)`. `[official]`
 3. **The platform comes from `-buildTarget`, not from the script.**
@@ -167,7 +165,7 @@ All of these are from the official Editor command-line reference `[official]`:
 | `-batchmode` | no dialogs; an unhandled exception makes Unity exit with code 1 |
 | `-executeMethod <Ns.Class.Method>` | runs a static method after the project opens; script must be in an `Editor` folder; to signal an error, throw or call `EditorApplication.Exit` |
 | `-quit` | quits after the other commands finish. It **can hide error messages**; with `-runTests` it quits before tests complete; with asynchronous code it can hang the process |
-| `-logFile -` | streams the Editor log to stdout. A file path leaves CI with nothing to show |
+| `-logFile -` | streams the Editor log to stdout. A file path leaves CI with nothing to show. Without the flag the default moved in Unity 6.5 from one per-user `Editor.log` to `<project>/Logs/Editor.log`, which breaks CI steps that collect the old path |
 | `-nographics` | no graphics device, for GPU-less runners. **Turns output logs off unless `-logFile` is given**, and cannot bake global illumination |
 | `-accept-apiupdate` | without it the API Updater does **not** run in batch mode, which surfaces as unexplained compiler errors |
 | `-projectPath <path>` | absolute or relative to the working directory |
@@ -203,7 +201,7 @@ set -euo pipefail
 : "${UNITY_SERIAL:?UNITY_SERIAL is not set}"
 UNITY=${UNITY:-/opt/unity/Editor/Unity}
 PROJECT=$(cd "${1:-.}" && pwd)          # absolute: -projectPath relative to cwd is fragile
-ARTIFACT="$PROJECT/artifacts/MyGame.apk"
+ARTIFACT="$PROJECT/dist/linux/Tidewater.x86_64"
 
 cleanup() { "$UNITY" -batchmode -nographics -logFile - -returnlicense -quit || true; }
 trap cleanup EXIT
@@ -213,8 +211,8 @@ trap cleanup EXIT
 
 set +e
 "$UNITY" -batchmode -nographics -accept-apiupdate -logFile - \
-         -projectPath "$PROJECT" -buildTarget android \
-         -executeMethod CI.BuildScript.BuildAndroid 2>&1 | tee build.log
+         -projectPath "$PROJECT" -buildTarget linux64 \
+         -executeMethod Release.DesktopBuild.Run 2>&1 | tee build.log
 status=${PIPESTATUS[0]}                  # set -e only inspects the last pipe stage
 set -e
 

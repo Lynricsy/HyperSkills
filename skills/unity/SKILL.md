@@ -4,7 +4,7 @@ description: "Guides Unity 6 game development in C#: MonoBehaviours, serializati
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -54,8 +54,8 @@ common source of wasted debugging on this engine.
    `[SerializeField]`, and must not be `static`, `const` or `readonly` — on those three
    the attribute is legal and silently ineffective. On a property it is not legal at all:
    `SerializeField` is declared `[AttributeUsage(AttributeTargets.Field)]`, so
-   `[SerializeField] public int Ammo { get; set; }` is CS0592 and the whole file fails to
-   compile. Give the property an explicit backing field. `[verified]`
+   `[SerializeField] public string Title { get; set; }` is CS0592 and the whole file fails
+   to compile. Give the property an explicit backing field. `[verified]`
 2. A plain class or struct used as a serialized field type needs `[System.Serializable]`,
    and the attribute is **not inherited** — apply it to every class in the hierarchy. A
    missing one yields an empty Inspector row, not a warning. `[official]`
@@ -77,8 +77,9 @@ common source of wasted debugging on this engine.
    it must be added in the same change as the rename. `[official]`
 7. `Awake` runs once per instance on load, `OnEnable` on every enable, `Start` before the
    first `Update` — and order *across* objects is undefined unless set explicitly
-   (`[DefaultExecutionOrder]` or Script Execution Order). Self-setup goes in `Awake`,
-   cross-object wiring in `Start`. `[official]`
+   (`[DefaultExecutionOrder]` or Script Execution Order). Only "every `Awake` before any
+   `Start`" is guaranteed: one object's `OnEnable` can run before another object's `Awake`.
+   Self-setup goes in `Awake`, cross-object wiring in `Start`. `[official]`
 8. Rigidbody motion, forces and `linearVelocity` writes belong in `FixedUpdate`; input
    polling and camera work belong in `Update`/`LateUpdate`. Driving a Rigidbody from
    `Update` fights the solver and makes behaviour timestep-dependent. `[official]`
@@ -92,10 +93,10 @@ common source of wasted debugging on this engine.
     static trigger only reports against dynamic or kinematic colliders. A callback that
     "never fires" is almost always this table, not a code bug. `[official]`
 11. `Object.FindObjectsOfType`/`FindObjectOfType` are `[Obsolete]` across Unity 6; use
-    `FindObjectsByType`/`FindAnyObjectByType`. From **Unity 6.4** the `FindObjectsSortMode`
-    enum, every overload taking it, and `FindFirstObjectByType` are *also* `[Obsolete]`
-    because instance-ID ordering is being replaced by `EntityId`. Code written to the 6.3
-    advice grows hundreds of warnings on upgrade. `[verified]`
+    `FindObjectsByType`/`FindAnyObjectByType`. On 6.3 `FindObjectsByType` **requires** a
+    `FindObjectsSortMode` argument, so the sortless call does not compile there. From
+    **Unity 6.4** that enum, every overload taking it, and `FindFirstObjectByType` are
+    *also* `[Obsolete]`, and the sortless overloads replace them. `[verified]`
 12. Nothing that searches the scene graph belongs in a per-frame path: `GameObject.Find`,
     the `FindObjectsByType` family, `Camera.main` (a tag lookup) and `GetComponent` all
     cost per call. Cache them in `Awake` into fields. `[official]`
@@ -132,8 +133,8 @@ common source of wasted debugging on this engine.
     Settings > Graphics > Shader Stripping > *BatchRendererGroup Variants* set to
     `Keep All`, compute-shader support (never OpenGL ES), and per-renderer eligibility:
     no MaterialPropertyBlock, no `OnWillRenderObject`/`OnBecameVisible`/`OnBecameInvisible`
-    MonoBehaviour, ≤128 materials. Ineligible objects fall back silently — no warning, no
-    counter change. `[official]`
+    MonoBehaviour, ≤128 materials. Ineligible objects fall back without a warning; from
+    Unity 6.7 the Rendering Profiler module lists each exclusion reason. `[official]`
 22. A Built-in Render Pipeline shader (`Standard`, `Legacy Shaders/*`) renders magenta
     under URP. Fix it with the Render Pipeline Converter or by reassigning a URP shader;
     there is no runtime fallback. `[official]`
@@ -143,7 +144,8 @@ common source of wasted debugging on this engine.
     lit world-space UI or Inspector-serialized events. UI Toolkit suits responsive
     layouts and shared styles. `[official]`
 24. Custom `VisualElement` types register with `[UxmlElement]` and `[UxmlAttribute]`;
-    `UxmlFactory` and `UxmlTraits` are `[Obsolete]` and slated for removal. `[verified]`
+    `UxmlFactory` and `UxmlTraits` are `[Obsolete]` through Unity 6.5 and **removed in
+    6.6**, where code using them no longer compiles. `[verified]`
 25. `BuildPipeline.BuildPlayer` returns a `BuildReport` and does not throw on failure.
     Inspect `summary.result` and call `EditorApplication.Exit(nonZero)` yourself — with
     `-quit` alone the Editor exits 0 on a failed build, which is how a CI job goes green
@@ -171,13 +173,14 @@ common source of wasted debugging on this engine.
 ### review
 
 - [ ] Establish the Unity version and active render pipeline before judging anything;
-      rules 3, 9, 11 and 21 change answer with the version.
+      rules 3, 9, 11, 21, 23 and 24 change answer with the version.
 - [ ] Walk the Core rules in order — they are ordered by how often each is the real defect.
 - [ ] Check every serialized field against rule 1–6, then every per-frame method body
       against rules 12–15. These two passes find most of what a Unity review finds.
 - [ ] Check lifetime: subscriptions and coroutines started in `OnEnable` and released in
       `OnDisable`, `Destroy` on instantiated materials and meshes, `Addressables.Release`
-      on every load.
+      on every load. Up to 6.3, `Destroy` on an ancestor delays `OnDisable` on components
+      below its direct children (`references/unity-scripting.md`).
 - [ ] Report only findings with a reachable trigger and a concrete impact. A text match is
       a lead, never a finding.
 - [ ] **Gate:** every finding carries `path:line`, the trigger, the impact and a fix, and
@@ -248,20 +251,18 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-Assets/Scripts/UI/EnemyHudController.cs
-  L19 blocking - scoreLabel.text is rebuilt from string concatenation every frame; with
-       the interpolated Debug.Log on L44 this is the GC sawtooth in the capture.
-       before: scoreLabel.text = "Score: " + score + " / " + maxScore;
-       after:  cache the last value, assign only on change, and build with a StringBuilder
-  L26 blocking - GameObject.Find("Player") searches the whole scene graph per frame.
-       Cache in Awake; a respawn should push the new reference in, not be polled for.
-  L30 important - FindObjectsOfType<Enemy>() is obsolete in Unity 6 and becomes a second
-       warning class on 6.4+. Use FindObjectsByType<Enemy>() and keep the result.
-  ✓ Time.deltaTime scaling on L52 is correct.
+Assets/Scripts/Dialogue/SpeechBubble.cs
+  L24 blocking - the Awaitable stored in _fade is awaited here and again on L31. It is
+       pooled and may be awaited once; the second await is undefined behaviour.
+       before: _fade = FadeAsync(); await _fade; ... await _fade;
+       after:  await FadeAsync() at each site, or keep a bool for "already faded"
+  L40 important - destroyCancellationToken is first read in the finally block, which can
+       run after Destroy and throw MissingReferenceException. Read it once in Awake.
+  ✓ The UnityEvent listener added on L15 is removed in OnDisable.
 
-Assets/Scripts/Loot/LootTable.cs
-  L26 blocking - [SerializeField] Dictionary is dropped on 6000.3 (supported only from
-       6.6); the table is empty in the Inspector for that reason, not a UI bug.
+Assets/Scripts/Weather/RainZone.cs
+  L12 blocking - OnTriggerEnter never runs: the zone and the ground are both static
+       colliders. Put a kinematic Rigidbody on the zone.
 ```
 
 Severities: `blocking` (does not compile, throws, loses authored data, ships a broken
@@ -283,7 +284,7 @@ binary from Unity Hub — `/opt/unity/Editor/Unity` on Linux,
 ```bash
 Unity -version                                    # Editor version actually on PATH
 Unity -batchmode -nographics -logFile - \
-  -projectPath . -executeMethod CI.BuildScript.Build   # scripted build; method exits
+  -projectPath . -executeMethod Release.DesktopBuild.Run   # scripted build; method exits
 Unity -batchmode -nographics -logFile - \
   -projectPath . -runTests -testPlatform EditMode \
   -testResults results.xml                        # no -quit: unsupported during tests

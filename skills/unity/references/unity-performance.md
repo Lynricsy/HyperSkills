@@ -1,6 +1,6 @@
 # Unity performance: allocation, per-frame cost and the Profiler
 
-Verified against: Unity 6.3 LTS (6000.3); 6.4 (6000.4) differences are marked.
+Verified against: Unity 6.3 LTS (6000.3); differences up to 6.7 LTS (6000.7) are marked.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Name the bottleneck before changing code. Three captures answer almost everythin
 
 | Symptom | Capture | What proves the cause |
 |---|---|---|
-| periodic 1–2 s freezes, sawtooth memory graph | Profiler, CPU module, `GC.Alloc` sorted by call site | a call site allocating on every frame |
+| periodic hitches, sawtooth memory graph | Profiler, CPU module, `GC.Alloc` sorted by call site | a call site allocating on every frame |
 | steady high main-thread time, low GPU time | Profiler, CPU module, Hierarchy view by self-time | a script marker dominating, or `Camera.Render` |
 | high `Camera.Render`, many SetPass calls | Frame Debugger | per-object state changes — see `unity-rendering.md` |
 
@@ -32,13 +32,14 @@ suspect block is cheaper and keeps the numbers honest.
 
 Unity's default collector (Boehm) is non-generational and non-compacting. Every managed
 allocation that survives a frame grows the heap; a collection walks the whole heap and
-stalls the main thread. The heap also never shrinks back to the OS in the incremental
-configuration, so a spike becomes a permanent footprint. The fix is not "collect more
-often" — it is not allocating in a per-frame path.
+stalls the main thread. Unity keeps an expanded heap even when most of it is empty and
+returns pages to the OS only eventually, at an interval it does not guarantee, so treat a
+spike as a lasting footprint. `[official]` The fix is not "collect more often" — it is not
+allocating in a per-frame path.
 
 Incremental GC (Player Settings) spreads a collection over frames and turns one long stall
-into many small ones. It reduces the visible hitch; it does not reduce allocation, and it
-adds a small constant overhead. Turn it on after removing the allocations, not instead.
+into many small ones. It is **on by default**, so a project that still hitches usually
+already has it. It does not reduce allocation and adds a small constant overhead.
 
 ## What allocates in a frame
 
@@ -77,8 +78,9 @@ The API names have moved twice, and getting the version right matters `[verified
 
 - `Object.FindObjectsOfType` and `Object.FindObjectOfType` are `[Obsolete]` on every
   Unity 6 version. Replacements: `FindObjectsByType<T>()` and `FindAnyObjectByType<T>()`.
-- On **Unity 6.3 LTS** the fast form is `FindObjectsByType<T>(FindObjectsSortMode.None)` —
-  the sortless overload skips an instance-ID sort.
+- On **Unity 6.3 LTS** the fast form is `FindObjectsByType<T>(FindObjectsSortMode.None)`,
+  which skips an instance-ID sort. The argument is required: 6.3 has no overload without
+  it, so `FindObjectsByType<T>()` is a compile error there.
 - From **Unity 6.4** that advice inverts. The `FindObjectsSortMode` enum, *every* overload
   that takes it, and `FindFirstObjectByType` are all `[Obsolete]`, because instance-ID
   ordering is being replaced by `EntityId`. The current form is
@@ -86,8 +88,8 @@ The API names have moved twice, and getting the version right matters `[verified
   `FindAnyObjectByType<T>()`.
 
 So a file written against the 6.3 guidance grows one warning per call site on a 6.4+
-upgrade. When migrating, do not simply delete the sort argument on 6.3 — the sortless
-overload there *is* the `FindObjectsSortMode.None` one.
+upgrade. Delete the sort argument as part of that upgrade, not before it. Code that must
+compile on both needs `#if UNITY_6000_4_OR_NEWER`.
 
 ## Object pooling
 
@@ -127,6 +129,13 @@ call itself removed:
 [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
 private static void LogVerbose(string message) => Debug.Log(message);
 ```
+
+From **Unity 6.6** `DEVELOPMENT_BUILD` is deprecated (analyzer warning `UAC0009`, a build
+error under warnings-as-errors). Development Builds still define it until 6.8 removes it. The
+replacement for logging is `UNITY_INCLUDE_INSTRUMENTATION`, and for safety checks
+`UNITY_ENABLE_CHECKS`. Both follow the per-platform **Managed Code Variant** player setting,
+whose default *Release* defines neither, so with the new symbols a Development Build alone
+turns nothing on. `[official]`
 
 `Debug.Log` also captures a stack trace by default; a per-frame log costs far more than the
 string. Stack-trace capture per log type is configurable in Player Settings.

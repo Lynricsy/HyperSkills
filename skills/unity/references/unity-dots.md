@@ -210,7 +210,8 @@ component size. Consequences:
 
 ## Debugging DOTS
 
-- **Entities Hierarchy** window: the live entity list per world, with components.
+- **Entities Hierarchy** window: the live entity list per world, with components
+  (deprecated in Unity 6.7; use the main **Hierarchy** window there).
 - **Systems** window: system order inside groups and per-system timing — the first place to
   look when a system "does not run" (usually `RequireForUpdate` or a group it is not in).
 - **Archetypes** window: chunk counts and utilisation.

@@ -1,7 +1,7 @@
 # Unity rendering: URP, batching and materials
 
-Verified against: Unity 6.3 LTS (6000.3) with URP 17.x; facts checked on the Unity 6.6
-manual where noted.
+Verified against: Unity 6.3 LTS (6000.3) with URP 17.x; differences up to the 6.7 LTS manual
+are marked.
 
 ## Contents
 
@@ -80,8 +80,8 @@ one is SRP-Batcher-incompatible **by definition** `[official]`, and is also excl
 the GPU Resident Drawer. It is not a batching optimization under an SRP — it is an opt-out.
 
 Two further costs when it appears in `Update`: `new MaterialPropertyBlock()` allocates, and
-`SetPropertyBlock` is a per-renderer call. Four hundred crates tinting themselves each
-frame is 400 allocations plus 400 state overrides.
+`SetPropertyBlock` is a per-renderer call. A field of 600 plants updating their own wind
+phase is 600 allocations plus 600 state overrides per frame.
 
 What to use instead, in order of preference:
 
@@ -113,8 +113,11 @@ assets, not batch count.
 ## GPU Resident Drawer
 
 The GPU Resident Drawer uses the `BatchRendererGroup` API to draw GameObjects with GPU
-instancing. Its prerequisites are strict and failures are **silent** — ineligible objects
-just fall back with no warning and no counter change. `[official]`
+instancing. Its prerequisites are strict and failures raise no warning — ineligible objects
+just fall back to the SRP Batcher or the standard path. From **Unity 6.7** the Rendering
+Profiler module shows the coverage percentage and a count per exclusion reason, and the
+Rendering Debugger locates the renderers; on earlier versions check the list below by hand.
+`[official]`
 
 Project/pipeline prerequisites:
 
@@ -137,14 +140,13 @@ Per-renderer eligibility — a Mesh Renderer that:
 - is not on a GameObject with a Text Mesh component;
 - is **not** on a GameObject whose MonoBehaviours implement `OnWillRenderObject`,
   `OnBecameVisible` or `OnBecameInvisible`;
-- does not have its visibility (enabled state) driven by an Animation/Animator. The 6.6
-  manual phrases this as "in the hierarchy of Animation or Animator components" inside the
-  *works only with* list, which reads as a requirement; the Editor's own exclusion reasons
-  (`GRDExclusionReasonText` in UnityCsReference master, `AnimationVisibility`: "Renderer
-  visibility controlled by animation") make it an exclusion.
+- does not have its visibility (enabled state) driven by an Animation/Animator. The main
+  manual page still lists "in the hierarchy of Animation or Animator components" under
+  *works only with*, which reads as a requirement; the 6.7 exclusion-reasons page settles it
+  as an exclusion ("Renderer visibility controlled by animation").
 
-The callback item is the one that catches teams: a visibility callback used for audio or AI
-culling silently removes the renderer from the drawer. Note it is the *visibility* callbacks
+The callback item is the one that catches teams: a visibility callback added for an unrelated
+reason silently removes the renderer from the drawer. Note it is the *visibility* callbacks
 that exclude — the Editor's `RenderCallback` reason names exactly `OnWillRenderObject`,
 `OnBecameVisible` and `OnBecameInvisible` — and `OnRenderObject` is not on the list, even
 though the *Make a GameObject compatible* page uses it as its example of a per-instance
@@ -161,7 +163,8 @@ animated cross-fading degrades to static distance cross-fading, and
   memory (the merged mesh is stored in the build) for fewer draw calls, and it defeats
   per-object culling for the merged group. It does not fix per-object state changes.
 - **Dynamic batching** applies to small meshes only and costs CPU to transform vertices
-  every frame; under URP it is off by default and should stay off.
+  every frame; under URP it is off by default and should stay off. It is obsolete from
+  Unity 6.6.
 - **GPU instancing** (`Enable GPU Instancing` on the material) draws many copies of one
   mesh+material in one call. It is the right answer for hundreds of identical props, and it
   accepts per-instance properties.
@@ -199,9 +202,11 @@ and needs its Target changed, not just a reimport.
 
 URP compiles its passes through Render Graph. Consequences for custom passes:
 
-- `ScriptableRenderPass` declares its resources through the Render Graph API; the older
-  `Execute(ScriptableRenderContext, ref RenderingData)` form is the compatibility path and
-  is being retired.
+- `ScriptableRenderPass` declares its resources through the Render Graph API
+  (`RecordRenderGraph`). The older `Execute(ScriptableRenderContext, ref RenderingData)`
+  form needs URP Compatibility Mode. Unity 6.3 already strips that mode and brings it back
+  only with the `URP_COMPATIBILITY_MODE` define; **6.4 removes the define too**, so port
+  such passes before leaving 6.3. `[official]`
 - Resources must be declared as reads and writes so the graph can cull and alias them. A
   pass that grabs a texture outside the declared graph either gets culled away or breaks
   frame-debugger attribution.
@@ -209,6 +214,9 @@ URP compiles its passes through Render Graph. Consequences for custom passes:
   run under URP at all. An unconverted post effect is silent, not broken-looking.
 
 ## Migrating from the Built-in Render Pipeline
+
+The Built-in Render Pipeline is deprecated from Unity 6.5 and stays supported through the
+6.7 LTS lifecycle. `[official]`
 
 1. Install URP, create one URP asset per quality level, assign in Graphics and Quality.
 2. Convert materials with the Render Pipeline Converter; hand-fix the remaining magenta.

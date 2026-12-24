@@ -38,12 +38,12 @@ Unity serializes **fields**, not properties. A field is serialized when all of t
 
 Consequences worth internalising:
 
-- `[SerializeField] private static int seed;` stores nothing. The attribute is accepted,
+- `[SerializeField] private static string locale;` stores nothing. The attribute is accepted,
   no warning is produced, and the value resets to the field initializer every domain
   reload.
-- `[SerializeField] private readonly float cooldown = 2.5f;` stores nothing and cannot be
+- `[SerializeField] private readonly Color tint = Color.white;` stores nothing and cannot be
   edited in the Inspector. `readonly` and "designer-tunable" are mutually exclusive.
-- `[SerializeField] public int Ammo { get; set; }` does not compile at all — see
+- `[SerializeField] public string Title { get; set; }` does not compile at all — see
   [Properties](#properties).
 - Prefer `[SerializeField] private` over `public` for tunables: the Inspector still edits
   them, but no other script can write them.
@@ -76,13 +76,13 @@ The portable workaround, and the only option on 6.3 LTS, is to wrap the nested t
 
 ```csharp
 [System.Serializable]
-public struct DropRate          // one level of nesting, inside a [Serializable] type
+public struct Caption           // one level of nesting, inside a [Serializable] type
 {
-    public string itemId;
-    public int weight;
+    public string languageCode;
+    public string text;
 }
 
-[SerializeField] private List<DropRate> dropRates = new();
+[SerializeField] private List<Caption> captions = new();
 ```
 
 For a runtime dictionary, build it in `Awake` from the serialized list, or implement
@@ -111,9 +111,9 @@ instead of inline. Use it exactly when you need one of those four things — it 
 efficient, so inline remains the default. An interface-typed field is the common case:
 
 ```csharp
-public interface IDropSource { string Describe(); }
+public interface IEasing { float Evaluate(float t); }
 
-[SerializeReference] private IDropSource source;   // without the attribute: never stored
+[SerializeReference] private IEasing easing;       // without the attribute: never stored
 ```
 
 With `[SerializeReference]` Unity does not strictly require `[Serializable]` on the class
@@ -128,8 +128,8 @@ whole file fails to compile — this is a red Console, not a silent no-op. Give 
 an explicit backing field and serialize that:
 
 ```csharp
-[SerializeField] private int ammo;
-public int Ammo { get => ammo; set => ammo = value; }
+[SerializeField] private string title;
+public string Title { get => title; set => title = value; }
 ```
 
 ## Construction order and where initialization belongs
@@ -161,8 +161,8 @@ the rename `[verified]`:
 ```csharp
 using UnityEngine.Serialization;
 
-[FormerlySerializedAs("chance")]
-[SerializeField] private float dropChance = 0.1f;
+[FormerlySerializedAs("fov")]
+[SerializeField] private float fieldOfView = 60f;
 ```
 
 Keep the attribute until every asset has been re-saved, then remove it. Changing a field's

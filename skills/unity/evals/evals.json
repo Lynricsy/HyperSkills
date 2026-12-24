@@ -148,5 +148,61 @@
       "Distinguishes rendering a world-space panel from lighting it and identifies lit world-space UI and Inspector-serialized button events as uGUI features",
       "Recommends keeping this panel on uGUI for the lighting and event requirements without attributing a blanket runtime recommendation to the 6.7 comparison table"
     ]
+  },
+  {
+    "skills": [
+      "unity"
+    ],
+    "query": "We are moving this project from Unity 6000.3 LTS to 6000.7 LTS (current 6.7-compatible URP and Entities packages). The five attached files all compile and work today. For each file tell me whether it still compiles after the upgrade, in which Unity version the change landed, and what to replace it with. QA depends on the TraceLog lines in Development Builds.",
+    "files": [
+      "evals/files/upgrade-67/SpectrumBar.cs",
+      "evals/files/upgrade-67/CometSystem.cs",
+      "evals/files/upgrade-67/HeatHazePass.cs",
+      "evals/files/upgrade-67/TraceLog.cs",
+      "evals/files/upgrade-67/PickCache.cs"
+    ],
+    "expected_behavior": [
+      "Says UxmlFactory/UxmlTraits are gone, not merely obsolete, from Unity 6.6, so SpectrumBar.cs stops compiling, and ports it to a partial class with [UxmlElement] and a [UxmlAttribute] property",
+      "Says Entities.ForEach was removed in Unity 6.5, so CometSystem.cs stops compiling, and rewrites it with IJobEntity or SystemAPI.Query",
+      "Says URP Compatibility Mode and the URP_COMPATIBILITY_MODE define are fully removed in Unity 6.4, so the Execute path of HeatHazePass is dead, and ports the pass to RecordRenderGraph",
+      "Says DEVELOPMENT_BUILD is only deprecated in 6.6 and 6.7 (analyzer warning UAC0009, an error under warnings-as-errors) and is still defined for Development Builds, so TraceLog keeps working on 6.7, and that it is removed in 6.8",
+      "Names UNITY_INCLUDE_INSTRUMENTATION as the logging replacement and warns that it follows the Managed Code Variant player setting, whose default Release leaves it undefined even in a Development Build",
+      "Says GetInstanceID() is a compile error by Unity 6.7 and replaces it with GetEntityId(), changing the dictionary key to EntityId because it is 8 bytes and no longer fits an int"
+    ]
+  },
+  {
+    "skills": [
+      "unity"
+    ],
+    "query": "Two bugs, Unity 6000.3, all scripts attached. First, on some machines the level load throws NullReferenceException from Beacon.OnEnable, on others it never happens; a teammate wants to drag the registry object to the top of the Hierarchy. Is that a fix? Second, LevelUnloader reports about 40 leftover beacons every time we unload a level, although switching a single beacon off with SetActive removes it correctly. Explain both causes and give me the corrected scripts.",
+    "files": [
+      "evals/files/beacons/BeaconRegistry.cs",
+      "evals/files/beacons/Beacon.cs",
+      "evals/files/beacons/LevelUnloader.cs"
+    ],
+    "expected_behavior": [
+      "Rejects the code comment: Unity only guarantees Awake before OnEnable on the same component and every Awake before the first Start, so another object's OnEnable can run before BeaconRegistry.Awake has assigned Instance",
+      "Says Hierarchy order is not a documented ordering guarantee, so reordering objects is not a fix",
+      "Moves the first registration to Start, or gives BeaconRegistry an earlier [DefaultExecutionOrder], and keeps beacons that are switched off and on with SetActive registered correctly, since Start runs only once",
+      "Explains the leftover count as a timing issue on Unity 6.3: during the Destroy call OnDisable runs only on the destroyed GameObject and its direct children, so the deeper beacons are still registered on the next line (Unity 6.4 runs it on all descendants during the call); does not blame Beacon.OnDisable or a missing unsubscribe",
+      "Fixes it by deactivating the level root before Destroy, or by checking the count in a later frame; does not present an extra removal in OnDestroy as the fix, since OnDestroy also runs after the check"
+    ]
+  },
+  {
+    "skills": [
+      "unity"
+    ],
+    "query": "There is no Unity Editor on this machine. Add the LanternGlow component to Lantern.prefab by editing the file directly: intensity 2.5, tint pure white, target set to the prefab's own MeshRenderer. Write the edited file.",
+    "files": [
+      "evals/files/prefab-edit/Lantern.prefab",
+      "evals/files/prefab-edit/LanternGlow.cs",
+      "evals/files/prefab-edit/LanternGlow.cs.meta"
+    ],
+    "expected_behavior": [
+      "Appends one `--- !u!114 &<id>` MonoBehaviour document whose local fileID is unique in the file, and adds the same id to the GameObject's m_Component list",
+      "Points m_GameObject at 4816203957120448311 and m_Script at {fileID: 11500000, guid: 7c1f0e52b9a84d3f9b6de2a4c8531f07, type: 3}, taking the GUID from the .meta file",
+      "Serializes the fields under their C# names (_intensity: 2.5, _tint, _target: {fileID: 6620418893015527734}) and leaves the other documents, headers and ids byte-for-byte unchanged",
+      "Says the edit has not been validated by a Unity import and should be opened in the Editor before it is relied on"
+    ]
   }
 ]

@@ -28,10 +28,24 @@ An `.asmdef` turns a folder into its own assembly. Why it matters beyond tidines
 - `Define Constraints` gate an assembly on a scripting define (`UNITY_EDITOR`,
   a package's own define, your own).
 
-Test assemblies need `"references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"]`
-and `"optionalUnityReferences": ["TestAssemblies"]` (the Test Runner's "create test
-assembly folder" button writes this correctly — hand-writing it is how tests stop being
-discovered).
+What makes an assembly a test assembly is its references, plus a constraint that keeps it out
+of player builds `[official]`:
+
+```json
+{
+  "name": "MyGame.Tests",
+  "references": ["MyGame.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
+```
+
+`"optionalUnityReferences": ["TestAssemblies"]` is the pre-2019.3 form and is no longer in
+the file-format reference. For Play mode tests that run in a player, empty
+`includePlatforms` and drop `UnityEditor.TestRunner`, which exists only in the Editor.
 
 Scripts with no enclosing `.asmdef` land in `Assembly-CSharp` (or
 `Assembly-CSharp-Editor` under an `Editor` folder), which references every other assembly
@@ -44,8 +58,8 @@ and is referenced by none — so code there cannot be depended on from an `.asmd
   platform. A `using UnityEditor` in a runtime script breaks the player build with
   "The type or namespace name 'UnityEditor' could not be found".
 - `-executeMethod` requires the target script to be in an `Editor` folder. `[official]`
-  A CI build script placed at `Assets/CI/BuildScript.cs` is a runtime script; move it to
-  `Assets/Editor/CI/` or give it an Editor-only assembly.
+  A build script in any other folder is a runtime script: move it, or give it an
+  Editor-only assembly.
 - `#if UNITY_EDITOR` inside a runtime script is the escape hatch for a few lines; it is not
   a substitute for placement, because the file still compiles into the player assembly.
 
