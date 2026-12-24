@@ -4,7 +4,7 @@ description: "Develops cross-platform Flutter apps and Dart packages with widget
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: platform
 ---
 
@@ -33,42 +33,51 @@ Paths below are relative to this skill's directory.
    `hooks_riverpod` / `riverpod_annotation` → Riverpod; `flutter_bloc` → Bloc/Cubit;
    neither → `ChangeNotifier` + `ListenableBuilder`. Two state solutions in one app
    means two sources of truth for the same screen.
-2. In Riverpod, `StateProvider`, `StateNotifierProvider` and `ChangeNotifierProvider`
+2. Import Material and Cupertino the way the project already does. From Flutter 3.50
+   `package:flutter/material.dart` and `cupertino.dart` are deprecated; new projects use
+   `package:material_ui/material_ui.dart` and `package:cupertino_ui/cupertino_ui.dart`
+   (Flutter 3.47+). The two copies are different types: mixing them in one app breaks
+   `Scaffold.of`, `InkWell` ancestors and localizations. Migrate the whole app at once
+   with `dart fix --apply --code=migrate_design_widgets`
+   (`references/widgets-layout.md`).
+3. In Riverpod, `StateProvider`, `StateNotifierProvider` and `ChangeNotifierProvider`
    are legacy — they survive only for migration. New code uses `Notifier`/`AsyncNotifier`
-   behind `NotifierProvider`/`AsyncNotifierProvider`.
-3. Put `ProviderScope` (or the root `BlocProvider`) in `runApp`, not inside `MyApp`:
-   inside the app widget, provider state dies on every root rebuild and tests observe a
-   different tree than production.
-4. Mark every constructor `const` that the analyzer allows, and prefer `Padding`,
+   behind `NotifierProvider`/`AsyncNotifierProvider`. `AsyncValue.valueOrNull` was
+   removed in 3.0; `.value` is the nullable read.
+4. Put `ProviderScope` (or the root `BlocProvider`) in `runApp`, not inside `MyApp`:
+   `MyApp` can then read providers itself (router, theme, locale), and a test can pump
+   `MyApp` under its own scope with overrides.
+5. Mark every constructor `const` that the analyzer allows, and prefer `Padding`,
    `SizedBox`, `ColoredBox` over `Container` — a const subtree is skipped during rebuild;
    `Container` is rarely const-able.
-5. Extract widget classes, never `Widget _buildHeader()` helpers: a method rebuilds with
+6. Extract widget classes, never `Widget _buildHeader()` helpers: a method rebuilds with
    its parent, cannot be const, and shows up as an anonymous node in DevTools.
-6. Any list that can exceed one screen uses `ListView.builder`/`GridView.builder`/
-   `SliverList`. A `Column` (or `ListView(children: [...])`) builds and lays out every
-   child up front, even the ones nobody scrolls to.
-7. Guard `BuildContext` after every `await`: `if (!context.mounted) return;` before
+7. Any list that can exceed one screen uses `ListView.builder`/`GridView.builder`/
+   `SliverList`. A scrolled `Column`, or any list with `shrinkWrap: true`, builds and lays
+   out every child up front, even the ones nobody scrolls to; `ListView(children: [...])`
+   lays out lazily but still allocates every child widget on each rebuild.
+8. Guard `BuildContext` after every `await`: `if (!context.mounted) return;` before
    `Navigator`, `ScaffoldMessenger`, `Theme.of` and friends. The widget may be gone.
-8. No IO, no network calls, no `setState` inside `build()`. `build` runs on every
+9. No IO, no network calls, no `setState` inside `build()`. `build` runs on every
    dependency change and every frame that invalidates the subtree.
-9. Keep decisions out of widgets: formatting and show/hide are fine, anything that
-   transforms or decides about data belongs in the notifier/cubit/view model, which never
-   sees a `BuildContext`.
-10. Model state as an immutable value compared by value (`Equatable`, `freezed`, or a
+10. Keep decisions out of widgets: formatting and show/hide are fine, anything that
+    transforms or decides about data belongs in the notifier/cubit/view model, which never
+    sees a `BuildContext`.
+11. Model state as an immutable value compared by value (`Equatable`, `freezed`, or a
     sealed hierarchy), and assign new collections (`state = [...state, item]`). In-place
     mutation leaves `==` true and listeners silent.
-11. Dispose what you create: controllers and `FocusNode`s in `dispose()`, provider
+12. Dispose what you create: controllers and `FocusNode`s in `dispose()`, provider
     subscriptions and timers in `ref.onDispose`, streams in `Bloc.close`.
-12. Base layout decisions on constraints (`LayoutBuilder`) or window size
+13. Base layout decisions on constraints (`LayoutBuilder`) or window size
     (`MediaQuery.sizeOf`), never on device type or `orientationOf` — apps run in split
     screen, on foldables and in resizable desktop windows.
-13. Parsing fails fast and paths stay portable. An `if (raw case …)` inside a parsing loop
+14. Parsing fails fast and paths stay portable. An `if (raw case …)` inside a parsing loop
     silently drops malformed input — throw `FormatException` naming the bad element
     instead. File paths go through `package:path`: `p.join`, `p.split` with a list
     pattern (or `p.isWithin`), `p.extension`, and `p.posix.joinAll(p.split(p.relative(…)))`
     for manifest or URL keys — never `'$a/$b'`, `startsWith('x/')`, `split('/')` or
     `replaceAll(r'\', '/')` (`references/dart-language.md`).
-14. Finish every change with the gate: `dart format` on the files you changed (not
+15. Finish every change with the gate: `dart format` on the files you changed (not
     `dart format .`; a repo-wide reformat is a commit of its own), then `flutter analyze`
     with zero issues, then `flutter test`. Analyzer info-level lints count; silence one
     only with `// ignore: <code> — <reason>`.
@@ -125,7 +134,10 @@ Paths below are relative to this skill's directory.
       cannot fail when the code breaks.
 - [ ] For Riverpod, override the dependency provider in a fresh `ProviderContainer` per
       test and `addTearDown(container.dispose)`; never mock a `Notifier` with
-      `implements`.
+      `implements`. Riverpod 3 retries a failed provider by default, so an error-path test
+      needs `ProviderContainer(retry: (_, _) => null, ...)` to see `AsyncError`.
+- [ ] After an action that leaves a spinner on screen, `pump()`; `pumpAndSettle()` times
+      out on any animation that never ends.
 - [ ] **Gate:** `flutter test` (or `dart test` for a pure Dart package) passes, and the
       new test fails when the behaviour under test is broken.
 
@@ -138,6 +150,9 @@ Paths below are relative to this skill's directory.
       version; prefer bumping that package over a `dependency_overrides` entry, and delete
       any override you add as soon as upstream catches up.
 - [ ] Run `dart fix --dry-run`, review, then `dart fix --apply` for mechanical deprecations.
+- [ ] When the SDK bump crosses Flutter 3.50, do the `material_ui`/`cupertino_ui` move
+      (rule 2) as its own commit and list the dependencies that still import
+      `package:flutter/material.dart`.
 - [ ] **Gate:** `flutter analyze` clean and `flutter test` green on the upgraded lockfile.
 
 ### review
@@ -165,7 +180,7 @@ Paths below are relative to this skill's directory.
 | Provider / ChangeNotifier | No Riverpod or Bloc; official MVVM baseline | `references/state-provider-changenotifier.md` |
 | Routing, deep links | Adding routes, tabs, auth redirects, or app links | `references/navigation.md` |
 | Tests | Writing or reviewing unit, widget, integration or E2E tests | `references/testing.md` |
-| Widgets and layout | Building UI, adaptive layouts, or debugging constraints | `references/widgets-layout.md` |
+| Widgets and layout | Building UI, adaptive layouts, debugging constraints, or moving to `material_ui`/`cupertino_ui` | `references/widgets-layout.md` |
 | Performance | Jank, dropped frames, slow lists, memory growth | `references/performance.md` |
 | Dart 3 language | Patterns, records, sealed classes, primary constructors, `package:path` | `references/dart-language.md` |
 | Tooling | Analyzer config, `dart fix`, coverage, pub conflicts | `references/dart-tooling.md` |
@@ -180,16 +195,14 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-lib/features/cart/ui/cart_page.dart
-  L42 blocking - `ref.read(cartProvider)` in build() reads once and skips rebuilds.
-       Use `ref.watch`.
-       before: final cart = ref.read(cartProvider);
-       after:  final cart = ref.watch(cartProvider);
-  L88 important - ScaffoldMessenger.of(context) used after `await` without
-       `if (!context.mounted) return;`.
-  L15 minor - `EdgeInsets.all(8)` can be const.
+lib/features/player/ui/player_page.dart
+  L42 blocking - `ref.read(queueProvider)` in build() reads once and skips rebuilds.
+       before: final queue = ref.read(queueProvider);
+       after:  final queue = ref.watch(queueProvider);
+  L88 important - the AnimationController is never disposed; release it in dispose().
+  L15 minor - _SeekBar is never used; delete it.
 
-lib/features/cart/data/cart_repository.dart
+lib/features/player/data/queue_repository.dart
   ✓ pass
 ```
 

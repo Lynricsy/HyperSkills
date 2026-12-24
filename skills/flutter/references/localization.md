@@ -16,6 +16,8 @@ Verified against: Flutter's `gen_l10n` tool as documented for current stable
 ## Setup
 
 ```bash
+flutter pub add intl:any      # app on material_ui / cupertino_ui
+# app still on package:flutter/material.dart:
 flutter pub add flutter_localizations:"{sdk: flutter}" intl:any
 ```
 
@@ -37,19 +39,22 @@ output-localization-file: app_localizations.dart
 App wiring:
 
 ```dart
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'l10n/app_localizations.dart';
 
 MaterialApp(
   localizationsDelegates: const [
     AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,   // Material + Cupertino + Widgets
   ],
   supportedLocales: AppLocalizations.supportedLocales,
 );
 ```
+
+An app still on `package:flutter/material.dart` also imports
+`package:flutter_localizations/flutter_localizations.dart`. Importing that next to
+`material_ui` is an `ambiguous_import` error: remove it, or restrict it with
+`show GlobalWidgetsLocalizations`.
 
 Generation runs on `flutter pub get` and `flutter run`; force it with
 `flutter gen-l10n`.
@@ -162,7 +167,8 @@ package never assumes the app's locale list.
 | `AppLocalizations.of(context)` is null | the delegate is not in `localizationsDelegates`, or the context is above `MaterialApp` |
 | Generation fails after adding a translation | placeholder set differs from the template |
 | Plural renders the ICU source text | missing `other` case, or `count` not declared as a placeholder |
-| Strings not translated in Material widgets | `GlobalMaterialLocalizations.delegate` missing |
+| Strings not translated in Material widgets | `GlobalMaterialLocalizations.delegates` missing, or taken from `flutter_localizations` while the app uses `material_ui` |
+| `ambiguous_import` on `GlobalMaterialLocalizations` | `flutter_localizations` imported next to `material_ui`; drop that import |
 | Layout breaks in Arabic/Hebrew | hard-coded `left`/`right` padding and alignment |
 
 <!-- sources: flutter-official, flutter-docs, evanca-rules -->

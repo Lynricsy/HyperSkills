@@ -1,0 +1,14 @@
+name: storefront
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  intl: any
+  # last release 2025-02; its widgets import package:flutter/material.dart
+  fancy_settings_tile: ^2.1.0
+flutter:
+  generate: true

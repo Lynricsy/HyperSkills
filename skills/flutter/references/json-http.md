@@ -60,20 +60,20 @@ fields, or set `fieldRename: FieldRename.snake` once at the class level.
 ## The http client
 
 ```dart
-class WeatherApi {
-  WeatherApi({http.Client? client}) : _client = client ?? http.Client();
+class RatesApi {
+  RatesApi({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
 
-  Future<Weather> fetch(String city) async {
+  Future<Rates> latest(String base) async {
     final response = await _client
-        .get(Uri.https('api.example.com', '/weather', {'city': city}),
+        .get(Uri.https('rates.example.org', '/v2/latest', {'base': base}),
              headers: {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 10));
 
     if (response.statusCode != 200) {
-      throw WeatherException(response.statusCode, response.body);
+      throw RatesUnavailable(response.statusCode, response.body);
     }
-    return Weather.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return Rates.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 
   void close() => _client.close();
@@ -128,8 +128,8 @@ final photos = await compute(parsePhotos, response.body);
 ```
 
 Anything above roughly a few hundred kilobytes, or any parse over ~8 ms, belongs
-in an isolate. The function must be top-level or static; closures cannot cross
-the isolate boundary.
+in an isolate. Keep the function top-level or static: a closure is sent together
+with everything it captures, and an unsendable capture throws at runtime.
 
 ## Platform configuration
 
@@ -147,8 +147,8 @@ the isolate boundary.
 import 'package:http/testing.dart';
 
 final client = MockClient((request) async {
-  expect(request.url.queryParameters['city'], 'Berlin');
-  return http.Response('{"city":"Berlin","celsius":21}', 200);
+  expect(request.url.queryParameters['base'], 'EUR');
+  return http.Response('{"base":"EUR","rates":{"JPY":161.2}}', 200);
 });
 ```
 

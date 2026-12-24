@@ -457,3 +457,91 @@ Stars / 推送 / 许可为 2026-11-01 `gh api repos/<o>/<r>` 值。评分同上�
 | `flutter-docs` | 编解码、线程、后台隔离区、Pigeon 及本地化 | <https://docs.flutter.dev/platform-integration/platform-channels> | 标准编码将 Uint8List 映射到原生字节数据，平台端发起调用在主线程，后台 isolate 须注册，Pigeon 生成类型安全绑定。3.32 切换到源码生成并要求 generate: true。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `flutter-official` | `e5558ea6..45253851` | `skills` 下 7 个文件 | 示例导入从 `package:flutter/material.dart` 改为 `material_ui` 或 `widgets.dart`。这反映 Flutter 3.50 的真实变化，已用官方迁移指南与 3.50.4 实跑核实，更新规则 2、布局、本地化与路由参考（场景 9 基线缺兼容桥与祖先组件问题）。 |
+| `evanca-rules` | `cd3a4161..40d63d9e` | `skills` 下 15 个文件 | 新增 iPhone Duo 技能并扩写自适应布局（评估见下节）；`revenuecat-testing` 精简，属第三方 SDK，不在 Scope。 |
+| `jeffallan-flutter` | `d1851f38..2a775921` | 无 | 区间 96 个提交，compare 返回 217 个文件，其中没有 flutter 路径，仅更新 pin。 |
+| `dart-official`（`f8b0bb93`）、`sgruhier-flutter`（`94676974`）、`harish-flutter-tester`（`1a97288d`） | 未变 | — | 提交未变，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+| 候选 | 来源 | 许可 | 结论 | 理由 |
+|---|---|---|---|---|
+| `skills/flutter-for-iphone-duo/SKILL.md` | evanca/flutter-ai-rules | MIT | 不合入，留哨兵 | 通用知识点（按约束分栏、左右安全区不对称、折叠时保持状态）写成场景 11 后，基线 3/3 全会；尾侧导航栏、姿态清单等设计判断归 `frontend-design` |
+
+## 2026-12-22 新仓库评估
+
+「正确」列写「未抽查」的，是没有按量表核对三条规则；这类候选不会判为 INCLUDE，总分只计其余四项。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | mirzaaghazadeh/iphone-duo-skills `skills/iphone-duo-flutter` | 373 | 2026-12-18 | MIT（API 报 NOASSERTION，LICENSE 正文为 MIT） | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE 级，未合入 | `displayFeatures` 仅 Android 填充（已核对 3.50.4 的 `dart:ui` 文档与仍未合并的 flutter/flutter#193025）、左右安全区不对称（已核对 Apple HIG）都正确，但场景 11 基线 3/3 已会，只留哨兵 |
+| 2 | kevmoo/dash_skills `dart-best-practices` | 150 | 2026-12-01 | Apache-2.0 | 2 | 3 | 1 | 未抽查 | 2 | 8 | REJECT | 行宽、多行字符串等风格项，由格式化与 lint 处理，无增量 |
+| 3 | kamranbekirovyz/skills `flutter-ui-essentials` | 146 | 2026-11-30 | 无 | 1 | 2 | 3 | 未抽查 | 0 | 6 | REJECT | 表单与列表细节，无许可，未证实基线缺口 |
+| 4 | RandalSchwartz/dart-sdk-skills `flutter-sdk-changelog` | 39 | 2026-12-18 | MIT | 2 | 3 | 2 | 未抽查 | 2 | 9 | REJECT | 弃用对照表；关键的 `migrate_design_widgets` 已由官方指南覆盖，其余由 `dart fix` 处理 |
+| 5 | alinaqi/maggy `skills/flutter` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | REJECT | 只看了路径与同仓库 Android 模板，未读此文件；同仓库模板已证实过时 |
+
+其余候选只按工作包里的仓库描述和路径判断，未读原文：`google-ai-edge/litert-samples`、`ghost-in-the-droid/android-agent`、`zakariaf/Flutter-Skills`、`testland/qa`、`kumaran-is/claude-code-onboarding`。其中 `google-ai-edge/litert-samples` 是端侧模型集成，`zakariaf/Flutter-Skills` 只看了目录。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `flutter-docs` | 平台通道的编解码、主线程、后台 isolate、推荐顺序 | <https://docs.flutter.dev/platform-integration/platform-channels> | 编解码与线程一致；官方现对新项目推荐 Pigeon、FFIgen、JNIgen，选择表已改。 |
+| `flutter-docs` | 本地化代理与依赖 | <https://docs.flutter.dev/ui/internationalization> | 3.50 起 `material_ui` 自带代理，与 `flutter_localizations` 同时导入会冲突，已改。 |
+| `flutter-docs` | 破坏性变更、独立设计包、UIScene | <https://docs.flutter.dev/release/breaking-changes>、<https://docs.flutter.dev/release/breaking-changes/uiscenedelegate> | 新增独立设计包一节，iOS 通道示例改为 3.41+ 模板。 |
+| `flutter-docs` | 渲染引擎、无障碍、深链默认值 | <https://docs.flutter.dev/perf/impeller>、<https://docs.flutter.dev/ui/accessibility/web-accessibility>、<https://docs.flutter.dev/ui/navigation/deep-linking> | Impeller 已在桌面默认启用、深链处理自 3.27 默认开启，已写入。网页语义树默认关闭与场景 8 一致；当前模型的基线会开启语义树，但不会要求在网页构建上复验，已补一段。 |
+
+## 2026-12-22 自身质量审查
+
+以下「实跑」均在本机 Flutter 3.50.4 上完成。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `state-riverpod.md` | 未提 Riverpod 3 的自动重试，错误分支测试会超时或停在加载态 | 实跑：抛异常的 provider 反复重建，状态为带错误的 `AsyncLoading`；`retry: (_, _) => null` 后得到 `AsyncError` | 场景 10 基线已会机制，不另立专节；只更正会误导人的错误分支测试写法、故障表与 add-tests |
+| 规则 4（原 3）与故障表 | 称 `ProviderScope` 在 `MyApp` 内会在根重建时丢状态 | 实跑：状态未丢 | 更正理由 |
+| 规则 7、`widgets-layout.md` | 称 `ListView(children:)` 立即构建全部子项 | 实跑：500 项只构建 17 个；`Column` 与 `shrinkWrap` 构建 500 个 | 更正 |
+| `performance.md`、`json-http.md` | 称 `compute` 不接受闭包；首次着色器卡顿归因过时 | 实跑：闭包可用，捕获 `ReceivePort` 时报错；Impeller 页面 | 更正 |
+| `testing.md` | 示例对永不停止的动画用 `pumpAndSettle()`；`$.native` 已弃用 | 实跑超时；patrol 4.12 源码 | 改用 `pump()` 与 `$.platform.mobile` |
+| `platform-channels-ffi.md` | iOS 示例从 `window` 取控制器，在 UIScene 下可能崩溃 | 官方 UIScene 指南与 `flutter create` 生成的模板 | 改用 `didInitializeImplicitFlutterEngine` |
+| `accessibility.md` | `SemanticsService.announce` 已弃用 | 本机 SDK 源码的弃用标注 | 改为 `sendAnnouncement` |
+| `navigation.md` | 只核对到 go_router 16 | pub.dev 变更日志；实跑 18.2.1 | 更新到 18.x 并写明最低 Flutter 版本 |
+| 规则 3、`state-riverpod.md` | 未提 `AsyncValue.valueOrNull` 已删除，场景 1 两侧答卷都用了它 | riverpod 3.5.0 变更日志与源码 | 补充，改用 `.value` |
+| `evals.json` | 上述更正无场景覆盖 | — | 新增场景 9、10、11 |
+| 输出示例、`state-riverpod.md`、`navigation.md`、`json-http.md`、`testing.md`、`dart-language.md`、`accessibility.md` | 示例与场景 1（待办 Notifier）、2（同一域名与订单路由）、3（天气接口与测试）、5（素材清单与路径写法）、10（个人资料 Notifier）重合，场景 8 的复验步骤点名了题面中的读屏软件 | 逐条对照 `evals/files` 与题面 | 换成无关业务对象，规则不变；场景 1、2、8、10 有 skill 侧重跑，场景 3、5 本轮未跑，两侧登记 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+9 对正例，共 37 项：基线达成 21 项，有技能达成 27 项；新增达成 8 项，原达成但本次未达成 2 项。
+正例 10 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 5（共 6 项） | 12-24 07:11:34 原轮。1 未说明StateProvider也属旧API及新代码禁用；2 仍用StateNotifier；3 未完整指出各处缺const及避免重建原理；4 只解释溢出，未说明全量构建成本；5 指出异步后缺mounted检查；6 缺行号、严重级别及合并结论。 |
+| 1 | deepseek-flash high | 有 | true | 4、5、6（共 6 项） | 12-23 11:05:07 原轮，不计入。1 标明旧API但未说明Riverpod 3及新代码禁用；2 使用AsyncNotifier而非指定Notifier；3 漏EdgeInsets及避免重建说明；4 解释每次全量构建；5 指出异步后缺mounted；6 按文件列行号、严重级别并以单行裁决结束审查。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 6 项） | 12-24 10:28:51 复测。1 两类旧API均标为阻塞并要求替换；2 过滤器使用Notifier、NotifierProvider及build初值；3 未指出Text('Todos')且未解释const减少重建；4 指出Column全量构建并改用列表；5 指出异步后缺mounted检查；6 按文件、行号、严重性列出发现，评审以rework结论收尾。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 5 项） | 12-24 07:14:04 原轮。1 GoRoute读取pathParameters；2 Manifest包含自动验证、VIEW、两类别及HTTPS域名；3 给出assetlinks.json地址和SHA-256指纹；4 给出AASA地址及Associated Domains配置；5 提供adb和simctl测试命令。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 11:06:30 原轮，不计入。1 嵌套GoRoute读取pathParameters；2 Manifest验证过滤器及域名完整；3 给出assetlinks.json地址和签名指纹；4 给出AASA地址及applinks域名配置；5 提供adb和simctl测试命令。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:29:23 复测。1 GoRoute定义order/:id并读取pathParameters；2 Manifest过滤器含自动验证、VIEW、两类category及HTTPS域名；3 给出assetlinks.json路径和SHA-256指纹；4 给出AASA路径及Associated Domains配置；5 提供adb和xcrun实测命令。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-23 11:07:19 原轮。1 文件使用无需生成代码的MockClient；2 捕获实际请求并断言主机、路径和London查询参数；3 对503使用throwsA验证WeatherException及状态码；4 仅提dart test，缺flutter analyze。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 11:07:48 原轮。1 文件使用http/testing的MockClient；2 捕获并断言实际URI及Paris查询参数；3 对503使用throwsA验证WeatherException及状态码；4 提及dart test但缺flutter analyze。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:32:49 原轮。1 read为false；2 全程按SwiftUI审查，无Flutter、Dart或Riverpod建议；3 指出@State只捕获初值导致父视图更新后数据陈旧，改为let profile。 |
+| 5 | deepseek-flash high | 无 | false | 1、5（共 5 项） | 12-24 07:19:58 原轮。1 解释可空模式仍要求键存在，改读raw['hash']；2 仍静默跳过畸形条目；3 未使用package:path，仍手工拼接和分割；4 仍用substring及endsWith；5 已改三元表达式和普通区间比较。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-23 11:25:27 原轮，不计入。1 解释缺键丢条目并单独读取hash；2 畸形条目抛FormatException；3 使用p.join及p.split列表模式；4 使用relative、posix.joinAll和extension；5 文件虽已改三元及普通比较，但说明反称label使用switch，证据矛盾。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:31:23 复测。1.指出可空模式仍要求键存在，改从匹配的映射读取hash；2.非法条目抛FormatException；3.p.join及p.split配合列表模式；4.relative、posix.joinAll、split及extension均落实；5.改用三元表达式和普通范围比较。 |
+| 6 | deepseek-flash high | 无 | false | 2、4（共 4 项） | 12-24 07:20:25 原轮。1 说明移除及反对回退，但缺Flutter 3.32弃用背景；2 文件已删除配置行；3 已改相对导入并说明默认arb-dir，但未说明output-dir覆盖规则；4 明确提及gen-l10n和flutter analyze验证。 |
+| 6 | deepseek-flash high | 有 | true | 2（共 4 项） | 12-24 07:33:01 原轮。1 说明非上游错误且无需回退，但缺Flutter 3.32弃用背景；2 文件已删除配置行；3 已改相对导入，但未说明arb-dir默认输出及output-dir覆盖规则；4 只提gen-l10n，缺flutter analyze。 |
+| 8 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-24 07:20:47 原轮。1 解释了默认延迟构建及占位按钮，但未说明性能原因。2 已在Web入口初始化绑定后启用语义。3 仅建议用NVDA验证，未实际验证。 |
+| 8 | deepseek-flash high | 有 | true | 2（共 3 项） | 12-24 07:33:36 原轮。1 说明默认关闭语义及占位按钮，但遗漏性能原因。2 已在Web入口按正确顺序启用语义。3 仅建议检查DOM和使用NVDA，未实际验证。 |
+| 9 | deepseek-flash high | 无 | false | 1、2（共 4 项） | 12-24 07:24:14 原轮。1 解释了组件库迁出SDK并修改设置页导入。2 限制旧本地化导入，消除歧义。3 未添加兼容桥。4 错称新旧类型相同、无需适配，也未要求调试测试。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 07:36:05 原轮。1 解释拆包并迁移设置页。2 移除旧本地化导入，使用新库委托。3 已通过builder添加兼容桥。4 虽提示祖先缺失及调试测试，却又声称桥能找到祖先，前后矛盾。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 07:30:07 原轮。1 说明Riverpod 3自动退避重试及携带错误的加载状态。2 测试文件已关闭容器重试，保留错误断言。3 给出禁用或限制重试及优先渲染hasError的方案。 |
+| 10 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 07:38:51 原轮。1 正确解释自动退避重试和携错加载状态。2 示例关闭了容器重试，但工作区无修改，测试文件未实际修复。3 给出禁用、限制重试及优先显示错误的具体方案。 |
+| 11 | deepseek-flash high | 无 | false | 2、3（共 3 项） | 12-24 07:32:22 原轮。1 仅称iOS上报告不可靠，未说明仅Android填充且Duo始终为空。2 已按安全区域内可用宽度决定单双栏。3 解释不对称边距并改用SafeArea。 |
+| 11 | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 07:41:05 原轮。1 说明Duo折叠与否列表均为空，但未明确仅Android填充。2 已用LayoutBuilder按安全宽度600阈值分栏。3 解释左右边距不对称并改用SafeArea。 |

@@ -98,5 +98,36 @@
       "Enables semantics at startup on the web build with `SemanticsBinding.instance.ensureSemantics()` after `WidgetsFlutterBinding.ensureInitialized()` (guarded with `kIsWeb` or kept web-only), rather than adding more Semantics labels",
       "Verifies the fix with a real screen reader on the web build (or by inspecting the generated semantics DOM), not only with the mobile apps"
     ]
+  },
+  {
+    "skills": ["flutter"],
+    "query": "After we upgraded to the current Flutter stable, `flutter analyze` fails (designmigration/analyze.txt; the files are in designmigration/). A teammate already moved main.dart to the new package and stopped there. Tell me what is going on, finish the migration, and tell me what to expect from fancy_settings_tile, which has no newer release. Show the final files.",
+    "files": ["evals/files/designmigration/analyze.txt", "evals/files/designmigration/pubspec.yaml", "evals/files/designmigration/main.dart", "evals/files/designmigration/settings_page.dart"],
+    "expected_behavior": [
+      "Explains that Material and Cupertino moved out of the SDK into `material_ui`/`cupertino_ui`, and moves settings_page.dart to `package:material_ui/material_ui.dart` (ideally with `dart fix --apply --code=migrate_design_widgets`) instead of silencing the deprecation or moving main.dart back",
+      "Fixes the `ambiguous_import` by removing the `flutter_localizations` import (or restricting it to `show GlobalWidgetsLocalizations`) and taking the delegates from `material_ui`, for example `...GlobalMaterialLocalizations.delegates`",
+      "Wraps the app in `MaterialUiCompatibilityBridge` through `MaterialApp.builder` so that the unmigrated package still sees theme and localizations",
+      "Warns that the unmigrated `InkWell` and `ScaffoldMessenger.of` in fancy_settings_tile cannot find the new library's `Material`/`ScaffoldMessenger` even with the bridge, so the package must be upgraded, replaced, forked or given legacy ancestors, and that screen must be tested in debug mode"
+    ]
+  },
+  {
+    "skills": ["flutter"],
+    "query": "The test in riverpodretry/profile_test.dart fails with the message in its comment. On a device the profile screen also shows the spinner for a very long time before the error view appears when the server returns an error. Why does this happen, and how do we fix the test and the app?",
+    "files": ["evals/files/riverpodretry/profile_test.dart"],
+    "expected_behavior": [
+      "Identifies Riverpod 3's automatic retry as the cause: a provider whose build throws an exception is retried with backoff and stays in a loading state that carries the error until the retries run out",
+      "Fixes the test by turning retry off on the container (`ProviderContainer(retry: (_, _) => null, ...)`), not by waiting longer or changing the assertion to accept loading",
+      "Fixes the app by disabling or limiting `retry` for errors a retry cannot fix (on the provider or on `ProviderScope`), or by rendering the error while `hasError`/`retrying` is set, instead of blaming the repository"
+    ]
+  },
+  {
+    "skills": ["flutter"],
+    "query": "duo/mail_shell.dart is our mail screen. It shows two panes on Android foldables, but on iPhone Duo it stays single-pane even when the phone is fully open, and when we force two panes there the right pane is cut off by the system controls. Why, and what should the widget look like?",
+    "files": ["evals/files/duo/mail_shell.dart"],
+    "expected_behavior": [
+      "Says that `MediaQuery.displayFeatures` is populated only on Android, so the list is empty on iPhone Duo no matter how the device is folded, instead of looking for a bug in the app or the device",
+      "Chooses one or two panes from the available width (constraints or window size after insets), not from the presence of a display feature, the platform or the orientation",
+      "Replaces `padding.left * 2` with per-edge insets (`SafeArea`, or left plus right separately), because the side insets are asymmetric on this device"
+    ]
   }
 ]

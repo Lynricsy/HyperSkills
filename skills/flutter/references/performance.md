@@ -36,9 +36,10 @@ In DevTools: **Performance** (frame timeline, jank frames), **CPU profiler**
   JSON parsing on the main isolate.
 - Long raster phase → the GPU: heavy clips, opacity layers, shadows, blurs,
   saveLayer, huge images.
-- Shader jank on first run of an animation is a known iOS/Android startup effect;
-  check whether the same animation is smooth the second time before optimising
-  anything else.
+- First-run shader jank belongs to the Skia renderer. Impeller compiles its shaders at
+  build time and is the default on iOS, Android (API 29+) and desktop (Flutter 3.47+), so
+  there a stutter in an animation's first run has another cause. SkSL warm-up advice is
+  obsolete.
 
 ## Rebuild cost
 
@@ -108,8 +109,10 @@ final photos = await compute(parsePhotos, response.body);
 - Anything that would take more than ~8 ms belongs off the UI isolate:
   `compute` for one-shot work, `Isolate.run` for the same in pure Dart, a
   long-lived isolate with a `SendPort` for repeated work.
-- The function passed to `compute` must be a top-level or static function, and
-  its argument and result must be sendable (no closures, no `BuildContext`).
+- Prefer a top-level or static function for `compute`. A closure also works, but it sends
+  everything it captures: one written inside a `State` or notifier drags `this` along and
+  throws `Illegal argument in isolate message`. Arguments and results must be sendable
+  (no `BuildContext`, no open sockets or streams).
 - Plugin calls from a background isolate need
   `BackgroundIsolateBinaryMessenger.ensureInitialized(rootIsolateToken)` first.
 

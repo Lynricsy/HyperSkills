@@ -11,7 +11,6 @@ Verified against: riverpod / flutter_riverpod 3.x.
 - [ref: watch, read, listen](#ref-watch-read-listen)
 - [Lifetime: autoDispose, family, keepAlive](#lifetime-autodispose-family-keepalive)
 - [Widget wiring and select](#widget-wiring-and-select)
-- [Code generation](#code-generation)
 - [Testing](#testing)
 - [Failure catalogue](#failure-catalogue)
 
@@ -35,24 +34,25 @@ Riverpod 1.x.
 
 ```dart
 // legacy
-class TodoNotifier extends StateNotifier<List<Todo>> {
-  TodoNotifier(this._api) : super([]);
-  final TodoApi _api;
+class VolumeNotifier extends StateNotifier<double> {
+  VolumeNotifier(this._device) : super(0.5);
+  final AudioDevice _device;
 }
-final todoProvider = StateNotifierProvider<TodoNotifier, List<Todo>>(
-  (ref) => TodoNotifier(ref.watch(todoApiProvider)),
+final volumeProvider = StateNotifierProvider<VolumeNotifier, double>(
+  (ref) => VolumeNotifier(ref.watch(audioDeviceProvider)),
 );
 
 // current
-class TodoNotifier extends Notifier<List<Todo>> {
+class VolumeNotifier extends Notifier<double> {
   @override
-  List<Todo> build() => const [];
+  double build() => 0.5;
 
-  TodoApi get _api => ref.read(todoApiProvider);
-
-  Future<void> load() async => state = await _api.fetchAll();
+  Future<void> set(double level) async {
+    await ref.read(audioDeviceProvider).setLevel(level);
+    state = level;
+  }
 }
-final todoProvider = NotifierProvider<TodoNotifier, List<Todo>>(TodoNotifier.new);
+final volumeProvider = NotifierProvider<VolumeNotifier, double>(VolumeNotifier.new);
 ```
 
 Migration mapping:
@@ -62,6 +62,7 @@ Migration mapping:
 | `StateNotifier<T>` + `StateNotifierProvider` | `Notifier<T>` + `NotifierProvider`; move constructor work into `build()` |
 | `StateProvider<T>` | `NotifierProvider` with a `set`/`update` method, so the mutation has a name |
 | `ChangeNotifierProvider` | `NotifierProvider` with an immutable state, or keep the `ChangeNotifier` and expose it through a plain `Provider` while migrating |
+| `asyncValue.valueOrNull` | `asyncValue.value`; the old getter was removed in 3.0, so it does not compile |
 | Constructor dependencies | `ref.watch`/`ref.read` inside `build()` — the notifier has `ref` directly |
 
 ## Writing a Notifier
@@ -110,9 +111,9 @@ Use `AsyncNotifier<T>` when the state is exactly loading / data / error; the
 sealed hierarchy for them.
 
 ```dart
-class ProfileNotifier extends AsyncNotifier<User> {
+class PlaylistNotifier extends AsyncNotifier<Playlist> {
   @override
-  Future<User> build() => ref.watch(profileRepositoryProvider).fetch();
+  Future<Playlist> build() => ref.watch(playlistRepositoryProvider).load();
 
   Future<void> refresh() async {
     ref.invalidateSelf();
@@ -122,7 +123,7 @@ class ProfileNotifier extends AsyncNotifier<User> {
   Future<void> rename(String name) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      await ref.read(profileRepositoryProvider).rename(name);
+      await ref.read(playlistRepositoryProvider).rename(name);
       return state.requireValue.copyWith(name: name);
     });
   }
@@ -198,7 +199,7 @@ widget also watches the provider unqualified, it rebuilds anyway; push the narro
 watch down into a small leaf widget.
 
 ```dart
-final email = ref.watch(profileProvider.select((v) => v.value?.email));
+final title = ref.watch(playlistProvider.select((v) => v.value?.name));
 ```
 
 ## Testing
@@ -216,6 +217,8 @@ ProviderContainer makeContainer(AuthRepository repo) {
 ```
 
 - One fresh container per test; never share state between tests.
+- Error-path tests add `retry: (_, _) => null` to the container. With the default, the
+  test sees `AsyncLoading` or times out on `.future`; a longer delay only hides that.
 - Override the *dependency* (repository/use case provider), not the notifier.
 - If a notifier really must be faked, subclass it — `implements`/`with Mock` on a
   `Notifier` breaks its internal wiring.
@@ -230,7 +233,8 @@ ProviderContainer makeContainer(AuthRepository repo) {
 |---|---|
 | UI never updates after a mutation | collection mutated in place; assign a new value |
 | Rebuild storm | whole-object `watch` where a `select` belongs, or state without `==` |
-| State resets on navigation | screen-scoped provider without `keepAlive`, or `ProviderScope` inside `MyApp` |
+| State resets on navigation | screen-scoped provider without `keepAlive` |
+| Spinner instead of the error view | automatic retry is still running; check `hasError` first or disable retry |
 | `Bad state: Tried to read a provider after dispose` | `ref` used after an `await` in a disposed autoDispose provider; capture the value before the await |
 | Family provider recomputes every build | argument is a fresh `List`/`Map`; use a record or a const value |
 | Test sees stale state | container reused across tests, or `read` used on an autoDispose provider |

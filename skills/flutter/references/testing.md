@@ -35,13 +35,13 @@ then asserts the stub's return value proves only that the mocking library works.
 
 ```dart
 // worthless: asserts the mock
-when(() => repo.getUser()).thenAnswer((_) async => user);
-expect(await repo.getUser(), user);
+when(() => repo.latest()).thenAnswer((_) async => rating);
+expect(await repo.latest(), rating);
 
 // useful: asserts what the notifier does with the repository's answer
-when(() => repo.getUser()).thenThrow(NetworkException());
-await container.read(profileProvider.notifier).load();
-expect(container.read(profileProvider), isA<AsyncError>());
+when(() => repo.submit(5)).thenThrow(RatingClosed());
+await container.read(ratingProvider.notifier).submit(5);
+expect(container.read(ratingProvider), isA<RatingRejected>());
 ```
 
 Test observable behaviour: emitted states, thrown types, rendered widgets, calls
@@ -52,13 +52,13 @@ generated `copyWith`.
 
 ```dart
 void main() {
-  group('CartTotal', () {
-    late Cart cart;
-    setUp(() => cart = Cart());
+  group('Playlist', () {
+    late Playlist playlist;
+    setUp(() => playlist = Playlist());
 
-    test('sums line items including tax', () { ... });
-    test('throws on a negative quantity', () {
-      expect(() => cart.add(item, quantity: -1), throwsA(isA<ArgumentError>()));
+    test('keeps tracks in insertion order', () { ... });
+    test('throws on a negative position', () {
+      expect(() => playlist.moveTo(-1), throwsA(isA<RangeError>()));
     });
   });
 }
@@ -80,19 +80,19 @@ when you need generated stubs for a large API surface.
 ```dart
 import 'package:mocktail/mocktail.dart';
 
-class MockWeatherApi extends Mock implements WeatherApi {}
+class MockRatesApi extends Mock implements RatesApi {}
 class FakeUri extends Fake implements Uri {}
 
 void main() {
   setUpAll(() => registerFallbackValue(FakeUri()));   // needed for any() on Uri
 
-  late MockWeatherApi api;
-  setUp(() => api = MockWeatherApi());
+  late MockRatesApi api;
+  setUp(() => api = MockRatesApi());
 
-  test('maps a 500 to WeatherException', () {
-    when(() => api.get(any())).thenAnswer((_) async => Response('', 500));
-    expect(() => WeatherRepository(api).fetch('Berlin'),
-        throwsA(isA<WeatherException>()));
+  test('maps a 503 to RatesUnavailable', () {
+    when(() => api.get(any())).thenAnswer((_) async => Response('', 503));
+    expect(() => RatesRepository(api).latest('EUR'),
+        throwsA(isA<RatesUnavailable>()));
   });
 }
 ```
@@ -107,7 +107,7 @@ void main() {
 - Never add `@override` implementations to a class extending `Mock`.
 - Mock at the boundary the class under test talks to (repository, http client),
   not at the class under test itself.
-- mockito equivalent: annotate with `@GenerateNiceMocks([MockSpec<WeatherApi>()])`
+- mockito equivalent: annotate with `@GenerateNiceMocks([MockSpec<RatesApi>()])`
   and run `dart run build_runner build --delete-conflicting-outputs`. Regenerate
   after every signature change or the mocks silently drift.
 - For HTTP specifically, `package:http/testing.dart`'s `MockClient` handler is a
@@ -126,7 +126,7 @@ testWidgets('shows the error message and a retry button', (tester) async {
   expect(find.text('Network unavailable'), findsOneWidget);
 
   await tester.tap(find.byKey(const Key('retry')));
-  await tester.pumpAndSettle();              // run animations to completion
+  await tester.pump();                       // not pumpAndSettle: a spinner never settles
   expect(find.byType(CircularProgressIndicator), findsOneWidget);
 });
 ```
@@ -149,7 +149,9 @@ testWidgets('shows the error message and a retry button', (tester) async {
 
 - **Riverpod**: fresh `ProviderContainer(overrides: [repoProvider.overrideWithValue(mock)])`
   per test, `addTearDown(container.dispose)`, `container.listen` for autoDispose
-  providers. Override dependencies, not the notifier.
+  providers. Override dependencies, not the notifier. For an error path pass
+  `retry: (_, _) => null`: Riverpod 3 retries a failed provider by default and keeps it in
+  a loading state meanwhile.
 - **Bloc**: `blocTest<C, S>(build:, act:, expect:)` from `bloc_test`; `whenListen`
   to drive a mocked cubit in a widget test.
 - **ChangeNotifier**: call the method, then assert getters, or attach a listener
@@ -196,7 +198,7 @@ cannot reach:
 patrolTest('grants location permission', ($) async {
   await $.pumpWidgetAndSettle(const MyApp());
   await $('Enable location').tap();
-  await $.native.grantPermissionWhenInUse();
+  await $.platform.mobile.grantPermissionWhenInUse();   // patrol 4; `$.native` is deprecated
   expect($('Nearby stores'), findsOneWidget);
 });
 ```

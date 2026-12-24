@@ -2,6 +2,7 @@
 
 ## Contents
 
+- [Material and Cupertino packages](#material-and-cupertino-packages)
 - [Widget rules](#widget-rules)
 - [The constraint model](#the-constraint-model)
 - [Layout error decoder](#layout-error-decoder)
@@ -10,6 +11,32 @@
 - [Scrolling](#scrolling)
 - [Debugging layout](#debugging-layout)
 - [Failure catalogue](#failure-catalogue)
+
+## Material and Cupertino packages
+
+The design libraries left the SDK. `package:material_ui` and `package:cupertino_ui` need
+Flutter 3.47+; from 3.50 `package:flutter/material.dart` and `cupertino.dart` are
+deprecated and `flutter create` already generates the new imports.
+
+```bash
+dart fix --apply --code=migrate_design_widgets
+flutter pub add material_ui cupertino_ui     # only the ones the imports now use
+```
+
+- `ambiguous_import` on `GlobalMaterialLocalizations` or `GlobalCupertinoLocalizations`
+  follows the fix, because `flutter_localizations` still exports deprecated copies. Remove
+  that import and use `...GlobalMaterialLocalizations.delegates`, which bundles the
+  Material, Cupertino and Widgets delegates. Do not hide or prefix the new classes.
+- `Theme`, `Scaffold` and `Material` from the two libraries are distinct types. Migrate the
+  whole app in one commit, not file by file.
+- A dependency that still imports `package:flutter/material.dart` reads theme and
+  localizations through `MaterialUiCompatibilityBridge(child: child!)` in
+  `MaterialApp.builder` (deprecated on purpose; ignore the warning until it goes). The
+  bridge does not supply ancestors: an old `InkWell`, `ListTile` or `TextField` finds no
+  `Material`, and `Scaffold.of` finds no `Scaffold`. It cannot convert SDK types in a
+  package's API either. Upgrade such a package first.
+- Open every screen that uses one in **debug** mode: the missing-ancestor checks are
+  assertions, so a release build fails later, often on tap.
 
 ## Widget rules
 
@@ -64,7 +91,7 @@ layout bugs:
 | `The ScrollController is attached to multiple scroll views` | one controller shared by two scrollables | one controller per scrollable |
 | `Duplicate GlobalKey detected` | the same `GlobalKey` in two live subtrees | use `ValueKey`/`ObjectKey` unless you genuinely need cross-tree identity |
 
-Also: nesting `ListView` inside `Column` with `shrinkWrap: true` compiles and
+Nesting `ListView` inside `Column` with `shrinkWrap: true` compiles and
 "works", but lays out every child eagerly and disables lazy building — it is a
 performance bug, not a fix. Use `Expanded`, or slivers.
 
@@ -84,7 +111,7 @@ Measure the space, not the device:
 const largeScreenMinWidth = 600.0;   // Material's compact/medium boundary
 
 LayoutBuilder(
-  builder: (context, constraints) => constraints.maxWidth > largeScreenMinWidth
+  builder: (context, constraints) => constraints.maxWidth >= largeScreenMinWidth
       ? const _TwoPaneLayout()
       : const _SinglePaneLayout(),
 );
@@ -107,8 +134,9 @@ keyboard, and focus traversal that follows the visual order.
 
 ## Scrolling
 
-- `ListView.builder`/`GridView.builder` for anything that can exceed one screen;
-  `ListView(children: [...])` and `Column` build every child immediately.
+- `ListView.builder`/`GridView.builder` for anything that can exceed one screen. A
+  `Column` builds every child immediately; `ListView(children: [...])` builds only the
+  visible ones but allocates the whole widget list on every rebuild.
 - Mixed content that scrolls as one unit → `CustomScrollView` with
   `SliverAppBar`, `SliverList.builder`, `SliverToBoxAdapter`.
 - `itemExtent` (or `prototypeItem`) on fixed-height lists lets the framework skip
@@ -143,4 +171,4 @@ void main() {
 | Layout breaks at 200% text scale | fixed-height containers around text |
 | Bottom content hidden behind the keyboard | wrap the body in a scrollable, or use `resizeToAvoidBottomInset` correctly |
 
-<!-- sources: flutter-official, sgruhier-flutter, evanca-rules -->
+<!-- sources: flutter-official, sgruhier-flutter, evanca-rules, flutter-docs -->

@@ -16,10 +16,11 @@
 
 | Need | Use |
 |---|---|
-| A few calls into platform SDK code (Kotlin/Swift/C++) | `MethodChannel` |
+| New code that calls platform SDKs (Kotlin/Swift/C++) | `pigeon` (generates typed channel code both sides) |
+| Existing hand-written channels, or one trivial call | `MethodChannel` |
 | A continuous stream from the platform (sensors, connectivity) | `EventChannel` |
-| More than a handful of calls, or structured payloads | `pigeon` (generates typed channel code both sides) |
-| A C / Objective-C / Swift **library**, no platform SDK involved | `dart:ffi` with `ffigen` |
+| A C or Objective-C API (Swift through an `@objc` header), called directly | `dart:ffi` with `ffigen` |
+| A Java or Kotlin API, called directly | `jnigen` |
 | Existing pub package covers it | the package — do not re-implement a plugin |
 
 Platform channels are asynchronous by construction; every call crosses an
@@ -65,16 +66,29 @@ MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
     }
 ```
 
-iOS (`AppDelegate.swift`):
+iOS (`AppDelegate.swift`, the Flutter 3.41+ template):
 
 ```swift
-let channel = FlutterMethodChannel(name: "samples.example.com/battery",
-                                   binaryMessenger: controller.binaryMessenger)
-channel.setMethodCallHandler { call, result in
-  guard call.method == "getBatteryLevel" else { return result(FlutterMethodNotImplemented) }
-  result(self.batteryLevel())          // or FlutterError(code:message:details:)
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let channel = FlutterMethodChannel(
+      name: "samples.example.com/battery",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "getBatteryLevel" else { return result(FlutterMethodNotImplemented) }
+      result(self.batteryLevel())          // or FlutterError(code:message:details:)
+    }
+  }
 }
 ```
+
+Older projects register in `didFinishLaunchingWithOptions` through
+`window?.rootViewController as! FlutterViewController`. Under the UIScene lifecycle that
+window is not there yet and the cast can crash: move the registration into the callback
+above. Flutter 3.41+ migrates an unmodified `AppDelegate` on its own; one with custom
+channels has to be migrated by hand, and an app without UIScene does not launch when built
+with Xcode 27.
 
 Rules:
 

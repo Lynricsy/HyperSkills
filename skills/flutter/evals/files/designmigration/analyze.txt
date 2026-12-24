@@ -1,0 +1,6 @@
+$ flutter --version
+Flutter 3.50.4 • channel stable
+$ flutter analyze
+  error • The name 'GlobalMaterialLocalizations' is defined in the libraries 'package:flutter_localizations/...' and 'package:material_ui/...' • lib/main.dart:15:11 • ambiguous_import
+  error • The name 'GlobalCupertinoLocalizations' is defined in the libraries 'package:flutter_localizations/...' and 'package:cupertino_ui/...' • lib/main.dart:17:11 • ambiguous_import
+   info • 'package:flutter/material.dart' is deprecated and shouldn't be used • lib/settings_page.dart:2:8 • deprecated_member_use

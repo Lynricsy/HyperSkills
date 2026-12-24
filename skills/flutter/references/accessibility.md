@@ -49,7 +49,9 @@ Labels describe the action or content, not the widget: "Delete invoice", not
 `Semantics(label:)` around it — it is announced twice.
 
 Announce out-of-band changes explicitly:
-`SemanticsService.announce('Item deleted', Directionality.of(context))`.
+`SemanticsService.sendAnnouncement(View.of(context), 'Item deleted', Directionality.of(context))`
+(`announce` is deprecated). Android discourages announcement events, so prefer
+`liveRegion` when the message is on screen.
 
 ## Text scaling
 
@@ -125,6 +127,11 @@ Also useful: `flutter run` then the DevTools accessibility inspector, and
 Run the flow three times: with TalkBack/VoiceOver only, with the keyboard only
 (desktop/web), and with text scale at 200%. Every check that automation can do is
 already in the test above; these three find the rest.
+
+A pass on the mobile apps says nothing about a Flutter web build. Web keeps its semantics
+tree off until `SemanticsBinding.instance.ensureSemantics()` runs (or the user presses the
+hidden "Enable accessibility" button), so check the web build on its own, with a desktop
+screen reader in a real browser.
 
 ## Failure catalogue
 

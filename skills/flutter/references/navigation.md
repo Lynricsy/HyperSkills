@@ -1,6 +1,7 @@
 # Navigation: go_router, deep links, auto_route
 
-Verified against: go_router 14.x–16.x.
+Verified against: go_router 18.x with go_router_builder 4.x. go_router 18 imports
+`material_ui`, so it needs Flutter 3.47+; stay on 17.x until the app has moved.
 
 ## Contents
 
@@ -34,9 +35,9 @@ final router = GoRouter(
       builder: (context, state) => const HomeScreen(),
       routes: [
         GoRoute(                                   // nested: no leading slash
-          path: 'order/:id',
-          name: 'order',
-          builder: (context, state) => OrderScreen(id: state.pathParameters['id']!),
+          path: 'event/:id',
+          name: 'event',
+          builder: (context, state) => EventScreen(id: state.pathParameters['id']!),
         ),
       ],
     ),
@@ -51,7 +52,7 @@ MaterialApp.router(routerConfig: router);
   `State`. Constructing it inside `build` resets the navigation stack on every
   rebuild.
 - Nest the detail route under its parent so a cold-start deep link produces a
-  back stack (Home → Order) instead of an app that exits on the first back press.
+  back stack (Home → Event) instead of an app that exits on the first back press.
 - Always supply `errorBuilder`: external links arrive with paths you never
   defined.
 
@@ -62,22 +63,22 @@ With `go_router_builder` (`dev_dependencies: go_router_builder, build_runner`):
 ```dart
 part 'routes.g.dart';
 
-@TypedGoRoute<HomeRoute>(path: '/', routes: [TypedGoRoute<OrderRoute>(path: 'order/:id')])
+@TypedGoRoute<HomeRoute>(path: '/', routes: [TypedGoRoute<EventRoute>(path: 'event/:id')])
 class HomeRoute extends GoRouteData with $HomeRoute {
   const HomeRoute();
   @override
   Widget build(BuildContext context, GoRouterState state) => const HomeScreen();
 }
 
-class OrderRoute extends GoRouteData with $OrderRoute {
-  const OrderRoute({required this.id});
+class EventRoute extends GoRouteData with $EventRoute {
+  const EventRoute({required this.id});
   final String id;
   @override
-  Widget build(BuildContext context, GoRouterState state) => OrderScreen(id: id);
+  Widget build(BuildContext context, GoRouterState state) => EventScreen(id: id);
 }
 ```
 
-Navigate with `const OrderRoute(id: '42').go(context)` / `.push(context)`.
+Navigate with `const EventRoute(id: '42').go(context)` / `.push(context)`.
 Regenerate with `dart run build_runner build --delete-conflicting-outputs`.
 Prefer typed routes: a string path typed by hand in feature code is a runtime
 404 waiting to happen.
@@ -150,23 +151,26 @@ a new filter; do not modify the MAIN/LAUNCHER one):
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="https" android:host="shop.example.com" android:pathPrefix="/order" />
+    <data android:scheme="https" android:host="tickets.example.org" android:pathPrefix="/event" />
 </intent-filter>
 ```
 
-Host `https://shop.example.com/.well-known/assetlinks.json`:
+Host `https://tickets.example.org/.well-known/assetlinks.json`:
 
 ```json
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "com.example.shop",
+    "package_name": "org.example.tickets",
     "sha256_cert_fingerprints": ["<upload key>", "<Play App Signing key>"]
   }
 }]
 ```
 
+- Flutter's own deep-link handler is on by default since 3.27. Set
+  `flutter_deeplinking_enabled` to `false` when a plugin such as `app_links` handles links,
+  or both process the same intent.
 - Serve it over HTTPS with `Content-Type: application/json` and **no redirect** —
   a 301 from `http` or from the apex domain fails verification silently.
 - Include both fingerprints: local `./gradlew signingReport` and the Play App
@@ -178,24 +182,24 @@ Host `https://shop.example.com/.well-known/assetlinks.json`:
 ## Platform deep links: iOS
 
 1. Xcode → Runner target → Signing & Capabilities → Associated Domains →
-   `applinks:shop.example.com`, which writes `ios/Runner/Runner.entitlements`:
+   `applinks:tickets.example.org`, which writes `ios/Runner/Runner.entitlements`:
 
    ```xml
    <key>com.apple.developer.associated-domains</key>
-   <array><string>applinks:shop.example.com</string></array>
+   <array><string>applinks:tickets.example.org</string></array>
    ```
 
    Check that both Debug and Release configurations point `CODE_SIGN_ENTITLEMENTS`
    at that file.
 2. `ios/Runner/Info.plist`: `<key>FlutterDeepLinkingEnabled</key><true/>`. Set it
    to `false` only when a plugin such as `app_links` owns link handling instead.
-3. Host `https://shop.example.com/.well-known/apple-app-site-association`
+3. Host `https://tickets.example.org/.well-known/apple-app-site-association`
    (no file extension, `application/json`, no redirect):
 
    ```json
    {"applinks": {"details": [{
-     "appIDs": ["TEAMID.com.example.shop"],
-     "components": [{"/": "/order/*"}]
+     "appIDs": ["TEAMID.org.example.tickets"],
+     "components": [{"/": "/event/*"}]
    }]}}
    ```
 
@@ -207,15 +211,15 @@ Domains Development in the device's developer settings.
 
 ```bash
 # server side first — cheapest failure to find
-curl -sIL https://shop.example.com/.well-known/assetlinks.json
-curl -sIL https://shop.example.com/.well-known/apple-app-site-association
+curl -sIL https://tickets.example.org/.well-known/assetlinks.json
+curl -sIL https://tickets.example.org/.well-known/apple-app-site-association
 
 # Android: verification state, then a real click
-adb shell pm get-app-links com.example.shop
-adb shell am start -a android.intent.action.VIEW -d "https://shop.example.com/order/42"
+adb shell pm get-app-links org.example.tickets
+adb shell am start -a android.intent.action.VIEW -d "https://tickets.example.org/event/42"
 
 # iOS simulator
-xcrun simctl openurl booted "https://shop.example.com/order/42"
+xcrun simctl openurl booted "https://tickets.example.org/event/42"
 ```
 
 On Android 12+ an unverified App Link opens the browser with no disambiguation
@@ -232,12 +236,12 @@ class AppRouter extends RootStackRouter {
   @override
   List<AutoRoute> get routes => [
         AutoRoute(page: HomeRoute.page, initial: true),
-        AutoRoute(page: OrderRoute.page, path: '/order/:id'),
+        AutoRoute(page: EventRoute.page, path: '/event/:id'),
       ];
 }
 ```
 
-Pages are annotated `@RoutePage()`; navigation is `context.router.push(OrderRoute(id: '42'))`.
+Pages are annotated `@RoutePage()`; navigation is `context.router.push(EventRoute(id: '42'))`.
 Deep-link platform configuration is identical to go_router's — it is native, not
 package, configuration.
 
@@ -252,7 +256,7 @@ testWidgets('signed-out user is redirected to /login', (tester) async {
 });
 ```
 
-Drive deep links in tests with `router.go('/order/42')` and assert the rendered
+Drive deep links in tests with `router.go('/event/42')` and assert the rendered
 screen; that covers the Dart half. The native half needs a device.
 
 ## Failure catalogue
