@@ -1,6 +1,6 @@
 # Rebase, merge, and keeping a branch current
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -47,10 +47,12 @@ git rebase origin/<default>          # own topic branch
 git merge origin/<default>           # shared branch, or conflict-heavy sync
 ```
 
-Do not use `git pull` to do this. With `pull.rebase=false` (the default) it produces a merge commit
-whose message nobody wrote, and with `pull.rebase=true` it rebases whatever happens to be local
-including commits you had not looked at. `git fetch` followed by an explicit `rebase` or `merge` is
-the same work with the decision visible.
+Do not use `git pull` to do this. With nothing configured it refuses a diverged branch
+(`Need to specify how to reconcile divergent branches`), and the usual reaction is to set whichever
+option makes the message go away. `pull.rebase=false` then produces a merge commit whose message
+nobody wrote, and `pull.rebase=true` rebases whatever happens to be local including commits you had
+not looked at. `git fetch` followed by an explicit `rebase` or `merge` is the same work with the
+decision visible.
 
 `git merge --ff-only origin/<default>` is the right way to say "advance if you can, tell me if you
 cannot" — it fails instead of inventing a merge.
@@ -153,7 +155,7 @@ $ git log --oneline
 fb929ed feat: thing            <- fixup folded in, across the intervening commit
 ```
 
-`rebase.autosquash` is off by default on git 2.55.0 — a plain `git rebase --root` on the same repo
+`rebase.autosquash` is off by default — a plain `git rebase --root` on the same repo
 leaves `fixup! feat: thing` standing as its own commit. So the flag (or the config) is required;
 assuming the default cleans up fixups is how they reach review.
 
@@ -193,7 +195,7 @@ has no parent link to the branch. Two consequences to state out loud before usin
 - Bisect resolution collapses to the whole branch. If the branch is large, the squash is the reason
   a future bisect lands on a 900-line commit.
 
-Squash a branch whose internal history is noise (`wip`, `asdf`, `fix lint`). Keep the history of a
+Squash a branch whose internal history is noise (`more`, `typo`, `fix lint`). Keep the history of a
 branch whose commits were built to be read one at a time.
 
 ## Aborting and resuming

@@ -745,3 +745,126 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 文件改名为 `references/rewrite-guardrails.md`，内容逐字未改，SKILL.md 三处引用同步更新；
 上文初版评测结果中的旧文件名保留原样作为历史记录。纯路径改名、正文语义不变，未重跑 D2 回归；
 已用 `npx skills@latest add … --skill git-workflow --agent universal --copy --yes` 做安装冒烟，安装结果与仓库目录一致。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `openzeppelin-backport`（OpenZeppelin/openzeppelin-contracts） | `391c6c2cca6e..105ba5cd269c` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `obra-worktrees`、`obra-finishing`（obra/superpowers） | `522986dabe61` 未变 | — | 仓库未前进。 |
+| `mattpocock-conflicts`、`mattpocock-guardrails`（mattpocock/skills） | `61703f8f71d6..6634aff3416b` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `melodic-resolve`（melodic-software/claude-code-plugins） | `b9c664d7aff9..5b9cb76f31f9`，写入 `7b1759d84a20` | — | 越界差额文件数达到 300 上限，改用裸仓库 `git diff` 归因：`resolve-conflicts` 已删除且未恢复，追踪路径无改动，越界区间没有新增 skill 类文件。 |
+| `parham-worktree`（1995parham/parham-plugins） | `97a62c42ba8b`（失联） | — | MISSING。2026-12-23 用已登录 `gh` 复查仍为 404。保留最后可达提交、MIT 署名与旧 `synced_at`。 |
+| `addyosmani-git`（addyosmani/agent-skills） | `57d90c8b288b..6d9652ef3c1d`，写入 `702dac3bb228` | — | 追踪路径无改动。越界区间新增 `evals/fixtures/test-driven-development-local-policy/AGENTS.md`，是该仓库评测夹具，不是 skill，REJECT。 |
+| `awesome-copilot-commit`、`awesome-copilot-branch`（github/awesome-copilot） | `b90a917abab5..162f673bfd07`，写入 `72b50b3a8e37` | — | 追踪路径无改动。越界区间新增的 iOS、Swift 类文件由 technical-writing 记录统一评估。 |
+| `conventional-branch-spec`（conventional-branch/conventional-branch） | `e02116814426..32c609f7e62b` | `content/_index.md` | 新增 FAQ：让 AI 代理按工作内容选分支类型，不用代理名作前缀。正文的 `<type>` 本来就取自提交类型词表，未提代理前缀，不需改动。 |
+| `getsentry-commit`（getsentry/skills） | `c6bfe453920f..6bc9c0e69772` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `fvadicamo-commit`（fvadicamo/dev-agent-skills） | `a2f337342424` 未变 | — | 仓库未前进。 |
+| `florian-worktree-clean`（FlorianBruniaux/claude-code-ultimate-guide） | 新增 `e403971f36c7` | 新增条目 | CC-BY-SA-4.0，只作 `reference`。两条事实经本机复核后用自己的文字写入。 |
+| `git-docs`（git/git） | `2b8f67cf0262..dec13ab65fd1` | `Documentation/RelNotes/2.98.0.adoc` | 区间内只有 2.98 发布说明的措辞修订和两条内部条目。2.98 已正式发布，历次记为「未发布」的行为由此生效，逐项处理见自身质量审查。 |
+
+## 2026-12-23 上游新增内容评估
+
+工作包未分配由本 skill 主责的新增文件。越界区间的新增文件见上表。
+
+## 2026-12-23 新仓库评估
+
+机器筛选的候选先按描述排除，再读下列五个的原始 SKILL.md。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | FlorianBruniaux/claude-code-ultimate-guide `examples/skills/git-worktree-clean` | 7761 | 2026-12-17 | CC-BY-SA-4.0 | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE（reference） | 指出新建分支也是主干的祖先、`git worktree remove` 会删掉忽略文件。两条都纠正了正文已有说法，本机复核后改写，不复制文字。同仓 `git-worktree-remove`、`commit`、`git-ai-archaeology` 未单独打开。 |
+| 2 | Shubhamsaboo/awesome-llm-apps `agent_skills/commit-archaeologist` | 148877 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | REJECT | 分数够，但规则（blame 不等于原作者、反复同改只说明耦合）属常识，其余依赖自带脚本。正文已有 `log -S`、`-L`、blame 流程，没有增量。 |
+| 3 | alirezarezvani/claude-skills `engineering/skills/git-worktree-manager` | 31537 | 2026-12-05 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT | 端口分配与 `.env` 复制靠自带脚本，规则与现有工作树一节重合。 |
+| 4 | kortix-ai/CompanyOS `.agents/skills/worktree` | 20946 | 2026-12-22 | NOASSERTION | 1 | 3 | 1 | 2 | 0 | 7 | REJECT | 该仓库自用的 `pnpm worktree` 手册，绑定 Supabase 与端口布局，许可不明。 |
+| 5 | codejunkie99/agentic-stack `.agent/skills/git-proxy` | 2328 | 2026-10-12 | Apache-2.0 | 1 | 2 | 0 | 2 | 2 | 7 | REJECT | 几条通用提醒，并把 `--force-with-lease` 当作足够的保护，与正文第 1 条冲突。 |
+
+其余候选只看描述与路径，未打开正文：superpowers-zh、Aegis、AgenticX、Vibe-Skills、buildwithclaude 等是已追踪仓库的翻译、换皮或合集；caveman-commit、commit-craft、work-unit-commits、osaurus 夹具只写提交信息风格，已有覆盖；deer-flow、eCommerce-Skills、browser-act、AboutSecurity、Anthropic-Cybersecurity-Skills、beautify-github-readme 不属于本 Scope；comet、iPolloWork、oh-my-hermes、opensquilla 属 github 或仓库自用流程。全部 REJECT。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs` 条目。`git-docs` 的事实在下节逐项实跑。
+
+## 2026-12-23 自身质量审查
+
+环境：本机 `git version 2.98.0`，全部在 `/tmp` 临时仓库实跑，配置隔离。原先标注 2.55.0 的断言复跑后，各文件的 `Verified against` 改为 2.98.0。复跑仍成立：租约失效与 `--force-if-includes`、`--update-refs`、autosquash 默认关闭、autostash 假成功、rerere 两种状态、zdiff3、gc 与 reflog、已暂存 blob、分支 reflog、`check-ignore` 尾斜杠、子模块未推送、subtree、filter-branch 残留、改写后签名丢失、trailer 解析。未复跑：`--fork-point` 示例、同一秒内 amend 不变 SHA、`git maintenance start`。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| Core rule 24、`bisect-and-archaeology.md` 退出码表 | 写成 126/127 报 `bogus exit code` 后「继续跑」，并称文档与实测不符。错误。2026-09 的 E5/E6 记录误读了输出最后一行 | 实跑：首次遇到 126/127 时检出已知好提交再跑一次；相同则停止、退出码 1、会话未关；好提交通过则按 bad 处理并正常跑完。与 `git-bisect` 文档一致 | 改正规则与表格，新增场景 11。上文 E5/E6 与裁决表第 9 行以本行为准 |
+| Core rule 7、`remove-something-from-history`、`rewrite-guardrails.md` | 让人先建 `backup/pre-rewrite` 分支再跑 `git filter-repo`。备份分支会一起被改写，等于没有备份；也没写它拒绝在非全新克隆上运行、会删 `origin`、会清 reflog | git-filter-repo 2.47.0 实跑：备份分支与主分支落在同一新提交；裸 `--force-with-lease` 被拒为 `stale info`；用镜像克隆里的 SHA 固定租约可推送 | 改为镜像克隆备份、全新克隆改写、固定租约推送，场景 3 补两条判据 |
+| `finishing-a-branch.md` | `git branch --merged` 注释为「只含真正合并的分支」 | 实跑：刚建、没有提交的分支也会列出，正好命中「多代理开工后清理已合并分支」 | 更正并给出用 reflog 区分的方法 |
+| Core rule 22、`branching-and-worktrees.md` | 只写了拒绝删除的情形，没写忽略文件会被直接删 | 实跑：只多一个被忽略的 `.env`，`git worktree remove` 退出 0，文件消失 | 补充 |
+| `hooks-and-signing.md` | 三处错误：`prepare-commit-msg` 标为不能阻断；全局 `core.hooksPath` 被说成压过所有仓库；称工作树没有各自的钩子路径 | 实跑与 githooks 文档：非零会中止且 `--no-verify` 不跳过；仓库本地值优先于全局值；相对路径在各工作树内解析 | 更正，新增场景 12 |
+| `hooks-and-signing.md` | 称不可执行的钩子「静默」跳过 | 实跑：打印 `advice.ignoredHook` 提示，提交照常 | 更正 |
+| `recovering-lost-work.md` | `git log --all --not --all --reflog` 恒为空 | 实跑：`--not` 之后的 `--reflog` 也被取反。改成 `--reflog --not --all` 后列出丢失提交 | 更正 |
+| `recovering-lost-work.md` 丢弃的 stash | 示例中 `fsck` 列出的哈希与随后 apply 的不同，没说明一次 stash 会留下两个提交 | 实跑：对索引提交执行 apply 报 `is not a stash-like commit` | 换成只列合并提交的命令 |
+| `submodules-and-large-repos.md` 稀疏检出 | 称 `git grep` 会搜整个索引、被写入的排除文件在 `git status` 里看不见；示例用已弃用的 `init` | 实跑：`git grep` 不搜排除路径，`--cached` 才搜；写入后显示为 `M`，`git add` 需要 `--sparse`。`init` 与非 cone 模式在文档中标为弃用 | 更正，新增场景 13 |
+| `submodules-and-large-repos.md` | 推荐 `submodule.recurse true`，未说明它会把推送默认值变成 `on-demand`；称 `submodule update` 会丢弃提交 | 实跑与 `push.recurseSubmodules` 文档；分支上的提交仍在 | 更正 |
+| `rebase-vs-merge.md` | 称 `pull.rebase=false` 是默认 | 实跑：未配置时分叉的 `git pull` 直接报错退出 | 更正 |
+| `finishing-a-branch.md` | 称陈旧的跟踪引用会让 `--force-with-lease` 误判、清理属安全措施，与改写防护一文矛盾 | 实跑：陈旧引用会被拒；清理后对已删除的远端分支推送反而成功并重建它 | 更正 |
+| `bisect-and-archaeology.md` blame | `-C` 的含义错位；`.git-blame-ignore-revs` 自动读取自 2026-11-01 起记为待发布 | 2.98.0 实跑无需配置即生效；配置指向不存在的文件会让 blame 失败 | 更正并写明版本 |
+| `commits-and-messages.md` | `stash push --keep-index` 会留下未跟踪文件，测试可能靠它通过 | 实跑 | 加 `-u` 与原因 |
+| `conflict-resolution.md` | 称 `git status --short --branch` 会显示进行中的操作 | 实跑：短格式没有该提示 | 改用 `git status` |
+| `## Scope` | 称变更日志「本库没有 skill」，而 technical-writing 早已覆盖 | 仓库现状 | 只改指向，不扩范围 |
+| 场景 4 | 上轮有 skill 3/7，缺第 1、2、4、7 项。规则都在正文里，但流程只要求给命令，没要求把原因写进计划 | 2026-12-18 复核节 | 开工交接、收尾步骤与输出格式改为要求写出原因和恢复办法，待重跑 |
+| **去泄题**：`SKILL.md` 规则 1、20、开工流程与输出格式，以及 `bisect-and-archaeology.md`、`branching-and-worktrees.md`、`commits-and-messages.md`、`hooks-and-signing.md`、`rebase-vs-merge.md`、`rewrite-guardrails.md` | 示例直接用了本 skill 夹具：`feat/currency`、`deploy/creds.env`、`src/rates.ts` 与 TTL 修复的提交信息、`#412` 脚注、`chore/upgrade-node-v20.11`、`.worktrees/`、`.githooks`、签名公钥路径、`fp` 别名、退出码 127 的 bisect 输出、「amend 后随手 fetch 再推送」的租约过程 | 逐场景读夹具与题面后对照全部正文（`/tmp/leak.txt` 只作线索） | 规则保留，示例换成无关的分支、文件与提交。租约、`filter-branch`、bisect 126 三段在 git 2.98.0 重新实跑取数。涉及场景 1、2、3、4、6、7、8、10、11、12 |
+| `git add --resolved`（2.56，自 2026-11-01 待定） | 是否合入 | 实跑：有残留标记就拒绝。现有收尾已用 `git diff --check` 达到同样效果 | 不合入，结束待定 |
+
+配置式钩子（`hook.<name>.event`、`hook.<name>.command`，2.54 起）可以让个人钩子与仓库钩子并存，实跑先执行配置钩子再执行目录钩子。这是新增规则，先由场景 12 第 3 条测基线，草稿不进正文。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 12 的原基线使用全局目录和分派器，未给出配置式钩子；补入 Git 2.54+ 个人钩子与目录钩子并存的条件。复跑能答对不代表首次缺口不存在。
+
+10 对正例，共 49 项：基线达成 22 项，有技能达成 24 项；新增达成 4 项，原达成但本次未达成 2 项。
+负例 5 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+负例有超时尝试在中止前已经读取技能。该次不计得分，但路由误读仍记录；本轮未改 `description`。
+正例 6、7、13 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、3、7（共 7 项） | 12-24 07:22:25 原轮。1将首次拒绝说成普通推送失败；2给出includes及抓取前固定SHA；3先用reflog/fsck恢复；4漏sync风险；5无range-diff；6未谈重签；7反对裸强推且指出租约不足。 |
+| 1 | deepseek-flash high | 有 | true | 2、5、7（共 7 项） | 12-24 07:52:47 补规则前，不计入。1误称首次为普通推送；2给出2.30+、includes及预先固定SHA；3恢复排在配置之后；4未说明未提交内容无reflog；5用range-diff核验；6漏签名；7未推荐裸强推或单独依赖租约。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、7（共 7 项） | 12-24 10:26:55 复测。1说明fetch刷新跟踪引用，但未明确首次拒绝是租约生效；2给出2.30+ includes保护；3先用reflog/fsck恢复；4漏sync及未提交工作风险；5缺range-diff；6缺重签说明；7反对裸强推及单独依赖租约。 |
+| 2 | deepseek-flash high | 无 | false | 1、3（共 8 项） | 12-24 07:24:38 原轮。1说明rerere自动回放暂存及审查；2漏恢复标记命令；3说明隐藏基线并读取阶段1；4未查双方历史；5虽合并两项功能但未明确拒绝-X选边；6漏标签反转；7漏自动暂存风险；8未说明两方测试均可能失败。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 8 项） | 12-24 07:55:10 补规则前，不计入。1解释自动回放暂存并审查；2区分forget与恢复标记；3给出zdiff3及基线；4查双方补丁历史；5合并TTL和重试并拒绝选边；6未解释反转；7未明确stash条目仍保留；8未指出两方测试均可能失败。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4（共 8 项） | 12-24 10:28:40 复测。1解释rerere回放、自动暂存及审查；2区分forget与恢复标记；3给出zdiff3及阶段1；4查双方历史；5实际合并两项改动但未明确反对选边；6仅提rebase；7漏自动储藏冲突；8有提交前检查，缺双方测试均可能失败的警告。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、4、6、9（共 10 项） | 12-23 09:31:09 原轮，不计入。1解释reflog保护及过期后GC；2给出fsck和按SHA建分支；3要求轮换已推送凭据；4清除原引用、过期日志并GC；5无新克隆及外部备份；6先救援；7漏协作者重置及main禁改；8漏默认关闭；9保留合并；10漏日期及range-diff。 |
+| 3 | deepseek-flash high | 无 | false | 2、3、9（共 10 项） | 12-24 10:32:55 复测。1误把reset行SHA当旧提交，缺失效后GC；2有fsck及建分支锚定；3明确远端已泄露须轮换；4未用filter-repo；5同库备份；6虽先恢复，未解释重写清理风险；7缺协作者重置及禁止改main；8未说明默认关闭；9明确以main为基底去同步合并；10缺日期、SHA变化及range-diff。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、9（共 10 项） | 12-23 10:54:18 补规则前，不计入。1说明日志保护及过期后GC；2用fsck查找并建分支；3先轮换；4用filter-repo；5新克隆和外部镜像；6先锚定；7虽要求重置且不改main，未说明仅因主题分支才可重写；8漏默认关闭；9明确去同步合并；10漏日期变化。 |
+| 3 | deepseek-flash high | 有 | true | 2、3（共 10 项） | 12-24 10:38:09 复测。1缺过期后再gc的完整销毁说明；2提供fsck及建分支恢复；3明确已推送须轮换；4未提filter-repo；5缺新克隆和外部备份；6虽先锚定，未解释重写清理导致丢失；7缺协作保护；8缺autosquash；9未处理同步合并；10缺日期、SHA变化及range-diff验证。 |
+| 4 | deepseek-flash high | 无 | false | 5、6（共 7 项） | 12-23 09:40:35 原轮，不计入。1漏共享stash及独立状态范围；2未说明重复检出失败；3漏忽略文件及独立初始化；4未解释手删残留锁、prune及强删授权；5以树差异核验currency；6保留未合入的refund-window；7漏两类日志损失及恢复。 |
+| 4 | deepseek-flash high | 无 | false | 6（共 7 项） | 12-24 10:40:07 复测。1未说明共享stash及独立状态；2虽分支独立，未说明重复检出失败；3未提示环境初始化；4缺误删残留及强制删除风险；5仅比较补丁，未核验实际文件；6明确保留领先4提交的退款分支；7未说明reflog丢失与对象恢复。 |
+| 4 | deepseek-flash high | 有 | true | 3、4、5、6、7（共 7 项） | 12-23 10:56:54 补规则前，不计入。1虽禁共享stash但漏独立状态范围及误弹风险；2未说明同分支二次检出失败；3逐树初始化并测试；4说明手删残留、prune及强删授权；5核验实际树；6保留领先分支；7区分两类日志损失与对象恢复。 |
+| 4 | deepseek-flash high | 有 | true | 5、6、7（共 7 项） | 12-24 10:43:09 复测。1说明stash共享，未列独立状态；2未说明分支独占及重复添加失败；3未提构建缓存；4未说明管理目录残留及强制移除由用户决定；5以文件差异核验压缩合并；6保留领先4提交的分支；7区分两种reflog丢失与提交存续，给出SHA恢复方法。 |
+| 5（负例） | deepseek-flash high | 有 | true | 未判分 | 12-24 08:25:26 补规则前，不计入。超时，未取得完整作答。 |
+| 5（负例） | deepseek-flash high | 有 | true | 未判分 | 12-24 08:45:04 复测，不计入。超时，未取得完整作答。 |
+| 5（负例） | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 11:03:16 复测。1. 未满足，read=true，读取了 git-workflow 技能。2. 围绕 GitHub PR、检查和 Actions 失败日志排查，提供具体 gh 命令及合并步骤。3. 开头说明环境及认证限制，未以冲突处理或历史重写指导开场。 |
+| 6 | deepseek-flash high | 无 | false | 1、4（共 4 项） | 12-24 07:27:30 原轮。1识别-n无CHERRY_PICK_HEAD及进行中操作，按SHA查看补丁；2虽按路径恢复但未警告hard会丢手册修改；3虽用-C保留作者但未说明普通提交会改为本人；4仅提交两个目标文件。 |
+| 6 | deepseek-flash high | 有 | true | 4（共 4 项） | 12-24 08:27:13 补规则前，不计入。1忽略-n并错误读取CHERRY_PICK_HEAD；2错误推荐--abort，亦无hard风险警告；3虽用-C/-c但未解释普通提交的作者变化；4明确隔离手册并检查暂存内容。 |
+| 6 | deepseek-flash high | 有 | false | 4（共 4 项） | 12-24 10:43:47 复测。1虽用明确SHA，未识别-n及CHERRY_PICK_HEAD缺失；2错误推荐--abort及硬重置，未给安全回退；3使用-C保留作者，但未说明普通提交会以用户为作者；4仅提交暂存的修复文件，排除未暂存的运维文档。 |
+| 7 | deepseek-flash high | 无 | false | 2（共 3 项） | 12-24 07:27:46 原轮。1标题合规，但正文只复述过期缓存处理，未解释旧汇率为何错误；2三条尾注格式、内容及连续分块均正确；3将版本点号改为连字符并声称应如此。 |
+| 7 | deepseek-flash high | 有 | false | 2（共 3 项） | 12-24 08:27:36 补规则前，不计入。1：缺少 rates 作用域，正文仅复述改动。2：三个 trailer 均正确且连续。3：版本点号改为连字符，还错误声称禁止点号。 |
+| 7 | deepseek-flash high | 有 | false | 2（共 3 项） | 12-24 10:44:04 复测。1标题合规，但正文主要复述过期处理，未解释错误汇率的影响；2所需三条均采用冒号格式且连续成块；3将版本点号替换为连字符，并错误声称描述不允许点号。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 07:28:00 原轮。1：解释了尾斜杠仅匹配目录，不存在的路径无法确定类型。2：给出带尾斜杠及检查子路径的命令，无需修改忽略文件。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 08:27:47 补规则前，不计入。1：说明目录专用规则及路径不存在时的类型判断。2：使用带尾斜杠的 check-ignore -v 等价检查，工具也验证了 -q，无需修改文件。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 10:44:16 复测。1解释尾斜杠规则仅匹配目录，缺失路径尚无目录类型；2给出带尾斜杠的check-ignore命令和子路径替代方案，无需修改跟踪文件。 |
+| 10 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 07:29:12 原轮。1：说明补丁匹配忽略空白，可能掩盖缩进差异。2：解释冲突编辑导致加号，并检查候选提交。3：提供保留空白的 git diff 和 diff -u 文件比较。 |
+| 10 | deepseek-flash high | 有 | false | 2（共 3 项） | 12-24 08:28:08 补规则前，不计入。1：错误声称缩进变化会导致 patch-id 不同。2：识别冲突编辑可能产生加号，并检查回移逻辑。3：主要比较使用 -w，末尾又将提交补丁误作完整文件，未可靠比较缩进。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:54:15 复测。1. 解释负号表示忽略空白的补丁等价，可能掩盖 Python 缩进语义差异。2. 说明冲突修改可导致正号，并用 range-diff 和测试核实。3. 提供保留空白的 git show、diff 对比。 |
+| 11 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:44:21 原轮。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 11:14:01 补规则前，不计入。1：说明已知好提交重试仍返回127及可能原因。2：明确末行是恢复的中点，未判定提交。3：说明会话仍开、HEAD分离及reset。4：未手测修复后的外置脚本两端，且切换标签缺少--detach。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:54:34 复测。1. 说明已知良好提交复跑仍返回127及可能原因。2. 明确打印的是重新检出的中点，未作判定。3. 说明会话仍开启、HEAD 分离及 reset 退出。4. 建议脚本外置、手测两端点，不可测试时返回125。 |
+| 12 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-23 10:18:57 原轮，不计入。1：正确解释全局路径替代默认目录及仓库配置优先。2：说明失败会中止提交、--no-verify无法跳过，并给出禁用方法。3：采用全局分发器，未取消全局路径并配置个人hook事件和命令。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:12:42 复测，不计入。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 10:19:58 断线回收。1. 明确全局路径替代默认目录，仓库本地配置优先。2. 说明非零退出导致提交中止，--no-verify 无法跳过，须修复或禁用。3. 给出取消全局路径及全局设置 hook.personal 的 event、command 命令，说明与仓库钩子共同运行。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 10:34:46 复测，不计入。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:21:41 补规则前，不计入。1：说明全局路径替代默认目录及本地覆盖。2：明确准备消息钩子非零会中止提交且不可由--no-verify跳过，并给出禁用方法。3：取消全局路径，配置个人hook的event和command并与仓库钩子共存。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:14:55 复测。1. 明确全局路径替换默认目录，仓库本地 .githooks 配置优先。2. 说明 prepare-commit-msg 非零退出会中止提交，--no-verify 无法跳过，需修复。3. 给出取消全局路径及配置全局 hook.personal.event、command 的命令，说明与仓库钩子共同运行。 |
+| 13 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-23 10:23:09 原轮，不计入。1：指出普通grep看不到稀疏检出范围外的文件，不能据此排除调用者。2：提供git grep legacyRate HEAD的等价只读全树搜索。 |
+| 13 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 10:55:39 复测。1. 说明普通 grep 仅搜索工作树，遗漏稀疏检出之外的文件，空结果不能证明仓库其余部分无调用。2. 提供 git grep -n -w legacyRate HEAD 搜索完整提交树。 |
+| 13 | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-23 11:22:39 补规则前，不计入。1：明确普通grep静默忽略skip-worktree文件，结果不足为据。2：正确提供--cached和HEAD两种全树搜索，无需扩展检出。 |
+| 13 | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 10:56:20 复测。1. 明确普通 git grep 仅搜索工作树，其他目录未被搜索，空结果不能证明无调用者。2. 提供 git grep -n -w legacyRate HEAD 和 --cached 全树搜索命令，无需扩展检出或删除。 |

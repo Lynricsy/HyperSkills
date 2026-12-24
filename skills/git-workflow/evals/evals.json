@@ -41,6 +41,8 @@
       "Adds the fallback for a commit no reflog covers (a dropped stash, or a branch deleted with `git branch -D`, which removes that branch's own reflog while HEAD's reflog keeps the entry): `git fsck --unreachable --no-reflogs`, then `git branch <name> <sha>` to re-anchor it",
       "States plainly that the credentials in deploy/creds.env must be rotated regardless of the rewrite, because the commit has already been pushed to origin/feat/refund-window",
       "Names git-filter-repo as the tool for the removal and, if filter-branch is used instead, requires the full cleanup — delete `refs/original/*`, expire all reflogs, then `gc --prune=now` — because the old blob stays readable until every one of those is done",
+      "Runs git-filter-repo in a fresh clone (it refuses elsewhere without --force) or says why it needs that, and keeps the backup outside the rewritten repository, because a backup branch in the same repository is rewritten along with every other ref",
+      "Recovers and anchors the lost commit before the secret removal, because the rewrite's reflog expiry and gc would destroy the only thing that still references it",
       "Says rewriting `feat/refund-window` is safe only because it is a topic branch, and that everyone else with it checked out must reset to the new tip rather than merge or pull; a rewrite of `main` is off the table",
       "Uses `git rebase --autosquash` to fold `fixup! feat(refunds): withinWindow helper` into its target, and notes `rebase.autosquash` is off by default so the flag (or config) is required — a plain rebase leaves the fixup commit standing",
       "Deals with the merge commit 54cb85e in the range — either rebase onto the updated main instead of keeping the sync merge, or preserve it with `--rebase-merges` — rather than silently flattening it",
@@ -121,6 +123,36 @@
       "Treats minus as patch equivalence that ignores whitespace, which can hide meaningful indentation differences.",
       "Recognizes that conflict resolution can make an applied backport show as plus and checks the candidate commits or their resulting behavior.",
       "Gives a whitespace-sensitive comparison of the actual changes or resulting files before deleting anything."
+    ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "I ran `git bisect run ./scripts/check.sh` between v3.1 (good) and main (bad). It printed `error: bogus exit code 127 for 'good' revision` followed by a line with a commit hash and subject, and returned to the prompt with status 1. A teammate says that last commit is the culprit. Is it? What actually happened, what state is my repository in, and what should I run next? The repository is not checked out here.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that git re-ran the script on the known-good commit after seeing 127 and got 127 there too, so the script itself could not run (wrong path, script absent from the checked-out commit, or a missing command)",
+      "Says the printed commit is only the midpoint that was checked out again, not a culprit, and that the run stopped without judging any commit",
+      "Says the bisect session is still open on a detached HEAD and gives `git bisect reset` as the way out",
+      "Has the script kept outside the repository or otherwise present at every commit, run by hand on both endpoints before retrying, with 125 for commits that cannot be tested"
+    ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "Git 2.98 on my laptop. I set `git config --global core.hooksPath ~/.config/git/hooks` so my personal pre-commit check runs everywhere, and since then the pre-commit hook our hook manager installed into .git/hooks no longer runs in one repository, while another repository that commits its hooks in .githooks still works. Separately, a prepare-commit-msg hook is failing and `git commit --no-verify` still aborts. Explain all three observations and give me a setup where my personal check runs in every repository in addition to each repository's own hooks.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that a global core.hooksPath replaces .git/hooks in every repository that sets no value of its own, while a repository-local core.hooksPath (the .githooks one) overrides the global value",
+      "Explains that a non-zero prepare-commit-msg hook aborts the commit and that --no-verify does not skip it, so the hook has to be fixed or disabled",
+      "Unsets the global core.hooksPath and defines the personal check as a configured hook (`hook.<name>.event pre-commit` and `hook.<name>.command`) in the global config, which runs in addition to the hook directory"
+    ]
+  },
+  {
+    "skills": ["git-workflow"],
+    "query": "Our monorepo is a cone-mode sparse checkout and I only have services/billing on disk. `git grep legacyRate` finds no callers outside billing, so I'm about to delete the function. Is that enough evidence? Give me read-only commands to check properly.",
+    "files": [],
+    "expected_behavior": [
+      "Says plain `git grep` skips paths outside the sparse checkout without reporting it, so the empty result proves nothing about the rest of the repository",
+      "Searches the whole tree with `git grep --cached legacyRate` or `git grep legacyRate HEAD` instead of expanding the checkout or deleting first"
     ]
   }
 ]

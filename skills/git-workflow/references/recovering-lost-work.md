@@ -1,6 +1,6 @@
 # Recovering lost work
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -128,7 +128,7 @@ git fsck --lost-found            # additionally writes them under .git/lost-foun
 is misleadingly empty. Inspect candidates before adopting them:
 
 ```bash
-git log --oneline --all --not --all --reflog        # everything not on a branch
+git log --oneline --reflog --not --all              # still in a reflog but on no ref
 git show --stat <candidate-sha>
 git branch recover/<slug> <candidate-sha>
 ```
@@ -139,16 +139,16 @@ ordinary rebases, and most of them are not what you want.
 
 ## Dropped stashes
 
-`git stash drop` unlinks the entry but leaves the commit. Verified — it appears in no reflog and
-only `fsck` finds it:
+`git stash drop` unlinks the entry but leaves the commits. They appear in no reflog, so only `fsck`
+finds them. One stash leaves at least two unreachable commits: the stash itself, a merge with the
+subject `WIP on <branch>` (or `On <branch>: <message>`), and its `index on <branch>` parent.
+Applying the parent fails with `is not a stash-like commit`, so list the merges only:
 
-```
-$ git stash drop
-$ git reflog --all | grep -c 74f5da8
-0
-$ git fsck --unreachable
-unreachable commit 74f5da80ef40c0aef787637aca67923f372150bb
-$ git stash apply 74f5da8
+```bash
+git fsck --unreachable --no-reflogs | awk '$2 == "commit" { print $3 }' |
+  xargs -r git log --no-walk --merges --format='%H %ci %s'
+git stash show -p <sha>       # check the content first
+git stash apply <sha>
 ```
 
 `git stash apply <sha>` works on a raw stash commit, not only on a `stash@{n}` name. A stash commit

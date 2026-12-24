@@ -1,6 +1,6 @@
 # Submodules, subtrees and large repositories
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -79,7 +79,9 @@ git config push.recurseSubmodules check       # or on-demand, to push them for y
 ```
 
 `on-demand` pushes the submodule first and then the superproject. `check` refuses and tells you.
-Both are fine; the default (`no`) is what lets the broken state out.
+Both are fine; the default (`no`) is what lets the broken state out. Setting `submodule.recurse
+true` changes that default to `on-demand`, so a plain push then publishes submodule commits too
+(verified); set `push.recurseSubmodules` explicitly if that is not wanted.
 
 ## Everyday submodule commands
 
@@ -101,9 +103,10 @@ git submodule foreach 'git status --short'          # sweep every submodule
 the recorded commit. That is an upgrade, not a sync — it changes what the superproject points at
 and needs a commit and a reason.
 
-`git submodule status` showing `+` means the working tree has a different commit checked out than
-the superproject records. Reading that as "dirty" and running `git submodule update` silently
-discards whatever was done in there.
+`git submodule status` showing `+` means the submodule has a different commit checked out than the
+superproject records. Reading that as "dirty" and running `git submodule update` checks the
+recorded commit out again. A commit made there on a branch survives on that branch; one made on a
+detached HEAD is left to the submodule's own reflog.
 
 ## Submodules and branch switching
 
@@ -127,9 +130,8 @@ rm -rf .git/modules/<path>          # the submodule's own git directory, kept fo
 
 ## Subtree
 
-`git subtree` ships with git (verified present as `/usr/lib/git-core/git-subtree` on 2.55.0, though
-its man page is packaged separately on some distributions, so `git subtree --help` may fail while
-the command works).
+`git subtree` ships with git, though its man page is packaged separately on some distributions, so
+`git subtree --help` may fail while the command works.
 
 ```bash
 git subtree add    --prefix=vendor/lib <url> main --squash
@@ -157,8 +159,7 @@ which version is vendored, so do not reword it.
 Populate part of a large repository's working tree while the index still tracks everything:
 
 ```bash
-git sparse-checkout init --cone        # cone mode: directory-level, fast
-git sparse-checkout set app libs/ui
+git sparse-checkout set --cone app libs/ui    # directory-level, fast; `init` is deprecated
 git sparse-checkout add tools
 git sparse-checkout list
 git sparse-checkout disable            # back to a full checkout
@@ -176,12 +177,13 @@ The `S` flag is the thing to know. Excluded files are still tracked, so:
 
 - a commit still includes them at their existing content — a sparse checkout does not narrow what
   you can accidentally change;
-- a tool that writes to an excluded path creates a file git treats as modified-but-skipped, and
-  the change is invisible in `git status` until the skip bit is cleared;
-- `git grep` and `git log -S` still search the full index, which is usually what you want.
+- a tool that writes to an excluded path re-materialises it: git clears the skip bit, `git status`
+  reports the file as modified, and `git add` refuses it until you pass `--sparse`;
+- `git grep` skips excluded files and reports nothing about it. Use `git grep --cached` to search
+  the whole index before concluding that a symbol has no other callers.
 
-Non-cone mode accepts arbitrary gitignore-style patterns and is much slower on large repositories.
-Use cone mode unless a pattern is genuinely required.
+Non-cone mode accepts arbitrary gitignore-style patterns, is much slower on large repositories, and
+is deprecated. Use cone mode.
 
 ## Partial and shallow clones
 

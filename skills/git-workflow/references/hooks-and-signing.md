@@ -1,6 +1,6 @@
 # Hooks and commit signing
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -22,7 +22,7 @@ cloned. That is the whole reason hook managers exist: a hook nobody receives enf
 The version-controlled pattern is a directory in the repository plus a one-time opt-in:
 
 ```bash
-git config core.hooksPath .githooks     # per repository, run once after clone
+git config core.hooksPath tools/hooks   # per repository, run once after clone
 ```
 
 Anything that has to hold for everyone belongs on the server or in CI, not in a hook. A hook is a
@@ -30,24 +30,28 @@ fast local warning; it is not a gate.
 
 ## `core.hooksPath` is a global override
 
-Set globally, `core.hooksPath` replaces hook lookup for **every** repository on the machine —
-including repositories that ship their own `.githooks` or rely on a hook manager. Their hooks
-silently stop running. A global `core.hooksPath = ~/.config/git/hooks` is therefore a repo-wide
-opt-out disguised as a personal preference.
+Set globally, `core.hooksPath` replaces `.git/hooks` in **every** repository on the machine that
+does not set its own. Whatever was installed into `.git/hooks`, by hand or by a hook manager,
+silently stops running. A repository whose local config sets `core.hooksPath` still wins over the
+global value. Verified both ways.
 
-If you find it set globally while diagnosing "the pre-commit hook is not running", that is the
-answer. Move personal hooks to per-repository config, or have the global hook directory chain to
-the repository's own.
+Diagnose "the pre-commit hook is not running" with
+`git config --show-origin --get-all core.hooksPath`; the last line is the one in effect. If it is
+the global one, remove that override if it was only for a personal check. On Git 2.54+,
+set `hook.<name>.event` and `hook.<name>.command` in the global config instead. These
+configured hooks run in addition to the hook directory; set `hook.<name>.enabled` to
+`false` locally to opt one repository out. On older Git, install the check per repository.
 
-In a worktree, hooks come from the *shared* git directory: every linked worktree runs the same
-hooks, and there is no per-worktree hook path.
+Linked worktrees share `.git/hooks`. A relative `core.hooksPath` such as `tools/hooks` resolves
+inside each worktree instead, so a branch runs its own version of the hooks, and a branch that
+predates the directory runs none and says nothing (verified).
 
 ## Which hook for which job
 
 | Hook | Runs | Use for | Can block? |
 |---|---|---|---|
 | `pre-commit` | before the message editor | format, lint and test **staged** content | yes |
-| `prepare-commit-msg` | before the editor opens | insert a template, a ticket id, a trailer | no |
+| `prepare-commit-msg` | before the editor opens | insert a template, a ticket id, a trailer | yes — non-zero aborts, even under `--no-verify` |
 | `commit-msg` | after the message is written | validate message shape | yes |
 | `pre-rebase` | before a rebase starts | refuse to rebase a protected branch | yes |
 | `post-checkout`, `post-merge` | after the tree changes | reinstall dependencies | no |
@@ -69,12 +73,13 @@ as an all-zero local SHA.
 - Make it idempotent and non-interactive: hooks run under editors, IDEs and automation that have
   no terminal.
 - Hooks are executables, not necessarily shell scripts — any interpreter with a shebang works, and
-  the file must be executable (`chmod +x`). A non-executable hook is skipped silently.
+  the file must be executable (`chmod +x`). A non-executable hook is ignored and the commit goes
+  through; git prints only a hint, which `advice.ignoredHook false` hides.
 
 ## `--no-verify` and what it skips
 
-`git commit --no-verify` skips `pre-commit` **and** `commit-msg`. `git push --no-verify` skips
-`pre-push`. Nothing warns anyone afterwards that it happened.
+`git commit --no-verify` skips `pre-commit` **and** `commit-msg`, but not `prepare-commit-msg`.
+`git push --no-verify` skips `pre-push`. Nothing warns anyone afterwards that it happened.
 
 Do not pass it unless the user asked. A hook in the way is either telling you something true or is
 a bug to fix in the hook; skipping it commits the problem and hides the evidence. When a commit
@@ -88,7 +93,7 @@ cannot undo:
 
 ```sh
 #!/bin/sh
-# .githooks/pre-commit — refuse staged content that looks like a credential.
+# tools/hooks/pre-commit — refuse staged content that looks like a credential.
 # Patterns cover the common literal forms; a real scanner (gitleaks, trufflehog)
 # belongs in CI, where it can see the whole history.
 # `-G` takes POSIX extended regex: `(?i)` is rejected as an invalid regex, so
@@ -111,7 +116,7 @@ ssh signing is the lower-friction option and needs no key server:
 
 ```bash
 git config --global gpg.format ssh
-git config --global user.signingkey ~/.ssh/id_ed25519_signing.pub
+git config --global user.signingkey ~/.ssh/git_signing.pub
 git config --global commit.gpgsign true
 git config --global tag.gpgsign true
 ```
@@ -136,7 +141,7 @@ error: gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signa
 
 ```bash
 # one line per signer: <principal> <key-type> <key>
-printf '%s %s\n' "sam@example.com" "$(cat ~/.ssh/id_ed25519_signing.pub)" >> ~/.config/git/allowed_signers
+printf '%s %s\n' "lee@example.net" "$(cat ~/.ssh/git_signing.pub)" >> ~/.config/git/allowed_signers
 git config --global gpg.ssh.allowedSignersFile ~/.config/git/allowed_signers
 ```
 

@@ -4,7 +4,7 @@ description: "Manages local Git branches, worktrees, commits, merges, conflicts 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: task
 ---
 
@@ -33,12 +33,12 @@ This skill covers getting the change committed, integrated and recoverable, not 
 
 Not covered: the test-writing loop (`test-driven-development`), CI configuration (`github`),
 semantic versioning and changelogs — release mechanics live with the forge, and changelog prose
-has no skill in this library yet, so say so rather than improvising one.
+belongs to `technical-writing`.
 
 ## Core rules
 
 1. **A `git fetch` disarms a bare `--force-with-lease`.** The lease compares the remote against
-   your local `refs/remotes/<remote>/<branch>`, so any fetch — including an informational one —
+   your local `refs/remotes/<remote>/<branch>`, so any fetch — an editor's background fetch too —
    refreshes the value being compared and the push then succeeds over commits your history does
    not contain. Add `--force-if-includes` (git 2.30+), or set
    `push.useForceIfIncludes true`. Details and the verified transcript:
@@ -59,9 +59,11 @@ has no skill in this library yet, so say so rather than improvising one.
    new; a rebase with signing configured re-signs the commits with the rewriter's key rather than
    the author's. Say which of those the repository cares about before starting.
 7. **A pushed secret is compromised.** Rotate it first; the rewrite only limits future exposure.
-   `git filter-repo` is the tool. With `git filter-branch` the old blob stays readable until
-   `refs/original/*` is deleted, all reflogs expired, and `git gc --prune=now` has run — verified,
-   and skipping any one of the three leaves the secret in place.
+   `git filter-repo` is the tool, run in a fresh clone: it refuses elsewhere without `--force`,
+   removes `origin`, expires the reflogs, and rewrites every ref — a `backup/*` branch in the same
+   repository included, so the backup is a separate mirror clone. With `git filter-branch` the old
+   blob stays readable until `refs/original/*` is deleted, all reflogs expired, and
+   `git gc --prune=now` has run.
 8. **`git gc --prune=now` does not delete what a reflog still references.** Verified: a commit
    orphaned by `reset --hard` survives it. Only
    `git reflog expire --expire-unreachable=now --all` followed by `gc --prune=now` destroys it,
@@ -100,25 +102,28 @@ has no skill in this library yet, so say so rather than improvising one.
 18. **`git rebase` orphans the branches under a stack.** Use `--update-refs` (git 2.38+) or set
     `rebase.updateRefs true`; verified, without it the intermediate branch stays on its
     pre-rebase commit.
-19. **`rebase.autosquash` is off by default.** Verified on 2.55.0: a plain rebase leaves
+19. **`rebase.autosquash` is off by default.** Verified on 2.98.0: a plain rebase leaves
     `fixup! <subject>` commits standing. Pass `--autosquash`, which works non-interactively.
 20. **Check the result before deleting a branch.** `git cherry -v <base> <branch>` compares
-    patches. `-` can hide a Python indentation change because whitespace is ignored. `+` can
-    survive a conflict-edited backport or a multi-commit squash. Compare the affected files
+    patches. Whitespace is ignored, so `-` can hide a change that matters, such as YAML nesting.
+    `+` can survive a pick whose hunks were adapted or a multi-commit squash. Compare the files
     with whitespace intact and verify the intended behavior on the base.
 21. **`refs/stash` is shared across every worktree.** Verified. Parallel agents that stash pop each
     other's entries; in a parallel setup, commit instead. Per-worktree state is only HEAD, the
-    index, the working tree, in-progress operation state, and that worktree's reflog.
+    index, the working tree, in-progress operation state, and that worktree's reflog. A branch
+    can be checked out in one worktree at a time, so each agent needs its own.
 22. **Remove a worktree with `git worktree remove`, before deleting its branch.** A branch checked
     out in a worktree cannot be deleted, and `rm -rf` of the directory keeps the lock until
     `git worktree prune` — verified. A refused removal means files exist nowhere else, so `--force`
-    is the user's call and never the agent's.
+    is the user's call and never the agent's. Ignored files such as `.env` do not cause a refusal
+    and are deleted with the directory.
 23. **A worktree starts with no untracked or ignored files.** No `.env`, no `node_modules`, no
     build cache. Bootstrap it and run the suite once, or every later failure is ambiguous.
-24. **`git bisect run` treats 125 as skip and, on 2.55.0, rejects 126 and 127 as `bogus exit
-    code` while continuing.** Those are exactly what a mistyped script path returns, so run the
-    script by hand on a known-good and a known-bad commit first. An out-of-range code stops the
-    run but leaves the session open — `git bisect reset` is always the last step.
+24. **`git bisect run` treats 125 as skip, and re-runs the script on the good commit when it first
+    sees 126 or 127.** If the good commit returns the same code — a mistyped or non-executable
+    script — the run stops with `bogus exit code`; otherwise the code counts as bad. That stop and
+    an out-of-range code (128+) both leave the session open, so run the script by hand on a
+    known-good and a known-bad commit first, and always finish with `git bisect reset`.
 25. **A plain `git push` will publish a submodule gitlink that exists on no remote.** Verified.
     Set `push.recurseSubmodules check` (or `on-demand`); the default lets the broken state out and
     everyone else's `git submodule update` fails.
@@ -138,11 +143,13 @@ Detail in `references/branching-and-worktrees.md`.
       `main`, `master`, current branch. Name each branch `<type>/<slug>`, and validate a derived
       name with `git check-ref-format --branch`.
 - [ ] One `git worktree add <path> -b <branch> origin/<base>` per task. A project-local worktree
-      directory is confirmed ignored (`git check-ignore -q -- .worktrees/`) before it is used.
+      directory is confirmed ignored (`git check-ignore -q -- <dir>/`) before it is used.
 - [ ] Bootstrap each worktree — dependencies, local env file — then run the suite once to
       establish a clean baseline. Report failures rather than building on them.
-- [ ] Tell the agents: commit, never stash (`refs/stash` is shared); stay inside their own
-      directory; land the large mechanical change first if one is planned.
+- [ ] Put the constraints in the hand-off, each with its reason: one branch per worktree, because
+      git refuses to check a branch out twice; commit, never stash, because `refs/stash` is shared
+      while only HEAD, the index, the files, any in-progress merge/rebase/bisect and the HEAD
+      reflog are private; stay inside your own directory; land a large mechanical change first.
 - [ ] **Gate — isolation is real:** `git worktree list` shows one row per task, each on its own
       branch, and each baseline suite is green or its failures are reported.
 
@@ -216,13 +223,18 @@ Detail in `references/rewrite-guardrails.md`.
       first. The rewrite is containment, not repair.
 - [ ] Establish reach: `git log --all --oneline -- <path>`, and whether the commits have been
       pushed, forked, or built. That determines who has to be told.
-- [ ] Back up (`git branch backup/pre-rewrite`), then rewrite with `git filter-repo`. If only
+- [ ] Finish any open recovery first: this rewrite expires the reflogs the lost commit depends on.
+- [ ] Back up with `git clone --mirror` outside the repository, then run `git filter-repo` in a
+      fresh clone. A `backup/*` branch is no backup here, because it is rewritten too. If only
       `git filter-branch` is available, the cleanup is `refs/original/*` deleted, all reflogs
       expired, `gc --prune=now` — all three.
+- [ ] Re-add `origin`, which `filter-repo` removed, and push each branch with a lease pinned to the
+      SHA in the mirror; a bare `--force-with-lease` is rejected as stale without tracking refs.
 - [ ] Confirm removal against the content, not the log: `git log --all --oneline -- <path>` empty,
       and `git cat-file -p <old-sha>:<path>` failing.
 - [ ] Add the path to `.gitignore` and a secret-scanning `pre-commit` hook in the same change.
-- [ ] **Gate — removal is complete and honest:** the old object is unreadable locally, the
+- [ ] **Gate — removal is complete and honest:** the old object is unreadable locally, the mirror
+      backup that still holds it has a deletion date, the
       collaborator instruction is `fetch` + `reset --hard` and is stated explicitly, and the fact
       that forks, caches and the forge's own storage may retain copies is stated rather than
       implied away.
@@ -277,11 +289,14 @@ Detail in `references/finishing-a-branch.md`.
       and wait. Merge locally, then re-run the suite on the merged result.
 - [ ] Record the tip with `git rev-parse <branch>`. Check `git diff <base> <branch>` and
       account for every intended change on the base. Keep the branch if there is any doubt.
+      `git branch --merged` also lists a branch created a minute ago with no commits yet.
 - [ ] Remove the worktree with `git worktree remove` **before** deleting its branch, from outside
       the worktree. If the directory was already deleted by hand, `git worktree prune` first — the
       branch stays locked until then. A refused removal is reported to the user, never forced.
 - [ ] Prefer `git branch -d` after checking the configured upstream. Use `-D` only with
       authorization and independent confirmation that the work is preserved.
+- [ ] Say in the plan why the directory is not simply `rm -rf`ed (the branch stays locked and the
+      admin entry stays behind until `git worktree prune`), and how a deleted tip comes back.
 - [ ] **Gate — nothing deleted while it was the only copy:** the work is on the base branch or
       pushed, `git worktree list` and `git branch -vv` show the expected remainder, and every
       deleted branch's SHA was recorded first.
@@ -319,8 +334,13 @@ deletion, a `reset --hard`, a `gc` — present a plan in this shape and wait:
 - Commits dropped in step 2 stay in the reflog for 30 days, then go.
 
 ### Not touched
-- `main`, `feat/currency`, the credentials in deploy/creds.env (rotation is separate).
+- `main`, `docs/api-tour`, and the entry in `git stash list`.
 ```
+
+For a branch or worktree deletion, `### Irreversible` lists each tip SHA and says what is lost and
+what is not: the worktree's HEAD reflog and the branch's reflog go, while the commit survives until
+git prunes it. `git branch rescue <sha>` restores it; without the SHA, search with
+`git fsck --unreachable --no-reflogs`.
 
 Report a recovery as the anchoring ref plus what it contains: `recover/<slug> -> <sha>`, the
 subjects it holds, and an explicit statement of anything that could not be recovered. For a
@@ -330,7 +350,7 @@ it.
 ## Environment
 
 Requires git. Rules marked with a version gate need at least that version; everything else was
-verified against git 2.55.0. `git --version` before relying on `zdiff3` (2.35+),
+verified against git 2.98.0. `git --version` before relying on `zdiff3` (2.35+),
 `--force-if-includes` (2.30+), `--update-refs` (2.38+), or a non-interactive `--autosquash`.
 
 `git filter-repo` is a separate install and is not present by default;

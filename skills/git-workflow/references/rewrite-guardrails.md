@@ -1,6 +1,6 @@
 # History rewrite guardrails
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0, git-filter-repo 2.47.0
 
 ## Contents
 
@@ -69,20 +69,22 @@ after:   d7bc9e3 a=2020-01-01 00:00:00 +0000 c=2026-09-11 13:10:04 +0800 second
 ## The lease is weaker than it looks
 
 `--force-with-lease` with no value compares the remote's ref against your local
-`refs/remotes/<remote>/<branch>`. That ref is updated by *any* fetch, including one you ran just to
-look around — and once it matches the remote, the lease passes even though your history still does
-not contain the other person's commit. Verified end to end:
+`refs/remotes/<remote>/<branch>`. That ref is updated by *any* fetch, including one an editor runs
+in the background — and once it matches the remote, the lease passes even though your history still
+does not contain the other person's commit. Verified by squashing a two-commit branch that B had
+pushed to in the meantime:
 
 ```
-$ git commit --amend -m "base (amended by A)"
-$ git push --force-with-lease origin main
- ! [rejected]  main -> main (stale info)          <- the lease working
-$ git fetch origin                                 <- informational fetch, nothing else
-$ git push --force-with-lease origin main
- + e53d4da...8420192 main -> main (forced update)  <- accepted
-$ git -C ../remote.git log --oneline main
-8420192 base (amended by A)                        <- B's commit is gone
+$ git reset --soft HEAD~2 && git commit -m "docs: add the tour"
+$ git remote update                                <- what an editor does unasked
+$ git push --force-with-lease origin docs/api-tour
+ + 9240f26...a6e7643 docs/api-tour -> docs/api-tour (forced update)    <- accepted
+$ git -C ../remote.git log --oneline docs/api-tour
+a6e7643 docs: add the tour                         <- B's commit is gone
+35bd466 base
 ```
+
+Without the `git remote update` the same push is rejected as `stale info`.
 
 So `--force-with-lease` protects against a remote that moved *since your last fetch*, not against
 a remote that moved *since you built your history*. Any `git fetch`, `git pull`, an IDE's
@@ -94,14 +96,16 @@ waved through, so a deleted or never-fetched tracking ref fails safe.
 ## `--force-if-includes`
 
 `--force-if-includes` (git 2.30+) adds the missing condition: the history being pushed must
-actually contain the commit the remote-tracking ref points at. Same setup, same fetch:
+actually contain the commit the remote-tracking ref points at. Same setup, same update:
 
 ```
-$ git push --force-with-lease --force-if-includes origin main
- ! [rejected]  main -> main (remote ref updated since checkout)
-$ git -C ../remote.git log --oneline main
-e53d4da B: important work
-06f5038 base                                       <- nothing lost
+$ git push --force-with-lease --force-if-includes origin docs/api-tour
+ ! [rejected]  docs/api-tour -> docs/api-tour (remote ref updated since checkout)
+$ git -C ../remote.git log --oneline docs/api-tour
+9240f26 docs: add the search page                  <- B's commit, nothing lost
+7e63fa4 docs: finish the tour
+95ee322 docs: draft the tour
+35bd466 base
 ```
 
 `--force-if-includes` is only meaningful together with `--force-with-lease`. Make it the default
@@ -111,9 +115,9 @@ for the whole machine, so no force-push ever relies on remembering the flag:
 git config --global push.useForceIfIncludes true
 ```
 
-Plain `git push --force` and any alias wrapping it (`fp = push --force`) has no lease and no
-includes check at all. It overwrites whatever is on the remote. There is no situation in normal
-work that needs it.
+Plain `git push --force`, and any alias wrapping it, has no lease and no includes check at all;
+`git config --get-regexp '^alias\.'` lists the aliases to check. It overwrites whatever is on the
+remote. There is no situation in normal work that needs it.
 
 ## Pinning the lease by hand
 
@@ -156,32 +160,53 @@ A secret that has been pushed is compromised. **Rotate it first.** The rewrite l
 exposure; it does not undo the past, because clones, forks, CI caches, backups and the forge's own
 unreachable-object storage keep copies you cannot reach.
 
-Then use `git filter-repo` (a separate install; not shipped with git):
+Then use `git filter-repo` (a separate install; not shipped with git), in a fresh clone:
 
 ```bash
-git filter-repo --invert-paths --path deploy/creds.env
+git clone --mirror <url> ../before.git            # backup; still holds the secret, delete it later
+git clone --no-local <url> ../rewrite && cd ../rewrite
+git filter-repo --invert-paths --path certs/signing.p12
+git remote add origin <url>                       # filter-repo removed it
+old=$(git -C ../before.git rev-parse refs/heads/<branch>)
+git push --force-with-lease=refs/heads/<branch>:"$old" origin <branch>    # once per branch
 ```
 
-`filter-repo` removes the original refs and expires the reflog itself, which is most of why it is
-the recommended tool `[official]` — that self-cleanup is documented rather than verified here, so
-check the result against the content either way (below). `git filter-branch` still exists, prints
-a deprecation warning, and leaves the old history reachable `[verified]`. `BFG Repo-Cleaner` is
-the other accepted option for very large histories.
+Verified, and each line is there for a reason:
+
+- Outside a fresh clone `filter-repo` aborts with `Refusing to destructively overwrite repo
+  history`. `--force` gets past that, but the run expires the reflogs and repacks, so anything
+  recoverable only through a reflog or `fsck` is destroyed. Finish recoveries first.
+- It rewrites every ref. A `backup/pre-rewrite` branch in the same repository ends up on the
+  rewritten commit and protects nothing, which is why the backup is a separate mirror.
+- It removes `origin`, and with it the remote-tracking refs, so a bare `--force-with-lease` is
+  rejected as `stale info`. Pin the lease to the SHA recorded in the mirror.
+
+Compare the two histories inside the mirror, so the secret is not fetched into the clean clone:
+
+```bash
+git -C ../before.git fetch ../rewrite <branch>:refs/after/<branch>
+git -C ../before.git diff --stat <branch> refs/after/<branch>    # only the removed path
+```
+
+`git filter-branch` still exists, prints a deprecation warning, and leaves the old history
+reachable. `BFG Repo-Cleaner` is the other accepted option for very large histories.
 
 Either way, add the path to `.gitignore` in the same change, and add a secret-scanning pre-commit
 hook so it cannot recur.
 
 ## filter-branch leftovers
 
-Verified: after `git filter-branch --index-filter 'git rm --cached --ignore-unmatch secret.env'`,
+Verified: after
+`git filter-branch --index-filter 'git rm --cached --ignore-unmatch certs/old-ca.pem'`,
 the blob is still readable at the *old* commit, because `refs/original/refs/heads/main` still
 points at the pre-rewrite history:
 
 ```
 $ git for-each-ref refs/original --format='%(refname)'
 refs/original/refs/heads/main
-$ git cat-file -p "$OLD_SHA:secret.env"
-token=sk_live_REDACTED
+$ git cat-file -p "$OLD_SHA:certs/old-ca.pem"
+-----BEGIN PRIVATE KEY-----
+REDACTED
 ```
 
 The cleanup is three steps, all required:
@@ -192,15 +217,17 @@ git reflog expire --expire=now --expire-unreachable=now --all
 git gc --prune=now
 ```
 
-Verified: after all three, `git cat-file -p "$OLD_SHA:secret.env"` fails. Skipping any one of them
-leaves the secret readable to anyone with a copy of the repository. And on the forge side, the
-object usually remains reachable through cached views until support prunes it — say so rather than
-implying the removal is complete.
+Verified: after all three, `git cat-file -p "$OLD_SHA:certs/old-ca.pem"` fails. The reflog step
+also ends any open recovery in that repository. Skipping any one of them leaves the secret
+readable to anyone with a copy of the repository. And on the forge side, the object usually
+remains reachable through cached views until support prunes it — say so rather than implying the
+removal is complete.
 
 ## The rewrite checklist
 
 - [ ] The branch is unpublished, or every holder has agreed and will reset.
-- [ ] `git branch backup/pre-rewrite <tip>` exists before anything else runs.
+- [ ] `git branch backup/pre-rewrite <tip>` exists before anything else runs; for `filter-repo`, a
+      mirror clone instead.
 - [ ] The rewrite is done with an explicit base (`git rebase origin/main`, not a bare
       `git rebase`), so it is reproducible.
 - [ ] `git range-diff <upstream> backup/pre-rewrite HEAD` shows only expected differences.

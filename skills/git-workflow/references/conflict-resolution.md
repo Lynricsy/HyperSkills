@@ -1,6 +1,6 @@
 # Conflict resolution
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -21,7 +21,7 @@ Enumerate every unmerged path first, and identify which operation stopped. They 
 commands, and guessing produces silently empty output.
 
 ```bash
-git status --short --branch          # the in-progress banner is in the header
+git status                           # names the operation; --short omits that banner
 git diff --name-only --diff-filter=U # the complete unmerged list
 git ls-files -u                      # the same list with all three stages and their blob SHAs
 ```

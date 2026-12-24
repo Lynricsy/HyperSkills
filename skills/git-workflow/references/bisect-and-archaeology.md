@@ -1,6 +1,6 @@
 # Bisect and history archaeology
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -36,33 +36,36 @@ every later command behaves confusingly. Make it the last step, including on fai
 
 ## `git bisect run` exit codes
 
-Automate the loop with a script. The exit-code contract is not the usual one, and the documented
-contract and the observed behaviour do not fully agree:
+Automate the loop with a script. The exit-code contract is not the usual one:
 
-| Exit code | Documented | Observed on git 2.55.0 |
-|---|---|---|
-| `0` | good | good |
-| `1`–`124` | bad | bad |
-| `125` | untestable — skip this commit | skip |
-| `126`, `127` | bad ("normal errors in the script") | rejected as `bogus exit code`, and the run continues on to another commit |
-| `128`–`255`, negative | abort the run | the run stops, but the bisect session stays open |
+| Exit code | Meaning |
+|---|---|
+| `0` | good |
+| `1`–`124` | bad |
+| `125` | untestable — skip this commit |
+| `126`, `127` | checked once against the known-good commit: the same code there stops the run, any other result means bad |
+| `128`–`255`, negative | the run stops, and the bisect session stays open |
 
 126 and 127 are what a POSIX shell returns for "found but not executable" and "command not
-found" — that is, exactly what a typo in the script path produces. Verified:
+found" — that is, exactly what a typo in the script path produces. The first time git sees one it
+checks out the known-good commit and runs the script there. Verified:
 
 ```
-$ git bisect run /tmp/nope.sh             # shell exits 127
-/tmp/nope.sh: No such file or directory
-error: bogus exit code 127 for 'good' revision
-[e09481c...] c4                           <- bisect KEEPS GOING
-$ git bisect log >/dev/null && echo active
-active
+$ git bisect run /tmp/probe.sh            # not executable, so the shell exits 126
+/tmp/probe.sh: Permission denied
+[3fd6675...] c1                           <- the known-good commit, tested again
+/tmp/probe.sh: Permission denied
+error: bogus exit code 126 for 'good' revision
+[cc53fb9...] c3                           <- the midpoint is checked out again, then the run stops
+$ echo $?
+1
 ```
 
-Exit 126 produces the identical message. So a broken test script does not stop the run; it walks
-the range printing errors and leaves a session whose conclusion cannot be trusted. Run the script
-by hand on a known-good and a known-bad commit before handing it to `git bisect run`, and treat
-any `bogus exit code` line as a reason to reset and start over.
+No commit was judged, and the session is still open on a detached HEAD. A script that passes on
+the good commit and exits 127 on a bad one is accepted: 127 counts as bad and the run finishes,
+so a dependency missing only from the newer commits can be blamed as the regression. Return 125
+for that case. Run the script by hand on a known-good and a known-bad commit before handing it to
+`git bisect run`.
 
 An out-of-range code stops the run but does not clean up:
 
@@ -82,7 +85,7 @@ active                                     <- session still open, HEAD still det
 # Exit 125 for a commit this test cannot judge, so bisect skips instead of guessing.
 command -v node >/dev/null || exit 125
 npm ci --silent   || exit 125     # dependency graph broken at this commit: untestable, not bad
-node --test test/rates.test.js    # 0 => good, non-zero => bad
+node --test test/slugify.test.js  # 0 => good, non-zero => bad
 ```
 
 Rules that keep the result trustworthy:
@@ -162,10 +165,10 @@ Bisect answers "which commit changed behaviour". When the question is "which com
 text", these are faster and need no build:
 
 ```bash
-git log -S'verify_signature' --oneline -- src/          # commits that changed the count of it
-git log -G'cache\.set\(' --oneline -- src/              # commits whose diff matches the regex
-git log --oneline -L '20,40:src/rates.ts'               # history of one line range
-git log --follow --oneline -- src/refunds/policy.ts     # across renames
+git log -S'parse_locale' --oneline -- src/              # commits that changed the count of it
+git log -G'new Worker\(' --oneline -- src/              # commits whose diff matches the regex
+git log --oneline -L '20,40:src/locale.ts'              # history of one line range
+git log --follow --oneline -- src/export/csv.ts         # across renames
 git log --oneline --diff-filter=D -- path/to/gone.ts    # the commit that deleted a file
 git log --merges --oneline <base>..HEAD                 # just the integration points
 ```
@@ -179,16 +182,18 @@ to find where a pattern was edited.
 Plain `git blame` attributes every line to the reformat or the file move that touched it last.
 
 ```bash
-git blame -w -C -C -C -- src/rates.ts
+git blame -w -C -C -C -- src/locale.ts
 ```
 
 - `-w` ignores whitespace-only changes.
-- `-C` detects lines moved or copied within the file; repeated, it widens to other files in the
-  same commit and then to the whole history. Each repetition costs time, so start with one.
-- `git blame --ignore-rev <reformat-sha>` skips a single known-noisy commit, and
-  `blame.ignoreRevsFile` (conventionally `.git-blame-ignore-revs`) makes that permanent for the
-  repository. Adding the big reformat commit to that file is a five-minute change that pays back
-  every time anyone runs blame.
+- `-M` detects lines moved within the file. `-C` adds lines copied from other files changed in the
+  same commit; a second `-C` adds the commit that created the file, a third any commit. Each
+  repetition costs time, so start with one.
+- `git blame --ignore-rev <reformat-sha>` skips a single known-noisy commit. List such commits by
+  full SHA in `.git-blame-ignore-revs` at the repository root to make it permanent: git 2.98+
+  reads that file without configuration. Older versions need
+  `git config blame.ignoreRevsFile .git-blame-ignore-revs` — per repository, because a configured
+  file that does not exist makes every `git blame` fail with `could not open object name list`.
 
 `git log --oneline -1 --format='%h %an %ad %s' <sha>` on whatever blame names is the follow-up:
 the commit message is the part that explains why.
@@ -200,8 +205,8 @@ cherry-picked. `git cherry` compares patch-ids instead. Verified against a squas
 
 ```
 $ git branch --no-merged main
-  feat/currency                    <- looks unmerged
-$ git cherry -v main feat/currency
+  docs/api-tour                    <- looks unmerged
+$ git cherry -v main docs/api-tour
 - 99ad2d7 s                        <- matching patch ID
 $ git cherry -v main open-branch
 + 0f27f1c o                        <- no matching patch ID

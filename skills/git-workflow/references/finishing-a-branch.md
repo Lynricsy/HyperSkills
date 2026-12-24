@@ -1,6 +1,6 @@
 # Finishing a branch
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -85,11 +85,15 @@ Before deleting anything, establish that the work exists somewhere else. Ancestr
 way work lands, and `git branch --merged` only understands ancestry:
 
 ```bash
-git branch --merged <base>            # true merges only
+git branch --merged <base>            # ancestors of base, including branches with no commits yet
 git cherry -v <base> <branch>         # '-' matching patch ID, '+' no matching patch ID
 git diff --stat <base> <branch>       # empty => the trees agree, whatever the history says
 git log --oneline <base>..<branch>    # what is still unique to the branch
 ```
+
+A branch created for work that has not started is an ancestor of the base too, so
+`git branch --merged` offers it for deletion while an agent is still using it. Its reflog tells the
+two apart: `git reflog show <branch>` has only the `branch: Created from` entry.
 
 A squash of several commits can leave every individual patch marked `+`. Conflict edits can
 change the patch ID too. Conversely, `-` ignores whitespace, including significant indentation.
@@ -170,8 +174,9 @@ git config --global fetch.prune true       # make it the default
 git remote prune origin --dry-run          # see what would go, without fetching
 ```
 
-Stale remote-tracking refs are also what make a `--force-with-lease` judgement wrong, so keeping
-them pruned is a safety measure and not just tidiness.
+Pruning is tidiness, not push safety. A stale tracking ref makes `--force-with-lease` refuse, which
+is the safe outcome; once `--prune` has removed the ref for a branch deleted on the remote, the
+same push succeeds and re-creates that branch (verified).
 
 ## Discarding work
 
@@ -191,4 +196,4 @@ Only after confirmation, remove the worktree and run `git branch -D <branch>`. E
 there is no guaranteed recovery window for discarded commits. Files never recorded by Git
 need a separate backup before removal.
 
-<!-- sources: obra-finishing, obra-worktrees, parham-worktree, getsentry-commit, git-docs -->
+<!-- sources: obra-finishing, obra-worktrees, parham-worktree, getsentry-commit, florian-worktree-clean, git-docs -->

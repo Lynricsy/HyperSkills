@@ -1,6 +1,6 @@
 # Branching and worktrees
 
-Verified against: git 2.55.0
+Verified against: git 2.98.0
 
 ## Contents
 
@@ -40,7 +40,7 @@ Constraints that are worth knowing because they fail late rather than at creatio
 
 - Lowercase only, and `a-z0-9-.` only. No underscores, no spaces, no capitals.
 - Dots are allowed in any description, typically for a version (`release/v1.2.0`,
-  `chore/upgrade-node-v20.11`; Conventional Branch 1.1.0), but never produce `..`, `-.`, `.-`,
+  `docs/migrate-from-v3.2`; Conventional Branch 1.1.0), but never produce `..`, `-.`, `.-`,
   `--`, or a leading/trailing `-` or `.`.
 - `main`, `master` and `develop` are trunk names. Branch *off* them; never create a topic branch
   that reuses one of those names.
@@ -88,7 +88,7 @@ just the first row of `git worktree list`; nothing else about it is special.
 | `HEAD`, the index, the working tree | objects and packs |
 | in-progress merge / rebase / cherry-pick / revert state | `refs/heads/*`, `refs/remotes/*`, tags |
 | bisect state and `refs/bisect/*` | **`refs/stash`** |
-| `refs/worktree/*` | hooks (`core.hooksPath` / `.git/hooks`) |
+| `refs/worktree/*` | hooks in `.git/hooks` (a relative `core.hooksPath` resolves inside each worktree) |
 | that worktree's own reflog | the repository `config` (unless `extensions.worktreeConfig=true`) |
 
 `refs/stash` being shared is the one that bites. Verified: a `git stash` run inside a linked
@@ -127,7 +127,7 @@ would land in one does not.
 
 ```bash
 git worktree add ../<repo>-<slug> -b <type>/<slug>      # siblings of the repo
-git worktree add .worktrees/<slug>  -b <type>/<slug>    # nested, must be ignored
+git worktree add trees/<slug> -b <type>/<slug>          # nested, must be ignored
 ```
 
 Pick one layout per repository and keep it. If the worktree directory lives inside the repository,
@@ -135,7 +135,7 @@ confirm it is ignored *before* creating anything. Keep the trailing slash so a d
 pattern matches even before the directory exists.
 
 ```bash
-git check-ignore -q -- .worktrees/ || echo "check the ignore rules before creating .worktrees/"
+git check-ignore -q -- trees/ || echo "check the ignore rules before creating trees/"
 ```
 
 Untracked and ignored files do not come along. A fresh worktree has no `.env`, no `node_modules`,
@@ -193,6 +193,10 @@ It means files exist in that directory and nowhere else. Show `git -C <path> sta
 -uall`, and let the user choose between committing them, moving them out, and deleting them.
 `--force` on your own initiative destroys work that has no other copy.
 
+The refusal does not cover ignored files. Verified: a worktree whose only extra file is an ignored
+`.env` is removed without a word, and the file goes with it. Run
+`git -C <path> status --porcelain --ignored` first and rescue any local configuration.
+
 Record the branch tip before removing the worktree. Removal deletes that worktree's HEAD
 reflog. Deleting the branch afterwards removes its own reflog. Other refs may still reach the
 commit. If it is unreachable, a saved SHA or `git fsck --unreachable --no-reflogs` can help
@@ -209,4 +213,4 @@ recover it until Git prunes the object.
   expensive half of conflict resolution and that agent still has it.
 - `git worktree list --porcelain` is the inventory; `git worktree prune` after any manual cleanup.
 
-<!-- sources: obra-worktrees, obra-finishing, parham-worktree, addyosmani-git, awesome-copilot-branch, conventional-branch-spec, getsentry-commit, mattpocock-conflicts, git-docs -->
+<!-- sources: obra-worktrees, obra-finishing, parham-worktree, addyosmani-git, awesome-copilot-branch, conventional-branch-spec, getsentry-commit, mattpocock-conflicts, florian-worktree-clean, git-docs -->
