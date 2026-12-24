@@ -994,7 +994,7 @@ This skill is a curated rewrite by HyperSkills (MIT). It adapts material from:
 
 - full-stack-skills/rust-skills (Apache-2.0) — https://github.com/full-stack-skills/rust-skills @ 43fa82da8f96bdedbcdad4782e7abd42611a024d — paths: skills/rust-cargo-build/SKILL.md, skills/rust-cargo-build/references/dependencies-features-resolver.md — Rewritten effective-build preflight, additive feature reasoning and compatibility workflow in SKILL.md and references/cargo-and-verification.md.
 - full-stack-skills/rust-skills (Apache-2.0) — https://github.com/full-stack-skills/rust-skills @ 43fa82da8f96bdedbcdad4782e7abd42611a024d — paths: skills/rust-unsafe-ffi/SKILL.md — Rewritten proof-before-wrapper workflow, caller versus implementation obligations and foreign verification limits in SKILL.md and references/unsafe-and-ffi.md.
-- github/awesome-copilot (MIT) — https://github.com/github/awesome-copilot @ b90a917abab5938d6769ccc57ac4d4ef5dfc1172 — paths: instructions/rust.instructions.md — Rewritten borrowed-interface and explicit error/panic contract guidance in SKILL.md and references/ownership-and-errors.md.
+- github/awesome-copilot (MIT) — https://github.com/github/awesome-copilot @ 72b50b3a8e3730d0d4f715cb8202740894414f74 — paths: instructions/rust.instructions.md — Rewritten borrowed-interface and explicit error/panic contract guidance in SKILL.md and references/ownership-and-errors.md.
 
 Reference-only sources (no content copied):
 

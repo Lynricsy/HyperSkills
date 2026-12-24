@@ -46,11 +46,12 @@ Document these questions for a fallible ownership transfer:
 | Can the operation be retried? | Separate retryable failure from unknown outcome |
 | Was cancellation observed? | Do not conflate cancellation with channel closure |
 
-For example, an enqueue operation can expose distinct `Cancelled(T)` and
-`Closed(T)` errors without requiring `T: Clone`. Once accepted, processing errors
-belong to the consumer or acknowledgement protocol, not to the admission result.
-If admission succeeds but durability is required, add that acknowledgement only
-when the product contract calls for it; memory ownership does not prove durability.
+For example, converting an open file into a memory map can fail with an error that
+carries the `File` back, so the caller can fall back to buffered reads without
+reopening the path. Once ownership has moved, later failures belong to the new
+owner or to an acknowledgement protocol, not to the transfer's result. If the
+transfer succeeds but durability is required, add that acknowledgement only when
+the product contract calls for it; memory ownership does not prove durability.
 
 Use `Option` for absence, `Result` for failure and nested forms only when both
 states matter. Converting an error to `None` or using `filter_map(Result::ok)` is

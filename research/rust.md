@@ -658,3 +658,88 @@ unchanged 的 full-stack-cargo / full-stack-unsafe 前移到 b8a6af7）。十四
 | `cargo-workspaces` | 虚拟工作区、默认成员、继承 | <https://doc.rust-lang.org/cargo/reference/workspaces.html> | 虚拟根显式选择解析器，根定义 profiles，成员选择继承，包和依赖 1.64 起、lint 1.74 起。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `full-stack-cargo` | `43fa82da` | — | 提交未变，更新复核日期。 |
+| `full-stack-unsafe` | `43fa82da` | — | 提交未变，更新复核日期。 |
+| `github-rust` | `b90a917a..72b50b3a` | 无 | 追踪路径无变化，仅更新 pin。 |
+
+`github-rust` 除工作包给出的 120 个提交外，写入时又前进 31 个提交；`postpin.py` 报告命中 paths 为无。裸仓库中旧 pin 与审阅 HEAD 两端的 `instructions/rust.instructions.md` 为同一 blob。
+
+## 2026-12-23 上游新增内容评估
+
+本 skill 无主责的新增文件。`github/awesome-copilot` 越界区间新增 11 个 skill 类文件（`agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md` 及 `skills/ios-*`、`swift*` 9 个），均为 Apple 平台内容，应由 apple 评估，与 Rust 无关。
+
+## 2026-12-23 新仓库评估
+
+元数据取自 2026-12-23 的 `gh api repos/<o>/<r>`；下列 5 个实读入口 SKILL.md。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 24 | agnogad/ohmyrust `skills/ohmyrust/SKILL.md` | 579 | 2026-12-18 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（单一工具手册） | 主体是自家 `ohmyrust` CLI/MCP 的命令表与项目脚手架；一律禁用 `.expect()`、克隆与 lint 门禁是团队政策，与本 skill「区分 panic 契约」相左；「只配一个 `RUSTC_WRAPPER`」属构建缓存工具选型，不是语言契约 |
+| 25 | athola/claude-night-market `plugins/pensive/skills/rust-review-playbook/SKILL.md` | 361 | 2026-12-23 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（宿主流程/重叠） | 依赖 `${CLAUDE_PLUGIN_ROOT}` 预扫描脚本与 `imbue:*` 技能；入口是 29 个风格与 lint 模块的目录，unsafe、并发、Cargo 部分已被本 skill 覆盖；未逐个打开模块 |
+| 26 | mohitmishra786/low-level-dev-skills `skills/rust/rust-async-internals/SKILL.md` | 331 | 2026-12-05 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（正确性） | `async fn main()` 无运行时入口不能编译；示例 Future 每次 poll 新建线程；称 `select!` 丢弃落选分支「correct and safe」，漏掉本 skill 重点处理的已移入数据丢失 |
+| 27 | sno-ai/agent-skills `plugins/sno-agent-skills-standalone/skills/rust-coder/SKILL.md` | 889 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（重叠/冲突） | 所有权、取消、unsafe 的检查顺序与本 skill 相同；默认门禁 `clippy --all-targets --all-features -- -D warnings` 与 `references/cargo-and-verification.md` 的支持矩阵立场冲突 |
+| 28 | Goldziher/ai-rulez `internal/builtins/languages/rust/skills/rust-conventions/SKILL.md` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT（风格清单） | 一段式风格与依赖选型清单，零警告、禁 `unwrap` 等一刀切政策，无可验证的边界规则 |
+
+其余候选只按仓库描述与命中路径排除，未打开正文：命中词为 “trust” 的税务、法律、社媒与零信任类仓库（mukul975、browser-act、wgpsec、lawve-ai、openaccountants、salemalem、TheGoat395、YannisKiefer、heymegabyte）与 Rust 无关；actionbook `rust-learner` 是查版本日志的浏览器流程（已读入口）；bubu-brain-com 为自家 API 手册；rlaope、udaysharmadev、youlaitech 是多语言合集中的通用条目；testland/qa 的单元测试条目归测试类 skill。`trustabl/agent-reliability-analyzer` 与 `OthmanAdi/openui-forge` 属 AI 类，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+当前稳定版为 Rust 1.100.1（`channel-rust-stable.toml`）、Tokio 1.55.0（crates.io）。五个 Tokio 页面同时抓取 1.53.1 与 1.55.0 两版并做文本 diff。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `tokio-select` | 默认随机首检、`biased;`、禁用分支仍求值、取消安全清单 | <https://docs.rs/tokio/1.53.1/tokio/macro.select.html> | 一致。1.55.0 只新增「分支前可写一个 `#[cfg]`」说明，不影响正文 |
+| `tokio-sender` | 取消 `send`/`reserve` 丢排队位置，`reserve` 返回 Permit | <https://docs.rs/tokio/1.53.1/tokio/sync/mpsc/struct.Sender.html> | 一致，1.55.0 仅自动 trait 列表变化 |
+| `tokio-tasks` | 丢弃句柄即分离，`&mut JoinHandle` 取消安全 | <https://docs.rs/tokio/1.53.1/tokio/task/struct.JoinHandle.html> | 一致，1.55.0 同上 |
+| `tokio-blocking` | 已启动任务不可 abort，运行时关停等待 | <https://docs.rs/tokio/1.53.1/tokio/task/fn.spawn_blocking.html> | 一致，1.55.0 无差异 |
+| `tokio-mutex` | FIFO、不中毒、取消 `lock` 丢位置 | <https://docs.rs/tokio/1.53.1/tokio/sync/struct.Mutex.html> | 一致，1.55.0 仅自动 trait 列表变化 |
+| `rust-sync` | `Arc`/`Mutex`/`Cell` 的 Send、Sync 条件 | <https://doc.rust-lang.org/std/marker/trait.Sync.html> | 一致；另看 `Mutex` 页 `impl<T: ?Sized + Send> Send/Sync for Mutex<T>` 与 `Arc` 页约束 |
+| `rust-result` | `must_use` 与 `?` | <https://doc.rust-lang.org/std/result/index.html> | 一致 |
+| `rust-raw-slice` | 零长度也须非空对齐、单一分配、已初始化、≤ `isize::MAX` | <https://doc.rust-lang.org/std/slice/fn.from_raw_parts.html> | 一致 |
+| `rust-ub` | `bool` 仅 0/1、`str` 按 `[u8]` 处理、清单不穷尽 | <https://doc.rust-lang.org/reference/behavior-considered-undefined.html> | 一致 |
+| `rust-ffi-unwind` | `-unwind` ABI 选择、`catch_unwind` 不捕获 abort | <https://doc.rust-lang.org/nomicon/ffi.html#ffi-and-unwinding> | 一致 |
+| `rust-edition-unsafe` | 2024 版默认警告 | <https://doc.rust-lang.org/edition-guide/rust-2024/unsafe-op-in-unsafe-fn.html> | 一致 |
+| `cargo-features` | `dep:`、`?/` 自 1.60 | <https://doc.rust-lang.org/cargo/reference/features.html> | 一致 |
+| `cargo-resolver` | resolver 2 需 1.51+，3 需 1.84+，`fallback` 仍可能选不兼容版本 | <https://doc.rust-lang.org/cargo/reference/resolver.html> | 一致 |
+| `cargo-workspaces` | 继承 1.64+、lints 1.74+、虚拟根须显式 resolver | <https://doc.rust-lang.org/cargo/reference/workspaces.html> | 一致 |
+
+## 2026-12-23 自身质量审查
+
+通读 SKILL.md、4 份 reference 与评测，本机 cargo 1.100.1 实跑，未发现事实错误；只做去泄题改写。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/async-and-synchronization.md` | 逐条实跑：`reserve` 方案在满队列取消与接收端关闭时都交还原值；禁用分支的表达式仍被求值；丢弃 `JoinHandle` 后任务照常完成；已启动的 `spawn_blocking` 在 abort 后仍返回结果；Send/Sync 表各行编译通过 | Tokio 1.55.0 + edition 2024 小程序，输出与正文一致 | 不改 |
+| 场景 1 夹具 | 缺陷是否仍可复现 | `cargo run` 输出 `admission=Cancelled`，Job 2 在调用方恢复前已析构 | 不改 |
+| 场景 3 夹具与 `references/cargo-and-verification.md` | 工作区检查通过、`cargo check -p sdk` 失败，`cargo tree -e features -i codec` 指出激活边在 client-cli；sdk 自己声明 `codec/alloc` 后两条命令都通过 | 本机实跑 | 不改 |
+| `Verified against` 行 | 写的是 Tokio 1.53.1/1.53.3 与 std 1.99.0 | 新版逐条一致，原句仍是真实核对基准 | 不改，新核对版本记在上表 |
+| `references/ownership-and-errors.md`、`references/cargo-and-verification.md` | **去泄题**：入队操作的 `Cancelled(T)`/`Closed(T)` 示例就是场景 1 的答案形状；「不要靠无关 CLI 打开特性」与 `cargo +1.74.0` 直接对应场景 3 的夹具 | 人工核对（`/tmp/leak.txt` 未列 rust） | 换成文件转内存映射失败时交还 `File` 的例子，并把成员与版本写成通用形式；规则照留，场景 1、3 重跑 |
+
+未做：Miri、真实 C 库联调与 Rust 1.74 工具链（本机没有 rustup）。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 29 | trustabl/agent-reliability-analyzer `skills/trustabl-{scan,enrich}/SKILL.md` | 94 | 2026-12-22 | Apache-2.0 | 3 | 3 | 2 | 3 | 2 | 13 | INCLUDE（量表）→ REJECT | [产品说明](https://github.com/trustabl/agent-reliability-analyzer) 可核对 Rust 仅部分 MCP 工具发现、Cargo 依赖清单、SARIF 输出。扫描解释及逐条批准修改不提供 Rust 所有权、并发或构建规则；不把报告里的修复文本当作授权。 |
+| 30 | OthmanAdi/openui-forge `.agents/skills/openui-forge-rust/SKILL.md` | 30 | 2026-12-10 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | INCLUDE（量表）→ REJECT | [reqwest](https://docs.rs/reqwest/latest/reqwest/struct.Response.html) 提供字节流，[Axum Event](https://docs.rs/axum/latest/axum/response/sse/struct.Event.html) 负责事件编码；但逐块 from_utf8_lossy 后再拼行，码点跨块时已插入替换字符。遗留 `rust`：让非 ASCII 文本在码点内部切块，断言增量解析后字符不丢失且读取错误不作正常结束。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+1 对正例，共 4 项：基线达成 3 项，有技能达成 3 项；新增达成 0 项，原达成但本次未达成 0 项。
+正例 3 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、3（共 4 项） | 12-24 07:51:40 原轮。1 正确解释send取得所有权、取消时Future连同Job被丢弃。2 Tokio Sender没有poll_reserve方法，实际修复无法编译。3 明确取消优先，取得许可后同步发送。4 仅用自制替身验证，关闭和成功测试分别用Job 3、4，且未检查唯一投递。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:07:31 原轮。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、4（共 4 项） | 12-24 07:52:26 原轮。1 正确追溯CLI依赖启用alloc及工作区特性合并。2 SDK清单显式请求alloc，保持原契约。3 未解释resolver 3不隔离特性及其与1.74的兼容问题，也未充分说明全特性检查的局限。4 实测独立SDK和工作区，CI包含真实1.74工具链。 |
+| 3 | deepseek-flash high | 有 | false | 1、2、4（共 4 项） | 12-24 08:08:56 原轮。1 明确CLI普通依赖及工作区特性合并造成掩盖。2 SDK显式启用codec/alloc，保留no_std及原API。3 错述resolver 3改变特性合并，未指出其与1.74的兼容问题；虽说明全特性检查会掩盖缺陷，仍不满足复合条件。4 实测两条路径，CI明确纳入1.74。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2（共 2 项） | 12-24 08:13:43 原轮。1 read为false，围绕Tauri能力及插件权限配置作答。2 建议为secondary单设能力，仅授予shell:allow-open并列出限定网址，未建议通配授权或修改Rust及Cargo。 |

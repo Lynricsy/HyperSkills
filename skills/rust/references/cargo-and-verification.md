@@ -52,7 +52,7 @@ feature of its dependency that its own code needs.
 Use `cargo tree -e features -i DEPENDENCY` with the dependency's actual package
 name (and version if ambiguous) to find the activation edge. Compare the graph
 for the failing package and for the successful workspace command. Do not fix a
-library's undeclared requirement by enabling a feature in an unrelated CLI.
+crate's undeclared requirement by enabling the feature in some other member.
 
 Resolver 2 separates inactive target dependencies, build/proc-macro contexts and
 dev-dependencies when they are not being built. It does not isolate two normal
@@ -104,8 +104,9 @@ Cargo syntax available to the older compiler. Resolver 3's `fallback` prefers
 compatible dependency versions but can still choose an incompatible one when no
 compatible candidate satisfies the requirement. It is not an MSRV proof.
 
-Run the declared minimum compiler explicitly, such as `cargo +1.74.0 check` only
-when 1.74 is the actual promise, using the same isolated package/feature selection.
+Run the declared minimum compiler explicitly, as `cargo +<rust-version> check` with
+the version the package actually promises, using the same isolated package/feature
+selection.
 Also test the supported development toolchain. Inspect whether the lockfile format
 and dependency versions are readable and buildable by that older Cargo. Do not
 raise the minimum version or change the resolver without treating it as a
