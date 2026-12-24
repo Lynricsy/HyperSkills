@@ -4,7 +4,7 @@ description: "Drives features and bug fixes test-first and reviews tests; not CI
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: task
 ---
 
@@ -53,6 +53,9 @@ appear to.
    wrapper (`./gradlew`, `./mvnw`, a repo script) over a globally installed
    tool. Never assume a default such as `npm test` — in most repositories it is
    wrong, and in some it silently runs something else.
+   Check where each command may run. If the full suite needs approval or is
+   reserved for CI, report the focused checks and the outstanding gate. A
+   local pass alone does not make the change ready to merge.
 3. A seam is a place where behaviour can be substituted without editing the code
    under test. Agree on the seam before writing the test: the seam decides what
    the test can observe.
@@ -123,7 +126,8 @@ appear to.
 - [ ] GREEN: smallest change that passes (rule 6). Any production code written
       before its test, this session and for this behaviour, is deleted rather
       than adapted — adapting it is testing after the fact.
-- [ ] Run the focused command again, then the full suite. Output must be clean:
+- [ ] Rerun the focused command, then the full suite where permitted (rule 2).
+      Output must be clean:
       a new warning or an unhandled rejection is a failure that the runner
       happened to score as a pass.
 - [ ] Cleanup refactor only, staying green (rule 7). Note any structural
@@ -132,8 +136,8 @@ appear to.
       `references/writing-good-tests.md` over what you added.
 - [ ] **Gate — RED AND GREEN ON RECORD:** for every slice you can quote the
       failing output and the passing output of the repository's own command, and
-      the full suite passes. Missing either output means the slice is unproven,
-      not done.
+      identify any outstanding suite run. Missing either output means the
+      slice is unproven; a pending required check still blocks merge.
 
 ### fix-bug
 
@@ -148,7 +152,7 @@ the `debugging` skill; come back with a reproduction.
 - [ ] Fix the cause, not the symptom: no special case for the reported input, no
       post-processing that hides it. If the cause is not where the symptom is,
       trace it back before editing.
-- [ ] Run the reproduction test, then the full suite.
+- [ ] Run the reproduction test, then the full suite where permitted (rule 2).
 - [ ] Prove the regression test (rule 13): revert only the fix, re-run, see it
       fail on its assertion, restore, re-run, see it pass. Quote both runs.
 - [ ] **Gate — REGRESSION PROVED:** the test failed before the fix, fails again
@@ -277,20 +281,18 @@ Changed: <path:line> — <what and why>
 Worked example:
 
 ```
-## checkout.test.ts
+## opening-hours.test.ts
 
-checkout.test.ts:19 - 'calculateTotal is stable': delete
-  Break: none — it compares the function to itself, so any deterministic
-  implementation passes, including a wrong one.
-  Fix: nothing to salvage. The line-item arithmetic is already covered at :14
-  once that test uses a literal.
+opening-hours.test.ts:22 - 'renders the calendar': delete
+  Break: none — it renders the calendar and asserts nothing about it, so any
+  output passes.
+  Fix: nothing to salvage. The rendered days are already covered at :8.
 
-checkout.test.ts:31 - 'has the right retry limit': rewrite
-  Break: only editing the constant, which is a decision, not a bug.
-  Fix: make the gateway fail repeatedly and assert the total number of attempts
-  and that no further attempt happens.
+opening-hours.test.ts:41 - 'shows the closing time': rewrite
+  Break: running it in another time zone, which is not a bug in the code.
+  Fix: pass the zone in and assert the printed time for one fixed instant.
 
 ## Missing
-Nothing asserts what checkout returns to the caller when the gateway rejects —
-the error contract is untested at every seam.
+Nothing asserts what is shown on the day the clocks change, where the opening
+interval is an hour shorter or longer.
 ```

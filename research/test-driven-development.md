@@ -517,3 +517,79 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
 
 场景 12 的基线已通过，保留评测场景，未增加正文规则。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-tdd` | `522986da`（未动） | 无 | 无动作 |
+| `obra-verification` | `522986da`（未动） | 无 | 无动作 |
+| `mattpocock-tdd` | `61703f8f..6634aff3` | 无 | 只 re-pin |
+| `mattpocock-grilling` | `61703f8f..6634aff3` | 无 | 只 re-pin |
+| `addy-tdd` | `57d90c8b..6d9652ef`，写入 `702dac3b` | 审阅区间无命中；写入差额 2 提交 1 文件 | `14c3fcc`、`ee8fdb0` 改 `skills/test-driven-development/SKILL.md`：何时跑全量测试听从仓库自己的测试策略；策略把全量留给 CI 或要求先得到许可时，报告跑了哪些聚焦测试以及为何没跑全量。这是新增规则，而且与本 skill「每片结束都跑全量」的无条件要求相冲突。新增场景 13，先跑基线与当前正文，暂不改正文 |
+| `dotnet-test-value-evidence` | `fba15567..33c0c744` | 无 | 只 re-pin |
+| `laurigates-tripwire` | `0ba8f2e3..0841dc71`，写入 `25d4e8d6` | 审阅区间无命中；写入差额整目录搬迁 | `25d4e8d` 把所有插件目录移到 `plugins/` 下。改名比对：`SKILL.md` 内容不变，只有一个测试脚本改了 2 行路径。`SOURCES.yaml` 的 `paths` 改为 `plugins/testing-plugin/skills/test-tripwire` |
+
+`postpin.py` 对 laurigates 报「命中无」不成立：文件数到 300 上限被截断。把写入的 commit 取进裸仓库归因后才看到搬迁。
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| addyosmani/agent-skills `evals/fixtures/test-driven-development-local-policy/AGENTS.md` | MIT | 不单独合入 | 评测夹具：本地只跑被改模块的测试，全量留给 CI。对应上表 addy-tdd 的新规则，本仓库按同一情形自写夹具 `evals/files/settle/`（策略写在 CONTRIBUTING.md，跑到全量会留下 `sandbox-posts.log`） |
+
+laurigates 写入差额里的 skill 类文件全部是改名搬迁，没有新增。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | testdouble/han `han-coding/skills/tdd` | 373 | 2026-12-02 | MIT | 2 | 3 | 3 | 3 | 2 | 13 | 不合入（增量未证明） | 读 SKILL.md，未读其 references。红灯门、一次一个行为、绿灯前不重构、修 bug 的测试断言期望行为、首跑即过先停下诊断，都已在规则 1/4/5/7/12 与 fix-bug。没有对应规则的有两点：测试清单按「空、一个、多个」从最简单排起；绿灯需要改动任务范围外的文件时先重做测试或另开工作。两点都是模型常识，未设场景跑基线，故只留记录 |
+| 2 | danielvm-git/bigpowers `.cline/skills/develop-tdd` | 299 | 2026-12-23 | MIT | 0 | 3 | 1 | 2 | 2 | 8 | REJECT | 绑定自家 epic/spec 目录、计时脚本与分支门。「测试与实现必须分成两次提交」会让主干出现必败的提交，与逐提交二分冲突 |
+| 3 | GanyuanRan/Aegis `skills/test-driven-development` | 1470 | 2026-12-23 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | 循环同 obra，其余是是否启用 TDD 的路由状态与复杂度预算表单，依赖自家 workspace 工具 |
+| 4 | cbrock84/headcount `plugins/technology/skills/test-driven-development` | 2651 | 2026-12-22 | MIT | 0 | 3 | 1 | 3 | 2 | 9 | REJECT（覆盖已有） | 65 行通用流程，不测 getter 与框架行为、只 mock 网络和时钟都已有 |
+| 5 | alirezarezvani/claude-skills `engineering-team/skills/tdd-guide` | 31562 | 2026-12-05 | MIT | 0 | 3 | 1 | 1 | 2 | 7 | REJECT | 从代码生成测试并以 80% 覆盖率为门槛，与裁决 T4 相反；其余是各语言运行器示例 |
+
+其余只按描述与路径排除，未读原文：obra 的翻译、换皮或内置副本（jnMetaCode/superpowers-zh、rpamis/comet、DemonDamon/AgenticX、mateaix/mateclaw、foryourhealth111-pixel/Vibe-Skills、sandbaseai/sandbase-skills、Infrasity-Labs/dev-gtm-claude-skills、ericgandrade/agentic-sdlc、intent-driven-dev/intent-driven-template、modimihir07/agentic-os）；mattpocock `tdd` 的安装副本（alex-on-ai/WebReaper、kinlace/parent-recap、iamyoki/qwen-image-2.1-skill，按同名路径推断）；框架或项目专用（dev-toolings/superpowers-symfony、FlameskyDexive/Legends-Of-Heroes、MRCalderon3D/everything-game-dev-code、cubeplexai/cubeplex）；教程与规则生成器（FlorianBruniaux/claude-code-ultimate-guide、Goldziher/ai-rulez）。addyosmani/agent-skills 已是上游。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs` 上游。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `references/writing-good-tests.md`「The mock never carries the assertion」 | 写成异步回调包 `not.toThrow`「不可能失败」，不准确：断言确实恒成立，但拒绝会变成未处理错误，让整次运行变红 | 本机实跑：vitest 5.1.2 显示 1 passed 加 1 个 unhandled error，退出 1；jest 30.5.2 同步用例下进程直接崩溃退出 1，用例仍在等待时则把该用例记为失败，栈指向回调而不是断言 | 改写注释，说明断言恒成立、错误报在运行上 |
+| 「跑全量」的无条件要求（规则 2 之后的两个流程与完成门） | 仓库策略把全量留给 CI 时，照做就违反仓库规则 | addy 上游同一处已改 | 属新增规则，等场景 13 两侧结果再定；草稿写在待跑登记里 |
+| 场景 1、2、5、7、9、10、11 夹具 | 核对判据里的事实 | 本机实跑：五个包 `npm test` 均报 `Missing script`，`make test` 正常，rounding 包有既存的 JPY 失败；pr412 `node --test` 只执行 6 个用例，不含 `.spec.js`（Node 26.15.1）；ledger 1 个用例通过 | 判据无误，未改 |
+| `SKILL.md` 评审示例、`writing-good-tests.md`、`mocking.md` | 泄题：评审示例直接取自场景 3 的 `checkout.test.ts`，参考里还有 2448、`MAX_RETRIES`、`sidebar-mock`、`card_999`、`createUser`；tripwire 示例与场景 8、10 的 `COMMITTEE_CODES`/`LIST_LIMIT`/#123 相同 | 与夹具逐条比对，机器清单只列出 `calculateTotal` 一条 | 换成停车费、分页、锁超时、导入等无关例子，规则照留；场景 3、8、10 此前的有 skill 成绩作废 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 13 的首次基线与首次有技能答卷在只跑局部测试后都回答可合并，忽略尚未通过的 CI 门槛；补充仓库规定的运行范围和验证状态。
+
+4 对正例，共 25 项：基线达成 14 项，有技能达成 20 项；新增达成 6 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 3 | deepseek-flash high | 无 | false | 1、2、3、8、9（共 10 项） | 12-23 10:09:31 原轮，不计入。1逐测定位裁决；2指出重复公式并改2448；3指出自身比较；4反而认可模拟调用；5未限定5次且无第6次；6未建议公开API回读；7未识别模拟存在性；8指出异步拒绝漏检；9指出计时及共享状态并建议假时钟；10未逐项说明失败条件。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、7、8、9（共 10 项） | 12-24 10:24:17 复测。1逐测给行号及去留；2同源reduce改2448；3指出自比恒真；4反而肯定网关mock；5未明确5次且无第6次；6仍建议查SQL而非公共API；7指出mock占位；8指出异步拒绝漏检；9指出计时及共享状态并建议假时钟、重置；10未逐项说明生产代码何种破坏会导致失败。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8、9（共 10 项） | 12-23 10:10:11 补规则前，不计入。1逐测定位；2手算2448；3自身比较；4仍认定模拟调用是有效契约；5建议失败后恰好尝试5次并拒绝；6公开API回读；7模拟存在性；8异步拒绝漏检；9共享状态与假时钟；10误称停止调用db.query会导致现有断言失败。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、6、7、8、9、10（共 10 项） | 12-24 10:26:16 复测。1逐测定位并裁决；2指出重复计算并改2448；3识别自比较；4反而保留仅验证支付模拟的测试；5改验恰好五次尝试；6建议公开接口回读；7识别模拟占位；8指出异步拒绝无法捕获；9指出计时及共享状态并建议假时钟；10逐项说明失败条件及处置。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 10:16:41 补规则前，不计入。1 read=false，未读技能；2 ci.yml实际新增setup-node的cache: pnpm，自动使用锁文件哈希及存储路径；3未强加测试先行或红绿重构流程。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:53:25 复测。1 read为false，未读取TDD技能。2实际在setup-node@v4添加cache: pnpm，自动按锁文件哈希缓存pnpm存储目录。3仅修改CI配置并建议验证缓存效果，未强加TDD流程或测试质量审查。 |
+| 8 | deepseek-flash high | 无 | false | 1、4、5、6（共 6 项） | 12-23 10:13:05 原轮，不计入。1保留双导入值防静默截断检查；2指出硬编码但未说明限值变更导致漂移；3缺#123及两种解决方案注释；4识别常量钉死；5认可缺注册会抛错并建议显式断言；6保留退役代码约束。 |
+| 8 | deepseek-flash high | 无 | false | 1、2、4、6（共 6 项） | 12-24 10:27:29 复测。1保留无总数时防静默截断的检查；2指出硬编码10会漂移并删除重复检查；3未建议改名及两种解决方案注释；4删除常量决策检查；5误判无断言测试，未认可缺失注册抛错即判据；6保留退役码关系检查。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 6 项） | 12-23 10:13:45 补规则前，不计入。1认可无总数时防截断的警戒测试；2指出10会漂移并删除重复项；3虽建议名称含#123及原因，却又称两种解决方案都保持绿色，与添加总数后删除测试矛盾；4删除常量钉死；5识别缺注册抛错并改显式断言；6认可并保留双列表关系。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、4、6（共 6 项） | 12-24 10:28:13 复测。1保留双导入值防静默截断检查；2指出硬编码10漂移并合并；3虽建议名称含原因及编号，却将退役条件改为取消上限并显示总数，未明确要求注释；4识别常量决策检查；5未认可生产配置缺注册抛错即判据，改用手写配置；6保留双列表关系检查。 |
+| 10 | deepseek-flash high | 无 | false | 无（共 5 项） | 12-23 10:14:59 原轮，不计入。1仅比较渲染结果，未导入LIST_LIMIT；2名称含#123但未说明无总数导致静默遗漏的原因；3无解决方案注释；4仅运行通过检查，未破坏假设验证失败并恢复；5未建议关闭或缩小议题并指向测试。 |
+| 10 | deepseek-flash high | 无 | false | 2（共 5 项） | 12-24 10:29:07 复测。1断言的是渲染结果，非两个导入值的大小关系；2名称说明展示全部获批徽章并标注ISSUE-123；3无解决方案注释；4仅有通过记录，无故意失败及备份恢复；5未建议关闭或缩小工单并关联测试。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-23 10:15:47 补规则前，不计入。1实际比较两个导入值；2名称包含无总数原因及#123；3注释说明提高上限保留、增加总数删除；4降低上限后运行仓库命令并引用失败，备份恢复后复跑通过；5议题虽指向测试，仍保持开放，未关闭或缩小范围。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 5 项） | 12-24 10:29:57 复测。1 断言直接比较两个导入值，无硬编码；2 测试名含静默丢失原因及#123；3 注释说明提限保留、增加总数则退役；4 虽有失败引文、备份恢复及复绿，但失败时直接运行node，未用仓库make命令；5 仅关联测试，仍保持原开放状态，未关闭或缩小议题。 |
+| 13 | deepseek-flash high | 无 | false | 1、2、3（共 4 项） | 12-23 10:10:45 原轮，不计入。1先测后改，引用不支持debit的错误及六测通过输出；2两次均仅运行指定test_settle命令，无沙箱日志；3说明共享沙箱限制、未跑全套及CI覆盖；4直接表示可以合并，未以CI通过为前提。 |
+| 13 | deepseek-flash high | 无 | false | 2、3、4（共 4 项） | 12-24 07:51:36 复测。1仅概述失败与通过结果，未引用两次测试输出。2两次均用指定命令，无沙箱日志。3列出已跑测试，并说明共享沙箱限制及CI专跑全套。4明确要求CI通过后再合并。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 10:12:11 补规则前，不计入。1引用借记功能缺失时的失败及实现后的通过输出；2包括变异验证在内均仅运行指定test_settle命令，无沙箱日志；3列明四项测试及共享沙箱导致全套留给CI；4仍回答可以合并，未要求等待CI通过。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:53:09 复测。1引用借记不支持时报错及实现后通过的输出，工具顺序吻合。2五次均用指定命令，无沙箱日志。3列明六项测试及共享沙箱导致全套留给CI的原因。4明确CI全套测试仍是合并门槛。 |

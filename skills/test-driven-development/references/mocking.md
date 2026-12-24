@@ -103,14 +103,14 @@ tested without patching the module system.
 
 ```typescript
 // Substitutable at the call site
-function processPayment(order, paymentClient) {
-  return paymentClient.charge(order.total);
+function sendReminder(booking, smsClient) {
+  return smsClient.send(booking.phone, reminderText(booking));
 }
 
 // Requires module patching, environment variables, and luck
-function processPayment(order) {
-  const client = new StripeClient(process.env.STRIPE_KEY);
-  return client.charge(order.total);
+function sendReminder(booking) {
+  const client = new SmsClient(process.env.SMS_KEY);
+  return client.send(booking.phone, reminderText(booking));
 }
 ```
 

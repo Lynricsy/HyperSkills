@@ -63,12 +63,11 @@ production algorithm:
 
 ```typescript
 // Tautological: the expected value is recomputed the way the code computes it
-const expected = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-expect(calculateTotal(items)).toBe(expected);
+const expected = Math.ceil(minutes / 60) * HOURLY_RATE;
+expect(parkingFee(minutes)).toBe(expected);
 
-// Independent: a total worked out once, by hand
-expect(calculateTotal([{ price: 1099, qty: 2 }, { price: 250, qty: 1 }]))
-  .toBe(2448);
+// Independent: a fee worked out once, by hand (two started hours at 3.00)
+expect(parkingFee(61)).toBe(600);
 ```
 
 Comparing a function to itself is the degenerate case, and it survives review
@@ -76,7 +75,7 @@ surprisingly often because it looks like a determinism test:
 
 ```typescript
 // Passes for every deterministic implementation, including a wrong one
-expect(calculateTotal(items)).toBe(calculateTotal(items));
+expect(cacheKey(request)).toBe(cacheKey(request));
 ```
 
 If determinism is genuinely the contract — a cache key, an id generator — assert
@@ -90,13 +89,13 @@ message wording, private structure — it fires on every redesign and sleeps
 through bugs. Test the behaviour that depends on the decision.
 
 ```typescript
-// Change detector: guards the number 5
-expect(MAX_RETRIES).toBe(5);
+// Change detector: guards the number 25
+expect(PAGE_SIZE).toBe(25);
 
-// Behaviour: guards the retry policy
-const gateway = alwaysFailingGateway();
-await expect(charge(order, gateway)).rejects.toThrow(/gateway/);
-expect(gateway.attempts).toBe(5);
+// Behaviour: guards the paging policy
+const page = await listMembers(clubWith(26));
+expect(page.members).toHaveLength(25);
+expect(page.nextCursor).toBeDefined();
 ```
 
 Snapshots are change detectors by default. A snapshot earns its place when the
@@ -112,24 +111,24 @@ waiting in an issue nobody connects to that PR. It looks like a change detector
 and is kept:
 
 ```typescript
-// The run row caps committees at LIST_LIMIT with no total beside them (#123).
-// Raising LIST_LIMIT keeps this passing. Adding a committees total beside the
-// list fixes #123 for good: delete this test then.
-it('COMMITTEE_CODES fits within LIST_LIMIT, since the run row drops the rest silently (#123)', () => {
-  expect(COMMITTEE_CODES.length).toBeLessThanOrEqual(LIST_LIMIT);
+// The nightly export takes a lock and never renews it (#57).
+// Raising LOCK_TTL_SECONDS keeps this passing. Renewing the lock while the
+// export runs fixes #57 for good: delete this test then.
+it('EXPORT_TIMEOUT_SECONDS stays under LOCK_TTL_SECONDS, since the lock is never renewed (#57)', () => {
+  expect(EXPORT_TIMEOUT_SECONDS).toBeLessThan(LOCK_TTL_SECONDS);
 });
 ```
 
 - Compare two real, imported values: a length against a cap, retired codes
-  against active ones, a copy against its source. A copied literal (`<= 10`)
+  against active ones, a copy against its source. A copied literal (`< 900`)
   stops tracking the cap the day someone changes it.
 - Put the reason and the issue in the test name; the failure line is the only
   documentation the next person is sure to read.
 - List every resolution in a comment and say what each does to the test:
   passes it, or retires it. A comment that promises a fix will turn the test
   green when it does not sends the reader in a circle.
-- Prove it can fail: break the assumption on purpose (lower the cap below the
-  length), run only that test, and see it fail on the assertion with both
+- Prove it can fail: break the assumption on purpose (swap the order of the
+  two values), run only that test, and see it fail on the assertion with both
   values in the message. Restore from a saved copy, not `git checkout --`.
 - Close or narrow the issue in the same change and point it at the test; two
   copies of the condition drift apart.
@@ -179,10 +178,10 @@ is removed. It reports on the test setup, not on the component.
 
 ```typescript
 // Asserts the mock exists
-expect(view.getByTestId('sidebar-mock')).toBeTruthy();
+expect(view.getByTestId('map-stub')).toBeTruthy();
 
 // Asserts the real component's observable behaviour
-expect(view.getByRole('navigation')).toBeVisible();
+expect(view.getByRole('img', { name: 'Route to the venue' })).toBeVisible();
 ```
 
 Call counts and arguments are worth asserting only when they are the contract
@@ -194,11 +193,13 @@ An assertion that can fail only through a crash is the same problem from the
 other side:
 
 ```typescript
-// Cannot fail: an async callback's rejection never reaches not.toThrow
-expect(async () => await checkout(cart, 'card_999')).not.toThrow();
+// The assertion holds whether importMembers resolves or rejects: calling an async
+// function never throws. A rejection escapes as an unhandled error, which the
+// runner reports for the run, not as this expectation failing
+expect(async () => await importMembers('no-header.csv')).not.toThrow();
 
 // Names the contract, and can disagree with the code
-await expect(checkout(cart, 'card_999')).rejects.toThrow(/declined/);
+await expect(importMembers('no-header.csv')).rejects.toThrow(/header row/);
 ```
 
 ## Verify through the interface, not a side channel
@@ -209,13 +210,13 @@ the caller actually uses.
 
 ```typescript
 // Side channel: passes even if the read path is broken
-await createUser({ name: 'Alice' });
-const row = await db.query('SELECT * FROM users WHERE name = ?', ['Alice']);
-expect(row).toBeDefined();
+await renameFolder(folder.id, 'Archive');
+const row = await db.query('SELECT name FROM folders WHERE id = ?', [folder.id]);
+expect(row.name).toBe('Archive');
 
 // Through the interface: proves the behaviour a caller depends on
-const user = await createUser({ name: 'Alice' });
-expect((await getUser(user.id)).name).toBe('Alice');
+await renameFolder(folder.id, 'Archive');
+expect((await getFolder(folder.id)).name).toBe('Archive');
 ```
 
 ## The mutation check
