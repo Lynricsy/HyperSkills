@@ -31,9 +31,8 @@ Traces are the part of physics that most gameplay code touches, and they are whe
 cost accumulates.
 
 - **Simple versus complex collision.** Simple collision is the default for gameplay queries;
-  complex collision traces the render geometry per triangle. Setting `bTraceComplex` on a
-  trace against a skeletal mesh, every frame, for every candidate, multiplies per-triangle
-  work by candidates by frame rate.
+  complex collision traces the render geometry per triangle. Reserve `bTraceComplex` for
+  occasional queries that need the exact surface, such as placing a decal.
 - Collision responses are configured per channel and per object type; a trace that returns
   nothing is usually a channel or response setting, not a broken trace.
 - Ignore the tracing actor and, usually, the target: a trace that starts inside the owner's

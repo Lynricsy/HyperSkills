@@ -4,7 +4,7 @@ description: "Guides Unreal Engine 5 gameplay in C++ and Blueprints: reflection,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: platform
 ---
 
@@ -20,9 +20,9 @@ network authority and replication, the Gameplay Ability System, rendering with L
 Nanite, Niagara, UMG and Slate, Chaos physics, modules and `.Build.cs`, Live Coding,
 cooking, packaging and release, and the Automation Test framework.
 
-The references use **UE 5.8** as their baseline. Epic's default documentation covers
-**UE 5.9**. Check the project's engine association or installed engine version and use
-matching documentation or source for version-sensitive guidance.
+The references use **UE 5.8** as their baseline. The current release, and Epic's default
+documentation, is **UE 5.9**. Check the project's engine association or installed engine
+version and use matching documentation or source for version-sensitive guidance.
 
 Not covered: the general C++ language, the standard library, CMake, and ownership questions
 in engine-free C++ code. Use the `cpp` skill instead of reaching for an engine idiom.
@@ -56,7 +56,8 @@ word.
 3. Use `UPROPERTY() TObjectPtr<T>` for owned UObject members (UE5). `TObjectPtr` is only
    GC-safe when it is a `UPROPERTY`, and it is what enables the GC write barrier that
    incremental garbage-collection marking needs plus cook-time dependency tracking. Raw
-   `UPROPERTY` pointers still work and buy none of that. `[official]`
+   `UPROPERTY` pointers buy none of that, and in a project that turns incremental
+   reachability on they let the collector reclaim an object still in use. `[official]`
 4. Never dereference a UObject through a `TObjectPtr` from a worker thread unless the object
    is already rooted. The documented pattern is a `TWeakObjectPtr` plus
    `TWeakObjectPtr::Pin()`, which yields a `TStrongObjectPtr` that holds the object for the
@@ -80,12 +81,12 @@ word.
    `I` for interfaces, `T` for templates, `S` for Slate widgets. `[official]`
 10. `Transient` means never saved and zero-filled at load. Combining it with `EditAnywhere`
     throws away every value a designer sets, with no warning anywhere. `[official]`
-11. Marking a property `Replicated` or `ReplicatedUsing` is half a contract. The property
-    must also be registered in `GetLifetimeReplicatedProps` (`DOREPLIFETIME`, or
-    `DOREPLIFETIME_CONDITION` with a condition), and the owning actor needs `bReplicates`
-    while a replicating component needs `SetIsReplicatedByDefault` in its constructor or
-    `SetIsReplicated` at runtime. Miss any one and the value never leaves the server.
-    `[official]`
+11. Marking a property `Replicated` or `ReplicatedUsing` is not enough: the owning actor needs
+    `bReplicates`, and a replicating component needs `SetIsReplicatedByDefault` in its
+    constructor or `SetIsReplicated` at runtime. Up to UE 5.5 a property missing from
+    `GetLifetimeReplicatedProps` never leaves the server; from 5.6 it replicates with default
+    settings. Register it with a `DOREPLIFETIME*` macro anyway when it needs a condition,
+    `REPNOTIFY_Always` or push model. `[official]`
 12. Replicated state changes on the authority only. A client write is local, gets
     overwritten by the next update from the server, and — when it drives gameplay — is a
     cheat surface. Hand-calling an `OnRep_` function fabricates a replication event the
@@ -102,7 +103,7 @@ word.
     whole point of a trust-and-verify boundary. `[official]`
 16. A RepNotify fires only when the value changes unless the property is registered with
     `DOREPLIFETIME_CONDITION_NOTIFY(..., REPNOTIFY_Always)`, and in Blueprint — unlike C++ —
-    a `Set` node on a replicated property calls the RepNotify locally. Assuming C++
+    a `Set` node calls a Blueprint-defined RepNotify locally. Assuming C++
     semantics in Blueprint, or `Always` semantics by default, produces state that is right
     on the wire and wrong on screen. `[official]`
 17. Ticking is a budget, not a default. Leave `bCanEverTick` false unless the work really is
@@ -246,7 +247,7 @@ word.
 | Replication | Any multiplayer work: authority, properties, RPCs, components, bandwidth | `references/unreal-replication.md` |
 | Gameplay Ability System | Deciding whether to adopt GAS; attributes, effects, cues, prediction | `references/unreal-gas.md` |
 | Enhanced Input | Binding input; mapping contexts, triggers, modifiers, priorities | `references/unreal-input.md` |
-| Rendering and VFX | Lumen, Nanite, material and mesh limits, Niagara cost | `references/unreal-rendering.md` |
+| Rendering and VFX | Lumen, Nanite, material and mesh limits, Substrate default and migration, Niagara cost | `references/unreal-rendering.md` |
 | UI | UMG widgets, update strategy, Slate, per-frame UI cost | `references/unreal-ui.md` |
 | Physics | Chaos, collision queries, sub-stepping, networked physics | `references/unreal-physics.md` |
 | Modules, build and tests | `.Build.cs`, plugins, Live Coding, cooking, packaging, automation tests, profiling | `references/unreal-build.md` |
@@ -257,19 +258,15 @@ For `review` and any other report on existing code, group findings by file, orde
 severity, with no preamble:
 
 ```
-Source/ArenaGame/Public/ArenaPickup.h
-  L20 blocking - raw UArenaPickupData* member with no UPROPERTY. The collector cannot see
-       it and will not null it, so it dangles after the next collection - the "crashes a
-       few seconds after spawn" signature.
-       before: UArenaPickupData* CachedData = nullptr;
-       after:  UPROPERTY() TObjectPtr<UArenaPickupData> CachedData;
-  L29 important - EditAnywhere with Transient discards every value a designer sets, because
-       Transient properties are never saved and are zero-filled at load.
+Source/Harbor/Private/CraneOperator.cpp
+  L47 blocking - the hoist timer is never cleared, so it can fire after the crane is gone
+       and touch a destroyed cable component (UE 5.8).
+       before: Super::EndPlay(Reason);
+       after:  GetWorldTimerManager().ClearTimer(HoistTimer); Super::EndPlay(Reason);
+  L63 minor - TideOffset is written and never read.
 
-Source/ArenaGame/Private/HealthComponent.cpp
-  L20 blocking - Health is written on a machine with no authority; the next server update
-       overwrites it and the value is a cheat surface in the meantime.
-  ✓ OnRep_Health only reads replicated state, so it is safe on clients.
+Source/Harbor/Public/BerthSchedule.h
+  ✓ BerthId is EditDefaultsOnly, so a placed instance cannot drift from its class.
 ```
 
 Severities: `blocking` (does not compile or link, crashes, corrupts state, breaks
@@ -286,10 +283,16 @@ frequently absent from CI and from review machines. Commands referenced by the w
 
 ```bash
 # Windows paths shown; on Linux and macOS use RunUAT.sh and UnrealEditor
-Engine/Build/BatchFiles/RunUAT.bat BuildCookRun -project=MyProject.uproject -clientconfig=Shipping
-UnrealEditor-cmd.exe MyProject.uproject -run=cook -targetplatform=Windows
-UnrealEditor-cmd.exe MyProject.uproject -ExecCmds="Automation RunTests Project.Functional" -unattended -nopause
+Engine/Build/BatchFiles/RunUAT.bat BuildCookRun -project=<abs path>/MyProject.uproject \
+  -platform=Win64 -clientconfig=Shipping -build -cook -stage -package
+UnrealEditor-Cmd.exe <abs path>/MyProject.uproject -run=cook -targetplatform=Windows
+# without ;Quit the editor stays open and the job hangs
+UnrealEditor-Cmd.exe <abs path>/MyProject.uproject -unattended -nullrhi \
+  -ExecCmds="Automation RunTest Project.Functional;Quit" -ReportExportPath="<dir>"
 ```
+
+Each `BuildCookRun` stage runs only when its flag is passed. Drop `-nullrhi` for tests that
+need rendering, such as screenshot comparison.
 
 In-editor: `Ctrl+Alt+F11` triggers a Live Coding build, `Window > Test Automation` runs the
 automation suite once a testing plugin is enabled and the editor restarted, and

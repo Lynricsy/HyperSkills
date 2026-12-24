@@ -49,15 +49,15 @@ of this, and nothing warns you.
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "ArenaPickup.generated.h"   // generated header include
+#include "TideGauge.generated.h"     // generated header include
 
 UCLASS(Blueprintable)
-class ARENAGAME_API AArenaPickup : public AActor
+class HARBOR_API ATideGauge : public AActor
 {
     GENERATED_BODY()                 // very first thing in the class body
 
 public:
-    AArenaPickup();
+    ATideGauge();
 };
 ```
 
@@ -94,8 +94,8 @@ Actors and components are usually the exception to the "you must hold a `UPROPER
 an actor is referenced by the level that owns it, and a component by its actor. Data objects,
 data assets and helper UObjects are not, and they are where lifetime bugs live.
 
-Tuning lives in *Project Settings > Engine - Garbage Collection*. Two settings change
-behaviour rather than speed:
+Tuning lives in *Project Settings > Engine - Garbage Collection*. Three settings are worth
+knowing because they change behaviour or hitching:
 
 - **Clusters** (on by default) group related objects so reachability treats the cluster as one
   object. The cluster is also unhashed and destroyed in one frame, so a large cluster trades
@@ -107,7 +107,11 @@ behaviour rather than speed:
   reduces the amount reclaimed per pass, which is the lever against hitches.
 
 `TObjectPtr` members additionally enable the GC write barrier that incremental marking
-requires, which is why UE5 code uses them instead of raw `UPROPERTY` pointers.
+requires, which is why UE5 code uses them instead of raw `UPROPERTY` pointers. Incremental
+reachability analysis is experimental and opt-in through console variables. Before enabling
+it, convert **every** `UPROPERTY` object pointer in the project to `TObjectPtr`: assigning a
+raw one during a collection is invisible to the barrier, and the object can be reclaimed while
+still in use.
 
 ## Choosing a pointer type
 
@@ -187,7 +191,7 @@ Data->MarkAsGarbage();       // other UObjects; collected on a later pass
 | `Config` / `GlobalConfig` | Value read from and written to an `.ini`; cannot be given a value in default properties; implies `BlueprintReadOnly` |
 | `EditDefaultsOnly` / `EditInstanceOnly` | Restricts editing to the archetype or to placed instances — the usual fix when designers edit the wrong copy |
 | `BlueprintReadOnly` | Incompatible with `BlueprintReadWrite`; the pair is a UHT error, not a precedence rule |
-| `Replicated` / `ReplicatedUsing` | Declares intent only; the property must still be registered in `GetLifetimeReplicatedProps` |
+| `Replicated` / `ReplicatedUsing` | Declares intent only; the actor and component must replicate too, and before UE 5.6 the property must be registered in `GetLifetimeReplicatedProps` |
 | `BlueprintGetter` / `BlueprintSetter` | A `BlueprintGetter` without `BlueprintSetter` or `BlueprintReadWrite` is implicitly read-only; a `BlueprintSetter` implies `BlueprintReadWrite` and its mutator must live in the same class |
 
 ## UFUNCTION exposure and its costs

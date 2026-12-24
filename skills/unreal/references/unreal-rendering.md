@@ -1,4 +1,4 @@
-# Rendering and VFX: Lumen, Nanite, Niagara (UE 5.8)
+# Rendering and VFX: Lumen, Nanite, Substrate, Niagara (UE 5.8)
 
 Verified against: Unreal Engine 5.8 documentation. Every claim here is `[official]`; nothing
 in this file was checked against a running engine, and no numbers here were measured on this
@@ -13,16 +13,17 @@ machine.
 - [Nanite: what it is for](#nanite-what-it-is-for)
 - [Nanite: unsupported and limited](#nanite-unsupported-and-limited)
 - [Nanite and ray tracing](#nanite-and-ray-tracing)
+- [Substrate: default and migration](#substrate-default-and-migration)
 - [Niagara](#niagara)
 - [Review checklist](#review-checklist)
 
 ## What these systems trade
 
-Lumen replaces baked lightmaps with real-time global illumination and reflections; Nanite
-replaces manual LOD chains with virtualized geometry. Both are defaults for new UE5 projects
-and both have categorical limits — material blend modes, light mobility, platform features —
-that cannot be tuned away. Diagnosing "the scene is dark" or "my material reverted" starts
-with those categories, not with the quality sliders.
+Lumen replaces baked lightmaps with real-time global illumination and reflections, and is on
+in new projects; Nanite replaces manual LOD chains with virtualized geometry and is enabled
+per mesh. Both have categorical limits — material blend modes, light mobility, platform
+features — that cannot be tuned away. Diagnosing "the scene is dark" or "my material
+reverted" starts with those categories, not with the quality sliders.
 
 ## Lumen: enabling and its hard rules
 
@@ -50,7 +51,7 @@ with those categories, not with the quality sliders.
 |---|---|
 | Use Hardware Ray Tracing when available | Higher quality where the GPU, RHI and OS support it, falling back to Software Ray Tracing otherwise. **Significant scene update cost above roughly 100,000 instances** |
 | Ray Lighting Mode (Surface Cache vs Hit Lighting) | Surface Cache is the default and the fast path; Hit Lighting computes lighting at the hit point for higher-quality reflections |
-| Software Ray Tracing Mode (Detail vs Global Tracing) | Detail Tracing traces per-mesh distance fields for quality; Global Tracing uses the lower-detail global distance field for speed |
+| Software Ray Tracing Mode (Detail vs Global Tracing) | Detail Tracing traces per-mesh distance fields for quality; Global Tracing uses the lower-detail global distance field for speed. Detail Tracing is a deprecated path since UE 5.7: for quality beyond Global Tracing use hardware ray tracing |
 | Final Gather Quality | Less noise, more GPU |
 | Max Trace Distance | Too small leaks light into enclosed spaces such as caves; large values cost GPU |
 | Lumen Scene Detail / Minimum Detail Size / View Distance | Represent smaller objects and further geometry at proportional GPU cost |
@@ -106,6 +107,21 @@ Mesh**, whose fidelity is controlled by Fallback Relative Error in the Static Me
 Native ray tracing of Nanite meshes is experimental behind `r.RayTracing.Nanite.Mode 1`, which
 keeps full detail at much lower GPU memory than a zero-error fallback. A ray-traced reflection
 that does not match the rasterized silhouette is the fallback mesh, not a bug.
+
+## Substrate: default and migration
+
+- Substrate is on by default only in projects **created** in UE 5.7 or later. An existing
+  project upgraded to those versions stays on the non-Substrate path until *Project Settings >
+  Rendering > Substrate materials* is enabled and the editor restarted.
+- Enabling it does not rewrite assets: existing materials keep their non-Substrate root node
+  and are converted at compile time, so they need no rebuild or resave.
+- The explicit **Convert to Substrate** action on a root node is permanent, and the converted
+  material renders black in a project with Substrate disabled. Convert only the materials
+  that need slab features.
+- Choose the GBuffer format deliberately. **Blendable** is the default for new projects (some
+  templates use Adaptive): performance on par with the non-Substrate path, limited feature
+  set. **Adaptive** allows the full feature set, costs more GPU and cook time, and forces
+  DBuffer decals. Compare the look and frame cost of both on a branch before committing.
 
 ## Niagara
 

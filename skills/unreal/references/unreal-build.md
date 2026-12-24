@@ -1,7 +1,7 @@
 # Modules, build, packaging and tests (UE 5.8)
 
-Verified against: Unreal Engine 5.8 documentation. Every claim here is `[official]`; nothing
-in this file was checked against a running engine.
+Verified against: Unreal Engine 5.8 documentation. Every claim here is `[official]` unless
+marked otherwise; nothing in this file was checked against a running engine.
 
 ## Contents
 
@@ -39,23 +39,22 @@ unresolved external symbol rather than as "module not found".
 ```csharp
 using UnrealBuildTool;
 
-public class ArenaGame : ModuleRules
+public class Harbor : ModuleRules
 {
-    public ArenaGame(ReadOnlyTargetRules Target) : base(Target)
+    public Harbor(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
         // Used in this module's public headers -> propagates to dependents
         PublicDependencyModuleNames.AddRange(new string[]
         {
-            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput"
+            "Core", "CoreUObject", "Engine", "AIModule"
         });
 
         // Used only in .cpp files -> cheaper for everyone downstream
         PrivateDependencyModuleNames.AddRange(new string[]
         {
-            "UMG", "Slate", "SlateCore", "Niagara",
-            "GameplayAbilities", "GameplayTags", "GameplayTasks"
+            "NavigationSystem", "Json", "HTTP"
         });
     }
 }
@@ -75,8 +74,8 @@ public class ArenaGame : ModuleRules
 ```json
 {
     "Modules": [
-        { "Name": "ArenaGame", "Type": "Runtime", "LoadingPhase": "Default" },
-        { "Name": "ArenaGameEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
+        { "Name": "Harbor", "Type": "Runtime", "LoadingPhase": "Default" },
+        { "Name": "HarborEditor", "Type": "Editor", "LoadingPhase": "PostEngineInit" }
     ]
 }
 ```
@@ -137,9 +136,13 @@ device), **Run**.
 
 ```bash
 # Windows; use RunUAT.sh on Linux and macOS
-Engine/Build/BatchFiles/RunUAT.bat BuildCookRun -project=MyProject.uproject -clientconfig=Shipping
-UnrealEditor-cmd.exe MyProject.uproject -run=cook -targetplatform=Windows
+Engine/Build/BatchFiles/RunUAT.bat BuildCookRun -project=<abs path>/MyProject.uproject \
+  -platform=Win64 -clientconfig=Shipping -build -cook -stage -package
+UnrealEditor-Cmd.exe <abs path>/MyProject.uproject -run=cook -targetplatform=Windows
 ```
+
+Each stage runs only when its flag is passed, so a command with just `-project` and
+`-clientconfig` cooks and stages nothing. `[community]`
 
 Cooking converts source formats (PNG, WAV) into platform formats, which on some platforms are
 proprietary and readable only there. Two modes:
@@ -186,6 +189,18 @@ Epic's own design guidelines, which are also the review criteria for a test:
 - Assume the previous run left a bad state, and clean up *before* the test starts.
 - A Smoke test is a speed promise: it must complete within one second, and only unit tests or
   fast feature tests should be marked Smoke.
+
+From a script, end the command list with `Quit`; without it the editor stays open after the
+last test and the job hangs:
+
+```bash
+UnrealEditor-Cmd.exe <abs path>/MyProject.uproject -unattended -nullrhi \
+  -ExecCmds="Automation RunTest Harbor.Berths;Quit" -ReportExportPath="<dir>"
+```
+
+`RunTest A+B` runs several tests, `RunTest Group:MyGroup` runs a configured group, and
+`-ReportExportPath` writes the results as JSON plus HTML for the job to read. `-nullrhi`
+renders nothing, so leave it off for screenshot tests. `[community]`
 
 Tests can live in plugins, which lets you enable them individually and keep their content out
 of the project's `Content` folder. Automation test plugins must be enabled in

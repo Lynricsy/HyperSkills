@@ -42,8 +42,10 @@ or Tick events.**
 - A per-frame `SetText` with a freshly formatted string pays layout invalidation plus string
   and `FText` allocation on every frame, for a label a player reads once a second.
 
-The decision rule the documentation gives: few values changing frequently → a binding is
-defensible; several values changing at specific times → events.
+Epic's pages differ on how strict to be. The UMG best-practices page accepts a binding for a
+few values that change frequently; the optimization page says never to use raw attribute
+binding, because it polls every frame. Default to events and treat a binding as an exception
+to justify.
 
 ## Resolution and scale
 
@@ -69,6 +71,9 @@ Render Transforms are for temporary transforms — animating a pulse, a nudge, a
 are not computed as part of layout, so using one for a permanent size change produces a widget
 that does not scale correctly for other resolutions. To change a widget's size permanently,
 wrap it in a Scale Box, which performs layout scale.
+
+Temporary does not mean free. When invalidation caching is in use, a Sequencer animation of a
+render transform invalidates layout on every frame it runs, so mark such widgets Volatile.
 
 ## Art for UI
 
@@ -98,7 +103,7 @@ right-clicking a widget in the Hierarchy wraps or replaces it without re-parenti
 
 ```cpp
 // In an owning PlayerController or HUD, not in every actor that wants to show something
-if (UUserWidget* Widget = CreateWidget<UUserWidget>(PlayerController, ThreatWidgetClass))
+if (UUserWidget* Widget = CreateWidget<UUserWidget>(PlayerController, TideTableClass))
 {
     Widget->AddToViewport();
 }

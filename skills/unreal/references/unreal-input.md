@@ -52,15 +52,15 @@ gave up" it is `Canceled`.
 ## Binding in C++
 
 ```cpp
-void AArenaCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+void ATugboatPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
 
     if (UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(PlayerInputComponent))
     {
         // Any ETriggerEvent value can be bound, not just Triggered
-        Input->BindAction(AimInputAction, ETriggerEvent::Triggered, this, &AArenaCharacter::OnAim);
-        Input->BindAction(MoveInputAction, ETriggerEvent::Triggered, this, &AArenaCharacter::OnMove);
+        Input->BindAction(HornAction, ETriggerEvent::Started, this, &ATugboatPawn::OnHorn);
+        Input->BindAction(ThrottleAction, ETriggerEvent::Triggered, this, &ATugboatPawn::OnThrottle);
     }
 }
 ```

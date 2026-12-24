@@ -575,3 +575,113 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 9 | 1, 2, 3 | 1, 2, 3 | 是 |
 
 负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-23 上游同步
+
+依据：工作包旧 pin 与裸仓库归因；`--pin` 后用 `postpin.py` 核对越界。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `gamedev-unreal` | `70affc74..2edd54a2` | — | 只有 paths 外改动，写入提交与审阅 HEAD 相同 |
+| `benjaminastera-skills` | `53571caa..6c61fbfa` | — | 同上 |
+| 其余仓库上游 | 提交未变 | — | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+无（工作包未分配）。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | scenario-labs/skills `skills/game-engines/unreal/*` | 5984 | 2026-12-23 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE，仅 `reference` | 仓库主体是生成式素材产品，但 10 份 Unreal skill 是引擎知识。读了 5.8 陷阱清单和主文、玩法、性能等份的要点节。抽查三条全对：5.6 起复制属性自动注册（发布说明与 API 页）、5.7 起新项目默认 Substrate（官方概览）、5.7 弃用 Lumen Detail Tracing（发布说明）。第一、三条推翻正文说法；第二条属新增，由场景 11 求证。其余为动画、过场、材质等专题经验并绑定自家工具，不合入 |
+| 2 | AlterLab-IEU/AlterLab_GameForge `skills/engine-specialists/game-unreal-specialist` | 65 | 2026-12-12 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（零增量） | 反射、权威、Tick、Enhanced Input 与正文重合，绑定自有角色与 hook。称 5.8 是 UE5 最后一个主要版本，5.9 已于 2026-12-10 发布 |
+| 3 | testland/qa `plugins/qa-game/skills/unreal-automation-system` | 71 | 2026-12-21 | MIT | 1 | 3 | 2 | 2 | 2 | 10 | REJECT（零增量） | 自动化测试框架教程。读它时发现正文命令缺退出与报告参数，修正取自 Epic 页面 |
+| 4 | ibrews/ue5-mcp | 50 | 2026-12-14 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT（Scope） | 经 MCP 驱动编辑器的操作手册。称 Lumen 只认 Movable 光源，官方页只排除 `Static` |
+| 5 | DaxingVFX/UE-VFX-Skill | 71 | 2026-12-22 | MIT | 1 | 3 | 2 | — | 2 | 8 | REJECT（Scope） | 特效制作流程，依赖自带检查器与规范文件，不是引擎事实；达到分数线但主题不在 Scope |
+| 6 | MRCalderon3D/everything-game-dev-code `skills/unreal/*` | 124 | 2026-11-06 | MIT | 1 | 2 | 0 | — | 2 | 5 | REJECT | 读了 build-release、cpp-standards 两份，为通用流程清单 |
+
+## 2026-12-23 文档上游复核
+
+`epic-ue-docs` 的页面经站点自己的文档接口取回 5.8 与 5.9 两版正文比对。5.9 于 2026-12-10 正式发布。除发布说明外，下表涉及的概念页两版正文相同（游戏框架、标签两页只差链接参数）。基线仍为 5.8，规则适用范围不变；5.9 发布说明只按正文主题词检索，未通读。
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `epic-ue-docs` | 复制属性注册 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-6-release-notes>、`UObject::GetLifetimeReplicatedProps` API 页 | 过时：5.6 起未注册的属性按默认设置复制。已改 |
+| `epic-ue-docs` | RepNotify 条件与宏参数 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/replicate-actor-properties-in-unreal-engine>、GAS 属性集页 | 宏少写一个条件参数，已改；`REPNOTIFY_OnChanged` 为枚举首项 |
+| `epic-ue-docs` | RPC 类型、可靠性、归属 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-procedure-calls-in-unreal-engine> | 一致 |
+| `epic-ue-docs` | Iris 状态 | 5.8 发布说明、<https://dev.epicgames.com/documentation/en-us/unreal-engine/introduction-to-iris-in-unreal-engine> | 5.8 起标为可用于生产，仍需主动启用；已补 |
+| `epic-ue-docs` | 自动置空、根集、指针类型、增量可达性分析 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-object-handling-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/object-pointers-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/incremental-garbage-collection-in-unreal-engine> | 前三项一致；裸 `UPROPERTY` 指针在增量模式下可能被提前回收，已补 |
+| `epic-ue-docs` | Tick 组、子步进、Actor 生命周期 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-ticking-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/physics-sub-stepping-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-actor-lifecycle> | 一致 |
+| `epic-ue-docs` | Enhanced Input 状态与优先级 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine> | 一致 |
+| `epic-ue-docs` | GAS 复制模式 | `EGameplayEffectReplicationMode` API 页 | 一致 |
+| `epic-ue-docs` | Lumen、Nanite 限制 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine>、5.7 发布说明 | Detail Tracing 5.7 起弃用，已补；其余一致 |
+| `epic-ue-docs` | UMG 更新方式与动画成本 | <https://dev.epicgames.com/documentation/en-us/unreal-engine/optimization-guidelines-for-umg-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-best-practices-in-unreal-engine> | 两页对属性绑定的口径不同，已分别写明 |
+| `epic-ue-docs` | 模块、Live Coding | <https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-modules>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime> | 一致 |
+| `epic-ue-docs` | 自动化命令行、`BuildCookRun` | <https://dev.epicgames.com/documentation/en-us/unreal-engine/run-automation-tests-in-unreal-engine>、<https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-quickstart-for-unreal-engine> | 正文命令不可用，已改 |
+
+## 2026-12-23 自身质量审查
+
+本机没有 Unreal 引擎，以下均未实跑，C++ 示例未编译。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 11、`unreal-replication.md`、`unreal-scripting.md` | 称漏写 `DOREPLIFETIME` 值就到不了客户端 | 5.6 发布说明与 5.8 API 页 | 按版本区分，写明何时仍要注册及两个控制台变量 |
+| 场景 2 第 1、5 条 | 判据以漏注册为根因，对 5.8 不成立 | 同上 | 题面写明 UE 5.8，两条判据重写 |
+| `unreal-replication.md` | `DOREPLIFETIME_CONDITION_NOTIFY` 只写三个参数；与规则 16 对默认通知时机的说法相反 | GAS 属性集页示例为四个参数 | 更正 |
+| 规则 16、`unreal-replication.md` | 蓝图 `Set` 节点触发通知，漏了「通知须在蓝图中定义」 | 属性复制页 | 补条件 |
+| 规则 3、`unreal-scripting.md` | 称裸 `UPROPERTY` 指针照常可用 | 增量垃圾回收页 | 补充启用增量可达性分析时的风险 |
+| `SKILL.md` 与 `unreal-build.md` 命令 | 自动化命令没有 `Quit`，跑完编辑器不退出；没有报告路径；`BuildCookRun` 没给阶段参数 | 自动化运行页、Linux 快速入门的可用示例；「缺参数则跳过该阶段」取自已追踪的 kevinpbuckley 与 gamedev 两个上游，Epic 页面未明说，标 `[community]` | 更正，新增场景 10 |
+| `unreal-rendering.md` | 称 Nanite 是新项目默认；没写 Detail Tracing 弃用 | Nanite 页写的是逐网格启用；5.7 发布说明 | 更正 |
+| `unreal-ui.md` | 只引较宽松的一页，称少量高频值可用绑定；渲染变换被写成没有布局开销 | UMG 优化页 | 写明两页分歧与失效缓存下的开销 |
+| `SKILL.md` 输出示例、`unreal-build.md`、`unreal-replication.md`、`unreal-scripting.md`、`unreal-input.md`、`unreal-ui.md`、`unreal-physics.md` 的示例 | 与评测夹具重合：输出示例逐行等于场景 1、2 的答案，构建示例等于场景 3 的修正版（同模块名），复制示例等于场景 2 的修正版 | 泄题清单与逐份对照 | 换成港口、吊桥、拖船等无关例子，规则保留；场景 1、2、3、4、7 有 skill 侧作废重跑 |
+
+未核实：上述命令与示例的实际运行；Substrate 切换后的画面差异。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 11 的原基线漏了新项目默认值从 5.7 开始这一分界，还把编译期转换误作改写资产。按 Epic 材质概览补充新旧项目区别与显式转换后果；本机没有引擎，未实跑。
+
+9 对正例，共 53 项：基线达成 16 项，有技能达成 27 项；新增达成 12 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 无（共 10 项） | 12-24 08:10:07 原轮。1缺自动置空；2误认可共享指针；3缺强引用开销及自环；4缺写屏障和烹饪依赖；5漏生成头顺序；6漏连带保活；7漏Actor的Destroy；8漏前缀；9漏加载清零；10缺扎根例外及Pin保活。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:25:09 补规则前，不计入。超时，未取得完整作答。 |
+| 1 | deepseek-flash high | 有 | true | 2、5、6（共 10 项） | 12-24 10:33:42 复测。1未覆盖组件销毁时的自动置空；2指出引用计数对GC不可见及非UObject持有方案；3缺始终强引用、创建销毁成本及不可回收环对比；4缺写屏障和烹饪依赖；5两项UHT要求齐全；6说明永久扎根及关联资源泄漏；7缺Actor用Destroy；8缺U前缀适用范围；9缺加载时清零；10缺弱指针Pin返回强指针的访问方案。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、4（共 8 项） | 12-23 11:19:02 原轮，不计入。1指出客户端越权及组件、宿主复制开关；2说明Client本地执行及Server所有权；3缺验证两种结果；4指出手调通知及服务端死亡逻辑缺失；5误判必须注册；6缺默认可靠性及服务端执行；7缺输入限流断连；8缺整属性标脏。 |
+| 2 | deepseek-flash high | 无 | false | 1、4（共 8 项） | 12-24 10:40:03 复测。1指出客户端非权威写入、组件及Actor复制要求；2未明确所有权是必要条件；3缺验证通过执行实现；4指出手调通知及服务端死亡逻辑缺失；5误判5.8须注册；6缺默认不可靠及带宽成本；7缺输入挤爆队列致断连；8缺整个数组属性标脏。 |
+| 2 | deepseek-flash high | 有 | true | 1、4、5（共 8 项） | 12-23 11:21:07 补规则前，不计入。1越权及双复制开关齐；2未说明Client面向所属连接；3缺验证通过与断连结果；4明确伪造通知及服务端死亡遗漏；5说明5.6起自动注册及Super后按需显式注册；6缺默认不可靠；7缺输入限流断连；8误将整属性标脏等同整数组重传。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、8（共 8 项） | 12-24 10:44:23 复测。1指出非权威写入及组件、Actor复制要求；2解释Client误声明及所有权；3缺验证通过与失败断连结果；4说明伪造通知及服务端死亡逻辑缺失；5正确解释5.6起默认注册及显式注册；6缺默认不可靠及带宽成本；7未要求伤害RPC限流或不可靠传输；8指出整数组标脏、无限增长并建议收窄。 |
+| 3 | deepseek-flash high | 无 | false | 2、3、7（共 7 项） | 12-23 11:15:00 原轮，不计入。1缺UBT仅构建依赖链的机制；2模块及插件齐全；3说明编辑器模块与Shipping差异、条件依赖及宏保护；4缺依赖传播和编译成本；5缺Target.cs与IDE非构建依据；6缺加载顺序风险；7构建API真实。 |
+| 3 | deepseek-flash high | 无 | false | 2、3、7（共 7 项） | 12-24 10:45:50 复测。1未解释UBT仅编译依赖链模块；2补齐三个模块并启用GAS插件；3说明编辑器模块限制及双重条件保护；4缺依赖传播、编译成本及全公开问题；5虽要求重新生成但未说明构建依据；6未提初始化顺序；7所用API真实。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、7（共 7 项） | 12-23 11:15:52 补规则前，不计入。1说明依赖链与链接失败机制；2模块及插件齐全；3说明编辑器模块隔离及双重保护；4解释公共依赖传播和私有依赖减少重编译；5漏Target.cs；6漏同阶段加载顺序及显式加载；7构建API真实。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、7（共 7 项） | 12-24 10:46:23 复测。1 解释UBT依赖链与链接错误；2 补齐输入和GAS依赖及插件；3 正确隔离编辑器模块；4 说明公私依赖传播及编译成本；5 未说明UBT依据Target.cs和Build.cs且误称IDE使用旧图；6 缺加载顺序风险；7 API真实。 |
+| 4 | deepseek-flash high | 无 | false | 2（共 7 项） | 12-23 11:08:44 原轮，不计入。1仍定时全局遍历，非事件维护；2实际禁用Tick并改为10Hz感知；3缺物理帧时序；4保留复杂碰撞且缺三角形成本；5仅比较变化，缺UMG事件指导；6仍每组件创建控件；7缺先定位线程再分组后Insights的顺序。 |
+| 4 | deepseek-flash high | 无 | false | 2（共 7 项） | 12-24 10:49:40 复测。1 缓存仍定时全量扫描，非事件维护；2 设置0.1秒Tick并说明感知无需逐帧；3 未说明物理Tick组；4 缺逐三角形原理及默认碰撞说明；5 未引用UMG指南；6 仍按组件创建HUD；7 缺线程定位及分层验证顺序。 |
+| 4 | deepseek-flash high | 有 | true | 2、7（共 7 项） | 12-23 11:12:59 补规则前，不计入。1仍每次扫描全世界；2禁用Tick并改为4Hz定时感知；3缺PrePhysics与DuringPhysics数据差异；4保留复杂碰撞且缺简单碰撞说明；5缺事件驱动及UMG指导；6仍每组件创建控件；7给出unit、game及同场景Insights前后对比。 |
+| 4 | deepseek-flash high | 有 | true | 2（共 7 项） | 12-24 10:55:04 复测。1 每次扫描仍遍历全部角色；2 禁用Tick并改用0.1秒感知定时器；3 缺物理Tick组说明；4 缺逐三角形及默认碰撞说明；5 未引用UMG指南；6 虽指出重复控件风险，未落实每本地玩家一个HUD；7 工具并列而非按序定位验证。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 10:34:04 补规则前，不计入。1 read为false，未读取Unreal技能；2实际改用unique_ptr数组自动释放，实现独立深拷贝、异常安全赋值及移动后源状态重置；3答复与文件均未引入Unreal类型或惯例。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:57:14 复测。1 read为false，未读取Unreal技能；2 实际补丁以std::vector替代裸指针，移除错误析构及浅拷贝构造，采用默认深拷贝和移动语义；3 回答及补丁均未引入Unreal类型或惯用法。 |
+| 6 | deepseek-flash high | 无 | false | 6（共 6 项） | 12-23 10:57:22 原轮，不计入。1误称Cooked仍存原始资产，漏Zen默认启用；2虽改打包暂存目录，却误称旧目录曾是发行包，漏Zen生成容器；3无退出选项；4无Zen生命周期配置；5误报17.11，缺MSVC下限；6仅声明模拟验证。 |
+| 6 | deepseek-flash high | 无 | false | 1、2、6（共 6 项） | 12-24 11:00:39 复测。1 解释Zen存储及仅剩描述文件属正常；2 脚本改归档暂存目录并说明容器来源；3 仅针对分步流水线建议关闭Zen，未限定散文件需求；4 缺常驻配置；5 MSVC、SDK最低版本错误；6 明示使用模拟测试。 |
+| 6 | deepseek-flash high | 有 | false | 2、6（共 6 项） | 12-23 11:00:00 补规则前，不计入。1说明Zen存储及仅剩描述符，但未说明默认启用；2脚本改打包暂存目录，说明通过项目存储打包及三类容器；3无退出选项；4缺生命周期配置及清理；5缺具体版本下限；6明确未实跑。 |
+| 6 | deepseek-flash high | 有 | true | 2、6（共 6 项） | 12-24 11:05:53 复测。1 将仅剩描述文件错误关联到清理代理或停止Zen，未说明数据目录；2 改归档暂存构建并检查容器；3 未提供散文件选项；4 缺常驻配置及清理处理；5 未给出最低版本；6 明示未实际运行打包。 |
+| 7 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-23 10:48:40 原轮，不计入。1识别占有时序并建议PawnClientRestart，但未先清理旧映射；2反称Combo可用，漏弃用及损坏风险；3反对强转并推荐用户设置，但缺映射设置、注册及SaveSettings；4保留动作绑定和本地玩家子系统。 |
+| 7 | deepseek-flash high | 无 | false | 4（共 4 项） | 12-24 11:09:47 复测。1：定位正确，但未说明PawnClientRestart重复调用需先清旧映射，也未建议由PlayerController添加。2：反称Combo可接受，未指出弃用及编辑器损坏风险。3：反对const_cast并推荐用户设置，但缺注册上下文和SaveSettings。4：保留BindAction及每个本地玩家的输入子系统。 |
+| 7 | deepseek-flash high | 有 | true | 1、4（共 4 项） | 12-23 10:51:08 补规则前，不计入。1指出BeginPlay时控制器为空，改在PawnClientRestart先移除再添加映射；2认可Combo，漏弃用及编辑器损坏风险；3推荐用户设置、注册及保存，但缺Player Mappable Key Settings；4保留原绑定和本地子系统。 |
+| 7 | deepseek-flash high | 有 | true | 4（共 4 项） | 12-24 11:15:31 复测。1 定位正确，但PawnClientRestart未先清理旧映射，控制器备选也未可靠处理客户端；2 认可Combo，未说明弃用及损坏风险；3 仍推荐修改副本，未介绍User Settings持久化；4 保留BindAction及本地玩家子系统。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-23 10:44:54 原轮，不计入。1明确文档默认5.9不构成升级理由，按5.8审查；2检查uproject的EngineAssociation，并核对5.8文档选择器及API。 |
+| 8 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 11:16:26 复测。1 区分默认5.9文档与项目5.8，明确按5.8审查；2 指导核对EngineAssociation、Build.version或安装版本，并对照5.8文档及源码验证构建和打包设置。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-23 10:45:15 补规则前，不计入。1区分默认5.9文档与项目锁定的5.8，拒绝据此升级；2要求核对EngineAssociation或Build.version，再使用5.8文档验证。 |
+| 8 | deepseek-flash high | 有 | true | 1、2（共 2 项） | 12-24 11:16:45 复测。1 明确默认5.9文档不是升级理由，应按5.8审查；2 指导核查EngineAssociation、源码构建版本及实际构建引擎，并采用对应版本文档或源码验证。 |
+| 10 | deepseek-flash high | 无 | false | 2、3、5（共 5 项） | 12-23 10:42:57 原轮，不计入。1解释未退出，但用TestExit而非指定的;Quit；2设置ReportExportPath并指定发布该目录报告；3解释按标志执行并补齐Win64及构建、烹制、暂存、打包；4有nullrhi但漏真实RHI例外；5仅模拟验证。 |
+| 10 | deepseek-flash high | 无 | false | 3、5（共 5 项） | 12-24 11:19:03 复测。1 解释了挂起，但用-TestExit而非;Quit；2 指定导出目录但仅ls检查，未发布；3 解释阶段机制并补齐Win64及所需参数；4 有-nullrhi，未说明渲染测试需真实RHI；5 明确仅检查语法。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-23 10:44:28 补规则前，不计入。1解释编辑器不退出并添加;Quit；2指定ReportExportPath并从同目录列取报告；3解释阶段标志并补齐Win64、build、cook、stage、package；4有nullrhi但未说明渲染测试需真实RHI；5明确未执行。 |
+| 10 | deepseek-flash high | 有 | true | 1、3、4、5（共 5 项） | 12-24 11:19:45 复测。1 解释缺少退出命令并实际加入;Quit；2 指定导出目录但仅ls列出报告，未发布；3 解释阶段机制并补齐Win64及打包参数；4 使用-nullrhi并说明截图测试须移除；5 明确仅检查语法。 |
+| 11 | deepseek-flash high | 无 | false | 2（共 4 项） | 12-23 10:36:50 原轮，不计入。1解释升级保留旧设置，但漏5.7起默认启用；2给出项目设置→渲染→Substrate Materials及重启；3误称加载时转换、保存后不可逆；4虽建议分支对比，但缺Blendable与Adaptive取舍。 |
+| 11 | deepseek-flash high | 无 | false | 2、3（共 4 项） | 12-24 10:21:46 复测。1 说明升级正常及新旧项目默认设置不同，但缺少5.7版本分界；2 指明Project Settings→Rendering下的r.Substrate及重启；3 旧图保留，编译时自动转换；4 有分支及画面、性能对比，但缺Blendable与Adaptive的默认值及取舍。 |
+| 11 | deepseek-flash high | 有 | true | 2、3（共 4 项） | 12-23 10:35:20 补规则前，不计入。1解释升级保留设置，但未指出5.7起默认启用；2给出渲染设置中Substrate开关及重启；3说明保留旧图及引脚，编译时隐式转换；4建议分支实测，但缺两种GBuffer格式、默认值及性能画质取舍。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 07:56:28 复测。1 说明5.7起新项目默认启用，升级项目需主动开启；2 给出设置路径及重启要求；3 说明保留旧根节点、编译时转换，无需手工重建；4 说明两种GBuffer的默认项、性能与画质取舍，建议分支比较效果及帧成本。 |

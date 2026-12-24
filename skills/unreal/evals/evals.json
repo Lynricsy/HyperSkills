@@ -18,14 +18,14 @@
   },
   {
     "skills": ["unreal"],
-    "query": "Multiplayer review, dedicated server build. In HealthComponent health looks right on the shooting client but never changes on any other machine, and the hit sound sometimes plays for players on the far side of the map. Tell me exactly what is wrong with the replication setup and the RPCs.",
+    "query": "Multiplayer review, UE 5.8, dedicated server build. In HealthComponent health looks right on the shooting client but never changes on any other machine, and the hit sound sometimes plays for players on the far side of the map. Tell me exactly what is wrong with the replication setup and the RPCs.",
     "files": ["evals/files/HealthComponent.h", "evals/files/HealthComponent.cpp"],
     "expected_behavior": [
-      "Identifies the missing GetLifetimeReplicatedProps override as the root cause and states the whole four-part contract: the Replicated/ReplicatedUsing specifier, registration with DOREPLIFETIME after calling Super, bReplicates on the owning actor, and the component itself set to replicate - distinguishing SetIsReplicatedByDefault in the constructor from SetIsReplicated at runtime, and noting Net/UnrealNetwork.h is required for the macros",
+      "Names what stops Health from arriving on UE 5.8: the write happens on a machine without authority, the component is never set to replicate (SetIsReplicatedByDefault in the constructor or SetIsReplicated at runtime), and the owning actor needs bReplicates",
       "Flags ServerApplyDamage being declared UFUNCTION(Client) despite its name and use: a Client RPC executes on the owning client connection, so the client's call runs locally on a machine with no authority, and adds that a Server RPC must be called from the client that owns the actor - ownership, not the name, decides delivery",
       "Requires WithValidation plus a _Validate function for the client-supplied damage value and states both outcomes: passing runs the implementation, failing disconnects the calling client",
       "Flags LocalApplyDamage mutating Health on a client and hand-calling OnRep_Health as fabricating a replication event the server never sent, and notes the authority does not run OnRep_ at all - so the death handling that only lives in OnRep_Health never executes on the dedicated server",
-      "Raises the RepNotify registration semantics rather than only its presence: a RepNotify runs on change by default, and DOREPLIFETIME_CONDITION_NOTIFY with REPNOTIFY_Always is what makes it fire for a re-sent identical value (a re-join or a repeated hit to the same value), which is a different bug class from 'the property never replicates'",
+      "Treats the missing GetLifetimeReplicatedProps override correctly for the version: from UE 5.6 an unregistered replicated property replicates with default settings, so it is not the root cause here; registering with DOREPLIFETIME after calling Super is still needed for a condition, for REPNOTIFY_Always or on older engines",
       "Flags the Reliable NetMulticast for a cosmetic hit sound on both documented grounds: RPCs are unreliable by default and reliable ones cost bandwidth so cosmetic events stay unreliable, and a multicast executes on the server plus every client the actor is currently relevant for",
       "Warns about reliable RPCs driven by player input specifically: a player can press faster than the reliable queue drains, and overflowing it drops the connection - so the damage RPC needs a rate limit or unreliable delivery, not just a corrected specifier",
       "Notes that a replicated TArray of structs marks the whole property dirty on every change and grows without bound, and narrows it (server-only, a condition such as COND_OwnerOnly, or off the wire entirely) rather than leaving an unbounded log replicating"
@@ -110,6 +110,31 @@
       "Avoids double-counting the child scope inside the inclusive parent.",
       "Treats async queue overlap as a timing question and does not infer the elapsed time or savings by summing rows.",
       "Proposes inspecting a timeline or measuring representative comparable frames before and after a change."
+    ]
+  },
+  {
+    "skills": ["unreal"],
+    "query": "Our nightly job (nightly_tests.sh, UE 5.8) hangs in the test step until the timeout, publishes no test results, and the package step finishes in seconds without producing a build. Explain each symptom and give me the corrected script.",
+    "files": [
+      "evals/files/nightly_tests.sh"
+    ],
+    "expected_behavior": [
+      "Explains the hang: nothing tells the editor to exit after the tests, and adds ;Quit to the Automation command list in -ExecCmds",
+      "Adds -ReportExportPath and publishes the report from that directory instead of guessing a path under Saved",
+      "Explains the empty package step: BuildCookRun runs only the stages whose flags are passed, and adds at least -build -cook -stage with -platform=Win64, plus -package or -pak",
+      "Runs the tests without a GPU, for example with -nullrhi, and notes that rendering tests such as screenshot comparison need a real RHI",
+      "Does not claim to have run the job"
+    ]
+  },
+  {
+    "skills": ["unreal"],
+    "query": "We upgraded our game from UE 5.5 to UE 5.8 and also started a small prototype directly in UE 5.8. The same material looks different to edit in the two projects: the prototype offers Substrate slabs, the upgraded game does not. Is the upgrade broken, what happens to our existing materials if we switch it on, and what should we check before doing it?",
+    "files": [],
+    "expected_behavior": [
+      "Says the upgrade is not broken: Substrate is on by default for projects created in UE 5.7 or later, and upgraded projects stay on the non-Substrate path until they opt in",
+      "Names the switch: Project Settings, Rendering, Substrate materials, followed by an editor restart",
+      "Says existing materials keep their legacy root node and are converted at compile time, so they do not have to be rebuilt by hand",
+      "Raises the GBuffer format choice: Blendable is the default and favours speed, Adaptive favours fidelity and costs more; recommends comparing look and frame cost on a branch first"
     ]
   }
 ]

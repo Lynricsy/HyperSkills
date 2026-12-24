@@ -43,40 +43,47 @@ process routinely fails there, because PIE hides ownership and relevancy mistake
 
 ## Property replication: the full contract
 
-Four things must all be true before a value moves:
+These must all be true before a value moves:
 
 1. the property carries `Replicated` or `ReplicatedUsing=OnRep_X`;
-2. the property is registered in `GetLifetimeReplicatedProps` with a `DOREPLIFETIME` macro,
-   after calling `Super::GetLifetimeReplicatedProps`;
+2. up to UE 5.5, the property is registered in `GetLifetimeReplicatedProps` with a
+   `DOREPLIFETIME` macro, after calling `Super::GetLifetimeReplicatedProps`;
 3. the owning actor replicates (`bReplicates = true`, set in the constructor);
 4. for a component, the component itself replicates —
    `SetIsReplicatedByDefault(true)` in the constructor, or `SetIsReplicated(true)` at
    runtime.
 
+From UE 5.6 an unregistered property replicates anyway, with default settings: no condition,
+no push model. So a missing `DOREPLIFETIME` no longer explains a value that never arrives on
+5.6+; look at points 3 and 4 and at where the write happens. Registering is still how you set
+a condition, a notify condition or push model, and it keeps the class working on older
+engines. `Net.AutoRegisterReplicatedProperties=false` restores the old behaviour, and
+`Net.EnsureOnMissingReplicatedPropertiesRegister=true` reports what was left out.
+
 ```cpp
-// HealthComponent.h
-UPROPERTY(ReplicatedUsing = OnRep_Health, BlueprintReadOnly, Category = "Health")
-float Health = 100.f;
+// DrawbridgeComponent.h
+UPROPERTY(ReplicatedUsing = OnRep_DeckAngle)
+float DeckAngle = 0.f;
 
 UFUNCTION()
-void OnRep_Health(float OldHealth);   // optional parameter = previous value
+void OnRep_DeckAngle(float OldAngle);   // optional parameter = previous value
 
 virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 ```
 
 ```cpp
-// HealthComponent.cpp
+// DrawbridgeComponent.cpp
 #include "Net/UnrealNetwork.h"       // required for the DOREPLIFETIME macros
 
-UHealthComponent::UHealthComponent()
+UDrawbridgeComponent::UDrawbridgeComponent()
 {
     SetIsReplicatedByDefault(true);
 }
 
-void UHealthComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+void UDrawbridgeComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-    DOREPLIFETIME(UHealthComponent, Health);
+    DOREPLIFETIME(UDrawbridgeComponent, DeckAngle);
 }
 ```
 
@@ -94,13 +101,16 @@ a condition.
 
 - A RepNotify may declare a parameter of the property's type; the system passes the
   **previous** value.
-- By default the notify runs when the property is replicated; register with
-  `DOREPLIFETIME_CONDITION_NOTIFY(Class, Prop, REPNOTIFY_Always)` to run it on every
-  replication even when the value is unchanged, or `REPNOTIFY_OnChanged` to run it only on a
-  change. Code that "misses" an event — the same value re-sent, a re-join that resends the
+- By default the notify runs only when the received value differs from the local one
+  (`REPNOTIFY_OnChanged`). Register with
+  `DOREPLIFETIME_CONDITION_NOTIFY(Class, Prop, COND_None, REPNOTIFY_Always)` to run it on
+  every replication even when the value is unchanged. The macro takes both a replication
+  condition and a notify condition; use `COND_None` when the property has no replication
+  condition. Code that "misses" an event — the same value re-sent, a re-join that resends the
   current value — usually wants `REPNOTIFY_Always`.
 - Blueprint differs from C++: in Blueprint a `Set` node on a replicated property calls that
-  property's RepNotify locally, while C++ does not. Blueprint macros and functions that take
+  property's RepNotify locally if the RepNotify is defined in Blueprint, while assigning in
+  C++ never does. Blueprint macros and functions that take
   the property by reference generally do not call it even when they change the value. A
   system half in C++ and half in Blueprint therefore fires notifies asymmetrically.
 
@@ -124,14 +134,13 @@ RPCs are unidirectional and cannot return a value. Their type decides where they
 
 Consequences that cause real incidents:
 
-- **Ownership decides delivery, not the name.** A function called `ServerX` but declared
-  `UFUNCTION(Client)` runs locally when a client calls it: the state change happens on a
-  machine with no authority and the server never hears about it.
+- **The specifier and the ownership decide delivery, not the name.** A `Client` RPC called on
+  a client runs right there and never reaches the server, whatever the function is called.
 - A `NetMulticast` called from a client executes locally only — nothing is broadcast.
-- A multicast reaches every relevant connection, which is why a "local" effect is heard
-  across the map.
-- Declaration and implementation are split: declare `void ServerApplyDamage(float Amount);`
-  and implement `ServerApplyDamage_Implementation`. The engine generates the dispatcher.
+- A multicast reaches every relevant connection, so its audience is set by relevancy, not by
+  distance to the effect.
+- Declaration and implementation are split: declare `void ServerRaiseDeck(float Angle);`
+  and implement `ServerRaiseDeck_Implementation`. The engine generates the dispatcher.
 - Prefix names with their type (`Server`, `Client`, `Multicast`) so the call site reads
   correctly.
 
@@ -151,14 +160,14 @@ Reliability:
 
 ```cpp
 UFUNCTION(Server, Reliable, WithValidation)
-void ServerApplyDamage(float Amount);
+void ServerRaiseDeck(float Angle);
 
-bool UHealthComponent::ServerApplyDamage_Validate(float Amount)
+bool UDrawbridgeComponent::ServerRaiseDeck_Validate(float Angle)
 {
-    return Amount > 0.f && Amount <= MaxSingleHit;   // reject the impossible
+    return Angle >= 0.f && Angle <= MaxDeckAngle;   // reject the impossible
 }
 
-void UHealthComponent::ServerApplyDamage_Implementation(float Amount)
+void UDrawbridgeComponent::ServerRaiseDeck_Implementation(float Angle)
 {
     // runs only if _Validate returned true
 }
@@ -193,16 +202,16 @@ Never conclude a replication design is fine because it worked on a LAN.
 
 ## Iris
 
-Iris is the newer replication system and runs alongside the generic one, so existing actor
-replication and RPCs behave as before. It replaces parts of the generic system with its own
-filtering and prioritization. Adopting it is a project-level decision with a documented
-migration path; do not mix advice about the two systems' filtering models in the same
-explanation.
+Iris is the newer, opt-in replication system and runs alongside the generic one, so existing
+actor replication and RPCs behave as before. Epic calls it production-ready from UE 5.8. It
+replaces parts of the generic system with its own filtering and prioritization. Adopting it
+is a project-level decision with a documented migration path; do not mix advice about the two
+systems' filtering models in the same explanation.
 
 ## Review checklist
 
-- [ ] Every `Replicated`/`ReplicatedUsing` property appears in `GetLifetimeReplicatedProps`,
-      which calls `Super`.
+- [ ] Every property that needs a condition, `REPNOTIFY_Always` or push model is registered in
+      `GetLifetimeReplicatedProps`, which calls `Super`; before UE 5.6, every replicated one.
 - [ ] The actor sets `bReplicates`; replicating components set
       `SetIsReplicatedByDefault`/`SetIsReplicated`.
 - [ ] `Net/UnrealNetwork.h` is included where `DOREPLIFETIME` is used.
