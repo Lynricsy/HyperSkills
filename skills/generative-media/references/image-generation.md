@@ -46,8 +46,8 @@ Choose by capability, not by name [official]:
 A user attaching an image does not mean the task is an edit. Decide on one
 question: must some region of the supplied image survive as itself?
 
-- Any pixel region has to remain recognisably the original — a face, a product,
-  a logo, a screenshot's text — use the edit path with the original as input
+- A region must remain recognisably the original — an inscription or a
+  building's silhouette — use the edit path with the original as input
   [official].
 - The supplied image only supplies style, palette, layout or subject identity,
   and a fresh composition is acceptable — use generation with the image as a
@@ -59,18 +59,16 @@ edit, and the next iteration tries to fix a prompt that was never the problem.
 
 ## A mask is a prompt, not a crop
 
-Masking is prompt-guided; exact shapes are not guaranteed [official]. The mask
+On GPT Image, masking is prompt-guided; exact shapes are not guaranteed [official]. The mask
 biases where the model concentrates change. It does not constrain it. Pixels
 inside the region you meant to protect can move, edges do not necessarily land
 on the mask boundary, and fine structure near the seam is regenerated rather
 than preserved.
 
-Consequences to design around:
+For these soft masks:
 
-- Never promise that "only the background changed". The edit endpoint cannot
-  make that promise, so neither can you.
-- When the requirement is pixel-exact — the delivered product must be the
-  photographed product, the logo must be the logo — do not tighten the prompt
+- Do not promise that a soft mask protects every unselected pixel.
+- When a scanned map's scale bar must remain pixel-exact, do not tighten the prompt
   and do not refine the mask. Generate the new region, then composite the
   original over it through an alpha matte in the deterministic toolchain. Same
   input, same bytes belongs there; output that varies with model, seed or
@@ -78,6 +76,16 @@ Consequences to design around:
 - Feathering, alpha channels, edge refinement and colour matching are
   compositing operations with exact results. Asking a generative edit to
   perform them converts a solvable problem into a probabilistic one.
+
+One documented exception: `gemini-nano-banana-3` on `v1beta` offers hard mask
+editing, which confines the edit to the mask and preserves the rest [official].
+Use `annotations: [{"type": "image_metadata", "reference_type": "base_image"}]`
+on one image and the same structure with `"reference_type": "mask"` on the
+mask. The base must fit between 512×512 and the 2K patch budget, at most 8:1.
+Match its **EXIF-oriented** dimensions with a lossless PNG mask. White (>127)
+is editable; at least one pixel must be white. Black (≤127) is preserved.
+Describing a mask in prose is still only a hint. Request PNG output and diff
+the unmasked pixels against the oriented original before dropping compositing.
 
 ## Automatic prompt rewriting changes what a mask means
 
@@ -170,16 +178,18 @@ provider's rewriter added, next to the delivered file.
 
 ## Size tier, not frame shape, drives cost
 
-The billing chain for hosted image generation is size tier → fixed emitted
-token count, and it is stepped rather than continuous [official]. Within a
-tier the aspect ratio only chooses the pixel geometry: every ratio in the tier
-is billed the same number of output tokens. Two consequences:
+On Gemini image models the billing chain is size tier → fixed emitted token
+count, and it is stepped rather than continuous [official]. Within a tier the
+aspect ratio only chooses the pixel geometry: every ratio in the tier is
+billed the same number of output tokens. OpenAI's GPT Image models bill output
+tokens that vary with the model, size and quality setting, so estimate those
+from the provider's calculator or a response's `usage` [official]. For
+tier-billed models, two consequences:
 
-- Changing the frame from square to tall or panoramic does not change the
-  price; moving up a size tier does, in a step, whether or not the extra
-  detail is visible.
-- The cost of a batch is knowable before you run it, because the token count
-  per image is fixed by the tier and not by the prompt.
+- A panoramic frame and a square at the same tier cost the same in image
+  output tokens. Adjacent tiers can also share a token count.
+- Estimate the image output charge from the count and requested tier.
+  Budget input tokens and other billed outputs separately.
 
 Read the provider's current ratio-to-resolution-to-token table when you need
 the numbers; do not carry them in code or in your head, because a model
@@ -204,7 +214,7 @@ trained resolution and resize deterministically afterwards.
 ## Writing the artefact
 
 - Never overwrite the source asset. Write a sibling with an explicit version
-  suffix — `hero-v2.png` next to `hero.png` — so the approved bytes stay
+  suffix — `map-v2.png` next to `map.png` — so the approved bytes stay
   recoverable [official].
 - Decide placement by use, not by convenience: an asset the project will ship
   belongs in the workspace with every referrer updated in the same change; a

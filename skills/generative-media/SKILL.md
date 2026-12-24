@@ -4,7 +4,7 @@ description: "Integrates AI image, video, speech, music generation and speech-to
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -58,9 +58,10 @@ is violated.
 2. Read the model's own schema before constructing a request — capability
    varies per model within one provider, and an unsupported parameter is
    commonly accepted and ignored rather than rejected.
-3. Treat an edit mask as a prompt-level hint, never as a crop — the model may
-   change pixels inside the region you meant to protect, so "only the
-   background changes" is not something the endpoint can promise. `[official]`
+3. Treat an edit mask as a prompt-level hint, not a crop, unless that model's
+   docs state a hard mask — on the default kind the model may change pixels
+   inside the region you meant to protect. Even a precise mask is no
+   guarantee of pixel identity on a soft-mask model. `[official]`
 4. Recover pixel-exact regions by compositing deterministically after
    generation — refining the prompt or the mask edge does not convert a
    probabilistic edit into an exact one.

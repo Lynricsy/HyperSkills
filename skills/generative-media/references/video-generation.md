@@ -18,7 +18,7 @@
 Check both the model and the API surface. The Gemini API retired the Veo
 3.1 preview on 2026-10-22. Its 4/6/8-second choices and 24 fps output do
 not describe the replacement. For Gemini Omni 1.2 Flash on the Gemini API,
-set `response_format.duration` to a whole-second string such as `"13s"`
+set `response_format.duration` to a whole-second string such as `"9s"`
 (default `"10s"`) [official]:
 
 | Operation | Allowed duration |
@@ -27,7 +27,7 @@ set `response_format.duration` to a whole-second string such as `"13s"`
 | First and last frame interpolation | 3–10 seconds |
 | Extend an existing clip | 3–10 seconds added, at most 30 seconds total |
 
-For a 22-second input, only 3–8 more seconds fit. Above 27 seconds no
+For a 25-second input, only 3–5 more seconds fit. Above 27 seconds no
 extension fits. Validate both bounds before dispatch. The default resolution
 is 720p. The 1080p and 4K options upscale the result. Conform the delivered
 frame rate to the project's timeline in post-production.
@@ -186,8 +186,12 @@ the adults-allowed setting in the EU, UK, Switzerland and the MENA region
 [official], meaning a default that works in development fails in production
 after a region change nobody associated with generation.
 
-Treat the person-generation setting as deployment configuration, not a
-constant: resolve it per region, validate it at startup, and fail loudly at
-configuration time rather than on the first user-facing request.
+The operation can be region-bound too. Gemini Omni does not edit or extend
+*uploaded* videos for users in the EEA, Switzerland and the UK, while editing
+and extending clips the model generated is supported there [official].
+
+Treat such settings as deployment configuration, not constants: resolve them
+per region, validate at startup, and fail loudly at configuration time rather
+than on the first user-facing request.
 
 <!-- sources: google-gemini-docs, google-genmedia-skills, replicate-skills, google-skills-gemini-api -->

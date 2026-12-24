@@ -30,21 +30,22 @@ default, while its current generation returns a complete WAV with a RIFF
 header for a non-streaming request and headerless PCM for a streaming one,
 with the encoding selectable per request [official]. Decide from the declared
 MIME type (`audio/l16` versus `audio/wav`) or from the first four bytes
-reading `RIFF` — never from the model you think you are calling. Wrapping a
-header around bytes that already have one still probes as valid audio, but the
-inner 44-byte header plays as samples: a click at the start of every file,
-and a click at every joint when such files are concatenated.
-
-Naming those bytes `.wav` does not make them a WAV. A browser player, an
-`<audio>` element, a media library and a mobile player all reject the file,
-and the error they report ("unsupported format", "cannot decode") points at
-the player rather than at the missing 44-byte RIFF header.
+reading `RIFF` — never from the model you think you are calling. Keep just
+one container layer. A nested header becomes audible sample data, while
+headerless samples need a container for a file-based decoder. An extension
+cannot substitute for the header.
 
 Writing that header, remuxing into another container, resampling to a target
 rate, and normalising loudness are deterministic operations: same input, same
 bytes. They belong in the deterministic toolchain, and it needs three facts
 from you — sample rate, bit depth, channel count — because raw PCM carries
 none of them. Getting the rate wrong does not error; it changes the pitch.
+
+OpenAI's `/v1/audio/speech` models (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`) are
+deprecated and shut down on 2027-01-06. The named replacement,
+`gpt-realtime-2.1-mini`, runs on the Realtime API and is not accepted by that
+endpoint, so the migration changes the transport, not just a model string
+[official]. Do not start new work on them.
 
 Where the endpoint offers an encoded output format instead, taking it removes
 this whole class of problem. Raw PCM is worth the extra step only when you are
@@ -130,16 +131,15 @@ shapes [official]:
 
 **Verbatim-transcript models** (Gemini 3.8 TTS and its successors). The text
 field is read as a transcript: every word in it may be spoken, including
-headings, `Speaker:` prefixes, "Say the following…" preambles and `Take 1`
-labels. Direction is split by scope:
+headings, `Speaker:` prefixes and production notes. Direction is split by
+scope:
 
 - **Who is speaking** — age, gender, accent, timbre, persona — lives in the
   voice: a library voice chosen by accent or a designed voice ID, created once
-  and reused. Long persona paragraphs carried over from older prompts are the
-  most common cause of voice drift, and a "keep the voice consistent"
-  instruction adds drift rather than removing it.
+  and reused. Keep speaker identity out of the transcript and avoid
+  repeating persona instructions that can introduce drift.
 - **How a whole turn is delivered** — emotion, pace, prosody, sustained
-  states such as whispering — goes in a separate, short style field
+  states such as impatience — goes in a separate, short style field
   (`speech_metadata.style`, a few words). Start with no style at all; when
   the emotion changes mid-line, split it into separate turns rather than
   stacking directions.
@@ -167,10 +167,9 @@ failure to look for: the headings and notes are read aloud.
 On both shapes, tags are written in English even when the spoken line is not
 — `<sigh> Je ne sais pas` works, a translated tag does not.
 
-Several takes of one line: on a verbatim-transcript model make one request per
-take — same voice, same words, a different short style — because take labels
-in the text are spoken. Only earlier models accept several marked takes inside
-one request.
+On a verbatim-transcript model, submit alternative deliveries separately.
+Reuse the voice and transcript, varying only the style. Earlier models can
+accept multiple labelled variants inside one request.
 
 ## Synthesis: disclosure is mandatory
 
@@ -179,11 +178,9 @@ is AI-generated [official]. This is a policy obligation, not a courtesy, and
 it applies wherever the audio is published — not only where a user might be
 deceived.
 
-Two design implications: the disclosure has to reach a person (a visible
-label, a spoken preamble, a marked entry in a playlist), and it has to survive
-the delivery pipeline, which metadata alone usually does not. Synthetic
-narration sitting in the same list as human-recorded narration is the case
-that most obviously needs it.
+Put a visible label on the playback control or provide a spoken preamble.
+Check it at the point of consumption; metadata alone is unlikely to survive
+an entire delivery pipeline.
 
 ## Recognition: request limits
 
@@ -199,7 +196,9 @@ prepares a single window, whereas `transcribe` iterates over the recording.
 Keep this implementation detail separate from hosted API validation.
 For existing OpenAI `gpt-4o-transcribe-diarize` integrations, recordings
 over 30 seconds require `chunking_strategy="auto"` or a voice activity
-detection configuration. That model is deprecated [official].
+detection configuration. That model shuts down on 2027-02-26, together with
+`whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe` and
+`/v1/audio/translations` [official].
 
 Three consequences that get misdiagnosed as model quality:
 
@@ -252,11 +251,16 @@ the model to complete.
 
 ## Recognition: diarisation is a different model
 
-Speaker diarisation is served by a separate model, not a flag on the ordinary
-transcription model, and the diarising model may reject the prompt parameter
-entirely [official]. That is a real capability loss, not an inconvenience: the
+Whether diarisation is a separate model or a mode depends on the provider. On
+`gemini-transcribe-1` it is a mode, limited to 8 speakers and to recordings of
+15 minutes, so longer audio is split or transcribed without labels [official].
+On OpenAI it is served by a separate model, which may reject the prompt
+parameter entirely [official]. That is a real capability loss, not an inconvenience: the
 vocabulary-biasing technique used to rescue recognition accuracy is
-unavailable exactly when you also want speakers labelled.
+unavailable exactly when you also want speakers labelled. OpenAI names
+`gpt-transcribe` as the replacement for its deprecated diarisation model but
+documents no speaker labels for it, so plan a separate diariser before the
+shutdown [official].
 
 Known-speaker references are also capped — around four [official]. Beyond
 that, speakers come back as anonymous labels that are consistent within one

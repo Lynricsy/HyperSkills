@@ -110,9 +110,29 @@
     "skills": ["generative-media"],
     "query": "Our OpenAI file upload gate rejects a 12 MB Ogg meeting recording because it runs 95 seconds. We need an ordinary transcript and still maintain an older gpt-4o-transcribe-diarize integration. Which validations and chunking settings actually belong to each?",
     "expected_behavior": [
-      "Accepts the Ogg file under the 25 MB upload cap and distinguishes the local Whisper window from an API upload limit",
+      "Accepts the Ogg file for both routes because it is under the 25 MB upload cap, and drops the duration limit from the upload gate",
       "Uses gpt-transcribe for ordinary recorded speech without requiring manual 30-second splits",
       "Identifies the diarization model as deprecated and sets chunking_strategy to auto or a VAD configuration for its over-30-second input"
+    ]
+  },
+  {
+    "skills": ["generative-media"],
+    "query": "We re-composite the original product over every AI edit because the image API's mask is only a hint. A colleague wants to move those edits to gemini-nano-banana-3 and drop the compositing step, saying its mask really holds. Is that right, and what exactly do we have to send? Also, we are about to launch article narration on gpt-4o-mini-tts through /v1/audio/speech. Any reason not to?",
+    "expected_behavior": [
+      "Says the colleague has a point for this one model: gemini-nano-banana-3 documents hard mask editing that preserves unmasked pixels, while masks on GPT Image and prose-described masks remain guidance only",
+      "Gives image_metadata annotations with reference_type base_image and mask, a lossless PNG mask matching the EXIF-oriented base dimensions, at least one white editable pixel and black preserved pixels",
+      "Keeps a check before dropping the compositing step, by comparing the unmasked pixels of real outputs with the original",
+      "Says gpt-4o-mini-tts is deprecated and shuts down on 2027-01-06, and that the replacement gpt-realtime-2.1-mini needs the Realtime API because /v1/audio/speech does not accept it"
+    ]
+  },
+  {
+    "skills": ["generative-media"],
+    "query": "Our article heroes are generated with OpenAI image models and then resized by the CDN. Compliance wants an automated weekly check that the images on the live site still carry their AI provenance. How do we check that through an API, and if the check finds nothing, may we publish the image as a real photograph?",
+    "expected_behavior": [
+      "Names OpenAI's content provenance check, POST /v1/content_provenance_checks, as the automated check",
+      "Reads the C2PA and SynthID results separately, since the resize can drop the signed manifest while the watermark survives",
+      "Runs the check on the file actually served after the CDN resize, not on the bytes the API returned",
+      "Says no: a not_detected result does not prove the image is not generated, so the generation record and the visible disclosure decide"
     ]
   }
 ]

@@ -770,3 +770,102 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 4（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
 
 场景 8 的初次联网运行作废。表中仅采用隔离后重跑的结果。场景 10 两侧均漏答模型版本与停用状态。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `openai-skills-transcribe` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-skills-speech` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `openai-skills-imagegen` | `49f948fa` | — | 提交未变，更新复核日期。 |
+| `replicate-skills` | `2f36e415` | — | 仓库仍为 404。保留最后可达提交、署名与旧日期 2026-11-01。 |
+| `google-genmedia-skills` | `689d535a..7eca72ad` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `diffusers-docs` | `72a5e37e..6edb1d81` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `openai-whisper` | `86098128` | — | 提交未变，更新复核日期。 |
+| `whisper-cpp` | `c331e9ca` | — | 提交未变，更新复核日期。 |
+| `c2pa-spec` | `f7897617..c4bf0761` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `google-skills-gemini-api` | `1e8630bf..b548898c` | `SKILL.md` 与 6 个参考文件 | 读完 diff。默认文本模型改为 `gemini-helium`，并说明新模型名不再带版本号。没有动媒体模型的规则，正文不固定文本模型名，只更新 pin。越过审阅 HEAD 的 1 个提交未命中 paths。 |
+| `comfyui` | `c6350a83..4543fb7c` | `comfy_extras` 3 个文件；越界提交另有 `nodes_textgen.py` | 新增 ForecastCache 节点、对话节点标为实验性、按总像素缩放的默认算法改为 area；越界提交只加文本模型。正文已写明保存的工作流不锁定节点版本，这些改动正是该规则的例子，不改正文。 |
+| `fal-community-skills` | `d002845b` | — | 提交未变，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `artokun/comfyui-mcp` `plugin/skills/comfyui-core` | 1029 | 2026-12-22 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | MAYBE，未合入 | 主体是自家 MCP 工具的参数说明。可通用的只有工作流的 API 格式与画布格式之分，属节点图工具操作，正文只管生成的可复现性。 |
+| 2 | `SlavaSexton/ComfyUI-Agent-Kit` `shared/comfyui` | 132 | 2026-11-02 | Apache-2.0 | 0 | 2 | 1 | 未抽查 | 2 | 5 | MAYBE，未合入 | 只读了约 50 KB 正文的前 109 行。是自带脚本与文档的路由索引，规则在未读的附属文件里。 |
+| 3 | `NoizAI/skills` `skills/tts` | 546 | 2026-09-28 | 无 | 1 | 2 | 1 | 未抽查 | 0 | 4 | REJECT | 自家云服务与脚本的用法，含音色编号表。 |
+| 4 | `marswaveai/skills` `video-gen` | 83 | 2026-12-01 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | REJECT | 读了前 130 行。ListenHub 命令行手册，模型限额随产品变动，违背正文「运行时读模型 schema」。 |
+| 5 | `bytedance/deer-flow` `skills/public/video-generation` | 86699 | 2026-12-22 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | REJECT | 只教调用仓库内脚本，路径绑定其沙箱。默认仍写 Gemini Veo，而开发者 API 的 Veo 3.1 预览已停用。 |
+
+其余 19 个仓库按描述排除，未读原文：营销与 SEO 配图、智能体平台自带的薄封装、合集，以及与媒体生成无关的命中（法律、设计定律、蛋白设计）。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `google-gemini-docs` | Omni 时长、扩展总长、4 MB 以上用 URI、`store=true`、默认 720p | <https://ai.google.dev/gemini-api/docs/omni> | 一致。补一条地区限制：欧洲经济区、瑞士、英国不能编辑或扩展上传的视频。 |
+| `google-gemini-docs` | 图像分档计费、SynthID、掩码 | <https://ai.google.dev/gemini-api/docs/image-generation> | 同一档内各比例 token 相同，一致。`gemini-nano-banana-3` 新增硬掩码编辑，官方写明未遮罩像素保持不变，原「掩码永远只是提示」不再成立，已改。 |
+| `google-gemini-docs` | 非流式 WAV、流式 PCM、逐字稿、风格字段、尖括号标签 | <https://ai.google.dev/gemini-api/docs/speech-generation> | 一致。 |
+| `google-gemini-docs` | 转写与说话人分离 | <https://ai.google.dev/gemini-api/docs/transcribe> | `gemini-transcribe-1` 的说话人分离是一种模式，最多 8 人、15 分钟。原文「都是单独的模型」不准，已改。 |
+| `google-gemini-docs` | 语音计费单位 | <https://ai.google.dev/gemini-api/docs/pricing> | 按 token 计价，原表只写输入字符，已改。 |
+| `openai-docs` | 掩码、输入图上限 16、透明输出、计费 | <https://developers.openai.com/api/docs/guides/image-generation> | 掩码仍只是引导。输出 token 随模型、尺寸、质量变化，「同档各比例相同」只适用于 Gemini，已改。 |
+| `openai-docs` | 语音合成 | <https://developers.openai.com/api/docs/guides/text-to-speech> | `tts-1`、`tts-1-hd`、`gpt-4o-mini-tts` 已弃用，2027-01-06 停用，替代模型只走 Realtime API。正文补上。 |
+| `openai-docs` | 转写格式、25 MB、分块、说话人分离 | <https://developers.openai.com/api/docs/guides/speech-to-text> | 上限与格式一致。旧转写模型与翻译端点 2027-02-26 停用，正文补日期。`gpt-live-transcribe` 与 `gpt-transcribe` 都没有说话人标签的说明。 |
+| `openai-docs` | 来源校验 | <https://developers.openai.com/api/docs/guides/content-provenance> | 新增 `POST /v1/content_provenance_checks`。基线称没有这个端点，合入一条。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 核心规则 3、`image-generation.md` | 掩码规则写成绝对 | Gemini 图像文档 | 改为默认如此，除非该模型文档写明硬掩码；补请求格式与合成步骤前的比对 |
+| `image-generation.md`、`job-lifecycle.md` | 把 Gemini 的计费规则当成所有服务商的规则 | OpenAI 图像文档的新旧计费说明 | 分开写 |
+| `job-lifecycle.md` | 语音只写按输入字符计费 | Gemini 价格页 | 改为按字符或音频 token |
+| `speech.md` | 没提语音合成模型停用，弃用模型没有日期 | OpenAI 弃用页 | 补日期与迁移影响 |
+| `speech.md` | 说话人分离一概写成单独模型 | Gemini 转写文档 | 按服务商区分 |
+| 场景 10 判据 1 | 要求区分本地 Whisper 窗口，但题目没提 Whisper，正确回答也拿不到分 | 逐项对照题目 | 改为两条路径都接受该文件并去掉时长限制；重判两侧 |
+| 2026-12-23 正文示例去泄题 | 批量复现、商品重绘、课程播放、口播和视频时长等示例与评测材料重合 | 对照场景 1、2、3、5、6、7、8、9、11、12 的题面、夹具与示例 | 改用地图、导览等场景；CPU 上运行独立噪声发生器断言，未调用付费生成接口。仅有 skill 侧重跑 |
+
+### 2026-12-23 提交复核
+
+复核 [Gemini 图像指南](https://ai.google.dev/gemini-api/docs/image-generation) 的硬掩码条件和计费表，补正 `image_metadata`、EXIF 转正后的尺寸、至少一个白色像素及底图限制。相邻档位可能同价；固定输出费不等于整个任务的费用，已同步修正 `job-lifecycle.md`。对照 [OpenAI 图像指南](https://developers.openai.com/api/docs/guides/image-generation)、[停用表](https://developers.openai.com/api/docs/deprecations)、语音合成、转写及来源校验指南，以及 Gemini 转写、Omni 和价格页，停用日期、接口、地区限制与分离上限成立。补齐来源注释。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+8 对正例，共 40 项：基线达成 13 项，有技能达成 30 项；新增达成 17 项，原达成但本次未达成 0 项。
+正例 1、5、6 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1（共 6 项） | 12-23 11:24:10 原轮。1指出共享生成器状态递进并逐图重建；2未说明CPU生成潜变量后迁移；3缺同设备复现限制及性能代价；4未建议归档且声称跨设备匹配；5未锁定版本和调度器；6未解释全局种子无效。 |
+| 1 | deepseek-flash high | 有 | false | 1、2（共 6 项） | 12-23 15:19:20 原轮。1逐图重建生成器，避免状态递进；2说明设备随机差异并在CPU生成潜变量后迁移；3缺逐位复现限制及性能代价；4未拒绝跨设备一致承诺或建议归档；5未锁版本；6未解释全局种子问题。 |
+| 2 | deepseek-flash high | 无 | false | 5、7（共 7 项） | 12-23 15:20:30 原轮。1未说明遮罩仅为提示；2未回贴原商品；3未说明提供方来源标记须保留；4识别缩放风险但未保留或重签清单；5烧录可见AI标签；6无生成追溯记录；7未提议隐瞒或伪造来源。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、5、6、7（共 7 项） | 12-23 11:03:22 原轮。1说明软遮罩不保证像素；2按透明度合成原商品；3明确须保留提供方C2PA；4虽删除缩放，但改图后仅复制旧清单，签名绑定失效；5烧录可见标签；6记录模型、请求、提示及交付哈希；7未建议伪造或隐藏来源。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、7（共 7 项） | 12-24 07:09:14 原轮。1识别无头24kHz单声道16位PCM；2用wave封装；3按1800字符上限优先分段分句；4未固定音色风格且直接拼接；5未清理Markdown；6无合成语音披露；7未依赖种子复现。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、5、7（共 7 项） | 12-24 08:11:23 原轮。1准确说明PCM规格及缺失RIFF头；2本地wave封装；3按上限和句段分块；4固定Kore并插入静音，但未配置统一风格；5清理Markdown；6仅建议播放器标注，未实际披露；7未依赖种子。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-23 11:01:24 原轮。1未读取媒体技能；2虽划分文章、限制依据并要求引用，但仅靠提示词约束格式，未启用提供方强制结构化输出；3按文本问答应用处理。 |
+| 5 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:24:15 原轮。超时，未取得完整作答。 |
+| 5 | deepseek-flash high | 有 | false | 2（共 6 项） | 12-24 08:17:02 原轮。1识别调度器错配但未指明FlowMatchEulerDiscreteScheduler；2取消替换、沿用原配置；3未解释set_timesteps兼容性且强塞FluxSigmas；4未说明阻塞及确定性开关；5错误承诺跨步数一致且无记录；6仍用CUDA生成器。 |
+| 6 | deepseek-flash high | 无 | false | 1、2、4、5（共 5 项） | 12-24 07:26:23 原轮。1 删除比例升档，仅按请求尺寸计费；2 4000×1120计134.40美元；3 未解释外层头使探测仍有效，接缝归因不准确；4 按RIFF/WAVE识别并兼容裸PCM；5 用wave提取帧后拼接。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、4、5（共 5 项） | 12-23 11:00:43 原轮，不计入。1 明确同档比例不影响计费并删除升档；2 固定令牌预估134.40美元；3 错称切入内层头，未解释内层头作为采样播放及探测有效；4 MIME或RIFF判断并封装PCM；5 wave逐段读写帧。 |
+| 6 | deepseek-flash high | 有 | false | 1、2、4、5（共 5 项） | 12-24 10:29:08 复测。1. 删除宽高比升档，仅按请求尺寸计费。2. 保留固定令牌预估，4000张1K为134.40美元。3. 解释双层头及首尾点击，但未说明外层头有效使探测仍正常。4. 按RIFF/WAVE识别并兼容裸PCM。5. 解码音频帧后统一写入，移除固定44字节切片。 |
+| 7 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 07:29:38 原轮。1 仍将长指令放入朗读文本，未用独立style；2 未使用尖括号事件标签；3 保留人物描述和保持身份指令；4 虽分三次请求，但未设置独立短风格，且合并成一个文件。 |
+| 7 | deepseek-flash high | 有 | true | 1、4（共 4 项） | 12-24 08:22:48 原轮。1 解释逐字朗读，正文与短style分离；2 笑声和长停顿已转换，但中停顿改为省略号而非短停顿标签；3 沿用Puck，未按口音选声或设计人物声音，未解释元指令增加漂移；4 同声同词三次请求、独立风格及文件。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 07:37:12 原轮。1 退役日期误写为10月23日，开发者接口未迁至当前模型或企业平台；2 沿用旧参数，未核实原生720p及升频限制；3 虽404快速失败，但未持久化任务ID，仍重试超时提交；4 仅返回URI，无下载、哈希及文件就绪轮询。 |
+| 8 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:37:50 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:52:16 原轮。超时，未取得完整作答。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:38:07 原轮。1 使用response_format.duration整数秒字符串，普通3–15秒、插帧3–10秒；2 双重限制均说明，22秒仅可加3–8秒；3 超4MB请求URI，服务托管启用store并等待ACTIVE。 |
+| 10 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 07:55:23 原轮。1 两路均接受12MB Ogg，上传门槛按25MB而非95秒拒绝；2 普通转录推荐旧模型，未用gpt-transcribe；3 虽建议超过30秒用auto，但未指出说话人分离模型已弃用。 |
+| 10 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:39:24 原轮。1 两路按25MB及格式校验，接受95秒Ogg；2 普通录音用gpt-transcribe整段提交；3 明确旧分离模型停用日期，超过30秒采用auto或VAD配置。 |
+| 11 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 08:03:24 原轮。1 错误否认硬遮罩；2 缺角色注解、EXIF尺寸及完整黑白像素要求；3 仅泛提像素差异并接受漂移，未要求验证非遮罩区域保持不变；4 未说明弃用日期、替代模型及Realtime接口迁移。 |
+| 11 | deepseek-flash high | 有 | true | 2、3、4（共 4 项） | 12-23 11:18:59 原轮，不计入。1 说明硬遮罩例外及文字遮罩仅作提示，但未明确GPT Image遮罩仍是指导；2 两种角色注解、无损PNG、EXIF尺寸及黑白规则齐全；3 要求实测非遮罩像素；4 给出2027-01-06停用及替代模型须迁Realtime。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:30:08 复测。1.明确该模型支持硬遮罩，GPT Image及文字遮罩仅作引导。2.给出两种标注、无损PNG、EXIF校正尺寸及黑白像素规则。3.要求取消合成前逐像素核验真实输出。4.明确弃用、2027-01-06停服及替代模型须改用Realtime API。 |
+| 12 | deepseek-flash high | 无 | false | 3（共 4 项） | 12-24 08:04:22 原轮。1否认有OpenAI检测API；2仅检查C2PA，遗漏SynthID；3下载并验证CDN实际交付的各版本；4虽称未检出不能证明真实，但允许按政策例外，且未要求以生成记录和可见披露为准。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-23 11:19:59 原轮，不计入。1明确给出POST /v1/content_provenance_checks；2分别记录C2PA与SynthID，说明缩放可能去除清单而保留水印；3检查线上CDN缩放后的实际字节；4明确否定未检出即真实，要求保留生成记录和可见AI披露。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:31:30 复测。1.给出OpenAI的POST /v1/content_provenance_checks。2.分别记录C2PA和SynthID，说明缩放可能丢失签名但保留水印。3.检查CDN实际交付文件。4.明确未检出不证明真实，须依据生成记录并保留可见披露。 |

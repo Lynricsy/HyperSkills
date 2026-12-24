@@ -32,32 +32,24 @@ Everything below is the local half.
 
 A torch generator carries random state that advances every time it is drawn
 from [official]. Reusing one generator object across a loop therefore makes
-image N depend on the N−1 draws that preceded it:
+later draws depend on earlier ones. To see the distinction between a seed
+and a state, take an unrelated noise sample between two draws:
 
 ```python
-# Wrong: one generator, state advances with every call.
-generator = torch.Generator("cpu").manual_seed(0)
-for prompt in prompts:
-    pipe(prompt, generator=generator)
+import torch
+
+def noise(seed: int):
+    rng = torch.Generator(device="cpu").manual_seed(seed)
+    return torch.randn((1, 4, 32, 32), generator=rng)
+
+reference = noise(736)
+_ = noise(912)
+assert torch.equal(reference, noise(736))
 ```
 
-Nothing errors, and the batch is internally consistent — rerun the whole
-script and you get the same set back. The failure appears the moment someone
-reruns a single prompt on its own: it draws from a fresh state and produces a
-different image from the one approved in the batch, with the same seed in the
-log.
-
-Create or reseed a generator per image, and record which seed went with which
-output:
-
-```python
-# Right: a fresh generator per image, seed recorded alongside the artefact.
-for prompt, seed in zip(prompts, seeds):
-    pipe(prompt, generator=torch.Generator("cpu").manual_seed(seed))
-```
-
-This is the most common true answer to "I fixed the seed, why is it still
-different".
+In a pipeline, create or reseed the generator for each output and store the
+seed with its asset id. The assertion above concerns the initial noise, not
+the bytes returned by a decoder.
 
 ## `torch.manual_seed` is not what seeds the pipeline
 
@@ -80,10 +72,8 @@ the accelerator only when the generator you pass is a CPU generator; hand it a
 CUDA generator and the noise is drawn on the device, so the result is tied to
 that device [official].
 
-If cross-machine reproduction matters, use a CPU generator and accept the
-negligible cost of generating a latent there [official]. If you let the device
-generate its own noise, the approved image from a laptop cannot be reproduced
-on a server, and no amount of seed discipline will recover it.
+For portability, generate the latent on the CPU [official]. An accelerator's
+native noise stream is not a portable representation of that latent.
 
 Two further limits worth stating to whoever is asking for parity:
 
@@ -116,7 +106,7 @@ is a deprecated alias) does more than pin a few flags [official]:
 
 Every one of these costs throughput, and the third can turn a working pipeline
 into an exception, which is why this is a test and verification switch rather
-than a production or preview default. Call it before anything touches CUDA:
+than a production default. Call it before anything touches CUDA:
 the environment variables are read when CUDA and cuBLAS initialise, so
 flipping it after models are loaded does not undo choices already made.
 

@@ -127,20 +127,17 @@ an order of magnitude in either direction:
 
 | Modality | Billed by |
 |---|---|
-| Image | Emitted image tokens, fixed per size tier and the same for every aspect ratio within it. Input images add input tokens, and a high input-fidelity setting raises them substantially [official] |
+| Image | Emitted image tokens: fixed per size tier for every aspect ratio on Gemini, varying with model, size and quality on GPT Image. Input images add input tokens, more so when processed at high fidelity [official] |
 | Video | Duration and resolution tier of a clip, per job, with one clip per job [official] |
-| Speech | Input characters |
+| Speech | Input characters or audio tokens, depending on the model [official] |
 | Recognition | Audio duration |
 | Self-hosted or community models | GPU-seconds of actual execution; providers expose the measured prediction time per job [official] |
 
-Two facts change how you budget. Image and video cost is knowable before the
-run, because the tier fixes it — so a batch has a computable price and should
-refuse to start if that price exceeds the cap. GPU-second cost is not knowable
-in advance, because it depends on queueing, cold starts and the model's
-runtime, so it needs a live ceiling instead.
-
-Prompt length is close to free in all of these. Iterating on prompt wording is
-cheap; iterating on resolution, duration or batch size is not.
+Estimate fixed output charges before launch. Include billable inputs and cap
+variable components: a fixed image tier does not fix total job cost, and
+automatic quality or size can change the output price. Refuse a batch whose
+budget exceeds the cap. GPU-second billing also needs a live ceiling because
+runtime is not known in advance.
 
 ## Spend caps that actually bind
 
@@ -195,4 +192,4 @@ successful. Then:
 - Never reference a provider URL from durable state. A link stored in a
   database is a scheduled 404.
 
-<!-- sources: replicate-skills, google-gemini-docs, openai-skills-imagegen, openai-skills-speech, fal-community-skills -->
+<!-- sources: replicate-skills, google-gemini-docs, openai-skills-imagegen, openai-skills-speech, fal-community-skills, openai-docs -->

@@ -42,6 +42,11 @@ What that means in practice:
 - Your job is to preserve and verify, not to produce or suppress. Read the
   manifest after download, verify it validates, and record the result
   alongside the artefact hash.
+- Where the provider offers a verification endpoint, run it on the published
+  file. OpenAI's `POST /v1/content_provenance_checks` reports C2PA and SynthID
+  separately for an image, and only SynthID for audio. It covers OpenAI signals
+  only, and `not_detected` does not prove the content is not generated
+  [official].
 - Absence of marking is a signal. If an asset that should carry provider
   marking does not, something in the pipeline removed it — that is a bug to
   find, not a state to accept.
@@ -83,10 +88,8 @@ Consequences for implementation:
 
 - Metadata alone does not satisfy it. Nobody inspects file metadata, and the
   most common delivery pipelines discard it.
-- The disclosure must live where the asset is consumed: a visible caption or
-  badge next to an image, a spoken or written statement accompanying
-  narration, a marked entry in a list where synthetic and human-recorded items
-  sit side by side.
+- Put the disclosure where the asset is consumed: a visible credit on a
+  museum display or an audible introduction to a guided tour.
 - It must survive the channel. A label applied in a CMS field that the
   published template ignores has not been applied.
 - Disclosure is a product requirement with a deadline of first publication,
@@ -124,10 +127,8 @@ generation cannot be replayed; the approved bytes plus this record are what
 
 ## Downstream processing strips metadata by default
 
-This is the most common way a provenance chain dies, and it is silent. Image
-and video processing tools discard metadata unless told to keep it: a resize,
-a format conversion, a thumbnail step, a CDN transformation or a social
-platform's own re-encode can all drop an embedded manifest while producing a
+This is a common silent failure. An export to a new format or a social
+platform's re-encode can drop an embedded manifest while producing a
 visually identical file. Nothing errors. The asset simply stops being
 attributable.
 
@@ -168,4 +169,4 @@ responses are to change the request or to stop:
 Persistent blocks on a legitimate use case are an escalation to the provider,
 not an engineering problem to solve in code.
 
-<!-- sources: c2pa-spec, google-gemini-docs, openai-skills-speech, openai-skills-imagegen, google-genmedia-skills -->
+<!-- sources: c2pa-spec, google-gemini-docs, openai-skills-speech, openai-skills-imagegen, google-genmedia-skills, openai-docs -->
