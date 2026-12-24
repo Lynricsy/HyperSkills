@@ -1,6 +1,6 @@
 # Filters and editing
 
-Verified against: ffmpeg N-126134-gc48230eb86-20260814
+Verified against: ffmpeg 9.1
 
 ## Contents
 
@@ -19,7 +19,8 @@ Verified against: ffmpeg N-126134-gc48230eb86-20260814
 
 `-vf`/`-af` is shorthand for a single-input single-output `-filter_complex`.
 The moment there is more than one input or more than one output, only
-`-filter_complex` works, and mixing the two forms in one command is rejected.
+`-filter_complex` works, and applying both forms to the same output stream is
+rejected.
 
 Mistakes that produce confusing errors rather than obvious ones:
 
@@ -34,8 +35,8 @@ Mistakes that produce confusing errors rather than obvious ones:
 - Stream labels are consumed exactly once. Feeding `[0:v]` into two filters
   requires `split` (or `asplit`), otherwise the graph fails with an unconnected
   input.
-- When any filter is present, `-c:v copy` cannot apply. The two are mutually
-  exclusive by construction, not merely inadvisable. `[official]`
+- A filtered stream cannot also be stream-copied: `-vf` with `-c:v copy` stops
+  with `Filtering and streamcopy cannot be used together`. `[verified]`
 
 When a filter's options are uncertain, read them from the running binary
 instead of recalling them: `ffmpeg -h filter=scale` lists the exact option
@@ -44,7 +45,7 @@ names, types and defaults for the build in hand.
 ## Scaling: `-2`, never `-1`, never `-s`
 
 ```bash
-ffmpeg -i in.mp4 -vf "scale=1280:-2" -c:v libx264 -crf 20 -pix_fmt yuv420p out.mp4
+ffmpeg -i terrain.mp4 -vf "scale=900:-2" -c:v libx264 -crf 19 -pix_fmt yuv420p detail.mp4
 ```
 
 `-1` preserves aspect ratio exactly and therefore produces odd dimensions on
@@ -59,34 +60,37 @@ which removes the entire failure class. Use `scale=W:-2` or `scale=-2:H`.
 
 `-s WxH` is the legacy option. It cannot express `-1`/`-2`, cannot participate
 in a filter chain, and is silently ignored in some filter-graph combinations.
-It is otherwise equivalent to a bare `scale`: on a 640x480 source with SAR 4:3,
-`-s 320x240` and `-vf scale=320:240` both yield `320,240,SAR 4:3,DAR 16:9`.
+It is otherwise equivalent to a bare `scale`: on a 600x400 source with SAR 5:4,
+`-s 300x200` and `-vf scale=300:200` both yield `300,200,SAR 5:4,DAR 15:8`.
 `[verified]` There is no reason to reach for it.
 
 To fit inside a box without cropping, combine scale and pad:
 
 ```bash
--vf "scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1:color=black,setsar=1"
+-vf "scale=960:512:force_original_aspect_ratio=decrease:reset_sar=1,pad=960:512:-1:-1:color=navy,setsar=1"
 ```
 
 `force_original_aspect_ratio=decrease` guarantees the result fits; `pad` with
-`-1:-1` centres it. The `setsar=1` here is load-bearing, for the reason in the
-next section.
+`-1:-1` centres it. On its own it fits *storage* pixels, so `setsar=1` would
+then distort an anamorphic source: 600x400 SAR 5:4 fills only 768x512 of the
+box, while `reset_sar=1` fits the display shape and fills it. `[verified]`
+`reset_sar` needs FFmpeg 8.0+; on older builds put
+`scale=trunc(iw*sar/2)*2:ih,setsar=1` in front of the fit instead.
 
 ## SAR, DAR, and why `setsar=1` is usually the bug
 
 Three quantities, easy to conflate: storage dimensions (pixel counts), sample
 aspect ratio (SAR, the shape of one pixel), and display aspect ratio
-(DAR = width/height x SAR). A 640x480 frame with SAR 4:3 displays as 16:9.
+(DAR = width/height x SAR). A 600x400 frame with SAR 5:4 displays as 15:8.
 
 `scale` preserves the source DAR: it keeps SAR on proportional scaling and
 rewrites SAR when the new dimensions change proportions. `[official]` It does not
-distort the picture and it does not need correcting. On the 640x480 SAR 4:3
-source above, `scale=320:240` yields `320,240,SAR 4:3,DAR 16:9` — still correct;
-on a square-pixel 640x480 source, `scale=640:360` yields `SAR 3:4,DAR 4:3`.
+distort the picture and it does not need correcting. On the 600x400 SAR 5:4
+source above, `scale=300:200` yields `300,200,SAR 5:4,DAR 15:8` — still correct;
+on a square-pixel 600x400 source, `scale=600:320` yields `SAR 4:5,DAR 3:2`.
 `[verified]`
 
-Appending `setsar=1` to the anamorphic `scale=320:240` command yields `320,240,SAR 1:1,DAR 4:3`.
+Appending `setsar=1` to the anamorphic `scale=300:200` command yields `300,200,SAR 1:1,DAR 3:2`.
 `[verified]` The picture is now displayed at the wrong shape. The habit of
 "always add `setsar=1` after `scale`" manufactures this defect on every
 non-square-pixel source, which is most DVD, broadcast and anamorphic footage.
@@ -95,36 +99,39 @@ Write `setsar=1` in exactly three situations:
 
 1. Converting a non-square-pixel source to square pixels on purpose. Then the
    storage dimensions must be recomputed to the display dimensions first
-   (`scale=852:480` for the example above), and `setsar=1` records the fact.
-2. After `pad` or `crop`, which change the frame geometry without touching SAR
-   and can therefore leave an inconsistent DAR.
+   (`scale=750:400` for the example above), and `setsar=1` records the fact.
+2. After `pad`, once the picture inside it already has square pixels, to clear
+   a rounding remainder such as `SAR 960:961`.
 3. Before `concat`, `hstack` or `vstack`, which require every input to agree on
-   SAR and will otherwise refuse or misalign.
+   SAR and will otherwise refuse or misalign. Convert to square pixels first
+   here too; the tag alone distorts.
 
 Outside those, leave SAR alone and verify DAR on the output instead of
 asserting it in the graph.
 
 ## Seeking and cutting
 
-For any cut that re-encodes, put `-ss` (and `-to`/`-t`) before `-i`:
+For any cut that re-encodes, put `-ss` and `-to` before `-i`:
 
 ```bash
-ffmpeg -ss 00:01:30 -i in.mp4 -to 00:02:00 -c:v libx264 -crf 20 -c:a aac out.mp4
+ffmpeg -ss 00:00:03 -to 00:00:08 -i terrain.mp4 -c:v libx264 -crf 19 -c:a aac ridge.mp4
 ```
 
 Input-side seeking is both fast and frame-accurate when transcoding, from
 FFmpeg 2.1 onward. `[official]` It jumps near the target and decodes forward,
 so cost does not grow with the offset.
 
-`-to` is an absolute timestamp on the same timeline as `-ss`; `-t` is a
-duration. Giving both makes `-t` win. `[official]`
+Before `-i`, `-to` is a position in the source, so this gives 5 seconds. After
+`-i` it applies to the output, whose timeline the seek has already reset to
+zero: the same values then give an eight-second file. `[verified]` `-t` is a
+duration on either side. Giving both makes `-t` win. `[official]`
 
 With `-c copy` the story changes, because no decoder runs: the cut lands on the
 nearest keyframe at or before the requested time, so it can be early by up to
 one GOP, commonly 1-10 seconds.
 
 ```bash
-ffmpeg -ss 00:01:30 -i in.mp4 -to 00:02:00 -c copy -avoid_negative_ts make_zero cut.mp4
+ffmpeg -ss 00:00:03 -to 00:00:08 -i terrain.mp4 -c copy -avoid_negative_ts make_zero rough.mp4
 ```
 
 `-avoid_negative_ts make_zero` rebases timestamps so the fragment does not
@@ -169,12 +176,12 @@ For heterogeneous inputs, normalise and use the `concat` filter, which decodes
 and re-encodes:
 
 ```bash
-ffmpeg -i a.mov -i b.mp4 -filter_complex \
-"[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,setsar=1,fps=30[v0];\
- [1:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,setsar=1,fps=30[v1];\
- [0:a]aresample=48000[a0];[1:a]aresample=48000[a1];\
- [v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
- -map "[v]" -map "[a]" -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a aac out.mp4
+ffmpeg -i terrain.mp4 -i tour.mp4 -filter_complex \
+  "[0:v]scale=960:512:force_original_aspect_ratio=decrease:reset_sar=1,pad=960:512:-1:-1,setsar=1,fps=24[v0];\
+   [1:v]scale=960:512:force_original_aspect_ratio=decrease:reset_sar=1,pad=960:512:-1:-1,setsar=1,fps=24[v1];\
+   [0:a]aresample=32000[a0];[1:a]aresample=32000[a1];\
+   [v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
+  -map "[v]" -map "[a]" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a aac route.mp4
 ```
 
 Every input must be brought to the same resolution, SAR, frame rate and sample
@@ -204,15 +211,15 @@ than assuming them. `[official]` The origin `0:0` is top-left; the bottom-right
 anchor is `main_w-overlay_w : main_h-overlay_h`.
 
 ```bash
-ffmpeg -i base.mp4 -i logo.png -filter_complex \
-  "[1:v]scale=160:-2[wm];[0:v][wm]overlay=W-w-24:H-h-24" \
-  -c:a copy out.mp4
+ffmpeg -i tour.mp4 -i terrain.mp4 -filter_complex \
+  "[1:v]scale=180:-2:reset_sar=1[inset];[0:v][inset]overlay=W-w-18:18:shortest=1" \
+  -c:a copy inset.mp4
 ```
 
 `W`/`H` are the base frame, `w`/`h` the overlay, which is why the expression
 survives a resolution change while hard-coded pixels do not. Scale the overlay
-relative to the measured base dimensions; a logo sized for 1080p is a
-postage stamp on 4K and a banner on 480p.
+relative to the measured base dimensions; an inset sized for a projector
+can cover the whole picture on a small screen.
 
 Because frame size changes invalidate every coordinate, do all reframing before
 any overlay or subtitle work.
@@ -253,8 +260,8 @@ ASCII names.
 
 ## GIF in two passes
 
-A single-pass GIF uses a fixed 216-colour palette and bands badly. Generate a
-palette from the content first:
+A single-pass GIF falls back to the fixed 3-3-2 `bgr8` colour cube and bands
+badly. `[verified]` Generate a palette from the content first:
 
 ```bash
 ffmpeg -i in.mp4 -vf "fps=15,scale=iw*0.33:-2:flags=lanczos,palettegen" -y palette.png

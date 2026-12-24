@@ -1,6 +1,6 @@
 # Images
 
-Verified against: ffmpeg N-126134-gc48230eb86-20260814, libvips 8.18.7, Pillow 12.3.0
+Verified against: ffmpeg 9.1, libvips 8.19.0, sharp 0.35.6, Pillow 13.0.0, ImageMagick 7.1.2
 
 ## Contents
 
@@ -22,20 +22,21 @@ Any job whose input is an image and whose output is an image goes to an
 imaging library. Not ffmpeg. This holds for format conversion, compression,
 resizing and batch processing alike.
 
-Reproduced on a 640x480 JPEG carrying EXIF `Orientation=6` and `Make=ACME`:
+Reproduced on a 500x300 JPEG carrying EXIF `Orientation=8` and `Make=Alpine`:
 
 | Command | Output size | EXIF Orientation | EXIF Make |
 |---|---|---|---|
-| source | 640x480 | 6 | ACME |
-| `ffmpeg -i src.jpg -q:v 2 out.jpg` | **480x640** | **absent** | **absent** |
-| `ffmpeg -noautorotate -i src.jpg -q:v 2 out.jpg` | 640x480 | **absent** | **absent** |
-| `vips copy src.jpg out.jpg[Q=90]` | 640x480 | 6 | ACME |
+| source | 500x300 | 8 | Alpine |
+| `ffmpeg -i survey.jpg -q:v 4 upright.jpg` | **300x500** | **absent** | **absent** |
+| `ffmpeg -noautorotate -i survey.jpg -q:v 4 raw.jpg` | 500x300 | **absent** | **absent** |
+| `vips copy survey.jpg archive.jpg[Q=87]` | 500x300 | 8 | Alpine |
 
 `[verified]` Two separate things happen, and only one of them is stable.
-ffmpeg dropped the entire EXIF block in every case. Whether it *applied* the
+ffmpeg dropped the entire EXIF block from both JPEGs. Whether it *applied* the
 orientation before dropping it is a build-level default: this build rotated
-by default and stopped the instant `-noautorotate` was passed. An embedded
-ICC profile, by contrast, is passed through.
+by default and stopped the instant `-noautorotate` was passed. What survives
+also depends on the output format: JPEG keeps the ICC profile, WebP loses both,
+and PNG from the same build keeps EXIF as well.
 
 That combination is the trap, and it is worse than a plain rotation bug. The
 tag is gone from the output, so the rotation is either baked in or
@@ -103,7 +104,8 @@ await sharp(src).autoOrient().resize(1600).keepMetadata().jpeg({ quality: 82 }).
 ```
 
 - `keepMetadata()` keeps EXIF, ICC, XMP and IPTC.
-- `withMetadata()` keeps EXIF, XMP and IPTC and lets specific fields be set.
+- `withMetadata()` keeps EXIF, XMP and IPTC, converts to sRGB with an sRGB
+  profile attached, and lets orientation and density be set. `[official]`
 - `autoOrient()` applies the EXIF orientation. Parameterless `rotate()` is a
   backwards-compatible alias for it; `autoOrient()` says what it means.
   `[official]`
@@ -198,16 +200,16 @@ full image and then resampling. `[official]` On large batches that is a
 different order of magnitude of work, and it also keeps memory flat.
 
 ```bash
-vipsthumbnail in/*.jpg --size 400x400 --smartcrop attention \
-  --path "%c/out/%s.webp[Q=80,keep=none]"
+mkdir -p previews
+vipsthumbnail specimens/*.jpg --size 288x192 --smartcrop centre \
+  --path "%c/previews/%s.jpg[Q=87,keep=none]"
 ```
 
-`--smartcrop attention` picks the crop window from image content rather than
-the geometric centre, which matters for faces and off-centre subjects.
-`[official]` In the `--path` pattern `%s` is the input basename and `%c` the
-current directory; a pattern without `%c` or an absolute path is resolved
-against each input's directory (the default is `%d/tn_%s.jpg`), so `out/%s.webp`
-would write to `in/out/`. `[official]` `[verified]` `keep=none` removes
+`--smartcrop centre` takes a central crop; choose `attention` instead for
+off-centre subjects. `[official]` In the `--path` pattern `%s` is the input
+basename and `%c` the current directory. A pattern without `%c` or an absolute
+path resolves relative to each input directory (default `%d/tn_%s.jpg`).
+`[official]` `[verified]` `keep=none` removes
 metadata (it replaces the deprecated `strip`), so drop it when provenance must
 survive.
 

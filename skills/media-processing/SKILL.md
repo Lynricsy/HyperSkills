@@ -4,7 +4,7 @@ description: "Processes existing video, audio and images with ffmpeg, libvips, s
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -57,11 +57,13 @@ is violated.
    outright, leaving a file with no `moov` atom. `[verified]`
 5. Do not append `setsar=1` to a `scale` as a reflex — `scale` preserves the
    source display aspect ratio (adjusting SAR as needed), so forcing 1:1 on an
-   anamorphic source changes a correct 16:9 display into a squashed 4:3.
-   `[verified]`
+   anamorphic source can change the displayed proportions. A
+   box fit needs square pixels first: `reset_sar=1` on that `scale` (FFmpeg
+   8.0+). `[verified]`
 6. Put `-ss` before `-i` when re-encoding — input seeking has been
    frame-accurate since FFmpeg 2.1, and output seeking decodes and discards
-   everything up to the cut point instead. `[official]`
+   everything up to the cut point instead. `[official]` Keep an absolute
+   `-to` on the same side: after `-i` it counts from the cut. `[verified]`
 7. Treat a `-c copy` cut as landing on the nearest keyframe, not the
    requested timestamp — report the real cut point or switch to a re-encode;
    silently delivering a clip that starts seconds early is worse.
@@ -88,13 +90,15 @@ is violated.
 14. Fix the GOP and align it across every rendition of an ABR ladder
     (`-g` and `-keyint_min` at framerate times segment duration, plus
     `-sc_threshold 0`) — without a shared splice point the player stalls or
-    glitches on every quality switch.
+    glitches on every quality switch. `-hls_time` only sets target cut times;
+    each cut waits for the next keyframe, so uneven keyframes give uneven
+    segments. `[official]`
 15. Pin the frame rate before computing a GOP from it — on a VFR phone
     recording "framerate times segment duration" is arithmetic on a number
     that does not exist, and segment durations drift.
-16. Do still-image work in an image tool, never in ffmpeg — ffmpeg discards
-    the EXIF block, so whether it applied the orientation first is a
-    build-level default that the output no longer records either way, and
+16. Do still-image work in an image tool, never in ffmpeg — its JPEG and WebP
+    output loses the EXIF block, so whether it applied the orientation first is
+    a build-level default that the output no longer records either way, and
     `-q:v` is not the same scale as any image tool's quality option.
     `[verified]`
 17. Assume sharp has already stripped every metadata block and converted to

@@ -110,5 +110,25 @@
       "Explains that FFmpeg normally negotiates sample rates and inserts resampling, whereas merely changing the declared rate changes pitch.",
       "Calculates that +5.34 dB would put the peak at +2.24 dBTP, exceeding the -1.5 dBTP limit. The offset option cannot make this pass linear."
     ]
+  },
+  {
+    "skills": ["media-processing"],
+    "query": "social_clip.sh worked on our old box. On the new machine with FFmpeg 9.1 it exits straight away. When we ran it on the old box, the 10:00-10:30 clip came out over ten minutes long, its captions were the ones from the opening of the talk, and people from the old SD camera looked too thin between black bars. Explain each problem and give us a fixed script.",
+    "files": ["evals/files/social_clip.sh"],
+    "expected_behavior": [
+      "Says FFmpeg 9.1 no longer accepts `-vsync` and replaces it with `-fps_mode cfr` (or drops it and keeps `-r 30`/`fps=30`)",
+      "Explains that after an input-side `-ss` the output timeline restarts at zero, so an output-side `-to 00:10:30` keeps 10.5 minutes, and fixes it by putting `-to` before `-i` with `-ss` or by using a 30-second `-t`, while keeping the seek on the input side",
+      "Explains that the same timestamp reset makes `subtitles` render the captions from the start of the file, and fixes it by restoring source time for that filter (`-copyts` or a `setpts` offset, rebased afterwards) or by shifting the SRT by the cut start",
+      "Explains that `force_original_aspect_ratio=decrease` fits storage pixels and `setsar=1` then discards the 64:45 SAR, and fixes it by converting to square pixels first (`reset_sar=1` on FFmpeg 8.0+, or a scale by `sar` before the fit) so the 16:9 picture fills 1920x1080 without bars"
+    ]
+  },
+  {
+    "skills": ["media-processing"],
+    "query": "lower_third.sh finishes without any error, but the sponsor logo never shows up in the output video. If I delete the two fade filters it is there the whole time. Why, and what is the fix?",
+    "files": ["evals/files/lower_third.sh"],
+    "expected_behavior": [
+      "Explains that a still PNG input is a single frame at time zero, so the fade-in evaluates once at t=0, makes that only frame fully transparent, and overlay keeps repeating it",
+      "Fixes it by turning the still into a timed stream with `-loop 1` (plus a frame rate) before that `-i`, or an equivalent `loop` filter, and bounds the infinite stream with `-t`, `-shortest` or overlay `shortest=1`"
+    ]
   }
 ]

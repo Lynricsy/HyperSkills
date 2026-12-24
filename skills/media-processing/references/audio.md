@@ -1,6 +1,6 @@
 # Audio
 
-Verified against: ffmpeg N-126134-gc48230eb86-20260814
+Verified against: ffmpeg 9.1
 
 ## Contents
 
@@ -30,8 +30,8 @@ the job if it reads `dynamic`.
 
 When pass 1 shows a condition cannot hold, change the inputs so linear scaling
 can happen, rather than accepting the fallback or refusing the file. Set the
-target LRA at or above the measured LRA — a tight `LRA=7` against a source
-measured at 12 LU guarantees the dynamic path. If the gain to the integrated
+target LRA at or above the measured LRA — a target of 5 LU for a recording
+measured at 13 LU forces dynamic mode. If the gain to the integrated
 target would push the true peak past TP, either peak-limit the source before
 measuring, or lower the integrated target to what the peak allows: the
 largest fixed gain is `min(I - measured_I, TP - measured_TP)` dB. Which of the
@@ -41,16 +41,16 @@ Measure, then apply:
 
 ```bash
 # pass 1 - measure, discard output
-ffmpeg -i in.wav -af loudnorm=I=-16:LRA=11:TP=-1.5:print_format=json -f null - 2>&1 | tail -20
+ffmpeg -i field.wav -af loudnorm=I=-20:LRA=9:TP=-2:print_format=json -f null - 2>&1 | tail -20
 
 # pass 2 - feed the measured values back, and pin the sample rate
-ffmpeg -i in.wav -af "loudnorm=I=-16:LRA=11:TP=-1.5:\
-measured_I=-21.34:measured_LRA=8.70:measured_TP=-7.10:measured_thresh=-31.86:\
-linear=true:print_format=json,aresample=48000" -ar 48000 -c:a aac -b:a 192k out.m4a
+ffmpeg -i field.wav -af "loudnorm=I=-20:LRA=9:TP=-2:\
+measured_I=-25.80:measured_LRA=4.80:measured_TP=-20.68:measured_thresh=-35.80:\
+linear=true:print_format=json,aresample=32000" -ar 32000 -c:a aac -b:a 96k field.m4a
 ```
 
-Use the four measurements from your own pass 1. Here +5.34 dB of gain
-puts the peak at -1.76 dBTP, within the -1.5 limit. Linear mode calculates
+Use the four measurements from your own pass 1. Here +5.80 dB of gain
+puts the peak at -14.88 dBTP, within the -2 limit. Linear mode calculates
 gain from the integrated target and measurement. The `offset` option
 cannot make an infeasible gain pass the peak check.
 
@@ -64,14 +64,14 @@ not resample back. `[official]` A linear second pass keeps the input rate, but
 the fallback to dynamic mode is silent, and nothing in the log mentions the
 rate change.
 
-Measured on a 44,100 Hz source: `-af loudnorm=I=-16 -vn out.wav` produced
-`pcm_s16le, 192000 Hz`; `-af loudnorm=I=-16:TP=-1.5 -c:v copy out.mp4`
+Measured on a 32,000 Hz source: `-af loudnorm=I=-20 -vn normtest.wav` produced
+`pcm_s16le, 192000 Hz`; `-af loudnorm=I=-20:TP=-2 -c:v copy normtest.mp4`
 produced `aac, 96000 Hz`, the AAC encoder's ceiling. Neither emitted a warning.
 `[verified]`
 
 The consequences are quiet and downstream: a 192 kHz WAV is four times the
-expected size, a 96 kHz AAC track breaks HLS variant alignment, and a mux
-against 48 kHz material drifts.
+expected size, a 96 kHz AAC track breaks HLS variant alignment, and a
+stream-copy concat with 48 kHz clips gets the wrong duration.
 
 End every `loudnorm` chain with `aresample=<rate>` and set `-ar <rate>` on the
 output as well. Both, because the filter fixes the graph and the output option
@@ -106,11 +106,11 @@ needed. Pin the rate explicitly for predictable delivery. Changing only
 the declared rate with `asetrate` changes playback speed and pitch.
 
 ```bash
-ffmpeg -i voice.wav -i music.mp3 -filter_complex \
-"[0:a]aresample=48000,volume=0dB[v];\
- [1:a]aresample=48000,volume=-14dB,afade=t=out:st=115:d=5[m];\
- [v][m]amix=inputs=2:duration=first:normalize=0[a]" \
- -map "[a]" -c:a aac -b:a 192k out.m4a
+ffmpeg -i field.wav -i wind.wav -filter_complex \
+  "[0:a]aresample=32000,volume=0dB[v];\
+   [1:a]aresample=32000,volume=-15dB,afade=t=out:st=11:d=3[m];\
+   [v][m]amix=inputs=2:duration=first:normalize=0[a]" \
+  -map "[a]" -c:a aac -b:a 96k soundscape.m4a
 ```
 
 Two things in that graph are easy to get wrong:

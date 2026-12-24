@@ -1,6 +1,6 @@
 # Video encoding
 
-Verified against: ffmpeg N-126134-gc48230eb86-20260814 (libx264, libx265, libsvtav1, libvpx-vp9)
+Verified against: ffmpeg 9.1 (libx264, libx265, libvpx-vp9), SVT-AV1 4.3.0
 
 ## Contents
 
@@ -28,8 +28,8 @@ Re-encoding is forced by any of these, with no exceptions: a video filter
 (`scale`, `crop`, `overlay`, `subtitles`, `fade`, `trim`), any audio
 modification (`amix`, `atempo`, `volume`, `loudnorm`), burned-in subtitles, a
 codec, profile, pixel-format or frame-rate change, or a bitrate target.
-`[official]` A command that mixes `-vf` with `-c:v copy` is not a fast path; it
-is a contradiction ffmpeg resolves by ignoring one of them.
+`[official]` A command that mixes `-vf` with `-c:v copy` is not a fast path;
+ffmpeg refuses it and writes nothing. `[verified]`
 
 A failing remux usually reports the real cause: `Could not find tag for codec
 <x> in stream #0` means the target container cannot carry that codec, so the
@@ -88,9 +88,10 @@ Two consequences:
 
 - CRF is already the default rate-control mode for `libsvtav1`. Do not add
   `-b:v 0`; it contributes nothing here. `[official]`
-- SVT-AV1 picks a short default keyframe interval, around two to three seconds.
-  Set `-g` explicitly for anything that will be segmented or seeked.
-  `[official]`
+- The default keyframe interval depends on the SVT-AV1 version: the FFmpeg wiki
+  says two to three seconds, while 4.3.0 logs `gop size` 161 for a 30 fps
+  source, a keyframe every 5.4 seconds. `[verified]` Set `-g` explicitly for
+  anything that will be segmented or seeked.
 
 `-b:v 0` belongs to exactly one place: `libaom-av1` on FFmpeg before 4.3, where
 CRF mode had to be armed by zeroing the bitrate. `[official]` Carrying that
@@ -220,7 +221,11 @@ check. `[community]`
 
 After conversion, read back all four colour tags on the output and confirm
 BT.709. A tone map that succeeded but left BT.2020 tags will be displayed
-wrongly by anything that trusts metadata.
+wrongly by anything that trusts metadata. The last `zscale` is what tags the
+frames: on FFmpeg 9.1 the output-side `-color_primaries` and `-color_trc` do
+not override what the frames carry, so a PQ source stays tagged PQ however
+they are set. `[verified]` To retag without converting, use the `setparams`
+filter.
 
 Dolby Vision and HDR10+ dynamic metadata do not survive this path. Say so, and
 have a human review skin tones, highlights, shadows, gradients and saturated

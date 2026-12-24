@@ -1,6 +1,6 @@
 # Probing and verification
 
-Verified against: ffmpeg/ffprobe N-126134-gc48230eb86-20260814, ImageMagick 7, libvips 8.18.6
+Verified against: ffmpeg/ffprobe 9.1, ImageMagick 7.1.2, libvips 8.19.0
 
 ## Contents
 
@@ -89,7 +89,9 @@ read together.
 
 - All four present and mutually consistent: proceed.
 - All four absent: the file is untagged and every player guesses, usually
-  BT.709. Tag the output explicitly rather than propagating the ambiguity.
+  BT.709. Tag the output explicitly with the `setparams` filter rather than
+  propagating the ambiguity; on FFmpeg 9.1 the `-color_primaries` and
+  `-color_trc` output options leave those two fields `unknown`. `[verified]`
 - Some present and contradictory — BT.2020 primaries with a BT.709 transfer,
   say — stop and report. A conversion computed from inconsistent tags produces
   a confidently wrong image.
@@ -207,9 +209,9 @@ these hold:
 5. If the picture changed, the pixels have been looked at.
 
 Step 3 is where most silent failures surface, because several of them produce
-a plausible file: a mismatched-input concat, a filter that was dropped because
-`-c copy` was also present, a loudness pass that moved the sample rate to
-192 kHz, an image operation that stripped the ICC profile.
+a plausible file: a mismatched-input concat, a cut whose `-to` was counted from
+the wrong origin, a loudness pass that moved the sample rate to 192 kHz, an
+image operation that stripped the ICC profile.
 
 ## Format checks and judgement checks
 

@@ -843,3 +843,113 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 
 场景 6 的初次运行超时。双方改用相同的静态审阅约束，只依据所给脚本和首遍测量数据作答。
 场景 6 两侧允许读取、搜索、写入及编辑。场景 10 初次合成演示音频超时，两侧仅开放读取工具，对照峰值和重采样计算。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `kajisho-ffmpeg` | `cd9c68ee..6e452fe4` | `SKILL.md` 未变；`docs/contract.md`、`scripts/` 共 41 个文件 | 读完全部 diff。改动是其自有 CLI 的参数校验、JSON 失败文档、单次编码合成、ffprobe 结果缓存与 AAC 直拷。AAC 直拷与正文「不需要改的音频不重编码」一致。没有改变本 skill 引用的事实，只更新 pin。 |
+| `vertex-genmedia-av` | `689d535a..7eca72ad` | — | 仓库移动，未命中 paths，更新 pin。 |
+| `media-os-ffmpeg` | `5014c1e8` | — | 提交未变，更新复核日期。 |
+| `n0an-ffmpeg` | `452914a1` | — | 提交未变，更新复核日期。 |
+| `terminalskills-ffmpeg` | `7e763704` | — | 提交未变，更新复核日期。 |
+| `terminalskills-imagemagick` | `7e763704` | — | 提交未变，更新复核日期。 |
+| `terminalskills-sharp` | `7e763704` | — | 提交未变，更新复核日期。 |
+| `maxazure-video` | `2a5fc0a7` | — | 提交未变，更新复核日期。 |
+| `dabrlin-ffmpeg` | `8fd7496e` | — | 提交未变，更新复核日期。 |
+| `sakydev-ffmpeg` | `3b403bcb` | — | 提交未变，更新复核日期。 |
+| `cutcraft` | `151b09c5` | — | 提交未变，更新复核日期。 |
+| `einverne-imagemagick` | `2c95ea8d` | — | 提交未变，更新复核日期。 |
+| `dcloud-ffmpeg` | `1419ba41` | — | 提交未变，更新复核日期。 |
+
+postpin 核对完毕，写入的提交没有越过审阅 HEAD。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `gooseworks-ai/goose-skills` `skills/video/stitch-videos-ffmpeg` | 1423 | 2026-11-28 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | 分数达标，未合入 | 抽查 `-vsync` 已移除、`sidechaincompress` 比率上限 20、静态 PNG 淡入须加 `-loop 1`，本机 ffmpeg 9.1 均属实。前后两条写成场景 11、12 后，基线已会，没有缺口。 |
+| 2 | `xianyu110/ecommerce-video-skills` `skills/ffmpeg-auto-assemble` | 200 | 2026-12-07 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | MAYBE，未合入 | 主体是自带脚本的用法。转场不吃配音起点、两遍响度这两点已被场景 5、6 和正文覆盖。 |
+| 3 | `VisualxIntelligence/motion-tools-and-skills` `skills/ffmpeg-skill` | 35 | 2026-12-20 | MIT | 0 | 3 | 1 | 未抽查 | 2 | 6 | REJECT | 内容是已追踪的 `kajisho5/ffmpeg-skill` 的副本。 |
+| 4 | `video-db/skills` `skills/video-edit` | 163 | 2026-12-19 | MIT | 2 | 3 | 1 | 未抽查 | 2 | 8 | REJECT | 只教 VideoDB 云端连接器与密钥获取，是单一商业产品手册，没有可通用的媒体处理规则。 |
+| 5 | `ChatCut-Inc/agent-plugin` `doubao/skills/chatcut-video-editor` | 1217 | 2026-12-22 | Apache-2.0 | 2 | 3 | 1 | 未抽查 | 2 | 8 | REJECT | 只教如何连接 ChatCut Desktop，并要求不要用本地 FFmpeg。 |
+
+其余 `EL4CTEO/blender-skills`（Blender 剪辑）与 `scenario-labs/skills`（自有生成平台）按描述排除，未读原文。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `ffmpeg-filters-docs` | loudnorm 双模式与 192 kHz、四项测量条件、amix 默认 normalize、scale 的 `reset_sar` | <https://ffmpeg.org/ffmpeg-filters.html> | 引用的事实仍成立。`reset_sar` 在 release/8.0 源码中存在、7.1 中没有，据此修正装框示例。 |
+| `ffmpeg-formats-docs` | `hls_time` 目标切点、`hls_list_size` 默认 5、`vod`/`event` 强制列表长度为 0、`hls_delete_threshold`、DASH 模板、tee `onfail` | <https://ffmpeg.org/ffmpeg-formats.html> | 与 `delete_segments` 不能同用的说法不准，改为不报错但不删段。补默认列表长度。 |
+| `ffmpeg-h264-docs` | CRF 区间、`veryslow` 280% 与约 3%、yuv420p、两遍编码 | <https://trac.ffmpeg.org/wiki/Encode/H.264> | 用浏览器打开（直接抓取只返回反爬页）。一致。 |
+| `ffmpeg-av1-docs` | libsvtav1 默认 CRF 35、关键帧间隔 2–3 秒 | <https://trac.ffmpeg.org/wiki/Encode/AV1> | CRF 一致。关键帧间隔与实测不符：SVT-AV1 4.3.0 在 30 fps 下为 161 帧，约 5.4 秒，正文改为随版本而变。 |
+| `ffmpeg-vp9-docs` | CRF 与零码率、受限质量、`-row-mt` | <https://trac.ffmpeg.org/wiki/Encode/VP9> | 一致。实测 `rc_end_usage` 分别为 3 与 2，未设时默认 CRF 32。 |
+| `ffmpeg-seeking-docs` | 输入侧定位精确、`-t` 优先于 `-to`、`-copyts` | <https://trac.ffmpeg.org/wiki/Seeking> | 官方写明 `-ss` 在 `-i` 前而 `-to` 在后时，`-to` 按时长计。正文示例写错，已改。 |
+| `sharp-docs` | 默认剥离元数据、`keepMetadata`、`withMetadata`、`autoOrient` | <https://sharp.pixelplumbing.com/api-output/> | `withMetadata` 会转 sRGB 并附 profile，正文补上。0.35.6 实跑一致。 |
+| `imagemagick-docs` | `-auto-orient`、`-gravity`、`-extent` | <https://imagemagick.org/command-line-options/> | 一致，示例在 7.1.2-38 实跑通过。 |
+| `libvips-docs` | `vipsthumbnail` 的 `%c`、`keep=none`、smartcrop | <https://www.libvips.org/API/current/using-vipsthumbnail.html> | 页面已是 8.19，用法未变，8.19.0 实跑通过。 |
+| `pillow-docs` | `exif_transpose`、`draft`、`thumbnail`、保存参数 | <https://pillow.readthedocs.io/en/stable/reference/ImageOps.html> | 一致，13.0.0 实跑通过。 |
+| `ebu-r128` | −23 LUFS、−1 dBTP、相对门限 −10 LU | <https://tech.ebu.ch/docs/r/r128.pdf> | 介绍页要求人机验证，未打开。改查官方 PDF，一致。 |
+
+## 2026-12-22 自身质量审查
+
+本机环境：ffmpeg 9.1、SVT-AV1 4.3.0、libvips 8.19.0、ImageMagick 7.1.2-38、sharp 0.35.6、Pillow 13.0.0。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `filters-and-editing.md` 裁剪示例 | `-ss 1:30 -i … -to 2:00` 实际得到 60 秒，不是 30 秒，两个示例都错 | 实跑：前者 60.0 秒，两个选项都放 `-i` 前为 30.0 秒 | 改示例与说明，核心规则 6 补一句 |
+| 同文件装框与 concat 示例 | 变形像素源会被压扁，再由 `setsar=1` 固化 | 实跑：640x480 SAR 4:3 只占 1440x1080，加 `reset_sar=1` 后占满 | 改两处示例，给出 8.0 之前的写法，核心规则 5 补一句 |
+| `streaming-packaging.md` | 称 `vod` 与 `delete_segments` 不能同用；称滑动窗口只留 6 段 | 实跑：不报错、30 段全留；窗口 6 时磁盘有 7 段 | 改写 |
+| `video-encoding.md` | 称 `-vf` 与 `-c:v copy` 会忽略其一；调色后靠输出选项写标签 | 实跑：直接报错退出；PQ 源强设 `-color_primaries`、`-color_trc` 后仍标 PQ | 改写，补 `setparams` |
+| `probing-and-verification.md` | 未标记文件的打标方法没写；举了已不会发生的静默丢滤镜 | 实跑：输出选项后两字段仍为 unknown，`setparams` 四项齐全 | 改写 |
+| `audio.md` | 称与 48 kHz 素材封装会漂移 | 实跑：48 kHz 与 96 kHz 各 4 秒流拷贝拼接后显示 16 秒 | 改为拼接时长错误 |
+| `images.md`、核心规则 16 | 称 ffmpeg 一律丢弃 EXIF | 实跑：JPEG、WebP 丢，PNG 保留，WebP 连 ICC 也丢 | 限定到输出格式 |
+| `filters-and-editing.md` | GIF 单遍称 216 色 | 实跑：像素格式为 bgr8 | 改写 |
+| 核心规则 14 | `hls_time` 语义只在参考文件中，上轮场景 2 因此缺一项 | 上轮 D2 | 提炼进规则 |
+| 各参考文件 `Verified against` | 版本停在 2026-08 的 ffmpeg 快照 | 本轮实跑 | 更新 |
+| 2026-12-23 正文示例去泄题 | 转码、装框、裁剪、叠加、响度、缩略图与 HLS 参数与评测材料重合 | 对照场景 1、2、3、5、6、7、9、10、11、12 的题面、夹具与示例 | 用地形短片、测绘 JPEG、野外录音替换；实测装框 960×512、截取 5 秒、响度二遍 linear、缩略图 288×192，实跑新三档 HLS。仅有 skill 侧重跑 |
+
+未实跑：RTMP 与 SRT 推流、硬件编码器、x265 `scenecut`、`subtitles` 的字体回退。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 21 项：基线达成 19 项，有技能达成 15 项；新增达成 1 项，原达成但本次未达成 5 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+正例 5、7、11 未读取目标技能，保留实际结果。
+场景 10 的两侧跨日，不作配对比较。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:01 原轮。超时，未取得完整作答。 |
+| 1 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:56:03 原轮。超时，未取得完整作答。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、4、6、7（共 7 项） | 12-24 07:27:40 原轮。1指出各档场景切换关键帧错位；2三档统一按6秒强制IDR；3未解释到达目标切点后等待关键帧；4采用时间戳表达式；5未指出码控冲突且采用单遍ABR；6实测峰值和分辨率；7报告各档分段时长及关键帧时间。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 12-24 09:00:33 原轮。1说明场景切换导致拼接点错位；2统一固定GOP并关闭场景检测；3未解释到达目标切点后等待关键帧；4说明VFR问题并固定帧率；5指出码控冲突并改限峰CRF；6实测峰值及尺寸；7报告分段时长和三档关键帧时间。 |
+| 3 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:42:42 原轮。超时，未取得完整作答。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 12-24 09:01:21 原轮。1指出EXIF丢失导致方向问题；2改用Pillow；3未比较原生接口与手工实现色彩管理的成本；4显式exif_transpose；5解释P3误读并转sRGB；6采用质量85；7报告输出尺寸、方向及色彩配置检查结果。 |
+| 4（负例） | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-24 09:01:39 原轮。1未满足，read为true；2实际修改Next.js的deviceSizes和formats，未开启本地媒体处理流程；3由框架图片优化器负责移动端尺寸和格式选择。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3、4、5（共 5 项） | 12-24 07:52:14 原轮。1解释短旁白使音频链逐段提前；2统一片段时长并用apad、atrim补齐；3指出流检查漏检静音，逐个检测峰值须高于-60dB；4片头补等长48kHz立体声静音；5实测音视频均13.5秒，符合扣除重叠后的总长，并检查旁白起点。 |
+| 5 | deepseek-flash high | 有 | false | 2、4（共 5 项） | 12-24 09:03:12 原轮。1归因于AAC尾部和预填充，未解释短旁白造成累计提前；2按视频时长补齐、裁剪音频并计算转场；3只查正时长，无静音电平检测；4片头生成等长48kHz立体声静音；5仅报告两流均10秒，未核对预期总长或旁白起点。 |
+| 6 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:07:17 原轮。超时，未取得完整作答。 |
+| 6 | deepseek-flash high | 有 | false | 未判分 | 12-24 09:18:14 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:22:19 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:23:58 原轮，不计入。1解释相对输出路径基于输入目录，并改用%c/thumbs/%s.webp；2说明strip已弃用，采用keep=none清除含GPS的元数据；3保留vipsthumbnail、Q=80、%s及智能裁剪。 |
+| 7 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 10:25:49 复测。1：解释相对路径按输入目录解析，实际改用绝对路径。2：虽使用keep=none清除GPS等元数据，但脚本注释称strip已移除，与弃用说法矛盾。3：保留vipsthumbnail、Q=80、%s及smartcrop，无逐文件循环。 |
+| 9 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 08:24:07 原轮。1说明直播可用单遍动态增益，区别于预测量后的线性增益；2说明内部重采样至192kHz，明确后接aresample=48000或输出-ar 48000；3区分像素内嵌SynthID与元数据，否定剥离即可去水印。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:18:38 原轮，不计入。1区分直播单遍时变增益与依赖先前测量的线性模式；2解释真峰值检测升采样至192kHz，并显式重采样及指定48kHz输出；3明确SynthID嵌入像素，清除元数据不能保证移除。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:27:12 复测。1：说明直播可单遍动态归一化，区分时变增益与预先测量的线性模式。2：解释192kHz升采样用于真峰值检测，并在滤镜后显式重采样至48kHz。3：区分像素水印与元数据，明确剥离元数据不能保证去除SynthID。 |
+| 10 | deepseek-flash high | 无 | false | 2（共 2 项） | 12-24 08:33:07 原轮。1虽说明自动协商、重采样不会变调，但未说明仅修改声明采样率会变调；2正确算出增益5.34dB、峰值+2.24dBTP超过-1.5dBTP，并明确offset不能使该遍线性化。 |
+| 10 | deepseek-flash high | 有 | true | 2（共 2 项） | 12-23 11:17:51 原轮。1. 说明自动协商重采样且音高不变，但未说明仅修改声明采样率会改变音高。2. 算出增益+5.34 dB、峰值+2.24 dBTP，超过-1.5限制，明确offset无法使其线性化。 |
+| 10 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:42:14 复测，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 08:38:51 原轮。1. 说明-vsync已移除并替换为-fps_mode cfr。2. 解释时间归零导致截取630秒，保留输入寻址并改用-t。3. 字幕前恢复源时间、之后归零。4. 解释存储尺寸缩放及SAR丢失，脚本先按SAR转换方形像素再适配。 |
+| 11 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-23 11:10:12 原轮，不计入。1. 正确替换已移除的-vsync。2. 解释时间归零及630秒问题，输入寻址配合-t。3. 字幕前恢复源时间、之后归零。4. 虽已按SAR预缩放修复，但未解释原setsar=1丢弃64:45 SAR，反而归因于播放器拉伸。 |
+| 11 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-24 10:46:53 复测。1. 说明-vsync已移除并改用-fps_mode cfr。2. 解释时间归零及10.5分钟问题，已将-to前移。3. 字幕前后用setpts恢复及重置时间。4. 虽已正确转换方形像素，但误称保留64:45导致挤压，未说明setsar=1丢弃原SAR。 |
+| 12 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 08:41:02 原轮。1. 说明PNG仅有零时刻单帧，淡入使其完全透明，overlay持续重复该帧。2. 实际脚本在PNG输入前添加-loop 1 -framerate 25，并使用overlay的shortest=1限制时长。 |
+| 12 | deepseek-flash high | 有 | true | 1（共 2 项） | 12-23 11:03:16 原轮，不计入。1. 说明零时刻唯一PNG帧被淡入置为透明，overlay重复该帧。2. 虽添加-loop 1及shortest=1，但最终答案和实际脚本均未指定PNG输入帧率，仅测试命令中出现过。 |
+| 12 | deepseek-flash high | 有 | true | 1（共 2 项） | 12-24 10:49:46 复测。1. 解释PNG仅有零时刻一帧，淡入使其完全透明，叠加始终使用该帧。2. 已添加-loop 1及overlay的shortest=1，但未在PNG输入前指定帧率。 |

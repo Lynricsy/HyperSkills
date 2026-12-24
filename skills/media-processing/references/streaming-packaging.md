@@ -1,6 +1,6 @@
 # Streaming packaging
 
-Verified against: ffmpeg N-126134-gc48230eb86-20260814
+Verified against: ffmpeg 9.1
 
 ## Contents
 
@@ -110,18 +110,20 @@ ffmpeg -i in.mp4 \
 
 ## VOD playlists and live windows are mutually exclusive modes
 
-`-hls_playlist_type vod` (and `event`) promises the playlist only grows and
-nothing is ever removed. `-hls_flags delete_segments` removes segments that
-have scrolled out of the window. The two contradict each other and cannot be
-combined. `[official]`
+`-hls_playlist_type vod` (and `event`) promises that nothing is ever removed,
+and forces `-hls_list_size` to 0. `[official]` `-hls_flags delete_segments`
+removes segments that have scrolled out of the window. Combining them raises no
+error: the window never fills, no segment is deleted, and a live job fills the
+disk. `[verified]`
 
 | Mode | Options | Resulting playlist |
 |---|---|---|
 | VOD | `-hls_playlist_type vod` | Complete, ends with `#EXT-X-ENDLIST`, all segments retained |
-| Live sliding window | `-hls_list_size 6 -hls_flags delete_segments+append_list` | Last six segments on disk, older ones deleted |
+| Live sliding window | `-hls_list_size 6 -hls_flags delete_segments+append_list` | Last six segments listed; one more stays on disk (`-hls_delete_threshold`) |
 | Live, full archive | `-hls_playlist_type event -hls_list_size 0` | Grows without bound; keep the disk in mind |
 
-`-hls_list_size 0` means unlimited and is the right pairing for VOD.
+`-hls_list_size` defaults to 5, so a packaging job with neither a playlist type
+nor `-hls_list_size 0` lists only its last five segments. `[official]`
 
 ## fMP4 and CMAF
 
@@ -145,14 +147,15 @@ fussy, GOP structure and duration, audio codec, sample rate and channel
 layout. Only resolution and bitrate vary.
 
 ```bash
-ffmpeg -i in.mp4 \
- -filter_complex "[0:v]split=3[v1][v2][v3];\
-  [v1]scale=1920:-2[v1out];[v2]scale=1280:-2[v2out];[v3]scale=854:-2[v3out]" \
- -map "[v1out]" -c:v:0 libx264 -b:v:0 5000k -maxrate:v:0 5350k -bufsize:v:0 7500k \
- -map "[v2out]" -c:v:1 libx264 -b:v:1 2800k -maxrate:v:1 2996k -bufsize:v:1 4200k \
- -map "[v3out]" -c:v:2 libx264 -b:v:2 1400k -maxrate:v:2 1498k -bufsize:v:2 2100k \
- -map a:0 -map a:0 -map a:0 -c:a aac -b:a 128k -ar 48000 -ac 2 \
- -preset medium -pix_fmt yuv420p -g 120 -keyint_min 120 -sc_threshold 0 \
+mkdir -p stream_0 stream_1 stream_2
+ffmpeg -i tour.mp4 \
+  -filter_complex "[0:v]split=3[v1][v2][v3];\
+  [v1]scale=960:-2[v1out];[v2]scale=750:-2[v2out];[v3]scale=540:-2[v3out]" \
+  -map "[v1out]" -c:v:0 libx264 -b:v:0 1800k -maxrate:v:0 1980k -bufsize:v:0 3600k \
+  -map "[v2out]" -c:v:1 libx264 -b:v:1 1000k -maxrate:v:1 1100k -bufsize:v:1 2000k \
+  -map "[v3out]" -c:v:2 libx264 -b:v:2 560k -maxrate:v:2 616k -bufsize:v:2 1120k \
+  -map a:0 -map a:0 -map a:0 -c:a aac -b:a 96k -ar 48000 -ac 2 \
+  -preset medium -pix_fmt yuv420p -g 120 -keyint_min 120 -sc_threshold 0 \
  -f hls -hls_time 4 -hls_playlist_type vod -hls_segment_type fmp4 \
  -master_pl_name master.m3u8 \
  -var_stream_map "v:0,a:0 v:1,a:1 v:2,a:2" \
