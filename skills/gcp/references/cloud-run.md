@@ -1,6 +1,6 @@
 # Cloud Run: revisions, scaling, and shipping a change
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud run` help text quoted below is from that
+Verified against: Google Cloud SDK 596.0.1 (`gcloud run` help text quoted below is from that
 release); behaviour cross-read against cloud.google.com/run.
 
 ## Contents
@@ -46,7 +46,7 @@ and still works.
 One instance handles many requests at once. The default is not what most sources say:
 
 - Created via **gcloud CLI or Terraform**: maximum concurrency defaults to **80 × the number
-  of vCPUs** (so a 4-vCPU service starts at 320).
+  of vCPUs** (so a 2-vCPU service starts at 160).
 - Created via the **Google Cloud console**: a flat **80**.
 - The ceiling in every case is **1000**.
 - The default applies **only when the service is first created**. Later deploys of new
@@ -58,9 +58,9 @@ a per-request in-memory model, a fixed-size database connection pool). Setting
 `--concurrency=1` turns Cloud Run into one-request-per-instance and multiplies instance count
 and cost accordingly. Raise it when handlers are I/O-bound and cheap.
 
-Concurrency, CPU and the connection pool are one budget: with concurrency 80 and a pool of
-100 per instance, 50 instances open 5000 connections and a `db-custom-2-7680` Cloud SQL
-instance with `max_connections=100` refuses almost all of them. Size the pool as
+Concurrency, CPU and the connection pool are one budget: with concurrency 40 and a pool of
+20 per instance, 60 instances open 1200 connections and a small Cloud SQL
+instance with `max_connections=200` refuses most of them. Size the pool as
 `max_connections / expected instances`, not per request.
 
 ## Two pairs of scaling flags
@@ -82,9 +82,9 @@ a hard outage.
 
 ## Request timeout
 
-Default **300 seconds (5 minutes)**, maximum **3600 seconds (60 minutes)** for services. A
-request killed at exactly five minutes with no application log line is this default, not a
-load balancer or a client. Raising it is legitimate for long uploads and streaming responses;
+Default **300 seconds (5 minutes)**, maximum **3600 seconds (60 minutes)** for services. Requests
+that all end at the same duration with no application log line hit this setting, not a load
+balancer or a client. Raising it is legitimate for long uploads and streaming responses;
 it is not a fix for a request that hangs, because the instance stays occupied for the whole
 window and concurrency is consumed the entire time.
 
@@ -111,9 +111,9 @@ finish the work before responding, or switch to instance-based billing and accep
 
 ## Cold starts
 
-`--cpu-boost` (startup CPU boost) is **enabled by default on new services**. Finding
-`run.googleapis.com/startup-cpu-boost: "false"` in a service YAML means someone opted out;
-that is a bug to remove, not a feature to discover.
+`--cpu-boost` (startup CPU boost) is **enabled by default on new services**. A service without
+it was opted out explicitly (`--no-cpu-boost`, stored as an annotation), so undo the opt-out
+unless someone can say why it is there.
 
 The levers that actually move cold start, in order of effect:
 
@@ -142,28 +142,28 @@ example) and is selected automatically when you request one of them.
 Deploy without traffic, tag it, verify against the tag URL, then shift:
 
 ```bash
-gcloud run deploy checkout-api --project=PROJECT_ID --region=us-central1 \
-  --image=us-central1-docker.pkg.dev/PROJECT_ID/api/checkout:GIT_SHA \
-  --no-traffic --tag=canary --quiet
+gcloud run deploy map-tiles --project=PROJECT_ID --region=us-east4 \
+  --image=us-east4-docker.pkg.dev/PROJECT_ID/web/map-tiles:GIT_SHA \
+  --no-traffic --tag=next --quiet
 
-# tagged URL: https://canary---checkout-api-<hash>-uc.a.run.app
-gcloud run services update-traffic checkout-api --project=PROJECT_ID --region=us-central1 \
-  --to-tags=canary=10 --quiet
+# tagged URL: https://next---map-tiles-<hash>-uk.a.run.app
+gcloud run services update-traffic map-tiles --project=PROJECT_ID --region=us-east4 \
+  --to-tags=next=5 --quiet
 
 # promote
-gcloud run services update-traffic checkout-api --project=PROJECT_ID --region=us-central1 \
-  --to-revisions=checkout-api-00042-abc=100 --quiet
+gcloud run services update-traffic map-tiles --project=PROJECT_ID --region=us-east4 \
+  --to-revisions=map-tiles-00017-abc=100 --quiet
 ```
 
 - `--tag` gives the revision its own permanent URL, reachable even at 0% traffic. That is how
   you smoke-test the exact artefact before users see it.
 - Rollback is `--to-revisions=<previous>=100`. It takes seconds and does not rebuild anything.
 - `--to-latest` pins traffic to whatever the newest ready revision is, which re-enables
-  deploy-straight-to-production. A service whose `traffic` block says
-  `latestRevision: true` at 100% has no canary step available without changing that first.
+  deploy-straight-to-production. A service in that state has no canary step available without
+  changing that first.
 
 Use `--revision-suffix=GIT_SHA` so revision names are traceable to a commit instead of
-`-00042-abc`.
+`-00017-abc`.
 
 ## Identity and access
 
@@ -218,9 +218,9 @@ use the `containers` skill.
 ## Jobs
 
 ```bash
-gcloud run jobs create import-orders --project=PROJECT_ID --region=us-central1 \
+gcloud run jobs create import-readings --project=PROJECT_ID --region=us-central1 \
   --image=IMAGE --tasks=50 --parallelism=10 --max-retries=3 --task-timeout=30m --quiet
-gcloud run jobs execute import-orders --region=us-central1 --wait --quiet
+gcloud run jobs execute import-readings --region=us-central1 --wait --quiet
 ```
 
 - `--tasks` up to 10,000. Each task gets `CLOUD_RUN_TASK_INDEX` (0-based) and

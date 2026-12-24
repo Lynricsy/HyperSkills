@@ -1,6 +1,6 @@
 # Resource hierarchy, org policy and projects
 
-Verified against: Google Cloud SDK 584.0.0; product behaviour cross-read against
+Verified against: Google Cloud SDK 596.0.1; product behaviour cross-read against
 cloud.google.com documentation.
 
 ## Contents
@@ -58,7 +58,7 @@ undelete" is not a safe rollback for anything live.
 Place a **lien** on projects that must not be deleted by accident:
 
 ```bash
-gcloud resource-manager liens create --project=PROJECT_ID \
+gcloud alpha resource-manager liens create --project=PROJECT_ID \
   --restrictions=resourcemanager.projects.delete \
   --reason="prod, deletion requires platform team sign-off" --quiet
 ```
@@ -132,8 +132,8 @@ be enforced.
 ## Service agents
 
 Google-managed service accounts, created automatically when an API is enabled, with emails
-like `service-482910337712@gcp-sa-cloudbuild.iam.gserviceaccount.com` or
-`482910337712@cloudbuild.gserviceaccount.com`. They carry the roles a Google service needs to
+like `service-731904462285@gcp-sa-cloudbuild.iam.gserviceaccount.com` or
+`731904462285@cloudbuild.gserviceaccount.com`. They carry the roles a Google service needs to
 act on your resources.
 
 Two facts that cause outages:

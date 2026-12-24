@@ -1,6 +1,6 @@
 # Cost and quotas
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud quotas`, `gcloud billing` help text);
+Verified against: Google Cloud SDK 596.0.1 (`gcloud quotas`, `gcloud billing` help text);
 pricing mechanics from cloud.google.com/billing and the per-product pricing pages.
 
 ## Contents
@@ -120,10 +120,10 @@ standard and detailed export, into a multi-region dataset, on day one of any pro
 ever have a cost question.
 
 Credits (free tier, committed-use, sustained-use, promotional) are not separate rows: each usage
-row carries a repeated `credits` field whose `amount` values are negative. Net cost is
-`SUM(cost) + SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0))`. Summing `cost`
-alone overstates the bill, and subtracting the credits flips their sign; either way the report
-will not reconcile against the invoice.
+row carries a repeated `credits` field whose `amount` values are negative. Net cost is each row's
+`cost` plus the sum of its own credit amounts, so reduce the array to one number per row, with 0
+for an empty array, before aggregating across rows. A report built on `cost` alone, or on any
+other combination, will not reconcile against the invoice.
 
 ## Attribution: labels, projects, tags
 
@@ -149,7 +149,7 @@ the fact is manual work proportional to the number of resources.
 | **Sustained use discounts (SUD)** | Compute Engine, automatic | none — up to **30%** off for instances running the whole month, on self-serve billing accounts only |
 | **Resource-based CUD** | Compute vCPU and memory, per region | 1 or 3 years, billed whether or not used |
 | **Spend-based CUD** | Cloud Run, Cloud SQL, GKE Autopilot, and others — a dollar-per-hour commitment | 1 or 3 years |
-| **Spot VMs** | preemptible capacity | none; reclaimed with ~30 seconds' notice |
+| **Spot VMs** | preemptible capacity | none; by default no separate notice, only a best-effort shutdown of up to 30 seconds. A 120-second preemption notice has to be set at VM creation |
 
 Right-size **before** committing. A three-year CUD on an over-provisioned fleet locks in the
 over-provisioning for three years, and the commitment is charged whether the capacity is used

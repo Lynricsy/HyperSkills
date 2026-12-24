@@ -62,8 +62,8 @@ deliberate decision, not a default.
 ## Operational excellence
 
 - Every deployment can be rolled back without a rebuild. On Cloud Run that is
-  `update-traffic --to-revisions=<previous>=100`; if the service is on
-  `latestRevision: true` at 100% there is no such path.
+  `update-traffic --to-revisions=<previous>=100`; a service whose traffic simply follows the
+  latest revision has no staged step before every user sees a change.
 - Infrastructure is described in code and applied by a pipeline, not by console clicks. Use
   the `terraform` skill for the HCL side; Google's own options are Infrastructure Manager and
   the Config Connector.
@@ -93,7 +93,7 @@ deliberate decision, not a default.
 
 ## Reliability
 
-- Define the SLO before the architecture. "99.9% of checkout requests under 800 ms" decides
+- Define the SLO before the architecture. "99.9% of map tile requests under 300 ms" decides
   regional versus zonal, HA versus single instance, and how much redundancy is justified.
 - Every stateful managed service is regional: Cloud SQL `--availability-type=regional`,
   regional GKE control plane, multi-zone node pools.

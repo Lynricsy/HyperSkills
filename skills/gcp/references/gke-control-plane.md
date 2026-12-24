@@ -4,7 +4,7 @@ Scope: creating and operating the cluster itself. Kubernetes manifests, Helm, Ku
 probes, resource limits and Pod security belong to the `containers` skill and are not repeated
 here.
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud container` help text); pricing and version
+Verified against: Google Cloud SDK 596.0.1 (`gcloud container` help text); pricing and version
 policy cross-read against cloud.google.com/kubernetes-engine.
 
 ## Contents
@@ -50,7 +50,7 @@ The ones that turn into deployment failures rather than design discussions:
   below the minimum is raised to it, and that is what you are billed for.
 - CPU:memory ratio must land between **1:1 and 1:6.5** on general-purpose and **1:1 and 1:8**
   on `Balanced`. Outside the range Autopilot raises the smaller resource, so a Pod asking for
-  1 vCPU and 16 GiB is billed for more vCPU than it asked for.
+  2 vCPU and 24 GiB is billed for more vCPU than it asked for.
 - Resource *requests* are what you pay for, so tuning requests is the cost lever. With
   bursting, CPU/memory limits above requests let a Pod burst and unset limits stay unset;
   without bursting, GKE sets limits equal to requests.
@@ -153,13 +153,13 @@ Bind a Kubernetes service account to a Google service account:
 
 ```bash
 gcloud iam service-accounts add-iam-policy-binding \
-  checkout@PROJECT_ID.iam.gserviceaccount.com \
+  thumbnailer@PROJECT_ID.iam.gserviceaccount.com \
   --role=roles/iam.workloadIdentityUser \
   --member="serviceAccount:PROJECT_ID.svc.id.goog[NAMESPACE/KSA_NAME]" --quiet
 ```
 
 and annotate the Kubernetes service account with
-`iam.gke.io/gcp-service-account: checkout@PROJECT_ID.iam.gserviceaccount.com`. Newer
+`iam.gke.io/gcp-service-account: thumbnailer@PROJECT_ID.iam.gserviceaccount.com`. Newer
 deployments can skip the Google service account entirely by granting a
 `principal://...workloadIdentityPools/PROJECT_ID.svc.id.goog/subject/ns/NS/sa/KSA` member
 directly on the target resource.
@@ -189,11 +189,11 @@ Create the cluster with a minimal default pool and add purpose-built pools rathe
 growing one:
 
 ```bash
-gcloud container node-pools create batch \
+gcloud container node-pools create render \
   --cluster=CLUSTER_NAME --project=PROJECT_ID --region=us-central1 \
   --machine-type=n2-standard-8 --spot \
   --enable-autoscaling --min-nodes=0 --max-nodes=20 \
-  --node-taints=workload=batch:NoSchedule \
+  --node-taints=workload=render:NoSchedule \
   --workload-metadata=GKE_METADATA --quiet
 ```
 
@@ -224,9 +224,9 @@ Control when, with maintenance windows and exclusions:
 
 ```bash
 gcloud container clusters update CLUSTER_NAME --project=PROJECT_ID --region=us-central1 \
-  --maintenance-window-start=2026-01-05T03:00:00Z \
-  --maintenance-window-end=2026-01-05T07:00:00Z \
-  --maintenance-window-recurrence="FREQ=WEEKLY;BYDAY=SA,SU" --quiet
+  --maintenance-window-start=2026-02-02T20:00:00Z \
+  --maintenance-window-end=2026-02-03T02:00:00Z \
+  --maintenance-window-recurrence="FREQ=WEEKLY;BYDAY=MO,TU,WE,TH" --quiet
 ```
 
 Maintenance **exclusions** additionally block upgrades during a freeze, with scopes for
@@ -250,9 +250,9 @@ status carries a reason: `MAINTENANCE_WINDOW`, `MAINTENANCE_EXCLUSION_<SCOPE>`,
 must. A manual upgrade also bypasses the window and exclusions the team set deliberately.
 
 - **Surge versus the window.** A surge upgrade still running when the window closes pauses
-  and resumes in the next window, so a large pool with `--max-surge=1` can sit at mixed
-  versions for weeks. Widen the window, raise `--max-surge`, or use blue-green, which runs to
-  completion past the window.
+  and resumes in the next window, so a pool that needs more drain time than one window offers
+  runs mixed versions until several have passed. Widen the window, raise `--max-surge`, or use
+  blue-green, which runs to completion past the window.
 - **Blue-green pacing.** `--standard-rollout-policy=batch-node-count=N,batch-soak-duration=Ns`
   sets the drain batches (batch soak defaults to 0 s), and `--node-pool-soak-duration`
   defaults to 3600 s before the old nodes are deleted.

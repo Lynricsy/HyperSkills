@@ -4,7 +4,7 @@ description: "Manages Google Cloud (GCP) architecture, IAM, gcloud, Compute Engi
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: platform
 ---
 
@@ -21,7 +21,7 @@ between managed data services, Cloud Storage, Cloud Logging, Cloud Monitoring an
 as products, cost and quota management, and Well-Architected reviews against Google's
 Architecture Framework.
 
-Verified against **Google Cloud SDK 584.0.0**. Every rule below that depends on a CLI default
+Verified against **Google Cloud SDK 596.0.1**. Every rule below that depends on a CLI default
 carries a `[verified]` marker and was read from that release's `--help` output; rules marked
 `[official]` come from cloud.google.com and were not reproduced locally because doing so would
 create billable resources.
@@ -52,13 +52,13 @@ Paths below are relative to this skill's directory.
 
 1. Run `gcloud help <leaf command>` before writing any command, and treat memory of flag names
    and defaults as stale. Validation is not transitive from the parent group, and defaults
-   differ between sibling leaves (gcloud 584.0.0) `[verified]`.
+   differ between sibling leaves (gcloud 596.0.1) `[verified]`.
 2. Pass `--project=PROJECT_ID` explicitly on every command that touches a resource. Relying on
    the active configuration makes the target depend on invisible local state, and the classic
    production accident is a correct command aimed at the wrong project.
 3. Pass `--quiet` on every command an agent executes. Without a TTY, any prompt — a delete
    confirmation, an unspecified region, a component install — blocks until the harness kills
-   it (gcloud 584.0.0) `[verified]`.
+   it (gcloud 596.0.1) `[verified]`.
 4. Never run a `list` without `--limit`, `--filter` or `--format`. Discover the schema first
    with `... list --limit=1 --format=json`, then project only the fields you need.
 5. Ask for human approval before any IAM mutation, any `delete`, any `gcloud billing`,
@@ -84,9 +84,11 @@ Paths below are relative to this skill's directory.
 11. IAM changes take about 2 minutes and can take 7 minutes or longer to propagate `[official]`.
     Verification immediately after a change can report a false result, and a revocation is not
     incident containment — disable the account or rotate the credential as well.
-12. `gcloud logging read` defaults to `--freshness=1d` (gcloud 584.0.0) `[verified]`. A query
-    for anything older returns empty and exits zero; a `timestamp>=` clause in the filter does
-    not override it. Set `--freshness` explicitly on every incident query.
+12. `gcloud logging read` defaults to `--freshness=1d` (gcloud 596.0.1) `[verified]`. A query
+    for anything older returns empty and exits zero. The flag is silently dropped when the
+    filter mentions `timestamp` or `--order=asc` is set, so with `--order=asc` a wider
+    `--freshness` bounds nothing and the oldest retained entries come back first. Bound an
+    incident with `timestamp>="..." AND timestamp<"..."` in the filter.
 13. Logging Query Language takes double-quoted string literals and uppercase `AND`/`OR`/`NOT`
     only. Match audit `protoPayload.methodName` with `SEARCH(...)`, not `=` (version prefixes
     vary) and not `:` (substring false positives) `[official]`.
@@ -96,10 +98,10 @@ Paths below are relative to this skill's directory.
     service is wrong.
 15. `--min-instances`/`--max-instances` are set immutably on each Cloud Run revision, so
     changing them deploys a new revision; `--min`/`--max` are service-level and change without
-    a deploy (gcloud 584.0.0) `[verified]`. Use the service-level pair for capacity changes.
+    a deploy (gcloud 596.0.1) `[verified]`. Use the service-level pair for capacity changes.
 16. Cloud Run's request timeout defaults to 300 s (max 3600 s), and startup CPU boost is enabled
-    by default on new services (`startup-cpu-boost: "false"` is an opt-out to remove) `[official]`
-    `[verified]`. A request cut off at five minutes with no application log is the timeout default.
+    by default on new services, so a service without it was opted out `[official]` `[verified]`.
+    A request that ends at the configured timeout leaves no application log line.
 17. Compute Engine 4th-gen (`C4`/`N4`/`C4A`/`X4`/`A4`) and `-metal` VMs reject `pd-*` disks
     (require Hyperdisk; `-metal` also needs `debian-13`, `nic-type=IDPF`,
     `--maintenance-policy=TERMINATE`, and `--no-shielded-secure-boot`), hardened VMs require
@@ -108,17 +110,17 @@ Paths below are relative to this skill's directory.
     capacity advice requires `gcloud beta compute advice capacity --provisioning-model=SPOT`
     (`references/compute-engine.md`) `[official]`.
 18. Ship a Cloud Run change as `deploy --no-traffic --tag=<tag>`, verify on the tag URL, then
-    `services update-traffic --to-tags=<tag>=10`. A service whose traffic block is
-    `latestRevision: true` at 100% sends every deploy straight to production.
+    `services update-traffic --to-tags=<tag>=<percent>`. A service whose traffic still follows
+    the latest revision sends every deploy straight to production.
 19. `gcloud sql instances create` defaults `--region` to `us-central` (the legacy region name,
     not `us-central1`), `--database-version` to `MYSQL_8_0`, and `--availability-type` to
-    `zonal` (gcloud 584.0.0) `[verified]`. Region and engine are immutable; production needs
+    `zonal` (gcloud 596.0.1) `[verified]`. Region and engine are immutable; production needs
     `--availability-type=regional`.
 20. On Cloud SQL Enterprise, point-in-time recovery retains at most **7 days** of transaction
-    logs; Enterprise Plus allows up to 35 (gcloud 584.0.0) `[verified]`. A 30-day recovery
+    logs; Enterprise Plus allows up to 35 (gcloud 596.0.1) `[verified]`. A 30-day recovery
     requirement is an edition decision made before the instance exists.
 21. `gcloud storage buckets create` defaults to the `us` multi-region and to uniform
-    bucket-level access **off** (gcloud 584.0.0) `[verified]`; the console wizard defaults it
+    bucket-level access **off** (gcloud 596.0.1) `[verified]`; the console wizard defaults it
     on. Location cannot be changed after creation.
 22. Cloud Storage minimum storage durations are Nearline 30 days, Coldline 90, Archive 365, and
     the remainder is billed on early deletion or re-class `[official]`. Transitioning to a cold
@@ -130,7 +132,7 @@ Paths below are relative to this skill's directory.
     mechanism for prompt or precise deletion.
 25. Default to GKE Autopilot; choose Standard only for a requirement Autopilot cannot express.
     Clusters with an SLO are regional, and a cluster created with neither a channel nor a
-    version enrols in the REGULAR channel with node auto-upgrade on (gcloud 584.0.0)
+    version enrols in the REGULAR channel with node auto-upgrade on (gcloud 596.0.1)
     `[verified]`.
 
 ## Workflows
@@ -144,8 +146,8 @@ Paths below are relative to this skill's directory.
       `max instances × per-instance pool size` against the database's `max_connections`.
 - [ ] Deploy with `--no-traffic --tag=`, pinned by image digest and `--revision-suffix=GIT_SHA`.
 - [ ] Exercise the tag URL directly.
-- [ ] Shift 10% with `update-traffic --to-tags=`, watch latency, error rate, instance count and
-      database connections, then promote with `--to-revisions=<rev>=100`.
+- [ ] Shift a small share with `update-traffic --to-tags=`, watch latency, error rate, instance
+      count and database connections, then promote with `--to-revisions=<rev>=100`.
 - [ ] **Gate:** `gcloud run services describe NAME --region=R --format="value(status.traffic)"`
       shows the intended split, and a rollback command to the previous revision is written down
       before promotion.
@@ -167,7 +169,7 @@ Paths below are relative to this skill's directory.
 
 ### Investigate a production failure from signals
 
-- [ ] Fix the time window first, and set `--freshness` wider than it.
+- [ ] Fix the time window first, and put both ends in the filter as `timestamp` clauses.
 - [ ] To observe unhealthy VMs in an autoscaled MIG, keep the health check attached. Record
       `instanceLifecyclePolicy` and pause only autohealing with
       `--action-on-vm-failed-health-check=do-nothing`. The broader
@@ -222,12 +224,11 @@ and a fix:
 ```
 ## Blocking
 
-- iam-policy.yaml:12 - serviceAccount:PROJECT_NUMBER-compute@developer.gserviceaccount.com holds roles/editor
-  Why: the default Compute Engine identity; any workload without an explicit --service-account runs with
-       project-wide write access. This organization predates 2024-05-03, so the automatic grant applied.
-  Fix: gcloud resource-manager org-policies enable-enforce iam.automaticIamGrantsForDefaultServiceAccounts --organization=ORG_ID
-       gcloud projects remove-iam-policy-binding PROJECT_ID --member=serviceAccount:... --role=roles/editor
-  Verify (after 7 minutes): gcloud projects get-iam-policy PROJECT_ID --flatten=bindings --filter="bindings.members:...-compute@"
+- firewall-rules.json:31 - allow-ssh-any admits any address to tcp:22 on the tag "jump"
+  Why: every VM carrying the tag accepts SSH from the internet; IAP TCP forwarding needs only
+       Google's range, so the opening buys nothing.
+  Fix: gcloud compute firewall-rules update allow-ssh-any --project=PROJECT_ID --source-ranges=35.235.240.0/20
+  Verify: gcloud compute firewall-rules describe allow-ssh-any --project=PROJECT_ID --format="value(sourceRanges)"
 
 ## High
 ...

@@ -1,6 +1,6 @@
 # Cloud Storage
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud storage` help text quoted below is from
+Verified against: Google Cloud SDK 596.0.1 (`gcloud storage` help text quoted below is from
 that release); pricing and consistency semantics cross-read against
 cloud.google.com/storage.
 
@@ -44,7 +44,7 @@ created does not" are both true.
 
 Bucket names are globally unique across all of Google Cloud and cannot be reused immediately
 after deletion. Do not put project or environment secrets in the name; do put something
-unique in it (`acme-prod-events-a91f`), because `events` is taken.
+unique in it (`fieldnotes-prod-photos-a91f`), because `photos` is taken.
 
 ## Storage classes and minimum durations
 
@@ -58,9 +58,9 @@ unique in it (`acme-prod-events-a91f`), because `events` is taken.
 
 **The minimum duration is billed whether the object survives or not.** Deleting, overwriting
 or re-classing an object before its minimum is up incurs an early-deletion charge for the
-remaining days. An object moved to `ARCHIVE` on day 7 and deleted on day 30 is billed for 365
-days of Archive storage — which is why a lifecycle policy that transitions early and deletes
-soon after is the classic way to *raise* a storage bill while believing you lowered it.
+remaining days. An object moved to `COLDLINE` on day 60 and deleted on day 75 is billed for 90
+days of Coldline storage — which is why a lifecycle policy that deletes soon after a transition
+is the classic way to *raise* a storage bill while believing you lowered it.
 
 Rule of thumb driven by lifetime, not by access frequency alone: total object lifetime under
 30 days → stay in Standard. 30–90 days → Nearline. 90–365 days → Coldline. Over a year and
@@ -74,13 +74,13 @@ job scans in full is not cheap in Coldline.
 ```json
 {
   "rule": [
-    { "action": {"type": "SetStorageClass", "storageClass": "NEARLINE"},
-      "condition": {"age": 30, "matchesStorageClass": ["STANDARD"]} },
-    { "action": {"type": "Delete"}, "condition": {"age": 400} },
+    { "action": {"type": "SetStorageClass", "storageClass": "COLDLINE"},
+      "condition": {"age": 180, "matchesStorageClass": ["STANDARD"]} },
+    { "action": {"type": "Delete"}, "condition": {"age": 1095} },
     { "action": {"type": "Delete"},
-      "condition": {"numNewerVersions": 3, "isLive": false} },
+      "condition": {"numNewerVersions": 5, "isLive": false} },
     { "action": {"type": "AbortIncompleteMultipartUpload"},
-      "condition": {"age": 7} }
+      "condition": {"age": 2} }
   ]
 }
 ```
@@ -121,10 +121,11 @@ They are different mechanisms and they stack:
   version that lives until a lifecycle rule removes it. A bucket with versioning on and no
   `numNewerVersions` or `daysSinceNoncurrentTime` rule grows without bound.
 
-A bucket with versioning on, soft delete at 7 days, and a write-heavy workload stores several
-copies of everything. When a storage bill does not match the object listing, this is almost
-always why — `gcloud storage ls -a gs://BUCKET` shows noncurrent versions, and the soft-delete
-bytes show up as the `Soft-deleted` metric in Monitoring rather than in any listing.
+On a bucket with both, an overwritten object is kept as a noncurrent version, and kept again as
+soft-deleted bytes after a rule removes that version. When a storage bill does not match the
+object listing, this is almost always why — `gcloud storage ls -a gs://BUCKET` shows noncurrent
+versions, and the soft-delete bytes show up as the `Soft-deleted` metric in Monitoring rather
+than in any listing.
 
 ## Access control
 
@@ -180,7 +181,7 @@ vs `gsutil cp` is close, but `gcloud storage rsync` and the `--recursive` semant
 identical), so translate rather than assuming.
 
 ```bash
-gcloud storage ls --long gs://BUCKET/prefix/ --limit=20
+gcloud storage ls --long gs://BUCKET/prefix/    # no --limit flag here; narrow the prefix
 gcloud storage cp --recursive ./dist gs://BUCKET/releases/GIT_SHA/
 gcloud storage rsync --recursive --delete-unmatched-destination-objects ./site gs://BUCKET
 gcloud storage du --summarize --readable-sizes gs://BUCKET
@@ -191,9 +192,10 @@ the output.
 
 ## Diagnosing 403 and 404
 
-Cloud Storage returns **404 for objects you are not allowed to see**, so that listing
-permissions cannot be used to probe for object existence. A 404 on an object you are sure
-exists is usually a permission problem, not a missing object.
+Without permission Cloud Storage returns **403 whether or not the object exists**
+(`Permission 'storage.objects.get' denied on resource ... (or it may not exist)`). So a 403 does
+not prove the object is there, and a 404 means the caller was authorised and the name, prefix,
+generation or bucket is wrong, or the object is soft-deleted. `[verified]`
 
 Work through it in this order:
 

@@ -1,6 +1,6 @@
 # IAM: roles, deny policies, service accounts, federation
 
-Verified against: Google Cloud SDK 584.0.0; semantics cross-read against cloud.google.com/iam.
+Verified against: Google Cloud SDK 596.0.1; semantics cross-read against cloud.google.com/iam.
 
 ## Contents
 
@@ -93,8 +93,8 @@ true.
 
 ```bash
 gcloud projects add-iam-policy-binding PROJECT_ID \
-  --member='user:contractor@partner.example' \
-  --role='roles/storage.objectViewer' \
+  --member='user:oncall@example.com' \
+  --role='roles/compute.osAdminLogin' \
   --condition='title=expires_2026_12_31,expression=request.time < timestamp("2027-01-01T00:00:00Z")' \
   --quiet
 ```
@@ -108,7 +108,7 @@ Limits that are not obvious:
   work where the service supports conditional bindings; `request.time` works everywhere.
 - A condition narrows one binding. It cannot narrow an inherited binding from a parent.
 
-The common good use is a time-bounded grant for contractors and incident access, so the
+The common good use is a time-bounded grant for temporary staff and incident access, so the
 cleanup is automatic instead of a ticket nobody closes.
 
 ## Deny policies
@@ -117,8 +117,8 @@ IAM v2. Attached to an organization, folder or project — not to an individual 
 expressed as a policy file rather than flags:
 
 ```yaml
-# deny-setiampolicy.yaml
-displayName: "Contractors cannot change IAM"
+# deny-destroy.yaml
+displayName: "Only platform admins destroy projects or key versions"
 rules:
   - denyRule:
       deniedPrincipals:
@@ -126,14 +126,14 @@ rules:
       exceptionPrincipals:
         - principalSet://goog/group/platform-admins@example.com
       deniedPermissions:
-        - cloudresourcemanager.googleapis.com/projects.setIamPolicy
-        - iam.googleapis.com/roles.update
+        - cloudresourcemanager.googleapis.com/projects.delete
+        - cloudkms.googleapis.com/cryptoKeyVersions.destroy
 ```
 
 ```bash
-gcloud iam policies create deny-setiampolicy \
+gcloud iam policies create deny-destroy \
   --attachment-point=cloudresourcemanager.googleapis.com/projects/PROJECT_ID \
-  --kind=denypolicies --policy-file=deny-setiampolicy.yaml --quiet
+  --kind=denypolicies --policy-file=deny-destroy.yaml --quiet
 
 gcloud iam policies list \
   --attachment-point=cloudresourcemanager.googleapis.com/projects/PROJECT_ID \
@@ -143,11 +143,11 @@ gcloud iam policies list \
 Notes:
 
 - Permissions in a deny rule use the **full service-qualified form**
-  (`cloudresourcemanager.googleapis.com/projects.setIamPolicy`), not the short IAM form
-  (`resourcemanager.projects.setIamPolicy`). Not every permission is deniable; the deny
+  (`cloudresourcemanager.googleapis.com/projects.delete`), not the short IAM form
+  (`resourcemanager.projects.delete`). Not every permission is deniable; the deny
   permission reference lists which are.
-- `exceptionPrincipals` is how you carve out the break-glass group. Without one, a deny on
-  `projects.setIamPolicy` can lock the organization out of its own IAM.
+- `exceptionPrincipals` is how you carve out the break-glass group. Without one, a deny that
+  matches everybody also stops the administrators who would have to undo a mistake.
 - Deny policies apply to the resource *and its descendants*, so an org-level deny reaches
   every project.
 

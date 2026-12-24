@@ -1,6 +1,6 @@
 # gcloud CLI
 
-Verified against: Google Cloud SDK 584.0.0 (core 2026.09.04). Flag text quoted below was read
+Verified against: Google Cloud SDK 596.0.1 (core 2026.12.17). Flag text quoted below was read
 from `--help` output of that release.
 
 ## Contents
@@ -31,7 +31,7 @@ differ between leaves that look identical. Two examples from the same release:
   of reading the `gcloud run` group help reveals that.
 
 Flag surfaces also move between releases. `--tier` on `gcloud container clusters create-auto`
-is marked DEPRECATED in 584.0.0; `gcloud run` has grown `multi-region-services` and
+is marked DEPRECATED in 596.0.1; `gcloud run` has grown `multi-region-services` and
 `compose up` subgroups. Memory of the CLI is stale by construction; the local help output is
 not.
 
@@ -60,15 +60,16 @@ Always pass `--project=PROJECT_ID` explicitly on anything that touches a resourc
 `gcloud config get-value project` means the command's target depends on invisible local state,
 and the most common production accident is a correct command aimed at the wrong project.
 
-Project **ID** (`acme-prod`, immutable, globally unique) and project **number**
-(`482910337712`) both work in `--project`, but service agents and generated resource names use
+Project **ID** (`fieldnotes-prod`, immutable, globally unique) and project **number**
+(`731904462285`) both work in `--project`, but service agents and generated resource names use
 the number, so both appear in real output. They are not interchangeable in strings you build
 by hand — a Cloud Run `namespace:` field holds the number, an IAM binding holds the ID.
 
 ## Cutting output down
 
 Never run a `list` without at least one of `--limit`, `--filter`, `--format`. An unscoped list
-of instances, buckets or log entries can be tens of thousands of rows.
+of instances, buckets or log entries can be tens of thousands of rows. `gcloud storage ls` is
+not a `list` command and rejects all three except `--format`; narrow the prefix instead.
 
 Discover the schema before projecting fields:
 

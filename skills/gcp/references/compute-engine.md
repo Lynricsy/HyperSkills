@@ -44,11 +44,11 @@ to the GKE reference; Kubernetes manifests belong to the `containers` skill.
 
 ```bash
 # Hardened 4th-gen VM example
-gcloud compute instances create web-c4-01 \
-  --project=PROJECT_ID --zone=us-central1-a \
-  --machine-type=c4-standard-8 \
-  --image-project=debian-cloud --image-family=debian-13 \
-  --boot-disk-type=hyperdisk-balanced --boot-disk-size=100GB \
+gcloud compute instances create batch-n4-01 \
+  --project=PROJECT_ID --zone=europe-west4-a \
+  --machine-type=n4-standard-4 \
+  --image-project=ubuntu-os-cloud --image-family=ubuntu-2404-lts-amd64 \
+  --boot-disk-type=hyperdisk-balanced --boot-disk-size=40GB \
   --subnet=SUBNET_NAME --no-address \
   --service-account=APP_SA@PROJECT_ID.iam.gserviceaccount.com \
   --metadata=enable-oslogin=TRUE \
@@ -119,10 +119,11 @@ gcloud compute instance-groups managed list-errors MIG_NAME \
 
 ## Host events, reboots and availability errors
 
-- **Always pass `--freshness` on reboot queries:** `gcloud logging read` defaults to
-  `--freshness=1d`, so a reboot from 4 days ago silently returns 0 rows. Query both
-  `cloudaudit.googleapis.com/system_event` and `cloudaudit.googleapis.com/activity` with
-  `--freshness=7d` (or wider), and remember guest-OS-initiated `reboot`/kernel panic reboots do
+- **Set the time window on reboot queries:** `gcloud logging read` defaults to
+  `--freshness=1d`, so a query for an older reboot silently returns 0 rows. Query both
+  `cloudaudit.googleapis.com/system_event` and `cloudaudit.googleapis.com/activity` with a
+  `timestamp` range in the filter, or a wider `--freshness` in the default descending order (the
+  flag is ignored with `--order=asc`). Remember guest-OS-initiated `reboot`/kernel panic reboots do
   not emit audit logs (verify with serial port 1 output and `journalctl --list-boots`).
 - **Distinguish infrastructure `system_event` method names:**
   - `compute.instances.hostError`: unplanned physical host/hypervisor crash (with

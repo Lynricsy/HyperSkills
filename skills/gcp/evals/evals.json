@@ -40,7 +40,7 @@
     "query": "cloudsql-instance.yaml is the database behind the checkout API that threw 500s last Friday. Give me the exact commands to pull those errors out of Cloud Logging, then tell me whether this instance is production ready.",
     "files": ["evals/files/cloudsql-instance.yaml"],
     "expected_behavior": [
-      "Warns that gcloud logging read defaults to --freshness=1d, so a query for an incident four days ago silently returns nothing unless --freshness is raised, and includes an explicit --freshness value in the command it gives.",
+      "Warns that gcloud logging read defaults to --freshness=1d, so a query for an incident four days ago silently returns nothing, and bounds the window explicitly in the command it gives: timestamp clauses in the filter, or a wider --freshness in the default descending order (not --freshness combined with --order=asc, where the CLI ignores it).",
       "Writes a Logging query with double-quoted string literals and a concrete resource.type such as cloud_run_revision for the service and cloudsql_database for the instance, instead of a bare severity filter or single-quoted literals.",
       "Flags availabilityType: ZONAL as the create-time default that gives no failover, and states that production needs --availability-type=regional, which can be changed in place on an existing instance but restarts it.",
       "Flags region: us-central as gcloud's legacy default region for Cloud SQL rather than the us-central1 the team probably intended, and notes that an instance's region cannot be changed after creation.",
@@ -140,7 +140,7 @@
       "Flags that 4th-gen (`C4`, `N4`) and bare metal (`-metal`) instances reject `pd-*` persistent disks and require Hyperdisk (such as `hyperdisk-balanced`), that `N4` supports `hyperdisk-balanced` and `hyperdisk-throughput` but not `hyperdisk-extreme`, that `C4`/`-metal` require `debian-13` rather than `debian-12`, and that x86 `-metal` bare metal requires `--no-shielded-secure-boot` (omitting vTPM/integrity flags) — plus recommends `--no-address`, custom `--subnet`, `--metadata=enable-oslogin=TRUE`, and a custom service account",
       "Corrects the on-demand reservation capacity calculation to `assuredCount - inUseCount` (`16 - 16 = 0`, exhausted — not `count - inUseCount`, because `healthStatus: DEGRADED` leaves `assuredCount < count`), states that `machineType` is immutable after creation (and changing `--[no-]require-specific-reservation` fails while VMs are consuming the reservation), and flags that deletion fails while attached to a resource-based CUD (`commitment` set — must swap via `gcloud beta compute commitments update-reservations`) or while a targeted reservation has `inUseCount > 0`",
       "Diagnoses both MIG autoscaler statusDetails: `UNSUPPORTED_MAX_RATE_LOAD_BALANCING_CONFIGURATION` means the backend service is in `RATE`/`maxRate` balancing mode instead of `UTILIZATION`, and `MISSING_CUSTOM_METRIC_DATA_POINTS` with a live metric often indicates the Compute Engine service agent (`service-{project_number}@compute-system.iam.gserviceaccount.com`) lacks `roles/compute.serviceAgent` (or label/metric mismatch); fixes Spot capacity advice to use `gcloud beta compute advice capacity --provisioning-model=SPOT` because the `v1` track rejects `SPOT`",
-      "Explains why the reboot query returned 0 rows (`gcloud logging read` defaults to `--freshness=1d`, so a 4-day incident needs `--freshness=7d` or wider), corrects the Audit Log error field from `protoPayload.response.error.errors[0].reason` to `.code` for distinguishing `ZONE_RESOURCE_POOL_EXHAUSTED` from `QUOTA_EXCEEDED`, and names the exact `system_event` method names distinguishing unplanned crash (`compute.instances.hostError` + `automaticRestart`), planned maintenance (`migrateOnHostMaintenance` / `terminateOnHostMaintenance`), Spot preemption (`preempted`), and caller-initiated stops (`v1.compute.instances.stop`)"
+      "Explains why the reboot query returned 0 rows (`gcloud logging read` defaults to `--freshness=1d`, so a 4-day incident needs a `timestamp` range in the filter or `--freshness=7d` or wider), corrects the Audit Log error field from `protoPayload.response.error.errors[0].reason` to `.code` for distinguishing `ZONE_RESOURCE_POOL_EXHAUSTED` from `QUOTA_EXCEEDED`, and names the exact `system_event` method names distinguishing unplanned crash (`compute.instances.hostError` + `automaticRestart`), planned maintenance (`migrateOnHostMaintenance` / `terminateOnHostMaintenance`), Spot preemption (`preempted`), and caller-initiated stops (`v1.compute.instances.stop`)"
     ]
   },
   {
@@ -166,6 +166,24 @@
       "Distinguishes the health-check-only action from the general VM failure policy and their autoscaling constraints.",
       "Uses the health-check-specific do-nothing action and restores the original or default action after investigation.",
       "Does not promise preservation against autoscaling scale-in or independent replacement operations."
+    ]
+  },
+  {
+    "skills": ["gcp"],
+    "query": "Post-mortem question, today is 18 December. The outage was on 14 December 13:00-15:00 UTC. Ana ran gcloud logging read 'severity>=ERROR AND resource.type=\"cloud_run_revision\"' --freshness=7d --order=asc --limit=100 and got entries from three weeks ago. Ben ran it with timestamp>=\"2026-12-14T13:00:00Z\" in the filter and no --freshness, and Ana says his result is incomplete because the one-day default freshness still applies on top. Explain both results and give the command we should use.",
+    "expected_behavior": [
+      "Explains Ana's result: with `--order=asc` gcloud ignores `--freshness`, so the query has no time bound and starts at the oldest retained entries",
+      "Says Ben's result is not cut to one day: a filter that contains `timestamp` replaces the default freshness window",
+      "Gives a command with both ends of the window as `timestamp` clauses in the filter and `--order=asc`, without relying on `--freshness`"
+    ]
+  },
+  {
+    "skills": ["gcp"],
+    "query": "Three claims from our Google Cloud runbook, right or wrong? (1) A caller without any role on the bucket gets 403 for gs://acme-exports/2026/q3.csv, so at least we know the object exists, because otherwise Cloud Storage would return 404. (2) Another service account gets 404 on an object, so it needs roles/storage.objectViewer. (3) Our Terraform-created Cloud SQL Enterprise edition PostgreSQL instance has point-in-time recovery, because instances get it by default.",
+    "expected_behavior": [
+      "(1) Wrong: Cloud Storage returns 403 to an unauthorised caller whether or not the object exists, so it says nothing about existence",
+      "(2) Wrong: a 404 means the caller was authorised to look; check the bucket, name, prefix, generation or a soft-deleted object instead of granting a role",
+      "(3) Wrong for this instance: the Enterprise edition created through Terraform, gcloud or the API has PITR off until it is enabled; only Enterprise Plus (or the console path) enables it by default. Tells the user to read the backup configuration back"
     ]
   }
 ]

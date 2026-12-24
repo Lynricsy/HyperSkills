@@ -5,7 +5,7 @@ each line of the bill is. Instrumentation with OpenTelemetry, Collector configur
 semantic conventions, RED/USE metric design, SLOs and alert-routing policy are the
 `observability` skill's subject and are not repeated here.
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud logging` help text quoted below is from
+Verified against: Google Cloud SDK 596.0.1 (`gcloud logging` help text quoted below is from
 that release); retention, quota, pricing and Trace filter semantics from cloud.google.com.
 
 ## Contents
@@ -27,20 +27,27 @@ that release); retention, quota, pricing and Trace filter semantics from cloud.g
 
 ```bash
 gcloud logging read \
-  'resource.type="cloud_run_revision" AND resource.labels.service_name="checkout-api" AND severity>=ERROR' \
-  --project=PROJECT_ID --freshness=7d --order=asc --limit=200 \
+  'resource.type="k8s_container" AND resource.labels.namespace_name="ingest" AND severity>=ERROR AND timestamp>="2026-07-02T06:20:00Z" AND timestamp<"2026-07-02T07:05:00Z"' \
+  --project=PROJECT_ID --order=asc --limit=200 \
   --format="table(timestamp, severity, textPayload, jsonPayload.message)"
 ```
 
-**`--freshness` defaults to `1d`.** A query for an incident four days ago, with a perfectly
+**`--freshness` defaults to `1d`.** A query for an incident last week, with a perfectly
 correct filter, returns nothing and exits zero. There is no warning and no error. This is the
-single most common reason an agent concludes "the logs are gone" when they are not — and
-adding `timestamp >= "..."` to the filter does **not** override it, because the freshness
-window is applied in addition to the filter.
+single most common reason an agent concludes "the logs are gone" when they are not.
 
-Also: `--order` defaults to `desc` (newest first), so a `--limit=10` on an incident window
-returns the *end* of the incident, not the beginning. Use `--order=asc` when you want the
-first failure.
+The flag only applies when `--order` is `desc` **and** the filter does not contain the word
+`timestamp`. In every other case the CLI drops it without a message `[verified]`:
+
+- A `timestamp>=` clause in the filter replaces it, so an explicit window needs no
+  `--freshness` at all.
+- With `--order=asc` and no `timestamp` clause there is no time bound. `--freshness=2d
+  --order=asc --limit=50` returns the 50 *oldest* entries the bucket retains, not the start
+  of the last two days.
+
+`--order` defaults to `desc` (newest first), so a `--limit=10` on an incident window returns
+the *end* of the incident, not the beginning. Use `--order=asc` with a `timestamp` window when
+you want the first failure.
 
 ## Query language
 
@@ -62,8 +69,8 @@ When you do not know the exact JSON path, do not guess `jsonPayload.foo.bar` —
 matches nothing silently. Pull one entry first and read its shape:
 
 ```bash
-gcloud logging read 'resource.type="cloud_run_revision"' \
-  --project=PROJECT_ID --freshness=7d --limit=1 --format=json
+gcloud logging read 'resource.type="cloud_run_job"' \
+  --project=PROJECT_ID --freshness=3d --limit=1 --format=json
 ```
 
 ## Resource types you will actually use
@@ -149,7 +156,7 @@ drops everything.
 gcloud logging sinks create prod-errors \
   bigquery.googleapis.com/projects/PROJECT_ID/datasets/log_analysis \
   --project=PROJECT_ID \
-  --log-filter='severity>=ERROR AND resource.type="cloud_run_revision"' --quiet
+  --log-filter='severity>=ERROR AND resource.type="k8s_container"' --quiet
 
 # read back the writer identity, then grant it on the destination
 gcloud logging sinks describe prod-errors --project=PROJECT_ID \
@@ -207,8 +214,9 @@ nothing; the alignment period is also what smooths or hides a spike, and an alig
 longer than the alert's evaluation window makes the alert unable to fire quickly.
 
 Query languages: **PromQL** is the current recommendation and is what Managed Service for
-Prometheus speaks; **MQL** still works and is what older dashboards contain. Use PromQL for
-new work.
+Prometheus speaks. **MQL** support ended on 2025-07-22: existing MQL charts and alerting
+policies keep running, but the console no longer offers it for new ones. Use PromQL for new
+work.
 
 Google Cloud system metrics (`run.googleapis.com/*`, `cloudsql.googleapis.com/*`,
 `kubernetes.io/*`) are free to ingest. Custom metrics and Managed Service for Prometheus
@@ -243,8 +251,8 @@ wrong scoping project is pure rework.
 The Trace API v1 `projects.traces.list` method takes a `filter` of space-separated terms, and a
 trace is returned when **every term matches somewhere in it** — each term is tested on its own
 against any span, not on one shared span `[official]`. So
-`+span:db.inventory.reserve db.status:error` returns traces where the inventory span exists
-*and some* span (payment, pricing, anything) has `db.status:error`. Treat the list result as
+`+span:pdf.render job.state:timeout` returns traces where the render span exists
+*and some* span (upload, notify, anything) has `job.state:timeout`. Treat the list result as
 candidates: request `view=COMPLETE` (the default `MINIMAL` view returns only IDs) and check the
 condition on the span itself before counting anything.
 
@@ -254,16 +262,16 @@ condition on the span itself before counting anything.
 | `+root:NAME`, `+span:NAME` | exact name; a bare `NAME` is shorthand for `root:NAME` |
 | `KEY:VALUE`, `+KEY:VALUE`, `label:KEY` | any span's label value starts with / equals VALUE; key present |
 | `^KEY:VALUE`, `+^KEY:VALUE` | the same test on the root span only |
-| `latency:2s` | **whole-trace** latency ≥ 2 s; units `s`, `ms`, `ns`, milliseconds when omitted |
+| `latency:750ms` | **whole-trace** latency ≥ 750 ms; units `s`, `ms`, `ns`, milliseconds when omitted |
 
-Values outside `[a-zA-Z0-9./_-]` — a route like `POST /checkout` — must be double-quoted
-(`+root:"POST /checkout"`). The only spaces allowed are the ones between terms, so
-`latency: 2s` is not a latency test, and a misspelled keyword such as `methd:GET` is read as a
+Values outside `[a-zA-Z0-9./_-]` — a route like `GET /reports` — must be double-quoted
+(`+root:"GET /reports"`). The only spaces allowed are the ones between terms, so
+`latency: 750ms` is not a latency test, and a misspelled keyword such as `methd:GET` is read as a
 label test that silently matches no trace. This syntax is for the API only; the console's
 Trace Explorer has its own filter bar.
 
 Spans in the `_Trace` bucket are kept for **30 days** `[official]`. Anything older is gone, so a
-"last 45 days" question can only ever be answered for the last 30 from Trace; say so instead of
+"this quarter" question can only ever be answered for the last 30 days from Trace; say so instead of
 reporting the number as if it covered the whole window.
 
 <!-- sources: gcp-docs, google-skills -->

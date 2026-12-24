@@ -4,7 +4,7 @@ SQL schema design, indexing, `EXPLAIN` and query tuning are the `postgres` skill
 This reference covers the Google Cloud control plane: which managed service fits, and the
 instance-level settings on Cloud SQL that decide whether it survives production.
 
-Verified against: Google Cloud SDK 584.0.0 (`gcloud sql` help text quoted below is from that
+Verified against: Google Cloud SDK 596.0.1 (`gcloud sql` help text quoted below is from that
 release).
 
 ## Contents
@@ -26,9 +26,9 @@ release).
 |---|---|---|
 | Relational, single region, standard Postgres/MySQL/SQL Server | **Cloud SQL** | the default; you get the real engine, extensions and wire protocol |
 | Relational Postgres, higher throughput, HTAP, sub-second failover | **AlloyDB** | Postgres-compatible but not Postgres: no arbitrary extensions, higher floor cost |
-| Relational, horizontal scale, multi-region strong consistency | **Spanner** | pays for global consistency with a different SQL dialect, no extensions, and a high entry price |
+| Relational, horizontal scale, multi-region strong consistency | **Spanner** | pays for global consistency with GoogleSQL or a subset PostgreSQL dialect, no extensions, and a high entry price |
 | Document, mobile/web clients, offline sync | **Firestore** | no joins, no aggregations beyond count/sum/avg, query shape must be known at index time |
-| Wide-column, very high write rate, time series | **Bigtable** | single-row transactions only, no secondary indexes; the row key *is* the design |
+| Wide-column, very high write rate, time series | **Bigtable** | single-row transactions only; a second access path means an asynchronous materialized view, so the row key *is* the design |
 | Analytics over large tables | **BigQuery** | not an OLTP store: no single-row updates at transactional latency |
 | Cache, session store, queues | **Memorystore** (Redis/Valkey/Memcached) | in-memory, durability is opt-in and partial |
 
@@ -85,9 +85,12 @@ cover that; failover does not.
 
 ## Backups and point-in-time recovery
 
-Automated backups are **on by default** (`--no-backup` disables them). Point-in-time recovery
-is **not** — `--enable-point-in-time-recovery` must be passed explicitly, requires automated
-backups, and needs enough storage for the write-ahead logs.
+`gcloud` creates instances with automated backups **on** (`--no-backup` disables them).
+Point-in-time recovery depends on the edition: Enterprise Plus enables it by default, while an
+Enterprise instance created with gcloud, Terraform or the API has it **off** until you pass
+`--enable-point-in-time-recovery` (only the console turns it on). It requires automated backups,
+and enough storage for the write-ahead logs. Read `settings.backupConfiguration` back rather
+than assuming.
 
 - `--retained-backups-count` defaults to 7 (Enterprise) / 15 (Enterprise Plus), range 1–365.
 - `--retained-transaction-log-days` defaults to 7 (Enterprise, max 7) / 14 (Enterprise Plus,
@@ -148,7 +151,7 @@ maintenance periods exist for freeze windows.
 ## A production instance
 
 ```bash
-gcloud sql instances create checkout-db \
+gcloud sql instances create catalog-db \
   --project=PROJECT_ID \
   --database-version=POSTGRES_17 \
   --region=us-central1 \

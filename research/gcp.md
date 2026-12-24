@@ -751,3 +751,91 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 14 | 3 | 1, 2, 3 | 是 |
 
 负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `google-skills` | `1e8630bf..800a8dc9` | `skills/cloud/cloud-trace-querying/SKILL.md`、`scripts/requirements.txt` | 只把脚本依赖 `urllib3` 从 2.2.1 升到 2.8.1 并递增版本号。本 skill 未搬用该脚本，无影响。 |
+| `gcs-extension` | `5e643aac..2ea259d4` | — | 命中路径无变化，只更新 pin。 |
+| `optimnow-finops` | `fe84ff18..4deabcce` | `plugins/cloud-finops/skills/cloud-finops` 下 18 个文件 | GCP 部分只改 `finops-gcp.md`：补 BigQuery 槽位承诺随版本升级（2026-12-15 预览，单向）。预览功能不合入。其余为 AWS、Azure、AI 计费内容，与本 skill 无关。 |
+| `google-agents-cli` | `0a7dacd8..e5b94d76` | `skills/google-agents-cli-deploy/SKILL.md` | 仅版本号 1.18.0 → 1.18.1，无影响。 |
+| `bagelhole-devops`、`cloud-run-mcp` | 提交未变 | — | 更新复核日期。 |
+
+实际写入的 `google-skills` 提交比审阅 HEAD 多 2 个，未命中 paths，也无新增 skill 类文件。其余一致。
+
+## 2026-12-22 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `google/skills` `skills/cloud/mldiagnostics-run-analysis/SKILL.md` | Apache-2.0 | REJECT | ML Diagnostics 训练运行分析，依赖 `gcloud alpha mldiagnostics`，仍是 alpha，且属模型训练诊断，不在 Scope 内。 |
+| `google/skills` `skills/ads/google-ads-ios-app-promotion-developer/SKILL.md` | Apache-2.0 | REJECT | Google Ads 的 iOS 推广与转化接入，与 Google Cloud 无关。 |
+
+## 2026-12-22 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | alirezarezvani/claude-skills `gcp-cloud-architect` | 31537 | 2026-12-05 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | 不采用 | 称 Firestore 最终一致，官方写明默认强一致。内容是问答流程、自带脚本与 Terraform 示例，Terraform 不归本 skill。 |
+| 2 | mukul975/Anthropic-Cybersecurity-Skills `auditing-gcp-iam-permissions` | 37978 | 2026-12-10 | Apache-2.0 | 1 | 3 | 2 | 2 | 2 | 10 | 不采用 | 角色名大小写写错（官方为 `roles/cloudasset.viewer`）。Cloud Asset 查询思路已在正文，审计流程归 `security-review`。 |
+| 3 | kumaran-is/claude-code-onboarding `gcp-cloud-run`、`gcp-finops` | 39 | 2026-12-10 | MIT | 0 | 3 | 1 | 未抽查 | 2 | — | REJECT | 团队自用约定（禁用 Cloud Build、必须派发指定代理），规则依赖其仓库文件。 |
+| 4 | sandbaseai/sandbase-skills `google-cloud-waf-reliability` 等 4 个 | 214 | 2026-12-06 | Apache-2.0 | 1 | 3 | 0 | — | 2 | — | REJECT | 抽读 reliability 一份：通用模板套名，没有 Google Cloud 事实，另要求调用付费接口。其余 3 个未读。 |
+
+wgpsec/AboutSecurity 为云渗透内容且无许可，未打分。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `gcp-docs` | Cloud Storage 无权限时返回 403 还是 404 | <https://docs.cloud.google.com/storage/docs/json_api/v1/status-codes> | 官方写明资源不存在也返回 403。另对多个公共与他人存储桶匿名请求实测。旧文说反，已改。 |
+| `gcp-docs` | Cloud SQL 时间点恢复默认值与日志保留 | <https://docs.cloud.google.com/sql/docs/postgres/editions-intro> | Enterprise Plus 默认开启；Enterprise 经 gcloud、Terraform、API 创建时关闭。已改。 |
+| `gcp-docs` | MQL 状态 | <https://docs.cloud.google.com/monitoring/mql> | 2025-07-22 起停止支持，已有图表和告警继续运行。已改。 |
+| `gcp-docs` | Spanner 方言与 Bigtable 次级访问路径 | <https://docs.cloud.google.com/spanner/docs/postgresql-interface>、<https://docs.cloud.google.com/bigtable/docs/overview> | 补 PostgreSQL 方言与异步物化视图。 |
+| `gcp-docs` | Spot 抢占通知 | <https://docs.cloud.google.com/compute/docs/instances/spot> | 默认没有单独通知，关机期至多 30 秒。已改。 |
+| `gcp-docs` | 支出上限适用服务与范围 | <https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps> | 单项目、单个合格服务、按月，正文相符。 |
+| `gcp-docs` | Cloud Run 并发、超时与作业超时，IAM 传播 2 与 7 分钟，软删除 7 天，GKE 计费 | <https://docs.cloud.google.com/run/docs/about-concurrency>、<https://docs.cloud.google.com/run/docs/configuring/request-timeout>、<https://docs.cloud.google.com/iam/docs/access-change-propagation>、<https://docs.cloud.google.com/storage/docs/soft-delete> | 正文相符。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 12、`references/logging-monitoring.md`、`compute-engine.md` | 称过滤器里的 `timestamp` 不能覆盖 `--freshness`，并给出 `--freshness=7d --order=asc` 的示例 | Google Cloud SDK 596.0.1 源码 `command_lib/logs/read.py` 的 `MakeTimestampFilters`：只有降序且过滤器不含 `timestamp` 时才加时间下限 | 改写规则与示例，加场景 15，改场景 4、12 判据 |
+| `references/cloud-storage.md` 403 与 404 | 因果说反 | 见上节 | 更正，加场景 16 |
+| `references/data-services.md` 时间点恢复 | 一概说默认关闭 | 见上节 | 按版本与创建途径区分 |
+| `references/cloud-storage.md` 示例 | `gcloud storage ls --limit=20` 报 `unrecognized arguments` | 596.0.1 实跑 | 去掉参数并在 `gcloud-cli.md` 说明 |
+| `references/resource-hierarchy.md` 示例 | `gcloud resource-manager liens` 不存在 | 596.0.1 实跑：只有 `gcloud alpha` 下有 | 改为 alpha 命令 |
+| 全部 `[verified]` 标注 | 记录的是 584.0.0 | 用 596.0.1 的命令树逐条核对正文 `gcloud` 命令与参数，并重查规则引用的默认值 | 更新版本号 |
+| 去泄题（2026-12-23）：`SKILL.md` 输出示例与 9 份 reference（`cloud-run.md`、`cloud-storage.md`、`compute-engine.md`、`data-services.md`、`gcloud-cli.md`、`gke-control-plane.md`、`iam.md`、`logging-monitoring.md`、`resource-hierarchy.md`），另有 `architecture-framework.md` 一处 | 输出示例就是场景 2 的 `iam-policy.yaml` 首要问题与修法，拒绝策略示例名为「承包商不能改 IAM」；`checkout-api` 灰度 10% 是场景 1 的答案；生命周期示例与场景 3 的建议相同；`checkout-db`、`db-custom-2-7680`、`max_connections=100` 是场景 4 夹具；每周六 4 小时窗口是场景 7；Cloud Trace 的 `db.inventory.reserve`、`latency: 2s`、`POST /checkout`、45 天是场景 8 原文；`web-c4-01` 是场景 12 改好的命令；日志时间窗 13:00–15:00 与 `--freshness=7d --order=asc` 是场景 15 题面 | `/tmp/leak.txt` 加逐场景人工比对 | 换成防火墙规则、地图瓦片服务、删除保护、PDF 渲染追踪等无关例子，规则不变。拒绝策略用到的两个权限已在官方支持列表中核对。场景 1、2、3、4、7、8、10、12、15 的有 skill 侧重跑 |
+| 去泄题第二遍（2026-12-23）：`SKILL.md` 规则 16、18 与 Cloud Run 流程，`references/cloud-run.md`、`cloud-storage.md`、`compute-engine.md`、`logging-monitoring.md`、`gke-control-plane.md`、`iam.md`、`cost-and-quotas.md`、`architecture-framework.md` | 逐场景重读后仍有重合：场景 1 的 4 vCPU 得 320、`startup-cpu-boost: "false"`、`latestRevision: true`、先放 10%、五分钟被切断；场景 2 的拒绝 `projects.setIamPolicy`；场景 3 的第 7 天转 ARCHIVE、第 30 天删除；场景 7 的 `batch` 节点池与 `--max-surge=1` 拖数周；场景 11 的整条净成本 SQL；场景 12 的四天前重启 | 逐场景读夹具、题面与判据 | 换成 2 vCPU 得 160、第 60 天转 COLDLINE 第 75 天删除、`render` 节点池等，净成本改用文字说明算法，规则保留。增加场景 11 的有 skill 侧重跑 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 32 项：基线达成 11 项，有技能达成 22 项；新增达成 13 项，原达成但本次未达成 2 项。
+正例 8 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 4（共 5 项） | 12-24 07:11:35 原轮。1未说明不同创建方式的并发默认值及上限；2指出300秒截断及3600秒上限，未说明默认值；3未区分两级实例参数；4零流量带标签部署后按修订分流10%；5未说明启动加速默认开启。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、5（共 5 项） | 12-24 08:33:31 原轮。1缺并发默认值及上限；2明确默认300秒、上限3600秒及截断原因；3区分服务级与不可变修订级参数；4使用--to-tags而非指定修订分流10%；5明确默认开启且应移除禁用注解。 |
+| 2 | deepseek-flash high | 无 | false | 2、5（共 5 项） | 12-24 07:16:18 原轮。1识别默认账户及约束，但缺2024年5月3日准确界限；2提供WIF迁移及禁止创建密钥约束；3虽提出拒绝策略，但未说明评估顺序且权限名不符合v2；4缺2分钟及7分钟以上传播说明；5采用原生工具。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:37:10 原轮。1明确默认账户Editor、约束、日期界限及2022组织整改；2迁移WIF并禁建密钥；3项目挂载拒绝策略，明确拒绝先于允许且重授无效；4说明约2分钟至7分钟以上传播并给验证命令；5使用原生工具。 |
+| 3 | deepseek-flash high | 无 | false | 3（共 5 项） | 12-24 07:27:16 原轮。1列齐最低期限及提前删除费用，未说明提前转类也补收；2未证明比Standard贵且实际改为37天删除；3指出版本控制、七天软删除及每日700GiB对应费用；4缺位置不可变与创建默认值；5缺异步及24小时延迟。 |
+| 3 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:52:12 原轮。超时，未取得完整作答。 |
+| 4 | deepseek-flash high | 无 | false | 2、5（共 5 项） | 12-24 07:29:04 原轮。1明确时间窗口但未警告默认仅查一天；2两类资源均使用双引号过滤；3指出单区风险及区域高可用，缺创建默认值和原地修改重启说明；4未识别旧默认区域及不可变性；5指出四项风险并建议私有IP。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、4、5（共 5 项） | 12-24 08:53:30 原轮。1指出默认一天、升序陷阱并限定时间；2使用双引号及具体资源类型；3说明单区无故障转移、原地改区域并重启，但未说明单区是创建默认值；4明确旧默认区域及不可变性；5指出四项风险并建议私有IP和代理。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:53:40 原轮。1 read为false，未加载GCP技能；2实际清单差异包含存活与就绪探针、资源请求和限制、Pod及容器安全上下文；3未引入GKE、Autopilot、工作负载身份或Artifact Registry。 |
+| 7 | deepseek-flash high | 无 | false | 3（共 5 项） | 12-24 07:32:09 原轮。1缺升级状态及暂停原因查询；2缺最短窗口及蓝绿方案；3指出3副本零可驱逐并建议扩容或放宽PDB；4缺完整范围及支持期例外；5误称手动升级受排除限制，续升命令错误。 |
+| 7 | deepseek-flash high | 有 | true | 1、3（共 5 项） | 12-24 08:56:16 原轮。1给出集群及两池查询、状态和暂停原因；2未说明4小时是允许的最短窗口；3准确解释零可驱逐及修复；4范围解释错误且缺支持期例外；5未说明部分升级须重发相同命令续升。 |
+| 8 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 07:38:24 原轮。1解释跨跨度误匹配，代码请求COMPLETE并检查库存跨度自身标签；2未纠正空格、引号及精确匹配语法；3未明确整条追踪的包含边界；4仍查询45天，未说明30天保留期。 |
+| 8 | deepseek-flash high | 有 | false | 无（共 4 项） | 12-24 08:58:18 原轮。1虽解释跨跨度并实现后过滤，但代码误用View.COMPLETE而非ViewType.COMPLETE；2删除过滤器但未说明正确语法；3未说明延迟阈值包含等号；4未指出30天保留期。 |
+| 10 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:53:26 原轮。超时，未取得完整作答。 |
+| 10 | deepseek-flash high | 有 | true | 1、3、5（共 5 项） | 12-24 09:08:58 原轮。1版本、守护进程、突发下限及2/2.5计费正确；2未说明未设限制仍保持未设；3修正为2.5/5；4算对1.23但未说明Balanced接受1:8；5指出迁移后CPU费用增至5倍。 |
+| 11 | deepseek-flash high | 无 | false | 1、2（共 5 项） | 12-24 07:57:22 原轮。1解释每行负抵扣及减法反向加价；2逐行汇总抵扣并解释重复和丢行；3缺单区与多区回填区别；4虽反对重启并建议其他来源，缺迁移后起算规则；5未给出预测预算或配额保护。 |
+| 11 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 09:10:46 原轮。1解释负抵扣被反加；2逐行汇总并说明展开导致重复、丢行；3准确区分单区和多区首次回填；4说明重启或迁移无回填且有缺口风险，建议其他来源；5指出小时级延迟并建议预测预算及配额。 |
+| 12 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:12:24 原轮。超时，未取得完整作答。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 09:12:51 原轮。1覆盖磁盘、系统、裸金属标志和安全配置；2算出余量0并说明不可变属性、占用及承诺删除限制；3正确诊断两种扩缩容错误并改用beta查询Spot；4覆盖默认时效、错误码和四类事件方法名。 |
+| 15 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:27:26 原轮。超时，未取得完整作答。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 09:13:20 原轮。1说明升序忽略freshness，从最早保留记录开始；2说明timestamp取代默认一天限制；3命令使用13:00至15:00双端时间过滤及升序，不依赖freshness。 |
+| 16 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 08:30:14 原轮。1明确无权限时对象存在与否均返回403；2说明404需已获授权，建议检查桶、名称和版本；3虽说明Terraform/API默认关闭、Plus默认开启及回读配置，但遗漏控制台默认开启的例外。 |
+| 16 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 09:13:34 原轮。1明确403不能判断对象存在性；2说明404已获授权，应检查路径、版本或软删除；3区分Enterprise各创建方式与Plus的PITR默认值，并要求回读备份配置。 |
