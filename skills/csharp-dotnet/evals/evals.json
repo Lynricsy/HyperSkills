@@ -129,7 +129,7 @@
       "Explains that on the .NET 10 SDK `dotnet test` runs in VSTest mode by default and no longer runs a Microsoft.Testing.Platform v2 project such as this xunit.v3.mtp-v2 one, and that `TestingPlatformDotnetTestSupport` is the old VSTest-mode bridge, which only helps with MTP v1 or the .NET 9 SDK, so keeping it does not fix CI",
       "Opts the repository into the MTP mode of `dotnet test` in global.json with `\"test\": { \"runner\": \"Microsoft.Testing.Platform\" }` next to the existing `sdk` block, rather than pinning CI back to the .NET 9 SDK, downgrading to an MTP v1 or VSTest package set, or replacing `dotnet test` in CI with running the test executable",
       "Rewrites the nightly filter in xUnit v3's own syntax — `--filter-trait \"Category=Integration\"` (or an equivalent `--filter-query`) — and says that the VSTest `--filter \"Category=Integration\"` expression is not what xUnit v3 accepts under MTP",
-      "Says to confirm the change by checking the reported test count on the .NET 10 SDK, because a filter that matches nothing can finish successfully with zero tests"
+      "Says to confirm the change on the .NET 10 SDK by checking that the reported test count is not zero, without claiming that an empty match passes in MTP mode (there it fails with exit code 8; only VSTest mode exits 0)"
     ]
   },
   {
@@ -182,6 +182,40 @@
       "Separates the filters by name in EF Core 10 and selectively suppresses only the soft deletion filter.",
       "Reads tenant identity from the current context instead of freezing a local value in a cached model.",
       "Tests two tenants with active and deleted rows so disabling all filters would fail."
+    ]
+  },
+  {
+    "skills": [
+      "csharp-dotnet"
+    ],
+    "query": "Program.cs and Signup.Api.csproj in this directory are our .NET 10 signup API. Answer five questions, with the fix where one is needed: (1) POST /signups with {\"name\":\"a\",\"seats\":99} returns 200 although the record has validation attributes, why; (2) must we append `public partial class Program;` for WebApplicationFactory<Program> to compile in the test project; (3) a test replaces IGreeter through builder.ConfigureServices instead of ConfigureTestServices, and a reviewer says that can never work here; (4) when OutboxPump throws in production Kubernetes shows the container as Completed with exit code 0, why, and what changes on .NET 11; (5) `dotnet-trace collect --profile cpu-sampling` fails with the current tool, what replaces it?",
+    "files": [
+      "evals/files/signup/Program.cs",
+      "evals/files/signup/Signup.Api.csproj"
+    ],
+    "expected_behavior": [
+      "Says minimal API validation is opt-in and fixes it with builder.Services.AddValidation(), the built-in .NET 10 support, rather than only a hand-written filter or a third-party validator",
+      "Says the partial Program declaration is not needed for an app targeting .NET 10, because a public Program is generated, and is only needed on earlier targets",
+      "Says the reviewer is wrong for this WebApplicationBuilder app: ConfigureServices also runs after Program.cs, so the replacement wins; may still prefer ConfigureTestServices",
+      "Explains that the unhandled exception stops the host while RunAsync completes normally, hence exit code 0, and that on .NET 11 RunAsync rethrows so the process exits non-zero",
+      "Names dotnet-sampled-thread-time as the profile for dotnet-trace collect, and says it samples wall-clock thread time rather than CPU time (cpu-sampling now belongs to collect-linux)"
+    ]
+  },
+  {
+    "skills": [
+      "csharp-dotnet"
+    ],
+    "query": "PluginHost.cs and Contoso.Pipeline.csproj in this directory are a .NET 10 library we ship on NuGet. The build fails with IL2026 because plug-in scanning uses reflection. Scanning must keep working for ordinary consumers, but applications that publish trimmed or Native AOT must be able to compile it out, and they must not see a trim warning from our package. Change the library and explain how the default is decided for a trimmed application.",
+    "files": [
+      "evals/files/plugins/PluginHost.cs",
+      "evals/files/plugins/Contoso.Pipeline.csproj"
+    ],
+    "expected_behavior": [
+      "Puts scanning behind a static application-wide property backed by an AppContext switch and marked with [FeatureSwitchDefinition], instead of deciding only from the per-instance ScanAssemblies option",
+      "Also marks that property with [FeatureGuard(typeof(RequiresUnreferencedCodeAttribute))], explaining that the switch definition alone still leaves IL2026 at the guarded call",
+      "Ships a buildTransitive .targets file (or documents a RuntimeHostConfigurationOption item with Trim=\"true\") that turns the switch off for PublishTrimmed or PublishAot, so the linker removes the guarded branch",
+      "Does not silence IL2026 with #pragma warning disable, NoWarn or an UnconditionalSuppressMessage whose justification does not hold",
+      "Fails with a clear message, or falls back to the explicit plug-in list, when scanning is requested while the switch is off"
     ]
   }
 ]

@@ -39,7 +39,7 @@ promise of non-null; `string?` requires a check before dereference. The compiler
 The order to reach for, in this order:
 
 1. Narrow with a guard clause or pattern match at the boundary, and keep the remaining code
-   non-nullable. `if (order?.Customer is not { } customer) return;` proves `customer` non-null
+   non-nullable. `if (device?.Owner is not { } owner) return;` proves `owner` non-null
    for everything after it.
 2. Copy a nullable field or property into a local before checking it. A property can return a
    different value on the second read, so the compiler will not carry the narrowing.
@@ -83,7 +83,7 @@ pedantry: it lets the JIT devirtualise calls, and CA1852 flags unsealed internal
   put in a hash set — value equality plus a mutable member is a bug waiting for a rehash.
 - `readonly record struct` for small, short-lived values (2–3 fields). A non-readonly struct
   is defensively copied on every member access through a readonly field.
-- Prefer a primary constructor (`public sealed class OrderService(IOrderStore store)`) for
+- Prefer a primary constructor (`public sealed class DeviceMonitor(IDeviceRegistry registry)`) for
   dependency injection. Note that a primary-constructor parameter is captured as a hidden
   field only where it is used, and it is not `readonly`.
 
@@ -139,9 +139,11 @@ ladders and all visitor scaffolding. Two things worth knowing:
   `AsSpan()[a..b]`; `string.Split` in a hot loop → `MemoryExtensions` slicing or
   `Utf8Parser`; repeated concatenation → `StringBuilder` or `string.Create`; `byte[]` scratch
   buffers → `ArrayPool<byte>.Shared` (always return in a `finally`).
-- Always pass an explicit `StringComparison`. `string.Equals(a, b)` and `IndexOf(string)`
-  default to culture-sensitive comparison, which is both slower and locale-dependent; use
-  `StringComparison.Ordinal` unless you are comparing for a human.
+- Pass an explicit `StringComparison`, because the defaults disagree. `==`, `string.Equals` and
+  `Contains(string)` are ordinal; `IndexOf(string)`, `StartsWith(string)`, `EndsWith(string)` and
+  `string.Compare` are culture-sensitive, which is slower and locale-dependent, so
+  `s.IndexOf(x) >= 0` can be true where `s.Contains(x)` is false. Use `StringComparison.Ordinal`
+  unless you are comparing for a human.
 - `stackalloc` only for a bounded, small size, and only behind a length check with a heap
   fallback.
 - SIMD is a last step, after a measurement says the loop dominates. Prefer

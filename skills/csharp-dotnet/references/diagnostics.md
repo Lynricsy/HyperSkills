@@ -1,6 +1,6 @@
 # Diagnostics and performance
 
-Verified against: .NET 10 diagnostic tools.
+Verified against: .NET 11 diagnostic tools attached to a .NET 10 process.
 
 ## Contents
 
@@ -73,15 +73,16 @@ not require the app to reference anything.
 dotnet-counters monitor --process-id <pid> --counters System.Runtime,Microsoft.AspNetCore.Hosting
 ```
 
-Read them in this order:
+Read them in this order. The names are the ones a .NET 9+ process publishes; a .NET 8 process shows
+the older display names (`ThreadPool Queue Length`, `% Time in GC`) instead.
 
 | Signal | Means |
 |---|---|
-| `ThreadPool Queue Length` rising, `ThreadPool Thread Count` climbing, CPU low | Blocking on async — go to the next section |
-| `% Time in GC` high, `Allocation Rate` high | Allocation pressure; find the allocating path |
-| Gen 2 size and LOH size rising and never falling after a Gen 2 | A leak |
-| `Exception Count` high | Exceptions used as control flow; they are ~1000× a return |
-| `Requests/sec` flat while `Current Requests` climbs | Downstream saturation or a queue |
+| `dotnet.thread_pool.queue.length` rising, `dotnet.thread_pool.thread.count` climbing, CPU low | Blocking on async — go to the next section |
+| `dotnet.gc.pause.time` and `dotnet.gc.heap.total_allocated` high | Allocation pressure; find the allocating path |
+| `dotnet.gc.last_collection.heap.size` for gen2 and loh rising and never falling after a Gen 2 | A leak |
+| `dotnet.exceptions` high | Exceptions used as control flow; they are ~1000× a return |
+| `http.server.active_requests` climbing while the request rate stays flat | Downstream saturation or a queue |
 
 ## Thread-pool starvation
 
@@ -104,8 +105,8 @@ during an incident at the cost of more memory and context switching.
 
 ## Memory growth and leaks
 
-1. Confirm growth in managed memory, not just RSS: watch `GC Heap Size` and the Gen 2/LOH
-   counters across several Gen 2 collections.
+1. Confirm growth in managed memory, not just RSS: watch the per-generation
+   `dotnet.gc.last_collection.heap.size` across several Gen 2 collections.
 2. Take two `dotnet-gcdump` snapshots minutes apart under steady load and compare — the types
    that grew are the leak.
 3. For a full dump: `dotnet-dump collect -p <pid>`, then `dotnet-dump analyze <file>`:
@@ -122,7 +123,9 @@ The recurring managed-leak shapes in .NET services:
   instance until shutdown.
 - A `CancellationTokenSource` that is never cancelled or disposed, with registrations attached.
 - A captured `HttpResponseMessage`/`Stream` never disposed, holding a connection.
-- `Timer` instances with no reference held by you but a live callback held by the runtime.
+- A started `System.Timers.Timer` that nobody stops: the runtime keeps it and everything its
+  handler captures alive. `System.Threading.Timer` fails the opposite way: with no reference held
+  it is collected and silently stops firing.
 
 Large Object Heap growth specifically means allocations over 85 000 bytes: oversized arrays,
 big strings, buffered response bodies. Fix by pooling (`ArrayPool<T>`) or streaming, not by
@@ -131,8 +134,12 @@ tuning the GC.
 ## CPU and latency
 
 ```bash
-dotnet-trace collect --process-id <pid> --profile cpu-sampling --duration 00:00:30
+dotnet-trace collect --process-id <pid> --profile dotnet-sampled-thread-time --duration 00:00:30
 ```
+
+That profile samples managed stacks by wall-clock time, so waiting threads show up too. Current
+tools reject the older `cpu-sampling` name in `collect`; kernel CPU samples are a separate verb,
+`dotnet-trace collect-linux --profile cpu-sampling`.
 
 Convert to a viewer format (`--format speedscope`) and read the inverted call tree: the
 question is which leaf frames accumulate the samples, not which methods appear.
@@ -195,12 +202,12 @@ When a trace points at allocation rather than a specific method, these are the u
 roughly in order of payoff:
 
 - String concatenation in a loop, and `Substring`/`Split` on a hot path.
-- `IndexOf`/`Equals`/`StartsWith` without `StringComparison.Ordinal` — culture-sensitive
-  comparison is both slower and allocating for some paths.
+- `IndexOf`/`StartsWith`/`EndsWith` on strings without `StringComparison.Ordinal` — those overloads
+  are culture-sensitive and slower.
 - LINQ in a per-request hot loop: each operator allocates an enumerator and a closure.
 - `ToList()`/`ToArray()` materialising something that is enumerated once.
-- Boxing: a struct passed as `object`, an `enum` used as a dictionary key with the default
-  comparer, `string.Format` with value-type arguments.
+- Boxing: a struct passed as `object`, a struct dictionary key without `IEquatable<T>`,
+  `string.Format` with value-type arguments. Enum keys do not box.
 - `new Regex(...)` per call, or `RegexOptions.Compiled` on a rarely used pattern. Use
   `[GeneratedRegex]`.
 - `JsonSerializer` without a source-generated context, especially in AOT/trimmed apps.

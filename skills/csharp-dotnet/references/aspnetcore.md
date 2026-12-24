@@ -29,16 +29,16 @@ surface.
 ## Minimal API shape
 
 ```csharp
-var orders = app.MapGroup("/orders")
-                .WithTags("Orders")
-                .RequireAuthorization();
+var devices = app.MapGroup("/devices")
+                 .WithTags("Devices")
+                 .RequireAuthorization();
 
-orders.MapGet("/{id:int}", async Task<Results<Ok<OrderResponse>, NotFound>> (
-        int id, IOrderRepository repo, CancellationToken ct) =>
-    await repo.FindAsync(id, ct) is { } order
-        ? TypedResults.Ok(order.ToResponse())
+devices.MapGet("/{serial}", async Task<Results<Ok<DeviceResponse>, NotFound>> (
+        string serial, IDeviceRegistry registry, CancellationToken ct) =>
+    await registry.LookupAsync(serial, ct) is { } device
+        ? TypedResults.Ok(device.ToResponse())
         : TypedResults.NotFound())
-    .WithName("GetOrder");
+    .WithName("GetDevice");
 ```
 
 - `MapGroup` for a shared prefix, shared metadata, shared auth and shared filters.
@@ -49,9 +49,10 @@ orders.MapGet("/{id:int}", async Task<Results<Ok<OrderResponse>, NotFound>> (
   contract.
 - `DateTimeOffset` rather than `DateTime` in DTOs, so the offset survives serialisation.
 - Take `CancellationToken` in the handler; ASP.NET Core binds the request-aborted token to it.
-- Validation on a minimal API is not automatic in the way `[ApiController]` model validation
-  is. Use an endpoint filter or an explicit validation call, and return
-  `TypedResults.ValidationProblem`.
+- Validation on a minimal API is opt-in. On .NET 10+ call `builder.Services.AddValidation()`:
+  DataAnnotations on parameters and bound types then produce a 400 validation problem before the
+  handler runs. Without that call the attributes are ignored and the handler receives the bad
+  input. On .NET 8/9 use an endpoint filter that returns `TypedResults.ValidationProblem`.
 - Keep handlers thin: a handler that is more than about 20 lines belongs in a service that the
   handler calls, so it can be tested without the pipeline.
 
@@ -164,8 +165,8 @@ overwritten.
   code:
 
 ```csharp
-builder.Services.AddOptions<OrdersOptions>()
-    .BindConfiguration("Orders")
+builder.Services.AddOptions<RetentionOptions>()
+    .BindConfiguration("Retention")
     .ValidateDataAnnotations()
     .ValidateOnStart();          // fail at startup, not at first request
 ```
@@ -182,24 +183,25 @@ builder.Services.AddOptions<OrdersOptions>()
 Register a typed client and let the factory own the handler lifetime:
 
 ```csharp
-builder.Services.AddHttpClient<IPricingClient, PricingClient>(c =>
+builder.Services.AddHttpClient<IGeocodingClient, GeocodingClient>(c =>
 {
-    c.BaseAddress = new Uri(options.PricingBaseUrl);
+    c.BaseAddress = new Uri(options.GeocodingBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(10);
 })
 .AddStandardResilienceHandler();   // Microsoft.Extensions.Http.Resilience: retry, timeout, circuit breaker
 ```
 
 `new HttpClient()` per call exhausts sockets under load (each disposed handler leaves a socket
-in TIME_WAIT); a single static instance never picks up DNS changes. The factory solves both by
-rotating pooled handlers.
+in TIME_WAIT); a single static instance with default settings never picks up DNS changes. The
+factory solves both by rotating pooled handlers. Outside DI, one static client over a
+`SocketsHttpHandler` with `PooledConnectionLifetime` set is equally correct.
 
 ## Authentication and authorization
 
 - Authentication establishes who the caller is; authorization decides what they may do. Both
   middlewares must be present and in that order.
-- Prefer policies over role strings: `AddAuthorization(o => o.AddPolicy("CanEditOrders", p =>
-  p.RequireClaim("scope", "orders:write")))`, then `RequireAuthorization("CanEditOrders")` on
+- Prefer policies over role strings: `AddAuthorization(o => o.AddPolicy("CanEditDevices", p =>
+  p.RequireClaim("scope", "devices:write")))`, then `RequireAuthorization("CanEditDevices")` on
   the endpoint or group. A policy is one place to change; scattered `[Authorize(Roles=...)]`
   is not.
 - Apply authorization at the group level and opt out with `AllowAnonymous`, so a new endpoint
@@ -215,8 +217,9 @@ rotating pooled handlers.
 - A `BackgroundService` is a singleton. To use scoped services inside it, create a scope per
   iteration with `IServiceScopeFactory` — this is the most common captive-dependency site
   after caches.
-- On .NET 6 and later an unhandled exception in `ExecuteAsync` stops the host by default.
-  Catch, log and decide explicitly inside the loop.
+- On .NET 6 and later an unhandled exception in `ExecuteAsync` stops the host by default. Up to
+  .NET 10 the process then usually exits with code 0, so an orchestrator sees a clean stop; on
+  .NET 11 `RunAsync` rethrows it. Catch, log and decide explicitly inside the loop.
 
 ## EF Core on the request path
 
@@ -230,7 +233,7 @@ ASP.NET Core defects:
 - Read-only queries that materialise entities get `AsNoTracking()`. Change tracking on a large
   read is pure overhead and keeps every entity alive for the scope. A projection of scalars has
   nothing to track, but an entity placed inside a DTO or record is still tracked.
-- Project to the DTO in the query (`Select(o => new OrderResponse(...))`) rather than loading
+- Project to the DTO in the query (`Select(d => new DeviceResponse(...))`) rather than loading
   entities and mapping afterwards; that is what stops the query pulling every column.
 - The classic N+1 is a loop that touches a navigation property. Use `Include` for a single
   related set, `AsSplitQuery` when sibling collection `Include`s multiply each other's rows (a
@@ -248,7 +251,7 @@ ASP.NET Core defects:
 - Never call `SaveChangesAsync` inside a loop over items; batch the changes and save once.
 - Saving in batches does not bound a long-running context: saved entities stay tracked as
   `Unchanged`, and every `ChangeTracker.Entries()`, `HasChanges()` or `SaveChanges` runs change
-  detection over all of them, so a per-row tracker query makes an import quadratic. Count
+  detection over all of them, so a per-row tracker query makes a bulk load quadratic. Count
   progress in a local variable, and when the context belongs to the batch, call
   `ChangeTracker.Clear()` (or take a fresh context from `IDbContextFactory<T>`) after each save.
 - `ExecuteUpdateAsync`/`ExecuteDeleteAsync` run immediately in SQL and never touch tracked

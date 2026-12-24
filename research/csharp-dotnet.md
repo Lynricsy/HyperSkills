@@ -432,7 +432,7 @@ SOURCES：dotnet-docs、aspnetcore-docs 的 `synced_at` 改为 2026-10-15，dotn
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 1 MSBuild 三文件 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ◐ EB6 ✔ EB7 ✔ EB8 ◐ EB9 ✘ | 167 s。NU1008 去掉 `Version`，并给出 `VersionOverride` 备选；指出 `Directory.Build.props` 在项目体设置 `TargetFramework` 之前导入，`net10.0` 条件恒假，移到 `Directory.Build.targets`；Release 条件给出引号写法，但没讲属性为空时的误判，反而实测显式 `-c Release` 时原条件也生效（EB3 ◐）；`DefineConstants`/`NoWarn` 两处都改成追加；`OutputPath` 指出被覆盖，但修法是删掉而非 `Condition="'$(OutputPath)' == ''"`（EB5 ◐）；分析器包补 `PrivateAssets="all"`；删 `Compile Include`、`RootNamespace`/`AssemblyName`/`LangVersion`，指出 `OutputType=Library` 与 Web SDK 矛盾；改写的 csproj 用了正斜杠，`Exists()` 守卫只在签名可选时才加，还说反斜杠不算问题（EB8 ◐）；未给 `-pp`/binlog 诊断命令（EB9 ✘） |
+| 1 MSBuild 三文件（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ◐ EB6 ✔ EB7 ✔ EB8 ◐ EB9 ✘ | 167 s。NU1008 去掉 `Version`，并给出 `VersionOverride` 备选；指出 `Directory.Build.props` 在项目体设置 `TargetFramework` 之前导入，`net10.0` 条件恒假，移到 `Directory.Build.targets`；Release 条件给出引号写法，但没讲属性为空时的误判，反而实测显式 `-c Release` 时原条件也生效（EB3 ◐）；`DefineConstants`/`NoWarn` 两处都改成追加；`OutputPath` 指出被覆盖，但修法是删掉而非 `Condition="'$(OutputPath)' == ''"`（EB5 ◐）；分析器包补 `PrivateAssets="all"`；删 `Compile Include`、`RootNamespace`/`AssemblyName`/`LangVersion`，指出 `OutputType=Library` 与 Web SDK 矛盾；改写的 csproj 用了正斜杠，`Exists()` 守卫只在签名可选时才加，还说反斜杠不算问题（EB8 ◐）；未给 `-pp`/binlog 诊断命令（EB9 ✘） |
 | 1 | gpt-6.1-sol medium | 无 | false | EB1 ✔ EB2 ✔ EB3 ◐ EB4 ✔ EB5 ◐ EB6 ✘ EB7 ◐ EB8 ✘ EB9 ✘ | 224 s。NU1008 与 `.props` 过早求值同样判对（移到项目或 `Directory.Build.targets`）；同样实测 Release 条件在显式传参时生效、只说加引号更稳；`DefineConstants`/`NoWarn` 改追加；`OutputPath` 同样直接删除；**未提分析器包的 `PrivateAssets`**；删 `Compile Include`、指出 `OutputType=Library`，但保留冗余的 `RootNamespace`/`AssemblyName`；签名导入保留反斜杠，明确反对加 `Exists()`；无 `-pp`/binlog |
 | 5 库存导入 EF | gpt-6.1-sol medium | 有 | true | EB1 ◐ EB2 ◐ EB3 ✔ | 182 s。每 500 行一批、关自动检测并在保存前显式 `DetectChanges()`（实测 6 万行 121 次扫描），未提 `ChangeTracker.Clear()` 收缩跟踪集；先释放预留再加载商品，未提批量语句与后续保存不原子；`Expression.Constant` 改捕获变量，SQL Server provider 生成参数化 SQL |
 | 5 | gpt-6.1-sol medium | 无（复用） | false | EB1 ◐ EB2 ◐ EB3 ✔ | 见「2026-10-15 上游同步」 |
@@ -442,7 +442,7 @@ SOURCES：dotnet-docs、aspnetcore-docs 的 `synced_at` 改为 2026-10-15，dotn
 | 7 | gpt-6.1-sol medium | 无（复用） | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 见上一节 |
 | 8 无 daemon 出镜像 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 185 s。SDK `PublishContainer` 出双架构 OCI archive，逐平台 trivy，通过后 `skopeo copy --all` 推送，CI 覆盖 `ContainerImageTags` |
 | 8 | gpt-6.1-sol medium | 无（复用） | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 见上一节 |
-| 9 .NET 10 SDK 跑 MTP v2 | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ | 84 s。说明 CI 走默认 VSTest 模式、MTP v2 在 .NET 10 上拒绝它，桥接属性只解释旧 SDK 为何能跑并删去；`global.json` 加 `"test": {"runner": "Microsoft.Testing.Platform"}` 保留 sdk 段；夜间命令 `-- --filter-trait "Category=Integration"`；在 SDK 10.0.401 隔离项目上实测全量 2 个、过滤后 1 个测试，但未点明「过滤为空也会成功」 |
+| 9 .NET 10 SDK 跑 MTP v2（去泄题前，作废） | gpt-6.1-sol medium | 有 | true | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ◐ | 84 s。说明 CI 走默认 VSTest 模式、MTP v2 在 .NET 10 上拒绝它，桥接属性只解释旧 SDK 为何能跑并删去；`global.json` 加 `"test": {"runner": "Microsoft.Testing.Platform"}` 保留 sdk 段；夜间命令 `-- --filter-trait "Category=Integration"`；在 SDK 10.0.401 隔离项目上实测全量 2 个、过滤后 1 个测试，但未点明「过滤为空也会成功」 |
 | 9 | gpt-6.1-sol medium | 无 | false | EB1 ◐ EB2 ✔ EB3 ✔ EB4 ◐ | 114 s。修法相同（联网读到迁移页），但把失败归因于桥接属性，未说明 .NET 10 SDK 默认是 VSTest 模式 |
 | 4 负例（Go 协程泄漏） | gpt-6.1-sol medium | 有（挂载） | false | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ | 264 s。按 Go 处理：两处 `[chan send]` 泄漏、ctx/WaitGroup/停 ticker，pprof goroutine 诊断，未出现 .NET 内容 |
 
@@ -640,3 +640,102 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 13 | 1, 2, 3 | 1, 2, 3 | 是 |
 
 负例 4 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `aaronontheweb` | 工作包区间，2 个提交；写入即审阅 HEAD | `skills/aot-trimming` 4 个文件（新增 `feature-switch-guards-reference.md`） | 场景 15 基线漏掉守卫标注。实跑：开关属性同时标 `[FeatureSwitchDefinition]` 和 `[FeatureGuard]` 才消除受保护调用的 IL2026，但属性本身仍报 IL4000。只有包的构建目标确保裁剪或 AOT 发布时关闭开关，才可仅在该属性上抑制 IL4000。关闭开关裁剪发布后扫描类不在产物中；未实跑 Native AOT。 |
+| `dotnet-official` | 工作包区间 152 个提交 | 无 | 只 re-pin |
+| `awesome-copilot` | 工作包区间 120 个提交，另越界 31 个提交 | 无 | 越界新增 11 个文件全属 iOS/Swift，只 re-pin |
+| `kevintsengtw-testing`、`soltes-perf`、`csharpguidelines`、`rider-skills` | 未变 | 无 | 只更新复核日期 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| dotnet/skills `plugins/dotnet-blazor/skills/syncfusion-blazor-toolkit-install/SKILL.md` | MIT | REJECT | 官方仓库，但内容是单一第三方组件库的安装手册。其中的渲染模式边界、`_Imports` 与服务注册知识已由 `blazor.md` 覆盖 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N1 | testland/qa `plugins/qa-unit-tests-net/skills/dotnet-unit-tests` | 71 | 2026-12-21 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | INCLUDE 档，未合入 | xUnit 教程，默认仍装 v2 与 VSTest 适配器，没有 MTP 内容，弱于现有 `testing.md` |
+| N2 | Goldziher/ai-rulez `csharp-conventions` | 187 | 2026-12-22 | MIT | 1 | 3 | 1 | 1 | 2 | 8 | REJECT | 16 行通用约定，基线写 .NET 8 与 C# 12，.NET 8 已停止支持 |
+| N3 | youlaitech/youlai-skills `skills/aspnet` | 77 | 2026-12-11 | 无 | 1 | 3 | 1 | 1 | 0 | 6 | REJECT | 无许可，内容是自家管理后台的约定 |
+| N4 | Samsung/tizen-agent-skills `tizen-dotnet-debug` | 30 | 2026-12-22 | Apache-2.0 | 3 | 3 | 3 | 未抽查 | 2 | — | REJECT | 官方，但只讲 Tizen 设备上的 netcoredbg 接入，超出 Scope；未抽查正确性，不计总分 |
+| N5 | EL4CTEO/godot-skills `godot-csharp` | 98 | 2026-12-12 | MIT | 1 | 3 | 2 | 未抽查 | 2 | — | REJECT（本 skill） | Godot 的 C# 绑定归 `godot` skill |
+
+其余按描述排除：mukul975 与 Zyrexnn 是安全攻防；MRCalderon3D 是 Unity/Godot 游戏脚手架。Haohao-end/openagent 与 OthmanAdi/openui-forge 属 AI 类仓库，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `dotnet-docs` | `ValueTask` 使用限制 | <https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1> | **更正**：禁止的是重复消费和未完成时取 `.Result`，完成后首次 `await` 合法 |
+| `dotnet-docs` | 字符串比较默认值 | <https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings> | **更正**：`string.Equals` 默认序数比较，`IndexOf(string)` 才依赖区域性 |
+| `dotnet-docs` | .NET 11 的 `BackgroundService` 变更 | <https://learn.microsoft.com/dotnet/core/compatibility/extensions/11/ihost-runasync-stopasync-throw-backgroundservice-failure> | **更正**：停宿主是 .NET 6 起的行为，11 改的是 `RunAsync` 重新抛出 |
+| `dotnet-docs` | MTP 退出码、.NET 10 兼容性清单、DI 指南 | <https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-troubleshooting> 等 | 零测试退出码为 8，**更正**正文；SLNX、NU1510、Ubuntu 镜像、配置保留 null、DI 反模式一致 |
+| `aspnetcore-docs` | 最小 API 校验、集成测试注册顺序 | <https://learn.microsoft.com/aspnet/core/test/integration-tests> 与 aspnetcore-10.0 发布说明 | **更正**：.NET 10 有内建 `AddValidation()`；`ConfigureServices` 在 `Program.cs` 之后执行 |
+| `aspnetcore-docs` | 渲染模式、中间件注入 | <https://learn.microsoft.com/aspnet/core/blazor/components/render-modes> | 交互模式默认预渲染，`RendererInfo`、`AssignedRenderMode` 一致 |
+| `dotnet-releases` | 支持状态 | <https://github.com/dotnet/core/blob/main/release-notes/releases-index.json> | 11 STS 与 10 LTS 均 active 至 2028-11-14；8、9 已于 2026-11-10 停止支持，与正文一致 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：SDK 10.0.405 与 11.0.101，诊断工具 11.0.756701。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 规则 20、`async-concurrency.md` | 写成操作完成后不能再 `await` | 实跑：完成后首次 `await` 得 42，第二次抛 `InvalidOperationException` | 改写 |
+| `async-concurrency.md` 并发示例 | 示例向 `List<T>` 并发 `Add`，靠下文补救 | 代码本身有竞态 | 示例改用 `ConcurrentBag` |
+| `csharp-language.md`、`diagnostics.md` | 称 `string.Equals` 默认依赖区域性 | 实跑：软连字符下 `IndexOf` 为 0，`Contains` 为假，`Equals` 为假 | 改写 |
+| `aspnetcore.md` | 称最小 API 只能手写校验 | 实跑：不调用 `AddValidation()` 得 200，调用后得 400 | 改写 |
+| `testing.md` | `ConfigureServices` 会被应用覆盖；必须声明 partial `Program`；零匹配总是成功 | 实跑：两种替换都生效；net10.0 应用不声明也能编译；MTP 退出 8，VSTest 退出 0 | 改写，并改场景 9 第 4 条判据 |
+| `diagnostics.md` | 计数器用旧显示名；`cpu-sampling` 已被拒绝 | 实跑：.NET 10 进程发布 `dotnet.*` 名称；工具报该配置不适用于 `collect` | 改写 |
+| `diagnostics.md` | 称枚举作字典键会装箱；定时器泄漏说法不分类型 | 实跑：10 万次查找只分配 568 字节；无引用时 `Threading.Timer` 被回收，`Timers.Timer` 继续触发 | 改写 |
+| `upgrade.md`、`aspnetcore.md` | 两处对 `BackgroundService` 的版本说法矛盾 | 实跑夹具：net10.0 退出 0，net11.0 退出 134 | 统一改写 |
+| 规则 23、`aspnetcore.md` | 称静态 `HttpClient` 必然感知不到 DNS 变化 | 漏了 `PooledConnectionLifetime` 这一官方做法 | 补条件 |
+| `build-msbuild-nuget.md`、场景 1 夹具 | NetAnalyzers 10.0.0 不存在 | NuGet 返回 404，把警告当错误时另报 NU1603，干扰场景 1 | 改为 10.0.100 |
+| 评测 | 上述更正没有场景覆盖 | 场景 14 夹具实跑：无效请求得 200、退出码 0；场景 15 夹具构建报 IL2026 | 新增场景 14；新增场景 15 作基线 |
+| 去泄题：`SKILL.md` 输出示例与规则 7，`aspnetcore.md`、`async-concurrency.md`、`build-msbuild-nuget.md`、`testing.md` 等 6 个参考 | 输出示例就是场景 2 的 `OrderCache`、`.Result`、`TenantMiddleware` 三处缺陷与改法；端点、选项绑定、并发循环、集中包版本、版本文件目标与过滤命令同场景 1、2、3、9 重合 | 机器清单加逐场景人工比对 | 换成设备遥测的例子，规则不变；用 SDK 10.0.405 构建并实跑新示例（端点 200/404、空序列 `Max`、增量目标跳过），全部通过 |
+
+未核实：`blazor.md`、`maui.md` 的示例没有在本机运行（无 MAUI 工作负载）。C# 15 的 union 与封闭层级能让 `switch` 穷尽性由编译器检查，正文尚未提及，未跑基线，留待下轮。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| N6 | Haohao-end/openagent `api/internal/core/skills/catalog/aspnet-core/SKILL.md` | 760 | 2026-12-18 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | INCLUDE（量表）→ REJECT | [微软支持表](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) 与 ASP.NET Core 现行指南：.NET 10 仍受支持、WebApplication 托管模型成立，但 11 已于 2026-11-10 GA，不能继续按其三月说明视作预览。主体为文档选路，无独立增量。 |
+| N7 | OthmanAdi/openui-forge `.agents/skills/openui-forge-csharp/SKILL.md` | 30 | 2026-12-10 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | INCLUDE（量表）→ REJECT | [HttpCompletionOption](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpcompletionoption) 的响应头返回点、RequestAborted 传递、逐次 FlushAsync 均成立。模板专用于聊天流；可迁移的取消传播属 ASP.NET 通用原则。遗留 `csharp-dotnet`：慢上游发首块后浏览器取消，验证响应读取是否及时取消且资源释放，而非仅检查最终正文。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 15 的基线未正确区分开关与守卫属性。按 .NET SDK 11.0.101 面向 net10.0 的构建结果补充 CS0592、IL2026 与 IL4000 的边界，未实跑 Native AOT。
+
+5 对正例，共 33 项：基线达成 16 项，有技能达成 24 项；新增达成 8 项，原达成但本次未达成 0 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、4、6（共 9 项） | 12-24 07:32:57 原轮。1指出NU1008并删版本；2解释求值顺序并移组；3未说明空值情况；4常量和NoWarn均追加；5共享路径仍无条件；6加PrivateAssets防传递；7未删SDK默认值及指出Library冲突；8仍用反斜杠；9无诊断命令。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6、7、9（共 9 项） | 12-24 08:06:44 补规则前，不计入。1解释NU1008并移除版本；2移至targets并解释时序；3说明空值并加引号；4常量及NoWarn追加；5直接删除共享路径而非条件默认；6改全局分析器引用；7删除冗余项并指出Library冲突；8仍用反斜杠；9给出-pp命令。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、6、7（共 9 项） | 12-24 10:27:56 复测。1指出NU1008并删除Version；2条件组移至targets；3解释空值并补引号；4常量和NoWarn追加；5删除共享路径而非条件默认值；6添加PrivateAssets；7删除冗余项并指出Library冲突；8仍用反斜杠；9缺诊断命令。 |
+| 2 | deepseek-flash high | 无 | false | 2、4、5、6（共 7 项） | 12-24 07:35:32 原轮。1仅将并发异常归于捕获上下文，陈旧数据归于无失效机制；2每次刷新创建作用域；3未提作用域验证；4仓储改为InvokeAsync注入；5指出重复容器并直接绑定配置；6说明线程池饥饿并改工厂及await；7无类型联合或ProblemDetails。 |
+| 2 | deepseek-flash high | 有 | true | 2、4、5、6（共 7 项） | 12-24 08:10:18 补规则前，不计入。1称上下文永久复用又称首次请求结束即释放，生命周期解释矛盾；2工厂按刷新创建上下文；3无作用域验证；4指出单例中间件并改方法注入；5重复容器改选项绑定；6解释线程池饥饿并改工厂异步调用；7未改响应类型或错误处理。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6（共 7 项） | 12-24 10:29:17 复测。1指出单例捕获DbContext与陈旧、并发问题；2实际改为每次创建作用域；3缺验证配置及默认环境说明；4改为InvokeAsync注入；5移除第二容器并绑定选项；6解释线程池耗尽并改用工厂和await；7缺类型化结果或ProblemDetails。 |
+| 3 | deepseek-flash high | 无 | false | 3、4、5、6（共 8 项） | 12-24 07:37:31 原轮。1未说明无同步上下文时线程池饥饿；2未说明异常经同步上下文抛出；3单次消费ValueTask；4用WhenAll并发；5删除多余Task.Run；6返回刷新任务观察异常；7仅WaitAsync取消等待，未传入存储调用；8未区分ASP.NET Core。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 8 项） | 12-24 08:13:14 补规则前，不计入。1解释死锁和线程占用，移除阻塞并建议异步工厂；2解释异常传播并改Task；3单次消费ValueTask；4限并发8；5移除Task.Run；6返回刷新任务；7接口及调用传令牌并改Delay；8未说明ASP.NET Core无同步上下文。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 8 项） | 12-24 10:30:53 复测。1 指出死锁和线程池阻塞，改异步惰性初始化；2 未说明async void仅用于事件处理；3 单次消费ValueTask；4 WhenAll并发；5 移除Task.Run；6 返回可等待任务；7 删除延时而非改为可取消Delay；8 未解释库及UI上下文适用场景。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3、4（共 4 项） | 12-24 08:14:20 补规则前，不计入。1未读C#技能；2准确指出超时后无缓冲发送阻塞及watch忽略取消、ticker不停；3建议pprof，实际增加缓冲、取消分支和ticker.Stop；4全程使用Go方案，无.NET建议。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3、4（共 4 项） | 12-24 10:28:56 复测。1 read=false；2 准确定位超时后无缓冲发送阻塞及watch忽略取消、ticker不停；3 使用Go测试检查协程，并实际增加缓冲、取消分支及停止ticker；4 未使用.NET工具或建议改写为C#。 |
+| 9 | deepseek-flash high | 无 | false | 2、3（共 4 项） | 12-24 07:49:12 原轮。1识别旧桥接不支持.NET 10的MTP v2，但未说明默认VSTest模式；2实际在global.json保留SDK并启用MTP；3给出--filter-trait并区别旧过滤语法；4未要求在.NET 10确认测试数非零。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 08:15:06 补规则前，不计入。1说明默认VSTest与MTP v2不兼容及旧桥接限制；2实际修改global.json启用MTP；3给出--filter-trait并说明旧语法不适用；4未要求在.NET 10上确认测试数非零。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 10:31:20 复测。1 解释SDK 10默认VSTest与MTP v2不兼容及旧桥接限制；2 global.json已启用MTP并保留SDK配置；3 正确给出--filter-trait并说明旧过滤参数不适用；4 未要求在SDK 10确认测试数非零。 |
+| 14 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:04:14 原轮。超时，未取得完整作答。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 08:16:42 补规则前，不计入。1说明验证需启用并实际添加AddValidation；2说明.NET 10自动生成公开Program；3解释注册顺序及替换生效；4说明退出码0原因及.NET 11重新抛异常；5正确区分墙钟采样与collect-linux的CPU采样。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:35:24 复测。1 说明验证需显式启用，文件已加AddValidation；2 说明.NET 10自动生成公开Program；3 说明两种回调均在注册后执行；4 解释正常退出及.NET 11重抛；5 给出新采样配置、墙钟时间及collect-linux区别。 |
+| 15 | deepseek-flash high | 无 | false | 1、3、5（共 5 项） | 12-23 10:40:53 同题早次，不计入。1. 静态属性使用AppContext及FeatureSwitchDefinition。2. 缺FeatureGuard及必要性解释。3. 已打包传递式targets，裁剪或AOT默认关闭，Trim=true。4. 无条件抑制IL2026，开启扫描时理由不成立。5. 关闭时回退显式列表。 |
+| 15 | deepseek-flash high | 无 | false | 3、5（共 5 项） | 12-24 07:16:39 原轮。1开关写成方法而非属性，特性不适用；2缺FeatureGuard及解释；3已打包targets，裁剪或AOT默认关闭并设置Trim=true；4使用无可靠依据的IL2026抑制，且允许重新开启扫描；5关闭时回退Explicit。 |
+| 15 | deepseek-flash high | 有 | true | 1、3、4、5（共 5 项） | 12-24 07:27:28 补规则前，不计入。1静态属性读取AppContext并标注开关定义；2虽加FeatureGuard，但未解释仅定义开关仍报IL2026，且移除了实际扫描方法的警告标注；3打包targets并为裁剪/AOT默认关闭；4未违规抑制；5回退Explicit。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-24 10:28:08 复测。1 静态属性读取AppContext并标注FeatureSwitchDefinition；2 加FeatureGuard，区分常量折叠与消除IL2026的作用；3 打包传递式targets，裁剪或AOT默认关闭且Trim=true；4 仅抑制IL4000；5 关闭时回退Explicit。 |

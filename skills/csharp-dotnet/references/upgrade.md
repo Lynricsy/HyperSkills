@@ -127,8 +127,10 @@ Language and compiler (C# 15):
 
 Libraries and hosting:
 
-- **An unhandled exception from `BackgroundService.ExecuteAsync` stops the host.** Any
-  background loop that should survive a transient failure needs its own `try`/`catch`.
+- **A failed `BackgroundService` now fails the process.** An unhandled exception already stopped
+  the host since .NET 6, but `RunAsync` completed normally and the app usually exited 0. On .NET 11
+  `RunAsync`, `StopAsync` and `WaitForShutdownAsync` rethrow it, so the exit code is non-zero and
+  restart policies react. A loop that should survive a transient failure needs its own `try`/`catch`.
 - SYSLIB0063 obsoletes the `NamedPipeClientStream` constructor taking `isConnected`; with
   `TreatWarningsAsErrors` that is a build break.
 - `Microsoft.OpenApi` moves to v3 — another round of changes for direct users.
@@ -176,6 +178,16 @@ exactly that.
   the logging and configuration-binding generators for the rest.
 - `[RequiresUnreferencedCode]`/`[RequiresDynamicCode]` propagate the warning to callers, which
   is the honest answer for an API that genuinely cannot be trimmed.
+- When a library can work without a reflection-based feature, put the call behind a static `bool`
+  property that reads an `AppContext` switch, and give that property both attributes (.NET 9+).
+  `[FeatureSwitchDefinition("Switch.Name")]` lets the linker substitute the value;
+  `[FeatureGuard(typeof(RequiresUnreferencedCodeAttribute))]` tells the analyzer that the branch
+  is guarded. With only the first, the guarded call still reports IL2026. Both are valid on
+  properties only; on a method they fail with CS0592.
+- Never suppress IL2026 at the guarded call: that hides the warning even when the switch is on.
+  The guard property itself reports IL4000, because the analyzer cannot prove what
+  `AppContext.TryGetSwitch` returns. Suppress IL4000 on that property alone, and only when the
+  package's `buildTransitive` targets turn the switch off for `PublishTrimmed` and `PublishAot`.
 - Test the published, trimmed output. Trimming failures appear only at runtime, only in the
   published configuration, and often only on a code path that runs once a month.
 

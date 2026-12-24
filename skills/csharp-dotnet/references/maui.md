@@ -87,7 +87,7 @@ into generated code.
 
 - `AppShell` defines the visual hierarchy — `FlyoutItem`, `TabBar`, `Tab`, `ShellContent`.
   Pages reachable only by navigation are registered with `Routing.RegisterRoute`.
-- Navigate with URI-shaped routes: `GoToAsync("orders/detail?id=42")`. `//` resets to an
+- Navigate with URI-shaped routes: `GoToAsync("devices/detail?id=42")`. `//` resets to an
   absolute route, `..` goes back, and `../..` goes back twice — mixing these up is the usual
   cause of a broken back stack.
 - Receive parameters with `[QueryProperty]` or `IQueryAttributable`. Pass an id, not an

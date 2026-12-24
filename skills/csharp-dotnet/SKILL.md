@@ -4,7 +4,7 @@ description: "Guides C# and .NET apps: ASP.NET Core, Blazor, .NET MAUI, EF Core,
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -48,7 +48,7 @@ Paths below are relative to this skill's directory.
    overridden, and an unconditional assignment in two files is a silent last-write-wins.
 6. Append to list-valued properties: `<DefineConstants>$(DefineConstants);FEATURE_X</DefineConstants>`.
    A bare assignment drops every constant set upstream, including the SDK's own.
-7. Quote both sides of every MSBuild comparison. `$(X)==Release` misevaluates or fails to
+7. Quote both sides of every MSBuild comparison. `$(X)==true` misevaluates or fails to
    parse the moment `X` is empty.
 8. Under Central Package Management a `PackageReference` must not carry `Version` — that is
    NU1008. Put the version in `Directory.Packages.props` as `PackageVersion`, and use
@@ -88,15 +88,17 @@ Paths below are relative to this skill's directory.
     where one is not — which is how an ASP.NET Core app stops responding under load.
 19. `async void` is for event handlers only. Its exceptions are raised on the synchronization
     context and cannot be caught by the caller, so failures disappear.
-20. A `ValueTask` may be awaited exactly once and never after the operation completes.
-    Awaiting one twice is undefined behaviour; store the result, or call `AsTask()`.
+20. A `ValueTask` may be consumed exactly once, whether or not it has already completed.
+    Awaiting one twice is undefined behaviour; store the result, or call `AsTask()` once and
+    keep the `Task`.
 21. Flow `CancellationToken` into every async call you make. A token that stops at the method
     signature makes shutdown and request abort silently ineffective.
 22. `ConfigureAwait(false)` belongs in library code that might run under a UI or legacy
     ASP.NET synchronization context. ASP.NET Core has no synchronization context, so adding
     it there fixes nothing — the blocking call in rule 18 is the actual defect.
 23. Get `HttpClient` from `IHttpClientFactory` or a typed client. A `new HttpClient()` per
-    call exhausts sockets, and a long-lived static one never sees DNS changes.
+    call exhausts sockets, and a long-lived static one misses DNS changes unless its
+    `SocketsHttpHandler` sets `PooledConnectionLifetime`.
 24. Return `TypedResults` and an explicit `Results<Ok<T>, NotFound>`-style union from minimal
     API handlers, and surface failures as `ProblemDetails`. Untyped `Results.Ok(...)` leaves
     the generated OpenAPI document with no response schema.
@@ -229,18 +231,15 @@ For `review` (and any other report on existing code), group findings by file, or
 severity, with no preamble:
 
 ```
-src/Orders.Api/Program.cs
-  L11 blocking - OrderCache is a singleton holding the scoped OrdersDbContext. The context
-       is promoted to singleton lifetime, so it serves stale data and throws on concurrent
-       use.
-       before: builder.Services.AddSingleton<IOrderCache, OrderCache>();  // ctor takes OrdersDbContext
-       after:  OrderCache takes IDbContextFactory<OrdersDbContext> and creates one per call.
-  L44 blocking - http.GetStringAsync(...).Result blocks a request thread; under load this
-       starves the thread pool. Make the handler async and await it.
-  L82 important - TenantMiddleware takes the scoped IOrderRepository in its constructor.
-       Move it to a parameter of InvokeAsync.
+src/Telemetry.Worker/DailyPeak.cs
+  L27 blocking - Max() over an empty sequence of doubles throws InvalidOperationException, so
+       one device without readings today fails the whole batch.
+       before: var peak = readings.Max(r => r.Celsius);
+       after:  double? peak = readings.Max(r => (double?)r.Celsius);   // null when empty
+  L58 important - every instance subscribes to the singleton clock's Ticked event and never
+       unsubscribes, so no instance can be collected. Detach the handler in Dispose.
 
-src/Orders.Api/Orders.Api.csproj
+src/Telemetry.Worker/Telemetry.Worker.csproj
   ✓ pass
 ```
 

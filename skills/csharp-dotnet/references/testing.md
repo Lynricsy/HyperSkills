@@ -62,18 +62,18 @@ a real difference rather than a host artefact.
 ```bash
 dotnet test                                  # builds, then runs everything
 dotnet test --no-build --no-restore          # reuse an existing build
-dotnet test --filter "FullyQualifiedName~Orders"       # VSTest mode, VSTest filter
-dotnet test -- --filter-query "/*/*/OrderTests/*"      # MTP mode, xUnit v3 filter
+dotnet test --filter "FullyQualifiedName~Devices"      # VSTest mode, VSTest filter
+dotnet test --filter-query "/*/*/DeviceTests/*"        # MTP mode, xUnit v3 filter
 ```
 
-In MTP mode, options after `--` go to the test application, and the filter flags are the
-framework's own (`--filter-query`/`--filter-trait` for xUnit v3, `--filter` for MSTest);
-each framework rejects the others'.
+In MTP mode the .NET 10 SDK forwards unknown options to the test application, with or without a
+`--` separator. The filter flags are the framework's own (`--filter-query`/`--filter-trait` for
+xUnit v3, `--filter` for MSTest); each framework rejects the others'.
 
 `dotnet test` builds by default; do not run a build "just in case" first. Identify which
-platform the project is on before quoting a filter — the syntaxes are not interchangeable, and
-a filter that silently matches nothing reports success with zero tests. Always check the test
-count in the output.
+platform the project is on before quoting a filter — the syntaxes are not interchangeable. A
+filter that matches nothing exits 0 in VSTest mode, so check the test count in the output; MTP
+fails the run with exit code 8.
 
 ## Test levels
 
@@ -92,26 +92,29 @@ forwards to a service. Those tests fail only when you rename something.
 ## Integration tests with WebApplicationFactory
 
 ```csharp
-public sealed class OrdersApiTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DevicesApiTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
 
-    public OrdersApiTests(WebApplicationFactory<Program> factory) =>
+    public DevicesApiTests(WebApplicationFactory<Program> factory) =>
         _client = factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
-            services.RemoveAll<IPricingClient>();
-            services.AddSingleton<IPricingClient, StubPricingClient>();
+            services.RemoveAll<IGeocodingClient>();
+            services.AddSingleton<IGeocodingClient, StubGeocodingClient>();
         })).CreateClient();
 }
 ```
 
-- `ConfigureTestServices` runs **after** the app's own registrations, so it can replace them.
-  `ConfigureServices` runs before and will be overwritten.
+- With a `WebApplicationBuilder` app, `ConfigureServices` and `ConfigureTestServices` both run
+  after the registrations in `Program.cs`, so either can replace them. Prefer
+  `ConfigureTestServices`: with an older `Startup` class, `ConfigureServices` runs first and is
+  overwritten.
 - Replace only the boundary the test cannot cross — an external HTTP dependency, a clock, a
   payment gateway. Replacing your own repositories turns an integration test into a slow unit
   test that proves nothing about the wiring.
-- `Program` must be reachable: with top-level statements add
-  `public partial class Program;` at the end of `Program.cs`.
+- `Program` must be reachable. An app targeting .NET 10+ gets a public `Program` generated for
+  it; on earlier targets with top-level statements add `public partial class Program;` at the end
+  of `Program.cs`.
 - One factory per test class (via `IClassFixture`) — constructing the host per test dominates
   the runtime.
 - Assert on what the client observes: status code, headers, body. Not on internal service
@@ -142,7 +145,7 @@ expiry and scheduling testable without `Thread.Sleep` in a test.
 - Add a mocking library only when there is no interface you can implement, or when the test is
   genuinely about the interaction (that the message was published, exactly once).
 - Never assert on mock calls as a substitute for asserting on behaviour. `Verify(x =>
-  x.Save(It.IsAny<Order>()))` passes when `Save` writes nothing.
+  x.Save(It.IsAny<Device>()))` passes when `Save` writes nothing.
 - Do not mock types you do not own (`DbContext`, `HttpClient`, framework classes). Wrap them
   or use the real thing against a test double at a lower layer (`Testcontainers`, a stub
   `HttpMessageHandler`).

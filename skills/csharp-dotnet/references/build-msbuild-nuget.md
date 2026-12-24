@@ -45,7 +45,7 @@ Two consequences drive almost every build surprise:
   `TargetFrameworkIdentifier`) is **not available** while `.props` is being evaluated.
 
 The second point has a specific, silent consequence: a `PropertyGroup` with
-`Condition="'$(TargetFramework)' == 'net10.0'"` in a `.props` file never matches for a
+`Condition="'$(TargetFramework)' == 'net8.0'"` in a `.props` file never matches for a
 single-targeting project. Nothing warns; the properties simply are not set. Move that group to
 `Directory.Build.targets` or into the project file. `ItemGroup` and `Target` conditions are
 evaluated later and are not affected.
@@ -81,13 +81,13 @@ whole class of output-directory clashes between projects that share a name.
 
   <!-- List-valued: always carry the previous value forward. -->
   <DefineConstants>$(DefineConstants);FEATURE_X</DefineConstants>
-  <NoWarn>$(NoWarn);CS1591</NoWarn>
+  <NoWarn>$(NoWarn);CA1707</NoWarn>
 </PropertyGroup>
 ```
 
 Rules that repeatedly matter:
 
-- Quote both sides: `'$(Prop)' == 'Release'`. `$(Prop)==Release` fails to parse or
+- Quote both sides: `'$(Prop)' == 'true'`. `$(Prop)==true` fails to parse or
   misevaluates when the property is empty.
 - Without `Condition="'$(Prop)' == ''"`, a property in a shared file cannot be overridden, and
   two unconditional assignments become an invisible last-write-wins.
@@ -142,13 +142,13 @@ documented exception — they import siblings that exist only in the packed layo
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Serilog.AspNetCore" Version="9.0.0" />
-    <PackageVersion Include="xunit.v3" Version="3.1.0" />
+    <PackageVersion Include="NodaTime" Version="3.3.7" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Applied to every project; the right home for analyzers. -->
-    <GlobalPackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.0" />
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.362" />
   </ItemGroup>
 </Project>
 ```
@@ -156,14 +156,14 @@ documented exception — they import siblings that exist only in the packed layo
 Project files then reference without a version:
 
 ```xml
-<PackageReference Include="Serilog.AspNetCore" />
+<PackageReference Include="NodaTime" />
 ```
 
 - A `Version` on a `PackageReference` while CPM is on is **NU1008**. That is the first thing
   to check when restore breaks in a repository that has just adopted CPM.
 - `VersionOverride="..."` on a single `PackageReference` is the sanctioned escape hatch for
   the one project that must differ. Use it deliberately, not to silence NU1008.
-- Keep a shared MSBuild property (`$(SerilogVersion)`) only where it expresses a real
+- Keep a shared MSBuild property (`$(GrpcVersion)`) only where it expresses a real
   constraint — a family of packages that must ship in lockstep. A one-off property indirecting
   a single version is noise; inline it.
 - Conditional versions per TFM are expressed with a `Condition` on the `PackageVersion` item.
@@ -203,13 +203,13 @@ regression has one candidate cause.
 ## Custom targets
 
 ```xml
-<Target Name="WriteVersionFile"
+<Target Name="WriteIdentityFile"
         BeforeTargets="CoreCompile"
         Inputs="$(MSBuildProjectFile)"
-        Outputs="$(IntermediateOutputPath)version.txt">
-  <WriteLinesToFile File="$(IntermediateOutputPath)version.txt" Lines="$(Version)" Overwrite="true" />
+        Outputs="$(IntermediateOutputPath)identity.txt">
+  <WriteLinesToFile File="$(IntermediateOutputPath)identity.txt" Lines="$(AssemblyName) $(TargetFramework)" Overwrite="true" />
   <ItemGroup>
-    <FileWrites Include="$(IntermediateOutputPath)version.txt" />
+    <FileWrites Include="$(IntermediateOutputPath)identity.txt" />
   </ItemGroup>
 </Target>
 ```

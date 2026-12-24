@@ -85,9 +85,10 @@ blocking call.
 `ValueTask`/`ValueTask<T>` exists to avoid allocating a `Task` for a method that usually
 completes synchronously (a cache hit, a buffered read). It comes with a narrower contract:
 
-- Await it **once**, and never after the operation has completed. The backing
-  `IValueTaskSource` may be recycled the moment the result is consumed, so a second await can
-  observe another operation's result.
+- Consume it **once**. Awaiting an instance that has already completed is the normal fast path;
+  what breaks is a second await, because the backing `IValueTaskSource` may be recycled the moment
+  the result is read, so it throws or observes another operation's result. For the same reason
+  never call `.Result` or `.GetAwaiter().GetResult()` before the operation has completed.
 - Do not store one in a field, hand it to `Task.WhenAll`, or await it from two places. Call
   `.AsTask()` first if you need any of that, or `.Preserve()` to make it safely re-awaitable.
 - Do not return `ValueTask` from a public API by default. Return `Task` unless a measurement
@@ -115,26 +116,26 @@ Sequential awaits in a loop over independent items serialise the latency:
 
 ```csharp
 // Serial: total time is the sum.
-foreach (var id in ids)
-    results.Add(await store.GetAsync(id, ct));
+foreach (var url in urls)
+    pages.Add(await crawler.FetchAsync(url, ct));
 
 // Concurrent, unbounded — fine for a handful of items.
-var results = await Task.WhenAll(ids.Select(id => store.GetAsync(id, ct)));
+var pages = await Task.WhenAll(urls.Select(url => crawler.FetchAsync(url, ct)));
 
 // Concurrent, bounded — the default for anything that can grow.
+var bag = new ConcurrentBag<Page>();          // List<T> is not thread-safe
 await Parallel.ForEachAsync(
-    ids,
+    urls,
     new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = ct },
-    async (id, token) => results.Add(await store.GetAsync(id, token)));
+    async (url, token) => bag.Add(await crawler.FetchAsync(url, token)));
 ```
 
 Unbounded `Task.WhenAll` over a large collection is its own outage: it opens as many
 connections as there are items. Bound it whenever the collection size is caller-controlled.
 
 Note that `Task.WhenAll` throws only the first exception when awaited; inspect
-`task.Exception` (an `AggregateException`) if you need all of them. The `results` list in the
-bounded example above must be a concurrent collection or be guarded — `List<T>` is not
-thread-safe.
+`task.Exception` (an `AggregateException`) if you need all of them. `WhenAll` returns results in
+input order; the bag does not, so carry the key with each item when order matters.
 
 ## Task.Run and the thread pool
 
@@ -207,8 +208,9 @@ finishes.
 
 ## Diagnosing a hang
 
-- `dotnet-counters monitor --counters System.Runtime` — a rising `ThreadPool Queue Length`
-  with a rising `ThreadPool Thread Count` and low CPU is the signature of blocking on async.
+- `dotnet-counters monitor --counters System.Runtime` — a rising `dotnet.thread_pool.queue.length`
+  with a rising `dotnet.thread_pool.thread.count` and low CPU is the signature of blocking on
+  async.
 - `dotnet-dump collect` then `dotnet-dump analyze <dump>`; in the analyser,
   `clrstack -all` (or `parallelstacks`) shows what every thread is waiting on. Frames
   containing `Task.Wait`, `ManualResetEventSlim.Wait` or `GetResult` under an application
