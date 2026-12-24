@@ -1,6 +1,6 @@
 # Cost and reliability
 
-Verified against: openai 3.13.0, anthropic 1.5.0.
+Verified against: openai 3.74.1, anthropic 2.24.0.
 
 ## Contents
 
@@ -20,30 +20,27 @@ Verified against: openai 3.13.0, anthropic 1.5.0.
 
 Both official Python clients default to `max_retries = 2` — three attempts
 total — with exponential backoff and jitter, and both default to a 600 s read
-timeout with a 5 s connect timeout [verified: openai 3.13.0, anthropic 1.5.0].
+timeout with a 5 s connect timeout [verified: openai 3.74.1, anthropic 2.24.0].
 
-So the code that looks careful:
-
-```python
-for attempt in range(5):
-    try:
-        return client.chat.completions.create(...)
-    except Exception:
-        time.sleep(2 * attempt)
-```
-
-issues up to **15 paid requests** per logical call, four of which the SDK
-already decided were pointless, and it does so on errors that will never
-succeed. It also swallows the SDK's `Retry-After` handling, so it retries
-faster than the provider asked.
+Account for retries in the job runner as well. With a two-attempt queue
+policy and the default SDK retries, one job can send up to **six requests**
+for a persistent 503. The queue's delay can also ignore `Retry-After` when
+the client hands the last failure back to the worker.
 
 Configure the client instead:
 
 ```python
-client = OpenAI(max_retries=4, timeout=httpx.Timeout(60.0, connect=5.0))
+import openai
+
+client = openai.OpenAI(max_retries=4, timeout=openai.Timeout(60.0, connect=5.0))
 # or per request, where one call needs different behaviour:
 client.with_options(max_retries=0).chat.completions.create(...)
 ```
+
+Take `Timeout` from the SDK package (`anthropic.Timeout` likewise). Current
+releases run on `httpx2`: `import httpx` fails unless something else installed
+it, and an `httpx.Timeout` then raises `TypeError` at client construction
+[verified].
 
 An outer retry loop is justified in exactly one case: you are switching to a
 different model or provider on failure (see fallback, below). Then it is not
@@ -52,23 +49,22 @@ a retry, it is a different request.
 ## Which statuses retry, and which never will
 
 Both clients retry on 408, 409, 429 and every 5xx, and obey an
-`x-should-retry` header in either direction; `openai` additionally declines to
-retry when `Retry-After` exceeds its maximum acceptable delay [verified].
+`x-should-retry` header in either direction. They differ on a long
+`Retry-After`: `openai` gives up when it exceeds 120 s, even with
+`x-should-retry: true`, while `anthropic` sleeps for however long it says —
+so give an interactive Anthropic call its own deadline [verified].
 
 Not retried, by design:
 
 | Status | Meaning | Why retrying is wrong |
 |---|---|---|
-| 400 | Malformed request — including a prompt over the context window and an invalid schema | Identical request, identical rejection. Retrying converts a fast failure into a slow, billed one |
+| 400 | Malformed request — including a prompt over the context window and an invalid schema | Identical request, identical rejection. Retrying converts a fast failure into a slow one, and even failed requests can count toward OpenAI's per-minute limit |
 | 401 / 403 | Bad or insufficient credentials | Nothing changes between attempts |
 | 404 | Unknown model or endpoint | Usually a deprecated model id; retrying hides it |
 | 422 | Semantically invalid | Same as 400 |
 
-The `prompt is too long: 241813 tokens > 200000 maximum` case is the one to
-internalise: it is a 400, it is fully deterministic, and the correct response
-is to shrink the request (`context-budget.md`). A wrapper that catches it,
-sleeps, and re-sends four more times — as in the fixture this skill was built
-against — pays five times for the same rejection and delays the real fix.
+Treat a rejected schema as a change request, not a transient failure.
+No backoff schedule makes an unsupported keyword valid.
 
 `LengthFinishReasonError` and `ContentFilterFinishReasonError` are not HTTP
 errors at all: they subclass `OpenAIError`, so a decorator catching
@@ -163,8 +159,15 @@ default 30-minute write on GPT-5.6 and later and 2.5× for a 12-hour one.
 Three rules decide whether you get it:
 
 - **Order matters.** Stable content first, volatile last
-  (`prompt-structure.md`). A timestamp or request id near the top means
+  (`prompt-structure.md`). A random experiment label near the top means
   you never get a cache hit and the prompt looks innocent.
+- **Responses API `instructions` stopped being a cacheable prefix.** From
+  GPT-6.2 on, top-level `instructions` are appended after `input` and billed
+  at the uncached rate on every call. Reusable instructions go in a
+  `developer` message at the start of `input` instead. That message is part
+  of the history, so with `previous_response_id` send it once, on the first
+  request. What remains useful about `instructions` is the opposite case:
+  per-request guidance that may change without touching the cached prefix.
 - **Any earlier change invalidates everything after it.** Editing a tool
   description invalidates the cache for every request using that tool set, so
   batch schema changes rather than tuning them one at a time in production.
@@ -172,10 +175,10 @@ Three rules decide whether you get it:
   defaults to 5 minutes, refreshed on every hit, with `ttl: "1h"` at the
   higher write price. OpenAI keeps an entry at least 30 minutes on GPT-5.6
   and later, or at least 12 hours with `prompt_cache_options.ttl: "12h"` in
-  the Responses API at the higher write price; on the listed earlier models
-  it is around 5–10 idle minutes under `in_memory` and up to 24 hours under
-  `24h` retention (their default for organisations without Zero Data
-  Retention). A request that arrives hourly misses a 5-minute cache; read
+  the Responses API at the higher write price; on earlier models it is
+  around 5–10 idle minutes under `in_memory` retention and up to 24 hours
+  under `24h` (typically about 30 minutes on GPT-5.5, which offers only
+  `24h`). A request that arrives hourly misses a 5-minute cache; read
   the lifetime the model and organisation actually get before counting on
   reuse.
 
@@ -211,8 +214,11 @@ Streaming buys perceived latency, not throughput. What it costs:
 
 ## Pinning model versions
 
-Pin the dated snapshot, not the floating alias. An alias moves under you, and
-when it does:
+Pin the snapshot, not a floating alias. How a snapshot is spelled depends on
+the vendor: OpenAI dates it, while on Claude 4.6 and later the dateless id
+(`claude-opus-5-6`) *is* the fixed snapshot. Copy the id from the vendor's
+model list; appending a date that was never published is a 404. An alias
+moves under you, and when it does:
 
 - behaviour changes with no deploy, so the change is not in your changelog;
 - every historical eval score becomes incomparable

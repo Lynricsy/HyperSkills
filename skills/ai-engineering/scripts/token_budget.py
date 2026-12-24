@@ -2,11 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["tiktoken>=0.9"]
 # ///
-"""Count the real token cost of a request and report the budget subtraction.
+"""Estimate a request's token count and report the budget subtraction.
 
-Input is a JSON file shaped like the body you would POST: at minimum
-`messages`, optionally `tools`, `system`, `max_tokens` / `max_completion_tokens`.
-Both the OpenAI and the Anthropic request shapes are accepted.
+Input is a JSON file shaped like the body you would POST: `messages` (OpenAI
+Chat Completions, Anthropic) or `input` (OpenAI Responses), optionally `tools`,
+`system` / `instructions` and the output cap.
 
     uv run scripts/token_budget.py request.json --window 200000
 
@@ -15,9 +15,11 @@ exactly the content requests accumulate most of. The script prints the
 measured count next to `len//4` so the gap is visible, and it charges the
 tool schemas and tool-call arguments that string-only measurements miss.
 
-Counts are exact for OpenAI models and approximate for other vendors: the
-BPE is OpenAI's, and per-message framing overhead differs per provider. Use
-the provider's own count endpoint when the number has to be exact.
+Text counts are close for OpenAI models and approximate for other vendors: the
+BPE is OpenAI's, and per-message framing overhead differs per provider. Inline
+images, audio and files are not tokenised as text by any provider, so they are
+skipped and reported. For a closer estimate use the provider's count endpoint;
+for actual consumption use the response's usage fields.
 """
 
 from __future__ import annotations
@@ -39,25 +41,46 @@ TOKENS_PER_REPLY_PRIMER = 3
 DEFAULT_WINDOW = 200_000
 DEFAULT_RESERVED_OUTPUT = 4_096
 
-ENCODING_BY_PREFIX = {
-    "gpt-5": "o200k_base",
-    "gpt-4.1": "o200k_base",
-    "gpt-4o": "o200k_base",
-    "o1": "o200k_base",
-    "o3": "o200k_base",
-    "gpt-4": "cl100k_base",
-    "gpt-3.5": "cl100k_base",
+# Used for non-OpenAI models and for OpenAI models newer than the installed
+# tiktoken: the newest OpenAI BPE is the least-wrong approximation.
+FALLBACK_ENCODING = "o200k_base"
+
+# Request fields that carry the output cap, in the order the APIs name them.
+OUTPUT_CAP_FIELDS = ("max_output_tokens", "max_completion_tokens", "max_tokens")
+
+# Content-block types whose payload is binary. Their base64 is not billed as
+# text tokens; counting it would inflate the total by orders of magnitude.
+MEDIA_TYPES = {
+    "image", "image_url", "input_image", "input_audio", "document",
+    "file", "input_file",
 }
 
 
+def is_inline_media(block: dict) -> bool:
+    """True for media blocks, except a document whose source is plain text."""
+    if block.get("type") not in MEDIA_TYPES:
+        return False
+    source = block.get("source")
+    return not (isinstance(source, dict) and source.get("type") in ("text", "content"))
+
+
 def pick_encoding(model: str | None) -> str:
-    if not model:
-        return "o200k_base"
-    for prefix, encoding in ENCODING_BY_PREFIX.items():
-        if model.startswith(prefix):
-            return encoding
-    # Non-OpenAI model: the newest OpenAI BPE is the least-wrong approximation.
-    return "o200k_base"
+    import tiktoken
+
+    try:
+        return tiktoken.encoding_name_for_model(model or "")
+    except KeyError:
+        return FALLBACK_ENCODING
+
+
+def count_media(value: object) -> int:
+    if isinstance(value, list):
+        return sum(count_media(item) for item in value)
+    if isinstance(value, dict):
+        if is_inline_media(value):
+            return 1
+        return sum(count_media(item) for item in value.values())
+    return 0
 
 
 def flatten(value: object) -> str:
@@ -77,6 +100,8 @@ def flatten(value: object) -> str:
     if isinstance(value, list):
         return "\n".join(flatten(item) for item in value)
     if isinstance(value, dict):
+        if is_inline_media(value):
+            return ""
         return "\n".join(f"{key}\n{flatten(item)}" for key, item in value.items())
     return str(value)
 
@@ -104,11 +129,15 @@ def main() -> int:
         )
         return 2
 
-    messages = body.get("messages")
-    if not isinstance(messages, list):
+    field = "messages" if "messages" in body else "input"
+    messages = body.get(field)
+    if field == "input" and isinstance(messages, str):
+        messages = [{"role": "user", "content": messages}]
+    if not isinstance(messages, list) or not messages:
         available = ", ".join(sorted(body)) or "nothing"
         print(
-            f"Field 'messages' not found or not a list. Available: {available}",
+            "Expected a non-empty 'messages' or 'input' list, or an 'input' string. "
+            f"Available: {available}",
             file=sys.stderr,
         )
         return 2
@@ -135,13 +164,18 @@ def main() -> int:
 
     for index, message in enumerate(messages):
         if not isinstance(message, dict):
-            print(f"messages[{index}] is not an object", file=sys.stderr)
+            print(f"{field}[{index}] is not an object", file=sys.stderr)
             return 2
-        parts = [flatten(message.get("content"))]
-        if message.get("tool_calls"):
-            parts.append(json.dumps(message["tool_calls"], ensure_ascii=False))
-        text = "\n".join(part for part in parts if part)
-        label = f"messages[{index}] {message.get('role', '?')}"
+        if "content" in message or "tool_calls" in message:
+            parts = [flatten(message.get("content"))]
+            if message.get("tool_calls"):
+                parts.append(json.dumps(message["tool_calls"], ensure_ascii=False))
+            text = "\n".join(part for part in parts if part)
+        else:
+            # Responses items such as function_call and function_call_output
+            # carry their payload beside `type` instead of under `content`.
+            text = flatten({k: v for k, v in message.items() if k != "type"})
+        label = f"{field}[{index}] {message.get('role') or message.get('type', '?')}"
         rows.append((label, count(text) + TOKENS_PER_MESSAGE, len(text)))
 
     total = sum(tokens for _, tokens, _ in rows) + TOKENS_PER_REPLY_PRIMER
@@ -150,10 +184,9 @@ def main() -> int:
 
     reserved = args.reserved_output
     if reserved is None:
-        reserved = (
-            body.get("max_tokens")
-            or body.get("max_completion_tokens")
-            or DEFAULT_RESERVED_OUTPUT
+        reserved = next(
+            (body[name] for name in OUTPUT_CAP_FIELDS if body.get(name)),
+            DEFAULT_RESERVED_OUTPUT,
         )
 
     width = max(len(label) for label, _, _ in rows)
@@ -175,8 +208,17 @@ def main() -> int:
         f"\nwindow {args.window:,} - reserved output {reserved:,} "
         f"- request {total:,} = {available:,} left for more context"
     )
+    media = count_media(messages)
+    if media:
+        print(f"NOT COUNTED: {media} inline image/audio/file block(s).")
+    if total > args.window:
+        print("OVER WINDOW: the input alone does not fit; expect a 400.")
+        return 1
     if available < 0:
-        print("OVER WINDOW: this request will be rejected with a 400.")
+        print(
+            "OVER WINDOW once the reply is reserved: some APIs reject this with a "
+            "400, Claude 4.5+ accepts it and cuts the reply off."
+        )
         return 1
     return 0
 

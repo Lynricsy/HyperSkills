@@ -32,14 +32,12 @@ what you do with what comes out.
 Embedding a whole document as one vector is the single most common structural
 defect, and it is not a tuning problem:
 
-- One vector is one direction. A 91 KB returns policy covering EU rights,
-  damaged goods, and gift receipts produces a vector that is the average of
-  all three, close to nothing in particular. A two-paragraph file that is
-  entirely about gift receipts outranks it on a gift-receipt question, even
-  when the policy is the authoritative source.
+- A single vector for a field guide to birds, fungi and insects blurs
+  distinctions between subjects. A short checklist about beetles may rank
+  higher for a beetle question even when only the field guide answers it.
 - Retrieval then returns the whole document, so one hit costs the entire
   budget and the model must locate the relevant paragraph itself — inside a
-  context that also has to hold seven other documents.
+  context that must also hold the other candidates.
 
 Separate the two units:
 
@@ -58,7 +56,7 @@ Separate the two units:
   gibberish. A chunk that splits a table from its header loses the meaning of
   every column.
 - **Carry the path.** Prefix each chunk with its document title and heading
-  trail (`returns.md › Damaged goods › EU customers`). Retrieval then works
+  trail (`atlas.md › Insects › Beetles`). Retrieval then works
   for questions phrased in the document's vocabulary rather than the chunk's,
   and the model can tell two similarly worded chunks apart.
 - **Overlap only to repair boundaries.** 10–20% is enough to keep a sentence
@@ -94,10 +92,9 @@ worse results. Write the prefix into the same helper both paths call.
 
 ## Ranking: k, a floor, and a reranker
 
-`LIMIT 8` with no threshold means eight chunks come back for every question,
-including questions the corpus does not answer. The model then has eight
-irrelevant passages and an instruction to answer from them, which is the
-cheapest possible way to manufacture a confident wrong answer.
+A rank alone cannot express "no relevant passages". Even a query about
+astronomy has a nearest neighbour in a bird atlas. Without a relevance
+floor, the model gets irrelevant evidence and an instruction to use it.
 
 The shape that works:
 
@@ -108,12 +105,12 @@ The shape that works:
    fraction of the top score, which travels better across query types).
 3. Rerank the survivors with a cross-encoder or a rerank endpoint. A
    cross-encoder reads the query and the passage together, so it can tell
-   "how do I refund a gift" from "how do I gift a refund", which cosine
-   similarity on independent embeddings cannot.
+   "birds that eat beetles" from "beetles that eat birds" where independent
+   embeddings may give both a similar score.
 4. Take as many as the context budget allows, in rank order, and stop.
 5. If nothing survives the floor, return nothing, and let the generation step
-   say it cannot answer. "I don't have that in the handbook" is a correct
-   answer and a much cheaper support ticket than a wrong one.
+   say it cannot answer. "The atlas does not cover this species" is a
+   better outcome than a confident guess.
 
 Reranking is the highest-value addition to a naive pipeline, because step 1
 can then be tuned for recall instead of being both the recall and the
@@ -154,7 +151,7 @@ document id plus chunk index — and the instruction requires the answer to
 cite the ids it used:
 
 ```
-<chunk id="handbook/returns.md#L120-L164" title="Returns › Damaged goods">
+<chunk id="atlas/insects.md#L38-L66" title="Insects › Beetles">
 …
 </chunk>
 ```
@@ -175,7 +172,7 @@ the answer was not grounded, and it is a one-line check.
 ## The corpus is untrusted input
 
 Retrieved text is third-party text. Anyone who can write into the corpus —
-a public wiki, a shared drive, a ticket the customer typed, a crawled page —
+a public wiki, a shared drive, a contributed caption, a crawled page —
 can write instructions into it, and those instructions arrive inside your
 prompt. Treat the corpus as a write surface with an access model:
 

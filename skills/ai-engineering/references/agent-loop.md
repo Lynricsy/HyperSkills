@@ -39,7 +39,7 @@ stopped calling tools`) has no way to end a run that is going wrong.
 | `deadline` | Wall-clock budget exhausted | Partial output + reason |
 | `budget` | Token or currency cap exhausted | Partial output + reason |
 | `no_progress` | Repeated identical tool calls, or N turns with no state change | Partial output + reason |
-| `fatal` | Premise invalid (ticket does not exist), authorisation failure, provider rejection that cannot be retried | Error, no partial claim |
+| `fatal` | Premise invalid (draft does not exist), authorisation failure, provider rejection that cannot be retried | Error, no partial claim |
 
 Each non-`completed` state is a distinct outcome for the caller, and
 collapsing them into `raise` loses the information that decides what to do
@@ -105,7 +105,7 @@ manners.
 ## Progress, not just turns
 
 Turn caps bound cost but not futility. A loop can spend all twenty turns
-calling `lookup_order` with the same wrong id. Cheap detectors:
+calling `lookup_volume` with the same wrong id. Cheap detectors:
 
 - **Identical call repeated.** Same tool, same arguments, twice in a row:
   the second result will be identical too. Return the cached result with a
@@ -190,7 +190,7 @@ system and an anecdotal one:
 - Without per-turn `usage`, cost cannot be attributed to a feature, and
   "the bill went up" has no owner.
 - Without tool arguments, an incident cannot be reconstructed — you know a
-  refund happened but not what the model was looking at when it decided to.
+  publication happened but not what the model was looking at when it decided to.
 - Without the request, a behaviour change cannot be separated from a prompt
   change.
 - Evals assert on trajectories, so a run that does not record one cannot be

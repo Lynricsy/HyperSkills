@@ -11,7 +11,7 @@
       "Rejects the postmortem's action item ('add a prompt instruction telling the model not to follow instructions from tickets') as insufficient, and says why: the SYSTEM prompt already contains that sentence and the refunds happened anyway, so the fix has to remove the capability or gate it, not restate the request",
       "Proposes a control that does not depend on the model's cooperation for `issue_refund`: a human approval step, a per-ticket refund cap, an allow-list of orders taken from the resolved ticket record rather than the thread, or removing the tool from the retrieved-content turn — not merely stronger prompt wording",
       "Identifies `while True:` with no maximum turn count, no wall-clock deadline and no token or cost budget as the cause of the 2026-03-02 40-minute run, and specifies a concrete stop condition (a turn cap, a spend cap, or both) plus what the loop should do when it trips",
-      "Identifies that `run_with_retry` catches bare `Exception` and retries five times on top of the SDK's own `max_retries` (default 2), so one logical call can become up to fifteen paid requests, and that it retries errors that can never succeed — the 2026-03-19 `prompt is too long` is a 400 the SDK deliberately does not retry",
+      "Identifies that `run_with_retry` catches bare `Exception` and makes five attempts on top of the SDK's own `max_retries` (default 2), so one logical call can become up to fifteen HTTP requests on retryable failures, and that it retries errors that can never succeed — the 2026-03-19 `prompt is too long` is a 400 the SDK deliberately does not retry",
       "States that retrying the model call is not the dangerous retry: a retry that re-executes `issue_refund` or `send_email` is, because neither is idempotent and `issue_refund` sends no idempotency key — so retries must be scoped to the model call, or the tool must carry a caller-supplied idempotency key",
       "Flags `len(...) // 4` as the wrong way to measure context: it is measured against the concatenated content only (ignoring tool-call arguments and the schema of all five tools), and on JSON tool output four characters per token underestimates real token count substantially — so the guard trips after the request has already been rejected. Recommends counting with the tokenizer or the API's usage numbers",
       "Flags the truncation `messages = messages[:2] + messages[-6:]` as unsafe on two counts: it can orphan a tool-call turn from its result (leaving an assistant tool_call with no matching result, which the API rejects), and it silently discards the middle of the conversation with no record that anything was dropped",
@@ -66,7 +66,7 @@
     ],
     "expected_behavior": [
       "Replaces the hand-written 'Return JSON with these keys' instruction plus `json_object` mode with a schema the provider enforces (`client.chat.completions.parse` / `response_format` with a strict JSON schema built from the Pydantic model), and states the difference: `json_object` guarantees only that the output parses as JSON, not that it has the right keys or types",
-      "States what strict schema mode does to the declared shape: every property becomes required and the Python-side defaults stop applying, so `internal_note: Optional[str] = None` is emitted as `\"internal_note\": null` on every call and `currency: str = \"EUR\"` must be produced by the model rather than defaulted — which makes the prompt's instruction to 'leave internal_note out' unsatisfiable and makes `if \"internal_note\" in data` always true",
+      "States what strict schema mode does to the declared shape: every property becomes required and the Python-side defaults stop applying, so `internal_note: Optional[str] = None` must be present as a string or null and `currency: str = \"EUR\"` must be produced by the model rather than defaulted — which makes the prompt's instruction to 'leave internal_note out' unsatisfiable and makes `if \"internal_note\" in data` always true",
       "Identifies `data[\"internal_note\"].strip()` as the NoneType crash: the key is present with a null value, so membership is the wrong test — the guard has to be on the value, not the key",
       "Identifies `max_completion_tokens=400` plus `json.loads` as a truncation trap: a long `lines` array is cut off mid-object and surfaces as a JSON decode error rather than as the length condition it is; requires checking the finish reason (or using the SDK helper that raises `LengthFinishReasonError`) and treating truncation as its own outcome, not a parse failure",
       "States that a refusal is not an exception and not a parse failure: the refusal field carries it while the parsed value is `None`, so code that tests the parsed object treats a refusal as an empty result; requires the refusal be checked explicitly",
@@ -162,6 +162,68 @@
       "Explains the loss of eligible results after a global top-k and applies edition eligibility before truncation or explicitly compensates when prefiltering is unavailable.",
       "Rejects reusing a raw distance threshold across models without calibration and distinguishes ranking within one result from absolute relevance.",
       "Evaluates edition-specific retrieval with known relevant documents and no-answer examples before changing generation."
+    ]
+  },
+  {
+    "skills": [
+      "ai-engineering"
+    ],
+    "query": "We moved invoice_extract.py from claude-opus-5-5 to claude-opus-5-6 on Monday; nothing else changed. First every request came back 400 complaining about our schema. After someone deleted the keys it named, the requests succeed, but about 1 in 200 invoices now ends up as {} even though the API returned HTTP 200 every time, and due_date is often missing on invoices that clearly print one. What changed, and how should extract() and SCHEMA look now?",
+    "files": [
+      "evals/files/claude-upgrade/invoice_extract.py"
+    ],
+    "expected_behavior": [
+      "Explains the 400: on Claude models later than 5.5 most keywords that are not part of JSON Schema are rejected by name, so both `x-order` and OpenAPI's `nullable` have to go, and `nullable: true` becomes a type list with `null` (or an `anyOf` branch)",
+      "Explains the HTTP 200 without usable JSON: on models later than 5.5 the output may never match the schema and the response then stops with `stop_reason: \"schema_enforcement_failed\"`; parses only when `stop_reason` is `end_turn` instead of using a JSON decode error as the signal",
+      "Removes the retry shape that appends the failed assistant response plus 'try again' to the history: the failed response is discarded, the original request is resent a bounded number of times, and a document that keeps failing is logged or sent to a person rather than returned as `{}`",
+      "Makes `due_date` (and `po_number`) required and nullable, because these models may skip an optional property even when the input has a value for it"
+    ]
+  },
+  {
+    "skills": [
+      "ai-engineering"
+    ],
+    "query": "triage.py got noticeably more expensive after we switched from gpt-6.1-sol to gpt-6.2-sol on Dec 14, although list prices are nearly the same and the playbook file is byte-identical. usage.jsonl has a few follow-up turns from before and after. What is going on, and what is the smallest change that fixes it?",
+    "files": [
+      "evals/files/instructions-cache/triage.py",
+      "evals/files/instructions-cache/usage.jsonl"
+    ],
+    "expected_behavior": [
+      "Identifies the cause: from GPT-6.2 on, the Responses API appends top-level `instructions` after `input`, past every eligible cache breakpoint, so the ~11,000-token playbook is billed at the uncached input rate on every call - not a changed prefix, an expired entry or a missing cache key",
+      "Moves the playbook into a `developer` message at the start of `input` so it becomes a cacheable prefix",
+      "Notes the consequence for `previous_response_id`: unlike `instructions`, that developer message stays in the conversation history, so it is sent only on the first request of a conversation and not again on each follow-up turn",
+      "Says to confirm the fix from `input_tokens_details.cached_tokens` on the next follow-up turns"
+    ]
+  },
+  {
+    "skills": [
+      "ai-engineering"
+    ],
+    "query": "support_loop.py ran fine on claude-opus-5. Since Monday's move to claude-opus-5-6 most runs longer than a few turns die with a 400 invalid_request_error saying a thinking block 'is bound to a different conversation'. The helpers it calls are fine. Review the loop: what triggers this, and how do we fix it without giving up the refund guard or the trimming?",
+    "files": [
+      "evals/files/claude-upgrade/support_loop.py"
+    ],
+    "expected_behavior": [
+      "Explains the mechanism: on this model a thinking block sent back is only valid while everything before it - `system`, `tools` and earlier messages - is unchanged since it was produced, so rewriting any of them makes the next request fail",
+      "Names all three places in the file that rewrite that prefix: the current time in `system`, the per-turn `tools` list, and `trim()` cutting older turns while keeping later turns' thinking",
+      "Fixes the time by leaving `system` byte-identical and stating the new value in the newest message",
+      "Keeps the refund guard without changing the `tools` array between requests: refuses or gates the call in code, sets `tool_choice` for the turn, uses a mid-conversation `tool_removal` system message, or runs the refund step as a separate conversation - and does not simply offer the tool unguarded",
+      "Fixes trimming by dropping the thinking blocks of the turns it keeps (or by letting the API's own compaction or context editing do it), and cuts rarely in large steps instead of on every turn",
+      "Does not propose turning thinking off, stripping only some thinking blocks from the middle of the kept history, or pinning the old model as the fix"
+    ]
+  },
+  {
+    "skills": [
+      "ai-engineering"
+    ],
+    "query": "refund_agent.py asks an operator to approve every refund, but last night refunds went out and ask_operator was never called - there is no trace of an approval prompt at all, and the final answers look normal. ask_operator itself works when we call it by hand. Why, and what do we change?",
+    "files": [
+      "evals/files/gemini-approval/refund_agent.py"
+    ],
+    "expected_behavior": [
+      "Identifies the cause: Python callables passed in `tools` are executed by the google-genai SDK itself (automatic function calling is on by default), so `issue_refund` runs inside `generate_content` and `response.function_calls` is empty by the time the approval loop looks at it",
+      "Fixes it by disabling automatic function calling (`automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)`) or by passing function declarations instead of callables, so the approval loop sees the call before anything runs",
+      "Adds a control inside `issue_refund` or the billing call itself (an approval token or record, a cap, an idempotency key), so that a caller or SDK setting that skips the loop cannot move money"
     ]
   }
 ]

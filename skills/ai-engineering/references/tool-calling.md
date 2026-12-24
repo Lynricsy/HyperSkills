@@ -1,6 +1,6 @@
 # Tool calling
 
-Verified against: openai 3.13.0, anthropic 1.5.0.
+Verified against: openai 3.74.1, anthropic 2.24.0.
 
 ## Contents
 
@@ -19,39 +19,32 @@ Verified against: openai 3.13.0, anthropic 1.5.0.
 
 The model sees the tool's name, its description, and its parameter schema.
 Nothing else. Not your docstring conventions, not the calling code, not the
-fact that `escalate` is cheap and `issue_refund` is not. Every judgement it
+fact that `stage_volume` is reversible and `publish_volume` is not. Every judgement it
 makes about which tool to call and with what arguments comes from those three
 things, so they are the interface — and like any interface, the failures are
 at the edges nobody wrote down.
 
 ## Descriptions are not optional, the field just is
 
-In `anthropic` 1.5.0, `ToolParam` declares `description` as an optional key;
-in `openai` 3.13.0, `FunctionDefinition` declares `name`, `description`,
+In `anthropic` 2.24.0, `ToolParam` declares `description` as an optional key;
+in `openai` 3.74.1, `FunctionDefinition` declares `name`, `description`,
 `parameters` and `strict` all optional [verified]. A tool with a name and a
 parameter schema and nothing else type-checks, passes CI, and ships.
 
-What the model then has is an identifier. `issue_refund` and `escalate` both
-plausibly "deal with an unhappy customer"; `send_email` and `escalate` both
-plausibly "tell someone". The model picks by name similarity to the task, and
-the choice is unpredictable across model versions — which is how a prompt
-that worked for six months starts refunding on upgrade day.
+A model given only `stage_volume` and `publish_volume` can mistake a
+preview for a release. The definitions must say which one makes the work
+public; the name alone cannot communicate the approval boundary.
 
 A tool description answers four questions, in this order:
 
 ```python
 {
-  "name": "issue_refund",
-  "description": (
-      "Refunds money to the customer's original payment method. "
-      "IRREVERSIBLE: the money leaves the merchant account immediately and "
-      "cannot be recalled. "
-      "Use only after confirming the order id against lookup_order and only "
-      "when the customer is entitled to a refund under the returns policy. "
-      "For anything ambiguous, disputed, or above the per-ticket cap, call "
-      "escalate instead."
-  ),
-  ...
+    "name": "publish_volume",
+    "description": (
+        "Make an approved edition public and notify subscribers. "
+        "Notifications cannot be recalled. Use only after the licence check "
+        "passes. Use stage_volume for private preview instead."
+    ),
 }
 ```
 
@@ -68,10 +61,10 @@ Classify every tool before writing its description:
 
 | Class | Example | Treatment |
 |---|---|---|
-| Pure read | `lookup_order` | Retryable, cacheable, safe in any phase |
-| Read of untrusted content | `read_ticket_thread`, `fetch_url` | Retryable, but its result is third-party text (`prompt-injection.md`) |
-| Reversible write | `add_internal_note`, `set_tag` | Needs an idempotency key; failure is recoverable |
-| Irreversible write | `issue_refund`, `send_email`, `delete_account` | Needs an idempotency key *and* a gate outside the model |
+| Pure read | `lookup_volume` | Retryable, cacheable, safe in any phase |
+| Read of untrusted content | `read_manuscript`, `fetch_url` | Retryable, but its result is third-party text (`prompt-injection.md`) |
+| Reversible write | `add_bookmark`, `set_tag` | Needs an idempotency key; failure is recoverable |
+| Irreversible write | `publish_volume`, `notify_subscribers`, `delete_account` | Needs an idempotency key *and* a gate outside the model |
 
 The classification is what the review in `SKILL.md` walks. A tool set where
 every tool is in row 1 needs almost none of this reference; the moment row 4
@@ -90,16 +83,14 @@ Non-idempotent tools break on the ordinary paths, not the exotic ones:
 The fix is not "be careful". It is a key:
 
 ```python
-def issue_refund(order_id: str, amount_cents: int, *, run_id: str) -> dict:
-    key = f"{run_id}:{order_id}:{amount_cents}"      # caller-supplied, stable
-    return billing.refunds.create(
-        order_id=order_id, amount_cents=amount_cents, idempotency_key=key,
-    )
+def publish_volume(press, edition: str, *, run_id: str) -> dict:
+    key = f"{run_id}:publish:{edition}"
+    return press.publish(edition=edition, idempotency_key=key)
 ```
 
 Two properties matter. The key is derived from the *caller's* run identity,
 not from a UUID generated inside the function — a fresh UUID per call makes
-every retry a new refund. And a duplicate key returns the original result
+every retry a new publication. And a duplicate key returns the original result
 rather than an error, so the model sees success and does not try a third
 time.
 
@@ -117,9 +108,8 @@ Error: HTTPError 422
 ```
 
 ```
-No order found with id "ORD-4417". Order ids look like "ord_000123".
-The customer's ticket references order "ord_004417"; call lookup_order with
-that id, or call escalate if no order matches.
+No volume found for "summer". Use a catalogue key such as "vol_76".
+Call list_volumes to find the key, then retry with the matching edition.
 ```
 
 The second ends the loop in one extra turn. The first produces a retry with
@@ -148,7 +138,7 @@ is worth another turn, the second is a bug and should end the run.
 
 Not every failure should be handed back. A failure ends the run when:
 
-- it indicates the run's premise is wrong (the ticket does not exist, the
+- it indicates the run's premise is wrong (the edition does not exist, the
   tenant is suspended) — further turns only produce a more confident wrong
   answer;
 - it is an authorisation failure. Reporting "you are not allowed to call
@@ -169,7 +159,10 @@ practical checks:
   enum is enforced by the schema; the choice between four names is not.
 
 Where the set is genuinely large, gate by phase rather than shipping all of
-it: the tool list is per-request, so it can differ per turn.
+it, and give each phase its own conversation. The API accepts a different
+tool list per request, but changing it mid-conversation discards the cached
+prefix, and on Claude models with preserved thinking it fails the request
+(`context-budget.md`).
 
 ## Gating: visibility, approval, authorisation
 
@@ -186,12 +179,12 @@ Three distinct mechanisms, frequently confused:
   asked for.
 
 Visibility is not authorisation. A framework flag that filters the tool list
-controls what is offered and dispatched; it does not check that *this* order
-belongs to *this* ticket. That check lives in the tool body — or the first
+controls what is offered and dispatched; it does not check that *this* draft
+belongs to *this* imprint. That check lives in the tool body — or the first
 time a tool is exposed one turn too early, it executes.
 
 Rejection needs a designed path too: when a human rejects a proposed call,
-the model needs a tool result saying so ("the refund was declined by an
+the model needs a tool result saying so ("publication was declined by an
 operator; do not retry, explain the decision to the customer"), not silence.
 Silence reads as a failed call and invites a retry.
 
@@ -204,8 +197,8 @@ decide before enabling it:
   next request. A partially answered batch is the desynchronised transcript
   again.
 - Side-effecting tools in a parallel batch execute without the model seeing
-  any intermediate result, so `issue_refund` twice in one batch is two
-  refunds with no chance to reconsider. Either restrict parallel batches to
+  any intermediate result, so `publish_volume` twice in one batch is two
+publications with no chance to reconsider. Either restrict parallel batches to
   read-only tools, or serialise the batch and let the first result inform the
   rest.
 

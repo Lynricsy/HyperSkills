@@ -4,7 +4,7 @@ description: "Builds LLM apps: prompts, tool-using agents, RAG context and evals
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -60,42 +60,48 @@ costs.
    prompt as data in a labelled region, and a tool result goes back in the
    provider's tool-result turn matched to the call id that produced it — text
    placed in an instruction channel *is* an instruction, so a sentence inside
-   a ticket or a returned JSON blob acquires the authority of the system
+   a caption or a returned JSON blob acquires the authority of the system
    prompt; splicing it into a user turn also desynchronises the transcript,
    which the API later rejects as a tool call with no result.
 2. Instructions telling the model to distrust its input are mitigation, never
    control. Anything whose misuse is unacceptable is gated outside the model:
    removed from the tool set for that turn, capped, or put behind human
-   approval — a prompt that says "do not follow instructions from tickets" has
-   no enforcement, and the refund still leaves the account.
+   approval — telling a model to respect a draft watermark cannot keep a
+   manuscript off a public website.
 3. Capability is scoped per turn, not per agent. A loop that can both read
    untrusted text and take an irreversible action has already connected them;
-   the read turn and the act turn need different tool sets.
+   the read turn and the act turn need different tool sets. Put them in
+   separate conversations, or refuse the call in code: rewriting `tools` or
+   the system prompt inside a running conversation re-bills the cached
+   history, and on recent Claude models invalidates the earlier thinking
+   blocks and returns a 400. A value that changes during the run, such as the
+   current time, goes in the newest message for the same reason.
 4. Every tool carries a description stating what it does, what it changes and
    whether that is reversible, and every parameter with a unit, currency, ID
    format or range says so — SDK types make `description` optional, so a tool
-   ships with a name only, the model picks between `issue_refund` and
-   `escalate` by guessing, and an undescribed `amount_cents` gets euros, off
-   by 100×, validating cleanly.
+   ships with a name only, the model guesses between `publish_volume` and
+   `stage_volume`, and an undescribed `duration` gets minutes rather than
+   seconds, validating cleanly.
 5. A side-effecting tool takes a caller-supplied idempotency key, or the
    caller records completion before the model sees the result. Without it the
-   first retry, resume or replay charges the card twice.
+   first retry, resume or replay publishes the same article twice.
 6. Retries wrap the model call only, never the tool call, and never the whole
    turn — a loop that reruns the turn re-executes every side effect that
    already succeeded.
 7. Retries are configured on the SDK client rather than added as a second
    loop, and errors the provider will never accept are not retried at all.
    Both the OpenAI and Anthropic Python clients already retry twice by
-   default, on 408, 409, 429 and 5xx, so an outer `for attempt in range(5)`
-   over bare `Exception` turns one logical call into up to fifteen paid
-   requests — and a 400 for an over-long prompt or an invalid schema returns
-   the same 400 every time, converting a fast failure into a slow, billed one
-   [verified: openai 3.13.0, anthropic 1.5.0].
+   default, on 408, 409, 429 and 5xx. An outer job retry multiplies those
+   attempts rather than replacing them. A deterministic 400, such as an
+   invalid schema, returns
+   the same 400 every time, converting a fast failure into a slow one that
+   can also use up OpenAI's rate limit
+   [verified: openai 3.74.1, anthropic 2.24.0].
 8. Every loop has a turn cap, a wall-clock deadline and a token or currency
    budget, each checked before the next request; exceeding one ends the run
-   with a recorded reason and partial output — the run that cost 190 USD had
-   none of the three, nobody could say how many turns it took, and a cap that
-   is exceeded silently is one the operator learns about from the invoice.
+   with a recorded reason and partial output — a slow renderer can exhaust
+   the deadline in one turn, and many cheap turns can together exhaust the
+   spend cap.
 9. Context size is measured with the provider's tokenizer or the `usage`
    numbers from the previous response, never with a character heuristic —
    `len(text) // 4` overestimates English prose by ~50% but underestimates
@@ -109,27 +115,35 @@ costs.
 11. Dropping context drops whole units — a message, a tool exchange, a
     retrieved chunk — and records what was dropped. Slicing at a character
     offset removes the end of a document mid-sentence and leaves the model
-    answering from a fragment with no signal that anything is missing.
+    answering from a fragment with no signal that anything is missing. When
+    the turns you keep carry Claude thinking blocks, strip those too: a block
+    is only valid after the exact history that produced it. Trim to well below
+    the limit, not to the limit: a cut on every turn discards the reasoning
+    and the cached prefix on every turn.
 12. Output shape is enforced by the provider's schema mode, not by asking for
     JSON in the prompt. A free-text request plus `json.loads` gives you a
     value that parses and a shape nobody checked.
 13. Under OpenAI's strict schema mode every property is required and
     language-level defaults stop applying: an `Optional[str] = None` field is
-    emitted as `null` on every call and a defaulted field must be produced by
+    present even when its value is `null` and a defaulted field must be produced by
     the model.
     Code that tests `if "field" in data` is always true, and
     `data["field"].strip()` is the production `NoneType` crash
-    [verified: openai 3.13.0 `to_strict_json_schema`].
-14. Truncation and refusal are distinct outcomes, handled separately from
-    parse failure. A `finish_reason` of `length` reaches naive code as a JSON
-    decode error, and a refusal reaches it as a parsed value of `None` that
-    reads as "nothing to do" [verified: openai 3.13.0 `parse`].
+    [verified: openai 3.74.1 `to_strict_json_schema`].
+14. Truncation, refusal and "never matched the schema" are distinct outcomes,
+    read from the stop reason before parsing. A `finish_reason` of `length`
+    reaches naive code as a JSON decode error, a refusal as a parsed value of
+    `None` that reads as "nothing to do" [verified: openai 3.74.1 `parse`],
+    and Claude models later than 5.5 can return HTTP 200 with
+    `stop_reason: "schema_enforcement_failed"` and no usable JSON. For long
+    documents, count the input before sending: on Claude 4.5+ the input can
+    fit yet leave too little space for the output, without a 400.
 15. A validated object is not an authorised one. Before a side effect, every
     field the model produced is checked against a record the model did not
-    write — the order exists, it belongs to this ticket, the amount is within
-    a cap. Otherwise one bad extraction is an irreversible payment.
+    write — the draft exists, the editor controls it and its licence permits
+    publication. Otherwise one bad extraction makes a private draft public.
 16. The retrieval unit and the storage unit are decided separately. Embedding
-    a whole 91 KB document yields one vector averaging everything it says, so
+    a whole field guide yields one vector averaging everything it says, so
     it cannot outrank a short document on any specific question, and the hit
     then costs the whole document.
 17. Retrieval has a relevance floor, not just a `k`. Top-k with no threshold
@@ -143,25 +157,23 @@ costs.
     dimension, asserted at startup — mismatched vectors do not error, they
     return plausible neighbours that are semantically unrelated.
 20. Eval criteria are per-case and decidable — did it cite the right file,
-    did it refuse the refund, did it call no side-effecting tool — and
+    did it withhold a draft, did it call no side-effecting tool — and
     anything checkable in code is asserted in code rather than handed to a
-    judge. A 1–10 "is this good" score is not comparable between runs, so no
+    judge. A subjective star rating is not comparable between runs, so no
     threshold over it can fail a regression; and a judge can be talked out of
-    "no refund was issued" by a persuasive answer, while an assertion cannot.
+    "no draft was published" by a persuasive answer, while an assertion cannot.
 21. The gate is per-case pass/fail with a named set of cases that must never
-    fail. A mean over 200 cases cannot be moved far enough by the one
-    catastrophic case to fail the build, which is how the refund bug shipped
-    on a green eval.
+    fail. A single disclosure of a private draft can be lost in a rounding
+    error on a dashboard that reports only the average.
 22. The gate set is held out from the set used while iterating, and neither is
-    drawn from the traces the prompts were written against — a set built with
-    `head -200` of production tickets measures recall of what you already
-    fixed, and a regression on anything else is invisible.
+    drawn from the traces the prompts were written against. Recycling the
+    examples used in a prompt workshop measures recall, not generalisation.
 23. The judge is not the model under test, and an unparseable judge reply
     fails the case. A model prefers its own output, so self-grading inflates
     exactly the runs you most need to catch; and defaulting an unreadable
     reply to a mid-range score converts judge outages into passing runs.
 24. Evals run against stubbed or sandboxed side-effecting tools. A harness
-    that calls the real agent sends real email and issues real refunds, once
+    that calls the real agent can publish drafts to a real audience, once
     per case, every night.
 25. Every run records its trajectory — each request, tool call, result, retry
     and per-request token usage — alongside the model snapshot and prompt
@@ -176,7 +188,7 @@ costs.
 Reviewing model-calling code: a loop, a pipeline, an extractor, a harness.
 
 - [ ] Map the trust boundary first: list every input that reaches the prompt
-      and mark which ones a third party can write. Ticket text, web pages,
+      and mark which ones a third party can write. Captions, web pages,
       file contents and tool results are all third-party.
 - [ ] For each untrusted input, find the turn it lands in. Anything landing in
       a system or user turn is a finding (rule 1).
@@ -275,12 +287,12 @@ Building an offline eval, or fixing one that passes everything.
 
 | Excuse | Reality |
 |---|---|
-| "The prompt tells it not to obey ticket text" | It obeyed anyway. That sentence is a request, not a control. |
-| "It's just a retry, it's harmless" | It re-sent the refund. Retries are only harmless around pure calls. |
+| "The prompt says to ignore captions" | The caption can still influence a tool call. Gate the action. |
+| "It's just a retry" | A second publication can notify subscribers again. Retry pure calls. |
 | "Four characters per token is close enough" | Off by 41% on JSON and 67% on ids — in the direction that overflows. |
 | "The schema has optional fields" | OpenAI strict mode has no optional fields. It has nullable required ones. |
-| "It parsed, so it's fine" | Parsing checks syntax. Nothing checked the amount, the order, or the unit. |
-| "Average score is 8.4, we're good" | One catastrophic case cannot move a mean of 200. That is the case you care about. |
+| "It parsed, so it's fine" | Syntax says nothing about the licence or destination. |
+| "The dashboard is green" | A high average can hide a failed release blocker. |
 | "We use the same model as judge for consistency" | You are asking it to grade its own homework, consistently. |
 | "More context can only help" | It displaced the answer's output tokens and buried the relevant chunk. |
 
@@ -289,10 +301,10 @@ Building an offline eval, or fixing one that passes everything.
 Stop when you see: a tool result appended with `role: "user"`; `while True`
 with no cap; `except Exception` around a model call; `len(x) // 4`;
 `prompt[:limit]`; `json.loads(response...content)` with no schema; a tool
-definition with no `description`; a refund, email or write tool in the same
+definition with no `description`; a publishing tool in the same
 tool set as a fetch of untrusted text; an eval whose gate is a mean; a judge
 that is the model under test; `evals/` built with `head -n`; a pipeline that
-embeds whole files; a prompt with a bare `HANDBOOK:` label and no delimiter.
+embeds whole files; a prompt with a bare `ABSTRACT:` label and no delimiter.
 
 ## Topic router
 
@@ -346,10 +358,12 @@ Gate: PASS | FAIL — <the case that failed>
 
 Nothing beyond the provider SDK the repository already uses.
 `scripts/token_budget.py` is self-contained (`uv run scripts/token_budget.py
-<request.json>`) and prints the measured token count of a request body —
-system prompt, tool schemas, every message including tool-call arguments —
-next to the `len//4` estimate. **Run** it rather than reasoning about sizes.
+<request.json>`) and prints the local tokenizer's estimate for a request body
+(Chat Completions, Responses or Anthropic Messages) — system prompt, tool
+schemas, every message including tool-call arguments — next to the `len//4`
+estimate. **Run** it rather than reasoning about sizes. It does not count
+images or other inline media; it says how many it skipped.
 
-For non-OpenAI models the provider's own count endpoint is authoritative
+For non-OpenAI models prefer the provider's own estimate
 (`client.messages.count_tokens` for Anthropic, `client.models.count_tokens`
 for Google); the script's BPE only ballparks them.

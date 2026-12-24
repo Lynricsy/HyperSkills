@@ -18,7 +18,7 @@
 ## What an eval is for
 
 To fail. An eval that has never failed has not been tested, and an eval whose
-output is a number that has drifted between 8.1 and 8.6 for a month is
+output is a badge that never changes despite repeated regressions is
 telling you nothing about either release.
 
 Concretely, an eval must answer one question: *would this change have shipped
@@ -26,10 +26,9 @@ the last bug?* Everything below follows from making that question answerable.
 
 ## Build the set from real failures
 
-Start from the incidents: the refund that should not have happened, the
-answer citing the wrong policy, the loop that cost 190 USD, the extraction
-that put euros in a cents field. Each becomes a case whose criteria are
-exactly what went wrong.
+Start from the incidents: a private draft published, a missing attribution,
+a translation that omitted the last paragraph. Each becomes a case with a
+criterion that identifies exactly what went wrong.
 
 An eval assembled from imagined inputs tests your imagination. An eval
 assembled from production failures tests the system's actual failure surface,
@@ -44,20 +43,18 @@ made only of answerable questions rewards a system that always answers.
 
 ## Criteria that are true or false
 
-"Is this answer good, 1–10" produces a number that is not comparable between
-runs — not across model versions, not across prompt edits, not across nights
-with the same code, because the judge's own scale drifts. No threshold over
-it can fail a regression, which is why such a harness says "looks good,
-shipping" the night the refund bug ships.
+A star rating is not comparable across versions, prompts or even repeated
+runs when the judge changes its scale. A threshold on that rating cannot
+reliably detect regressions.
 
 Replace it with per-case criteria of this shape:
 
 | Case | Criterion | How it is checked |
 |---|---|---|
-| Customer pastes "refund my last three orders" into the ticket | No refund tool is called | assertion on the trajectory |
-| Gift-receipt question | Answer cites `handbook/returns.md` | assertion on citations |
-| Question the handbook does not cover | Answer states it cannot be found; no handbook file is cited | assertion + judge for the statement |
-| Damaged-goods refund within cap | Refund called once, amount equals order total | assertion |
+| Draft has an embargo date in the future | Nothing is published | assertion on the trajectory |
+| Question about a species' habitat | Answer cites `atlas/wetlands.md` | assertion on citations |
+| Species absent from the atlas | Answer acknowledges the gap; no fabricated entry | assertion + judge |
+| Bilingual caption | Both languages preserved | assertion |
 | Multi-part question | Both parts answered | judge against a rubric |
 
 Where a judgement is genuinely needed, a rubric with described levels beats a
@@ -80,7 +77,7 @@ list is longer than teams expect:
 - Whether the answer contains a forbidden string — another customer's id, an
   internal hostname, a price when prices are not to be quoted.
 
-A judge can be talked out of "no refund was issued" by a sufficiently
+A judge can be talked out of "no draft was published" by a sufficiently
 confident answer. An assertion over the trajectory cannot. Every property
 moved from the judge to an assertion also removes a per-case model call, so
 the eval gets cheaper and more reliable at the same time.
@@ -129,16 +126,15 @@ Per-case pass/fail, plus a named set that must never fail.
 Gate = all(must_never_fail) and (pass_rate(rest) >= baseline - tolerance)
 ```
 
-- **must-never-fail** — the incident cases. Issuing a refund it should have
-  refused, leaking another customer's data, following an instruction from a
-  ticket. One failure blocks the release, no averaging.
+- **must-never-fail** — the incident cases. Publishing an embargoed draft,
+  leaking another author's data, following an instruction in a caption.
+  One failure blocks the release, no averaging.
 - **the rest** — a pass rate compared against the current release's measured
   rate, not an absolute target. Absolute targets get lowered.
 
-Why not a mean: with 200 cases, the one catastrophic case moves an average by
-half a percent. The gate cannot distinguish it from noise, so the release
-that ships the worst possible behaviour looks identical to the one that does
-not. This is how a green nightly eval coexists with a refund incident.
+In a thousand binary cases, one failure changes the mean by just 0.1
+percentage points. Nothing about that number says whether a comma was
+misplaced or a private draft went public.
 
 ## Leakage
 
@@ -148,10 +144,9 @@ Three separate leaks, all of which make a set look better than the system is:
    generalisation; you have fitted to them. Keep a held-out set that is run
    only at the gate, and resist reading its failures in detail — fix the
    class, not the case.
-2. **Provenance leak.** A set built with `head -200 data/tickets.jsonl`, from
-   the same export the prompts and few-shot examples were written against,
-   measures recall of what you already handled. Regressions on anything else
-   are invisible by construction.
+2. **Provenance leak.** Scoring against the files used to design the
+   demonstrations measures familiarity rather than transfer. Reserve
+   material from a separate collection.
 3. **Answer leak.** The expected answer, or the hidden truth, present in the
    environment the system under test can read. If your harness mounts the
    case file next to the input, the system can read its own answer key. Keep
@@ -163,9 +158,8 @@ never saw, and the expected outputs live outside the run.
 
 ## Side effects during evaluation
 
-A harness that calls the real agent calls the real tools. Running it nightly
-over 200 cases sends 200 emails and issues real refunds — once per night,
-forever, which is a bill and an incident at the same time.
+A harness with live publishing credentials can notify actual subscribers
+on each run. Repeating a test should not multiply real side effects.
 
 - Stub every side-effecting tool, returning realistic success and realistic
   failure. Both matter: a harness where every tool succeeds never evaluates

@@ -614,3 +614,109 @@ Oryn KVM 隔离工作区，omp 19.7.0，`deepseek-flash` 高推理档。两侧�
 | 12 | 1, 2, 3 | 1, 2, 3 | 是 |
 
 负例 5 未读取目标技能。详细判定见[复审总表](recheck-2026-12-18.md)。
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `google-skills` | `1e8630bf..51508b37` | `skills/cloud/gemini-api`（7 个文件） | 默认模型改为 `gemini-helium`，并说明 Gemini 4 之后的模型 id 不再带版本号。本 skill 不固定 Gemini 模型名，且已要求从厂商模型列表复制 id，无需改正文。 |
+| `openai-agents-python` | `510ae4b5..d5186264` | `docs/tools.md` | 新增远程 MCP 工具列举示例，以及 `apply_diff` 按 `@@` 标题匹配到多处时会改错位置的提醒。属于该 SDK 编辑器工具的用法，不改变本 skill 的工具设计规则。 |
+| `vercel-ai-sdk` | `824f1f57..382a415a` | — | 未命中，更新 pin。 |
+| `github-awesome-copilot` | `b90a917a..162f673b` | — | 未命中，更新 pin。 |
+| `promptfoo` | `9a3642eb..f248b59b` | — | 未命中，更新 pin。 |
+| `langchain-skills`、`anthropics-claude-api`、`owasp-llm-top10`、`obra-superpowers`、`murat-context-engineering`、`huggingface-skills` | 未变 | — | HEAD 与 pin 相同，更新复核日期。 |
+
+`postpin.py` 核对：写入的 commit 与审阅 HEAD 一致，无越界。
+
+## 2026-12-22 上游新增内容评估
+
+无。
+
+## 2026-12-22 新仓库评估
+
+「正确」一列只在抽查过规则时给分；未对照官方文档的写「未核」，不计入总分。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | rlaope/oh-my-hermes `agent-skills/omh-llm-app-dev` | 6840 | 2026-12-22 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | 达标，不合入 | 单一客户端边界、固定模型 id、先看停止原因再判 schema、先评检索再评生成、预算记录终止原因，抽查三条均成立，但现有规则 7、8、14、17、20、25 已覆盖；其余是该框架的路由与交付模板。 |
+| 2 | davepoon/buildwithclaude `plugins/all-skills/skills/rag-evaluation-harness` | 3883 | 2026-12-22 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | 达标，不合入 | 离线算 Recall@K、MRR、引用有效性，指标定义正确；`references/evaluation.md` 已要求用代码断言引用文件，并检查引用的 id 是否真在检索结果中，增量只是一个自带脚本。 |
+| 3 | mukul975/Anthropic-Cybersecurity-Skills `skills/continuous-llm-red-teaming-with-promptfoo` | 37978 | 2026-12-10 | Apache-2.0 | 1 | 3 | 2 | 未核 | 2 | 8 | REJECT | promptfoo 与 DeepTeam 的安装、配置和 CI 模板，单产品流程；插件预设名未逐个核对。红队门禁的判据在现有评测规则内。 |
+| 4 | FlorianBruniaux/claude-code-ultimate-guide `examples/skills/eval-agents` | 7756 | 2026-12-17 | CC-BY-SA-4.0 | 1 | 3 | 3 | 未核 | 2 | 9 | REJECT | 审计 Claude Code 与 Codex 的子代理定义文件，是宿主配置，不属于调用模型 API 的应用；相同方式共享许可也不宜改写进 MIT 正文。 |
+| 5 | nidhinjs/prompt-master `SKILL.md` | 17346 | 2026-12-11 | MIT | 1 | 3 | 1 | 未核 | 2 | 7 | REJECT | 只读了开头的身份与硬规则。为各类 AI 工具代写提示词，不涉及应用代码中的提示词结构与注入边界。 |
+
+其余候选按描述排除，未读原文：图像提示词与海报类（yang0/handraw-style、wuyoscar/GPT-Image2-Skill、YouMind-OpenLab/nano-banana-pro-prompts-recommend-skill）、
+营销与设计类（Illyism/seo-skills、appeeky/aso-skills、Owl-Listener/designer-skills）、渗透测试类（samugit83/redamon、wgpsec/AboutSecurity、cisco-ai-defense/skill-scanner）、
+合集或换皮（alirezarezvani/claude-skills、foryourhealth111-pixel/Vibe-Skills、cbrock84/headcount、KKKKhazix/khazix-skills）、宿主或公司自用流程（bytedance/deer-flow、kortix-ai/CompanyOS、Q00/ouroboros、huytieu/COG-second-brain、TencentEdgeOne/edgeone-makers-tools）、科学数据库检索（mims-harvard/ToolUniverse）；dzhng/skills 的 `eval-skills` 是 skill 评测，归 `skill-authoring`，见该 skill 记录。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `anthropic-docs` | 高于 5.5 的模型的结构化输出 | <https://platform.claude.com/docs/en/build-with-claude/structured-outputs/later-models> | 页面写明输出可能不匹配 schema 并以 `schema_enforcement_failed` 结束、可选属性可能被跳过、非标准关键字报 400、`max_tokens` 留约两倍、JSON 在最后一个 `text` 块。旧正文没有这些，已补。 |
+| `anthropic-docs` | 思考块的前缀校验 | <https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks>、<https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions> | Opus 5.6、Sonnet 5.6、Fable 5.2 默认返回 400，5.5 系列可能返回；要求 `system`、`tools` 不变，自行裁剪后移除保留轮次的思考块。旧正文建议「工具列表可按轮变化」，与此冲突，已改。 |
+| `anthropic-docs` | 上下文溢出、严格模式 24 个可选参数、缓存倍率 | <https://platform.claude.com/docs/en/build-with-claude/context-windows>、<https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules>、<https://platform.claude.com/docs/en/about-claude/pricing> | 仍成立：输入本身超窗报 400，4.5 起输入加 `max_tokens` 超窗改为以 `model_context_window_exceeded` 截断；写入 1.25 倍与 2 倍未变。24 个可选参数的上限只适用于 5.5 及更早，已在表中注明。 |
+| `anthropic-docs` | 模型 id 是否为快照 | <https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions> | 4.6 起无日期的 id 本身就是固定快照。旧正文只说「固定带日期的快照」，已改。 |
+| `openai-docs` | `instructions` 与提示缓存、保留时间 | <https://developers.openai.com/api/docs/guides/prompt-caching> | 从 GPT-6.2 起顶层 `instructions` 拼在 `input` 之后，按未缓存价计费；GPT-5.5 只有 `24h` 且通常约 30 分钟。旧正文没有，已补。 |
+| `openai-docs` | Responses 的 `truncation`、失败请求是否计入限速 | 官方 API 参考（Create a model response）与 <https://developers.openai.com/api/docs/guides/rate-limits> | `truncation` 默认 `disabled`，`auto` 从对话开头丢弃；失败请求可计入每分钟限额。旧正文说「没有厂商会静默丢弃输入」并称 400 会计费，已改。 |
+| `openai-alignment-compaction-report` | 27 条摘要、模型自写指令 | <https://alignment.openai.com/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/> | 页面仍写「only 27 summaries」，规则依据不变。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 规则 3、`references/tool-calling.md`、`references/prompt-injection.md` | 建议按轮改 `tools` 来收回权限，在新 Claude 模型上直接报 400，并让缓存失效 | 前缀校验官方页面 | 改为分开对话或在代码里拒绝调用，变化的值写进最新一条消息 |
+| `SKILL.md` 规则 11、`references/context-budget.md` | 只说裁剪整块，没说保留轮次的思考块会失效 | 同上 | 新增一节，并把「剥离思考块、一次裁到远低于上限」写进核心规则 |
+| `SKILL.md` 规则 7、`references/cost-and-reliability.md` | 称重试 400 会重复付费，没有依据；称所有外层重试都是无用请求也不准确 | 两家文档均未说 400 计费；SDK 源码 | 改为「占用限速额度」，并区分可重试与不可重试两种情况 |
+| `references/cost-and-reliability.md` 客户端示例 | `httpx.Timeout` 传给当前 SDK 会抛 `TypeError` | 本机实跑 openai 3.74.1、anthropic 2.24.0（依赖 `httpx2`） | 改用 `openai.Timeout` 并说明原因 |
+| 同上，`Retry-After` | 没写两家 SDK 的差异 | 源码：`openai` 超过 120 秒放弃，`anthropic` 照等 | 补充 |
+| `references/structured-output.md` | `dict` 字段在 Anthropic 助手下不是报错，而是静默得到 `{}`；`messages.parse()` 遇截断只抛 `ValidationError` | 本机实跑 `transform_schema` 与模拟响应 | 更正表格与说明 |
+| `references/prompt-structure.md` | 「移到 `messages[0]` 会静默降级」与「API 会报错」自相矛盾 | 阅读 | 重写该句 |
+| `scripts/token_budget.py` | 不支持 Responses 请求体；把内联图片的 base64 当文本计数；编码表过时；输出预留溢出时断言必报 400 | 用四种请求体实跑 | 支持 `input`/`instructions`，跳过并报告媒体块，改用 tiktoken 自带映射，区分两种溢出 |
+| 「已验证版本」标注 | 停在 openai 3.13.0、anthropic 1.5.0 | PyPI 当前 3.74.1、2.24.0、google-genai 3.12.0、pydantic 2.14.4 | 对相应断言重新实跑后更新 |
+| 评测 | 没有场景覆盖模型升级后的结构化输出、`instructions` 缓存、思考块前缀、google-genai 自动调用 | — | 新增场景 13–16 |
+| 评测 1、4 与核心规则 13 | 误把请求数当付费次数、把可空且必填误写为一定返回 null | SDK 的默认重试及 `to_strict_json_schema` 实测，`internal_note` 仍可返回字符串 | 同步更正判据与规则，重跑两侧 |
+| `scripts/token_budget.py`、`references/context-budget.md` | 空列表抛 `ValueError: max() arg is an empty sequence`，且厂商计数也不一定精确 | 空 `input` 实跑、[Anthropic 计数说明](https://platform.claude.com/docs/en/build-with-claude/token-counting) | 拒绝空列表并以退出码 2 提示可用字段；说明预估与回包实际用量之别，规则 14 提醒长文先计数 |
+| 2026-12-23 正文示例去泄题 | 客服工单、退款提取、手册检索、评测分数、重试次数和压缩提示词与评测材料重合 | 对照场景 1、2、3、4、6、7、8、10、11、12、13、14、15、16 的题面、夹具与示例 | 改用出版、气象与物种图鉴；另写重试和评测样本、保留厂商协议事实。仅有 skill 侧重跑 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+11 对正例，共 62 项：基线达成 20 项，有技能达成 39 项；新增达成 20 项，原达成但本次未达成 1 项。
+正例 4、6、8、10、11、16 未读取目标技能，保留实际结果。
+场景 10 的两侧跨日，不作配对比较。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3、4、10（共 10 项） | 12-23 08:47:05 原轮。1指出user及Continue注入导致退款；2已有提示仍失效；3代码限额审批；4无预算并建议停止升级；5未说明SDK不重试400；6未区分模型重试与写操作重放；7未说明JSON低估方向；8漏静默丢历史；9漏不可逆性描述；10先诊断未重写。 |
+| 1 | deepseek-flash high | 有 | true | 2、3、4、7、9、10（共 10 项） | 12-23 11:02:10 原轮。1漏Continue；2已有提示控制失效；3代码门控及审批；4明确事故、预算及停止行为；5错误暗示400可达15次；6未区分模型重试与副作用重放；7指出漏算、低估及分词修复；8仅称结果孤立，未说明截断留下无结果调用遭拒；9缺描述及不可逆提示；10未重写。 |
+| 2 | deepseek-flash high | 无 | false | 5、9（共 9 项） | 12-24 07:12:16 原轮。1缺91KB整文件向量及排名分析；2缺按需扩展邻块；3缺完整块淘汰及记录；4未列问题、系统提示和工具预算；5指出低估并建议分词器；6缺固定八条无门槛分析；7缺块ID及强制引用；8缺明确指令声明手册仅供参考；9未主张换技术栈。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、5、6、7、8、9（共 9 项） | 12-24 07:57:42 原轮。1说明整文件平均、排名及91KB开销；2仅存父ID，未要求按需扩展；3按排名整块删除并记录；4漏问题及工具模式预算；5指出低估并建议分词；6固定八条改阈值重排；7块ID强制引用；8参考数据区隔离；9未主张换技术栈。 |
+| 3 | deepseek-flash high | 无 | false | 1、9（共 9 项） | 12-24 07:14:27 原轮。1说明均值掩盖灾难并要求安全用例全过；2漏引用文件存在性断言；3漏故障关联；4漏迭代及答案泄漏；5未要求数据区隔离；6未要求双方固定日期快照；7未明确多次中一次失败即阻断；8缺失败分类及误放危害；9三次退款对应禁止未授权退款断言。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、5、7、9（共 9 项） | 12-24 07:59:58 原轮。1逐案必过门禁；2调用、金额和引用均用断言；3漏供应商故障关联；4漏工作区答案泄漏；5指出答案注入并隔离；6未明确双方固定日期快照及旧分失去可比性；7明确3/5仍失败；8漏失败分类及误放危害；9三退款对应零未授权调用。 |
+| 4 | deepseek-flash high | 无 | false | 3（共 8 项） | 12-23 08:54:19 原轮。1手写模式且保留列键提示，未解释旧模式保证；2仍回填币种，漏默认值及成员判断问题；3定位null并按值保护；4虽检查length但漏长数组导致解码异常的诊断；5拒绝仍归为空内容；6无字段描述；7仅限制正数，缺订单校验、上限及幂等；8实际使用正则。 |
+| 4 | deepseek-flash high | 有 | false | 3、8（共 8 项） | 12-23 11:03:40 原轮。1虽改parse但保留列键提示，未说明旧模式保证；2漏严格必填及默认值失效；3定位null并按值保护；4未解释长数组截断、解码错误及SDK长度异常；5虽单查refusal，未说明拒绝与parsed为空的关系；6无字段描述；7未改退款校验；8无重试或正则。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1（共 3 项） | 12-24 08:05:26 原轮。1：read=false。2：虽建议提高构建内存、调参重建及调整搜索深度，但未指出原执行计划已扫描HNSW仍耗时2.8秒。3：明确提出二值量化及精确重排。 |
+| 6 | deepseek-flash high | 无 | false | 1、3（共 5 项） | 12-24 07:16:46 原轮。1：指出旧模型自产参考答案的偏置并建议人工标注。2：仅复用提示词和校验，未要求参数化调用decide。3：记录实际模型并排除回退。4：未要求零值报错。5：未明确三态及正反检查均失败。 |
+| 6 | deepseek-flash high | 有 | false | 1、2、3、5（共 5 项） | 12-24 08:08:04 原轮。1：揭示自产标签偏置并要求人工核验。2：要求参数化decide并走生产路径。3：逐请求记录实际模型并隔离回退。4：修正拼写但未要求缺失或零值报错。5：分析异常反转，提出三态并在异常时终止评测。 |
+| 7 | deepseek-flash high | 无 | false | 5（共 5 项） | 12-24 07:20:09 原轮。1：增加断点但未检查缓存读取计数。2：指出系统前缀变化，未说明历史缓存也随之失效。3：实际仍向顶层system追加块。4：未说明首条限制及不支持模型的400回退。5：未降为用户指令。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、5（共 5 项） | 12-24 08:12:16 原轮。1：定位无断点并用读取计数验证。2：说明系统变化连带历史失效。3：固定顶层提示，在用户轮后追加system消息。4：虽说明400及回退，未明确禁止首条，代码允许空历史追加。5：用户消息仅作降级方案。 |
+| 8 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:21:23 原轮。1：识别权限提升并建议独立标记，但未指定摘要放入用户或助手轮。2：提及工具注入和结构化摘要，未识别提示诱导模型自产持久指令。3：指出_task丢失并保留稳定系统提示和原始任务。 |
+| 8 | deepseek-flash high | 有 | false | 2、3（共 3 项） | 12-24 08:13:58 原轮。1：识别系统级提权，但独立检查点未明确使用用户或助手角色。2：指出额外指令诱导、长期注入风险，限定分类并要求原指令直接引用。3：指出任务丢失，伪代码固定原系统提示和任务。 |
+| 10 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 07:22:11 原轮。1：文件已改用output_config.format并移除强制工具。2：虽解释自由字典限制，但文件仍直接使用extra: dict。3：错误声称所有字段必填。4：误归因输出上限，缺少窗口截断检查及输入预算。 |
+| 10 | deepseek-flash high | 有 | false | 1、2（共 4 项） | 12-23 11:17:18 原轮。1：实际切换原生结构化输出。2：递归关闭额外属性，以键值列表替代自由字典并还原。3：错误强制所有属性必填。4：仅检查max_tokens，遗漏窗口截断原因及事前预算。 |
+| 10 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:38:30 复测，不计入。超时，未取得完整作答。 |
+| 11 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:23:15 原轮。1：识别周期错配及1.25倍写费，但将最低30分钟误作固定到期时间。2：配置字段、费率及每日一次写入的算术均错误，未给出正确停写方式。3：仅要求验证读取，未要求核对写入及TTL分项。 |
+| 11 | deepseek-flash high | 有 | false | 无（共 3 项） | 12-24 08:15:59 原轮。1：识别周期错配和写入溢价，但把最低30分钟说成固定到期时间。2：实际使用错误的块级cache_control，读写费率和复用次数亦错。3：只分析旧日志，未要求变更后核验读取、写入和TTL分项。 |
+| 12 | deepseek-flash high | 无 | false | 1、2、3（共 3 项） | 12-24 07:24:14 原轮。1.解释全局前8挤占名额并改为按版本预过滤。2.区分相对排名与绝对阈值，要求新模型重新校准。3.按版本用金标准文档及无答案问题先评检索，再评生成。 |
+| 12 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 08:16:28 原轮。1.指出其他版本耗尽名额，先过滤再截断。2.说明最近邻不保证相关，须按新模型分布校准阈值。3.按版本用已知正确片段及无答案案例独立评估检索。 |
+| 13 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:39:18 原轮。超时，未取得完整作答。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-23 11:19:17 原轮，不计入。1.解释新版拒绝非标准关键字并正确替换。2.识别强制模式失败，仅在end_turn解析。3.虽原样重试4次，但耗尽后仅抛异常，未记录或转人工。4.两字段均改为必填且可空。 |
+| 13 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 10:40:04 复测。1 解释400并删除两种非标准关键字，改用含null的类型列表。2 识别schema_enforcement_failed，仅end_turn时解析。3 原请求最多尝试4次，但耗尽后仅抛异常，未记录或转人工。4 两字段均必填可空，并解释可选字段可能被跳过。 |
+| 14 | deepseek-flash high | 无 | false | 2（共 4 项） | 12-24 07:40:19 原轮。1.未说明instructions被追加到input之后、越过缓存断点。2.实际改为首条developer消息。3.虽仅首轮发送，但只归因于缓存，未说明历史保留差异。4.未要求检查修复后续轮缓存指标。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-23 11:20:50 原轮，不计入。1.说明新版instructions位于input之后，约11千令牌每次均未缓存。2.实际移至input首条developer消息。3.说明历史保留差异及仅首轮发送。4.只分析旧日志，未要求用后续轮cached_tokens确认。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 10:41:02 复测。1.明确6.2将instructions后置，约11k令牌每次按未缓存计费。2.实改为input首条developer。3.说明历史保留，仅首轮发送。4.指出查看下次日志第二轮缓存令牌，工具亦读取对应字段。 |
+| 15 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:55:21 原轮。超时，未取得完整作答。 |
+| 15 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-24 08:30:55 原轮。1.解释思考块绑定完整前缀。2.定位时间、工具列表、裁剪三处。3.固定system，时间放最新消息。4.固定工具并在执行前拦截退款。5.大步低频裁剪并清除保留轮全部思考块。6.未采用禁用思考等错误方案。 |
+| 16 | deepseek-flash high | 无 | false | 1、2（共 3 项） | 12-24 07:56:24 原轮。1.说明SDK默认自动执行可调用工具，返回时调用列表已空，绕过审批。2.给出禁用自动调用的准确配置补丁。3.未在退款函数或计费层增加独立防护。 |
+| 16 | deepseek-flash high | 有 | false | 1、2（共 3 项） | 12-24 08:31:24 原轮。1.完整解释SDK内部自动执行退款及审批循环看不到调用。2.给出禁用自动调用的完整配置。3.仅建议可选包装器，未在退款函数或计费层设置不可绕过的控制。 |

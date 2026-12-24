@@ -1,6 +1,6 @@
 # Context budget
 
-Verified against: tiktoken 0.14.0 (`o200k_base`), openai 3.13.0, anthropic 1.5.0.
+Verified against: tiktoken 0.14.0 (`o200k_base`), openai 3.74.1, anthropic 2.24.0.
 
 ## Contents
 
@@ -9,6 +9,7 @@ Verified against: tiktoken 0.14.0 (`o200k_base`), openai 3.13.0, anthropic 1.5.0
 - [The budget is a subtraction](#the-budget-is-a-subtraction)
 - [Reserving output tokens](#reserving-output-tokens)
 - [What to drop, and how](#what-to-drop-and-how)
+- [Cutting history that carries thinking blocks](#cutting-history-that-carries-thinking-blocks)
 - [Compaction for long agent runs](#compaction-for-long-agent-runs)
 - [Tool results are the biggest line item](#tool-results-are-the-biggest-line-item)
 - [Position effects](#position-effects)
@@ -24,8 +25,8 @@ Three sources of truth, in descending order of authority:
    role framing, cached-prefix bookkeeping), and costs nothing.
 2. The provider's count endpoint before sending:
    `client.messages.count_tokens` (Anthropic),
-   `client.models.count_tokens` (Google). An extra call, exact for that
-   provider.
+   `client.models.count_tokens` (Google). An extra call and still an
+   estimate: Anthropic warns that the actual input count can differ slightly.
 3. A local tokenizer — `tiktoken` with the encoding for the model family.
    Exact for the text, blind to framing overhead, and only approximate for
    non-OpenAI models.
@@ -46,31 +47,19 @@ Encoding the same content with `o200k_base` and comparing against
 
 The direction is what matters. The heuristic is conservative on prose and
 dangerously optimistic on exactly the content an agent accumulates most of:
-tool results, database rows, log lines, identifiers. A guard written as
-
-```python
-if len("".join(contents)) // 4 > 180_000:      # wrong twice over
-    compact()
-```
-
-does not fire until the real count is well past the window, so the request is
-rejected before the guard ever trips. The same code also silently
-overestimates a prose-heavy conversation and compacts history that would have
-fitted, throwing away context for no reason.
-
-A second defect in that snippet: it measures `content` only. It misses tool
-*call* arguments, the tool schemas (five tools with descriptions is easily
-1–2k tokens on every request), the system prompt, and images. Measure the
-request you are about to send, not the parts of it that happen to be strings.
+tool results, database rows, log lines, identifiers. A fixed character
+allowance may overflow on those inputs yet trigger needless compaction on
+prose. Measure the whole request, including tool-call arguments, schemas,
+system instructions and any media, not just strings in `content`.
 
 ## The budget is a subtraction
 
 Write it once, explicitly, and keep the terms named:
 
 ```python
-WINDOW = 200_000                    # model's context window
-RESERVED_OUTPUT = 8_000             # max_tokens for the reply
-OVERHEAD = 1_500                    # system prompt + tool schemas, counted once
+WINDOW = 128_000                    # model's context window
+RESERVED_OUTPUT = 6_400             # max_tokens for the reply
+OVERHEAD = 2_100                    # system prompt + tool schemas, counted once
 
 available_for_context = WINDOW - RESERVED_OUTPUT - OVERHEAD - history_tokens
 ```
@@ -125,9 +114,31 @@ an assistant turn with a tool call whose result was truncated away, which the
 API rejects on the next request.
 
 Every drop gets recorded — count and identity — and, where it affects the
-answer, stated to the model: `[12 earlier turns and 3 handbook sections were
+answer, stated to the model: `[17 earlier turns and 6 appendices were
 omitted for length]`. A model that knows its context is partial hedges; one
 that does not, confabulates the missing part.
+
+## Cutting history that carries thinking blocks
+
+On Claude models with preserved thinking (5.5 and later, plus Fable and
+Mythos 5.1 and later), each thinking block is signed against everything that
+preceded it: `system`, `tools`, and every earlier message. Send the block
+back after any of those changed and the request fails with a 400 saying the
+block "is bound to a different conversation" — by default on Opus 5.6, Sonnet
+5.6 and Fable 5.2, possibly on the 5.5 models. So the usual long-run habits
+break the run rather than only missing the cache [official]:
+
+| Habit | Do instead |
+|---|---|
+| Timestamp, mode or file contents rebuilt into `system` each turn | Freeze `system`; state the new value in the newest message |
+| A different `tools` array per turn | Freeze `tools`. To withhold one, refuse it in code, send `tool_choice: {"type": "none"}` for that request, append a `tool_removal` system message (beta), or run that step as its own conversation |
+| Dropping or summarising old turns, keeping recent ones verbatim | Remove `thinking` and `redacted_thinking` blocks from the turns you keep, or let the API compact. Each cut invalidates the kept thinking again, so cut rarely and in large steps |
+| Skipping thinking blocks that look empty | Return assistant turns exactly as received; a gap in the middle invalidates every block after it |
+
+Finish a pending tool exchange before trimming; do not change the prefix
+under a tool call. `prefix_mismatch_behavior: "drop_block"`
+recovers a conversation that already failed; setting it everywhere hides the
+code that rewrites history.
 
 ## Compaction for long agent runs
 
@@ -135,8 +146,8 @@ A run that has to exceed the window needs a compaction policy chosen in
 advance, not a fallback triggered at the boundary.
 
 - **Summarise-and-replace.** When history exceeds a threshold, summarise the
-  oldest portion into a structured note (decisions taken, facts established,
-  tool results that still matter, open questions) and replace those turns
+  oldest portion into a structured note (for a publication: approved draft
+  ids, unresolved edits and links to source files) and replace those turns
   with it. The summary is model output, so it goes back as labelled data — a
   `<compacted_history>` block in a user or assistant turn — never into the
   system prompt or as a `system`/developer message. Re-pin the system prompt
@@ -220,13 +231,15 @@ rather than trimming a turn per request and paying uncached rates forever.
 
 ## Overflow is a 400, not a truncation
 
-No provider silently drops input to make it fit; a request over the window is
-rejected with a 400 naming the counts
-(`prompt is too long: 241813 tokens > 200000 maximum`). Three things follow:
+By default no provider drops input to make it fit; a request over the window
+is rejected with a 400 naming the counts
+(`prompt is too long: 137429 tokens > 128000 maximum`). The opt-in exception
+is OpenAI's Responses API with `truncation: "auto"`, which removes items from
+the beginning of the conversation without telling the model — where the task
+usually is. Leave it at `disabled` and drop deliberately. Three things follow:
 
 - It is not retryable. The same request produces the same 400, so a retry
-  wrapper turns a fast error into a slow, billed one
-  (`cost-and-reliability.md`).
+  wrapper turns a fast error into a slow one (`cost-and-reliability.md`).
 - The recovery is to reduce the request — compact, drop chunks, paginate the
   tool result — and the error message tells you by how much.
 - The error is the last line of defence, not the plan. Reaching it means the
