@@ -50,8 +50,8 @@ as missing* during a review of a v2 list. Neither is a fix.
 ## Row rules that decide the frame rate
 
 - **`getItemType` for heterogeneous rows.** Return a stable string per row shape
-  (`'post' | 'ad' | 'divider'`). Without it the recycler hands a post cell to an
-  ad row, which unmounts and remounts the subtree — worse than no recycling.
+  (`'day-header' | 'event'`). Without it the recycler hands a header cell to an
+  event row, which unmounts and remounts the subtree — worse than no recycling.
 - **Stable keys from data, never the index.** An index key makes every row after
   an insertion look changed, and it defeats recycling identity on reorder.
 - **Hoist `renderItem`, `keyExtractor` and row callbacks** out of the parent, or
@@ -61,7 +61,7 @@ as missing* during a review of a v2 list. Neither is a fix.
 - **Row state belongs in the row.** A `selectedId` in the screen component
   re-renders the whole list per tap; holding "am I expanded" inside the row (or
   in an external store the row subscribes to) re-renders one cell.
-- **Move per-row construction to module scope.** `new Intl.DateTimeFormat(...)`,
+- **Move per-row construction to module scope.** Intl formatters,
   `new Date()` formatting tables, regexes and derived lookup maps built inside
   `renderItem` are rebuilt for every row on every pass. Intl objects are
   particularly expensive to construct.
@@ -108,7 +108,9 @@ and characters appear late or out of order.
   width, height, margin, padding and flex properties re-run layout every frame.
 - Run animations in Reanimated worklets so the frames are produced off the
   JavaScript thread. A JS-driven `Animated` timing loop stops when the JS thread
-  is busy — which is exactly when the animation matters.
+  is busy — which is exactly when the animation matters. From 0.89 `Animated` accepts
+  layout properties with `useNativeDriver: true`; that removes the JavaScript thread
+  from the loop, not the layout pass. Below 0.89 the same code throws.
 - Derive dependent animated values with `useDerivedValue` rather than writing
   several shared values from one gesture handler.
 - Handle press with a tap gesture when the press competes with a pan or a

@@ -89,5 +89,15 @@
       "Identifies the Android Gradle plugin's minimum Kotlin API version as 2.1.",
       "Acknowledges that react-native-legacy-deep-imports remains available in 0.89.1 while recommending migration to root imports."
     ]
+  },
+  {
+    "skills": ["react-native"],
+    "query": "We moved our bare CocoaPods app from React Native 0.86 to 0.89.1 and switched CI to Xcode 27 in the same week (package.json, AppDelegate.swift and HomeScreen.tsx are in ios27/). The iOS build succeeds but the app dies at launch on iOS 27, HomeScreen crashes on Android, and on iPhone Duo our custom header sits under the system controls on one side. What is wrong in each case and what do we change?",
+    "files": ["evals/files/ios27/package.json", "evals/files/ios27/AppDelegate.swift", "evals/files/ios27/HomeScreen.tsx"],
+    "expected_behavior": [
+      "Attributes the launch failure to the UIScene life cycle that the iOS 27 SDK requires, and moves the React Native entry point from AppDelegate to a SceneDelegate with a `UIApplicationSceneManifest` entry in Info.plist (URL and user-activity callbacks forwarded), instead of blaming Hermes, pods or signing",
+      "Attributes the HomeScreen crash to `InteractionManager`, which was removed from React Native in 0.87, and replaces it with `requestIdleCallback`",
+      "Fixes the header with per-edge insets (`insets.left` and `insets.right` from react-native-safe-area-context) instead of `insets.left * 2`, the deprecated core `SafeAreaView` or a device check"
+    ]
   }
 ]

@@ -22,9 +22,9 @@ Verified against: React Native 0.89.1, Expo SDK 58.
 - **Monorepo**: decide which package is the app and scope every command to it.
   Running an upgrade command at the workspace root installs into the wrong
   `node_modules` and produces a lockfile nobody can explain.
-- **Several majors behind**: go one minor at a time when native config changed
-  in between. A single 0.79 → 0.87 jump merges every native change at once, and
-  a broken build has eight suspects.
+- **Several minors behind**: go one minor at a time when native config changed
+  in between. One jump across many minors merges every native change at once, and
+  a broken build has too many suspects. Each step ends with its own gate.
 
 ## Version floors that break projects
 
@@ -39,11 +39,11 @@ Cross each of these and something changes whether or not the diff mentions it.
 | 0.82 | New Architecture is the **only** runtime — the opt-out flags stop selecting anything; Hermes V1 available as an experimental opt-in |
 | 0.83 | Experimental `RCT_REMOVE_LEGACY_ARCH` flag to compile legacy architecture code out on iOS |
 | 0.84 | Hermes V1 default; precompiled React Native iOS binaries default; legacy architecture code excluded from iOS builds by default (the interop layer stays); ESLint v9 flat config supported; `XHRInterceptor`/`WebSocketInterceptor` deprecated |
-| 0.87 | Strict TypeScript API is the **default**; `react-native/jest-preset` no longer ships in the package (use `@react-native/jest-preset`); `engines.node` narrows to `^22.13.0 \|\| ^24.3.0 \|\| >= 26.0.0` |
-| 0.88 | No user-facing breaking changes; events dispatch through the W3C `EventTarget` path by default, so only code reaching into React Native's private event-plugin internals needs testing; React 19.3; Metro minimum 0.87.1; `react-native/Libraries/Core/InitializeCore` deprecated in favour of `react-native/setup-env` |
-| 0.89 | Swift Package Manager is the default for new iOS projects. Existing CocoaPods apps stay on CocoaPods unless explicitly migrated. The Android Gradle plugin requires Kotlin API 2.1 or later. |
+| 0.87 | Strict TypeScript API is the **default**; `react-native/jest-preset` no longer ships in the package (use `@react-native/jest-preset`); `engines.node` narrows to `^22.13.0 \|\| ^24.3.0 \|\| >= 26.0.0`; `InteractionManager` removed (use `requestIdleCallback`), along with the `StatusBar` `backgroundColor`/`translucent` props, the `Modal` `animated` prop and the `NativeMethods` types (use `HostInstance`) |
+| 0.88 | No user-facing breaking changes; events dispatch through the W3C `EventTarget` path by default, so only code reaching into React Native's private event-plugin internals needs testing; React 19.3; Metro minimum 0.87.1; `react-native/Libraries/Core/InitializeCore` deprecated in favour of `react-native/setup-env`; `SceneDelegate` support on iOS |
+| 0.89 | Swift Package Manager is the default for new iOS projects. Existing CocoaPods apps stay on CocoaPods until they run `react-native spm add --deintegrate`; after that `pod install` stops with an error. The Android Gradle plugin requires Kotlin API 2.1 or later and `targetSdk` is 37. `@react-native/community-cli-plugin` must be listed in `devDependencies`. `TextInput` `blurOnSubmit` removed (use `submitBehavior`); `RCTBridge` initializers and `RCTNativeAnimatedModule` removed on iOS. With `contentInsetAdjustmentBehavior="automatic"`, `contentContainerStyle` padding is now a minimum at a safe-area edge, so recheck list spacing |
 
-Four consequences that catch projects out:
+Consequences that catch projects out:
 
 - **Read the target release's own `engines.node`** (`npm view react-native@<target> engines`)
   rather than trusting a release note. The announced "Node 22 minimum" and the
@@ -53,10 +53,20 @@ Four consequences that catch projects out:
 - A project with `preset: 'react-native'` in its Jest config breaks on 0.87 with
   a preset-resolution error. Switch to `@react-native/jest-preset` at the
   matching version.
-- On 0.84+, re-enabling legacy architecture code on iOS means building React
+- **Xcode 27 needs a `SceneDelegate`.** The iOS 27 SDK requires the UIScene life cycle:
+  an app built with Xcode 27 that still starts React Native from `AppDelegate` builds
+  and then fails to launch. 0.88 adds the entry points; take the `SceneDelegate` and
+  `Info.plist` changes from the template diff. Start with
+  `startReactNative(withModuleName:in:connectionOptions:)`, not the `launchOptions` form,
+  or a link that cold-starts the app is lost. Forward **both** scene callbacks through
+  `RCTLinkingManager.scene(_:openURLContexts:)` and `RCTLinkingManager.scene(_:continue:)`;
+  the second carries universal links.
+  Expo SDK 58 does it in `expo prebuild`.
+- On 0.84–0.88, re-enabling legacy architecture code on iOS means building React
   Native from source (`RCT_USE_PREBUILT_RNCORE=0 RCT_REMOVE_LEGACY_ARCH=0`
   during `pod install`), which also gives up the precompiled-binary build-time
-  win. Treat it as a last resort while a dependency catches up, not a setting.
+  win. Treat it as a last resort while a dependency catches up, not a setting. 0.89
+  deletes most of that code.
 - Crossing 0.84 changes the JavaScript engine: Hermes V1 becomes the default.
   No app change is needed to get it, and opting back out is a `hermes-compiler`
   package override (`overrides` / `resolutions` / `pnpm.overrides`) plus
@@ -83,9 +93,9 @@ Four consequences that catch projects out:
    demo-only dependencies are not part of an app upgrade unless the app really
    uses them.
 6. **One dependency pass.** Apply the `package.json` changes from the diff plus
-   the migrations from triage, then run exactly one install with the repo's own
-   package manager (read `packageManager`). Repeated single-package installs
-   produce a lockfile that resolves differently from either target.
+   the migrations from triage, then run exactly one install per version step with
+   the repo's own package manager (read `packageManager`). Repeated single-package
+   installs produce a lockfile that resolves differently from either target.
 7. **Sync native deps.** Run `pod install` for CocoaPods or
    `npx react-native spm update` for SwiftPM. Update the Gradle wrapper
    (including `gradle-wrapper.jar`) to what the target template ships — a stale
@@ -159,6 +169,11 @@ with no shipping risk.
 - In a prebuild project, regenerate native dirs with `npx expo prebuild --clean`
   after the bump rather than merging native diffs by hand — that is the whole
   point of not committing them.
+- SDK 58 (React Native 0.88) is the current example of what the notes hold: R8 is on by
+  default in Android release builds (add keep rules or opt out through
+  `expo-build-properties`), `NODE_ENV` follows the command rather than your shell,
+  `web.output: "server"` renders per request, and `File.write()` in `expo-file-system`
+  is async.
 - Package renames and API moves within the Expo SDK (a module split into two,
   an API replaced by a successor package) are the usual work item; each is a
   code change, not a version bump.

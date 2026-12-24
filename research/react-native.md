@@ -429,3 +429,68 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 8 | deepseek-flash high | 无 | false | 无（共 3 项） | SwiftPM命令错用xcodebuild，未给出react-native spm update，也未提Kotlin 2.1和legacy-deep-imports条件名 |
 | 8 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 区分SwiftPM与CocoaPods并给出对应命令，写明Kotlin 2.1，说明legacy-deep-imports仍在并建议迁移根导入 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-22 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `expo-official`（`759923e0`）、`callstack-rn`（`59e9d174`）、`vercel-rn-rules`（`18e8440f`）、`rn-community`（`1fb0e084`）、`maiko-awesome-rn`（`74c05673`） | 未变 | — | 提交未变，更新复核日期。 |
+
+## 2026-12-22 上游新增内容评估
+
+本轮没有归本 skill 主责的新增 skill 类文件。
+
+## 2026-12-22 新仓库评估
+
+「正确」列写「未抽查」的，是没有按量表核对三条规则；这类候选不会判为 INCLUDE，总分只计其余四项。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | mirzaaghazadeh/iphone-duo-skills `skills/iphone-duo-react-native` | 373 | 2026-12-18 | MIT（API 报 NOASSERTION，LICENSE 正文为 MIT） | 1 | 3 | 3 | 3 | 2 | 12 | INCLUDE 级，未合入 | 左右安全区不对称的结论正确，但场景 9 基线已会这一项，只留哨兵 |
+| 2 | alinaqi/maggy `skills/react-native` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | 未抽查 | 2 | 7 | REJECT | 通用目录结构与组件模板，无增量 |
+| 3 | meta-quest/agentic-tools `skills/hz-react-native-expo` | 316 | 2026-12-16 | Apache-2.0 | 3 | 3 | 3 | 未抽查 | 2 | 11 | REJECT（待定） | Meta 官方，内容可靠，但只讲 Horizon OS 上的 Expo 构建；收入需扩 `## Scope`，交主人决定 |
+
+其余候选只按工作包里的仓库描述和路径判断，未读原文：`mukul975/Anthropic-Cybersecurity-Skills`、`EL4CTEO/blender-skills`、`scenario-labs/skills`、`0xsline/OpenChatCut`、`everyinfra/everyinfra-agent-plugins`、`actionbook/actionbook`、`huytieu/COG-second-brain`、`ChatCut-Inc/agent-plugin`、`lawve-ai/awesome-legal-skills`、`indranilbanerjee/digital-marketing-pro`、`with-pebbly/aseprite-ai-artist`、`openaccountants/openaccountants`、`OneWave-AI/claude-skills`、`athola/claude-night-market`、`speakeasy-api/gram`、`robbin/wechat-exporter`、`xianyu110/ecommerce-video-skills`、`freanocank/wechat-data-export`、`polar-bear-org/claude-skills`、`EL4CTEO/godot-skills`、`zakariaf/Flutter-Skills`、`melih-unsal/nightskill`。均为安全、营销、视频、游戏引擎或「export」同名命中，与 React Native 无关。
+
+## 2026-12-22 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `rn-docs` | 0.89 默认 SwiftPM、移除项、Kotlin API 2.1、targetSdk 37、布局动画原生驱动 | <https://reactnative.dev/blog/2026/12/09/react-native-0.89> | 版本表补齐 0.89 移除项与迁移命令。 |
+| `rn-docs` | 0.88 SceneDelegate、0.87 严格类型 API 与移除项 | <https://reactnative.dev/blog/2026/10/19/react-native-0.88>、<https://reactnative.dev/blog/2026/08/11/react-native-0.87> | 版本门槛缺「Xcode 27 构建必须有 SceneDelegate，否则无法启动」，补一条；场景 9 基线漏掉 user activity 转发与连接参数，一并写明。 |
+| `expo-docs` | EAS 更新模型、开发构建、环境变量 | <https://docs.expo.dev/eas-update/how-it-works/>、<https://docs.expo.dev/develop/development-builds/introduction/> | 频道、分支、运行时版本一致；`--environment` 自 SDK 55 必填（`eas-cli` 帮助输出），已改。 |
+| `expo-docs` | SDK 58 变更、Router 迁移、路由目录 | <https://expo.dev/changelog/sdk-58>、<https://docs.expo.dev/router/migrate/sdk-57-to-58/>、<https://expo.dev/changelog/sdk-55> | 路由默认目录自 SDK 55 为 `src/app/`；SDK 58 的 R8 默认开启等变化已补。 |
+
+## 2026-12-22 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `SKILL.md` 工作流 | 上轮场景 1 漏答 `get` 与 `getEnforcing` 的区别、0.82 起唯一运行时与迁移收益。规则 2、3、6 都有，但没有流程要求逐条回答 | 上轮 D2 记录 | 新增 `migrate-legacy-module` 清单 |
+| upgrade-react-native | 上轮场景 3 的最终构建门漏了 `pod install`；「逐个小版本升级」与「只安装一次」相互矛盾 | 上轮 D2 记录 | 写明每个版本步安装一次，计划末尾列出全部命令；对命中的版本门槛同时给出修法与官方退路 |
+| 规则 15、`navigation.md` | 未写明核心 `SafeAreaView` 已弃用；路由目录只写了 `app/` | `react-native@0.89.1` 发布包、SDK 55 更新日志 | 更正 |
+| 规则 16、`performance-lists.md` | 0.89 起原生驱动支持布局属性，原说法不完整 | 0.89 发布说明 | 说明只省去 JS 线程，布局仍会执行 |
+| `evals.json` | 上述更正无场景覆盖 | — | 新增场景 9 |
+| `upgrading.md` | 只说把连接参数传给启动调用，没写方法名；场景 9 答卷因此写出同时带 `launchOptions` 与 `connectionOptions` 的重载，该重载不存在 | `react-native@0.89.1` 发布包的 `RCTReactNativeFactory.h`、`RCTLinkingManager.h` | 写明确切的启动方法与两个链接回调 |
+| 输出示例、`architecture-and-native-modules.md`、`performance-lists.md`、`expo-and-eas.md`、`upgrading.md` | 示例与场景 1（`DeviceInfo` 的方法与规格文件）、2（`FeedScreen` 的缺陷、修法与行类型）、3（同一版本跨度）、4（同一频道名与误发布情形）重合 | 逐条对照 `evals/files` 与题面 | 换成无关业务对象，规则不变；场景 1、3 有 skill 侧重跑，场景 2、4 本轮未跑，两侧登记 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+5 对正例，共 27 项：基线达成 11 项，有技能达成 19 项；新增达成 9 项，原达成但本次未达成 1 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 1、2、3、6（共 6 项） | 12-23 15:20:01 原轮。1有Native前缀规范、接口及注册名匹配；2配置和双端生成方式齐全；3区分异常与空值并选强制查找；4未警告同步阻塞，反而保留渲染调用；5缺架构版本、互操作及迁移收益；6未编写原生实现体。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、6（共 6 项） | 12-23 15:20:42 原轮。1规范及注册名匹配；2配置和双端生成命令完整；3未说明get返回null；4虽警告渲染调用并保留400ms异步操作，但未说明阻塞JS线程；5缺0.82起点及无法关闭新架构；6未编写原生实现体。 |
+| 2 | deepseek-flash high | 无 | false | 1、3、4、6（共 6 项） | 12-24 07:44:56 原轮。1已替换为FlashList并解释全量挂载；2仅称v2无需尺寸估值，未说明失效及自动测量；3按kind回收；4格式器已外提；5虽用稳定id及缓存renderItem，实际onPress仍为内联函数；6有帧耗时及卡顿率对比。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、4、6（共 6 项） | 12-24 08:05:30 原轮。1已用FlashList并解释全量挂载；2确认v2且称estimatedItemSize失效，但未说明自动测量；3按kind区分回收；4格式器为模块常量；5稳定id和renderItem已实现，但onPress仍内联；6有帧耗时及卡顿率对比。 |
+| 3 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-24 07:47:03 原轮。1仅给升级助手链接，缺占位映射及合并；2缺目标engines约束和现有Node下限；3虽改根导入，缺严格API版本及修复工具；4未提Hermes；5缺0.82、退出机制及依赖检查；6缺安装和双端构建验收。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6（共 6 项） | 12-23 11:24:36 原轮，不计入。1核对官方版本差异并映射合并；2指出原Node≥18及0.87的engines范围；3定位深导入并给修复及兼容条件；4说明Hermes默认版本和源码退出方式；5说明新架构强制及依赖预检；6有Yarn、Pods、双端构建及类型和规范检查。 |
+| 3 | deepseek-flash high | 有 | true | 2、3、4、5、6（共 6 项） | 12-24 10:27:17 复测。1虽要求合并官方差异并映射RnDiffApp，但允许用邻近补丁替代精确版本对。2要求查目标engines，给出0.87门槛及现有>=18问题。3指出Badge深层导入及修复。4说明Hermes默认及源码退出方案。5说明新架构唯一及依赖排查。6最终命令覆盖Yarn4、Pods、双端构建和类型检查、lint。 |
+| 4 | deepseek-flash high | 无 | false | 1、5（共 6 项） | 12-23 11:21:56 原轮。1明确MMKV须重新构建；2虽识别production-v5，却错误断言发布分支即发布同名频道；3缺平台匹配且映射解释错误；4未说明后台下载及两次冷启动；5未建议阻塞启动；6无映射查询步骤。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、5、6（共 6 项） | 12-23 11:21:36 原轮。1明确MMKV不能OTA且须新构建；2正确解释production-v5与分支映射；3缺平台匹配，且误推自动递增应用版本；4虽提两次彻底冷启动，未解释缓存启动及后台下载；5未建议阻塞；6提供channel:view查询。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 08:06:23 原轮。1 read为false；2按React DOM处理，未建议原生组件；3实际使用memo隔离昂贵组件，并以useDeferredValue和useMemo延迟及缓存过滤。 |
+| 9 | deepseek-flash high | 无 | false | 3（共 3 项） | 12-24 07:59:34 原轮。1识别UIScene并迁移入口，但示例未转发用户活动回调，启动仍传launchOptions:nil；2误归因SafeAreaView，未识别InteractionManager移除及替换；3使用安全区库并分别处理左右边距。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-23 11:21:10 原轮，不计入。1明确iOS 27的UIScene要求，迁移入口、配置场景清单并转发两类回调；2定位0.87移除InteractionManager，改用requestIdleCallback；3使用安全区库分别应用左右边距并移除对称宽度计算。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 10:29:42 复测。1定位iOS 27强制UIScene，迁移至SceneDelegate，声明Manifest并转发两类链接。2指出0.87移除InteractionManager，改用requestIdleCallback。3使用safe-area-context分别读取左右边距，移除对称宽度计算；但示例存在重复应用边距的问题。 |

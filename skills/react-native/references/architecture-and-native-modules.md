@@ -73,19 +73,19 @@ what the module does, not by its age.
 ## Turbo Native Module: the spec is the contract
 
 ```ts
-// specs/NativeDeviceInfo.ts
+// specs/NativeKeepAwake.ts
 import type {TurboModule} from 'react-native';
 import {TurboModuleRegistry} from 'react-native';
 
 export interface Spec extends TurboModule {
   // Synchronous: returns a value on the caller's thread. Keep it this cheap.
-  isLowPowerMode(): boolean;
+  isActive(): boolean;
   // Everything that touches disk, network or real computation is a Promise.
-  getBatteryLevel(): Promise<number>;
-  readDeviceReport(): Promise<string>;
+  activate(tag: string): Promise<void>;
+  readHistory(): Promise<string>;
 }
 
-export default TurboModuleRegistry.getEnforcing<Spec>('NativeDeviceInfo');
+export default TurboModuleRegistry.getEnforcing<Spec>('KeepAwake');
 ```
 
 Rules the file has to satisfy, each because codegen or runtime lookup fails
@@ -234,8 +234,8 @@ during the transition.
 On 0.76–0.81 these flags switched the runtime, and much community material still
 treats the choice as live. From 0.82 the New Architecture is the only runtime;
 the flags no longer select anything, and re-enabling legacy code on iOS requires
-building React Native from source. Treat any advice that hinges on flipping them
-as written for an unsupported release.
+building React Native from source up to 0.88; 0.89 deletes most of that code. Treat
+any advice that hinges on flipping them as written for an unsupported release.
 
 </details>
 

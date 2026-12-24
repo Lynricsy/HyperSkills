@@ -42,8 +42,9 @@ resolves against whichever mounted last.
 
 ## Expo Router
 
-- Routes live in `app/`. Nothing else does: no components, hooks, types or test
-  files there, because every file in `app/` is a route.
+- Routes live in `src/app/` (the template default from SDK 55) or `app/`; use the one
+  the project has. Nothing else goes there: no components, hooks, types or test
+  files, because every file in it is a route.
 - One route must match `/` (it may sit inside a group).
 - `_layout.tsx` defines the navigator for its directory. A layout is always
   native — it cannot be a DOM component.
@@ -89,8 +90,8 @@ resolves against whichever mounted last.
   container clips the scroll indicators and leaves a dead band at the top.
 - When a navigator already applies insets, applying them again in the screen
   doubles the gap. Check what the navigator does before adding padding.
-- The core `SafeAreaView` from `react-native` only ever handled iOS; do not use
-  it for cross-platform inset handling.
+- The core `SafeAreaView` from `react-native` only ever handled iOS and is deprecated;
+  replace it when you touch it.
 
 ## Deep links and universal links
 

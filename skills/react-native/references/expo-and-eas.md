@@ -1,6 +1,6 @@
 # Expo app config, builds and EAS
 
-Verified against: Expo SDK 54–57, EAS CLI 16+.
+Verified against: Expo SDK 54–58, EAS CLI 28.
 
 ## Contents
 
@@ -101,17 +101,17 @@ Five objects, and every delivery question is answered by how they line up:
   native code in a build.
 
 ```text
-installed build (channel: production-v5, runtime: 5.2.1, platform: ios)
-  -> production-v5 channel
+installed build (channel: beta, runtime: 2.0.0, platform: android)
+  -> beta channel
   -> whichever branch that channel currently points at
-  -> newest update for runtime 5.2.1 and ios
+  -> newest update for runtime 2.0.0 and android
 ```
 
 A build receives an update only when the platform and runtime version match
 **and** its embedded channel points at the branch holding that update. Channels
 and branches often share a name and are still different objects: publishing to a
-branch called `production` does nothing for builds whose channel is
-`production-v5` unless that channel maps to it. `eas channel:edit` remaps the
+branch does nothing for builds whose channel points at another one, whatever the
+names suggest. `eas channel:edit` remaps the
 channel server-side for every build on it; it cannot change the channel baked
 into one installation.
 
@@ -138,9 +138,8 @@ npx eas-cli@latest update \
 
 - Publish against the **channel** the target builds embed, or against a branch
   you have confirmed that channel points at.
-- Newer SDKs require an environment for publishing, and the environment decides
-  which variables the exported bundle receives — choose it deliberately rather
-  than accepting a default.
+- `--environment` is required from SDK 55. It decides which variables the exported
+  bundle receives, so choose it deliberately.
 - Validate on a preview or staging channel first, then promote the tested
   artifact. A production publish changes what installed users run: it needs
   explicit approval, and the current Git branch is not approval.

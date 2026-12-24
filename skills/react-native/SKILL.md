@@ -4,7 +4,7 @@ description: "Develops React Native and Expo mobile apps, navigation and native 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.22"
   category: platform
 ---
 
@@ -92,9 +92,10 @@ measurable regression.
     axis is `column` — none of the web defaults carry over.
 15. Take safe-area insets from `react-native-safe-area-context` or the
     navigator, never from a hardcoded top or bottom padding. Notch, status bar
-    and home-indicator sizes differ per device.
+    and home-indicator sizes differ per device. The core `SafeAreaView` is deprecated.
 16. Animate `transform` and `opacity` in a Reanimated worklet. Animating width,
-    height, margin or padding re-runs layout on every frame. On Expo SDK 54+ /
+    height, margin or padding re-runs layout on every frame, also on 0.89+ where
+    `Animated` accepts them with `useNativeDriver: true`. On Expo SDK 54+ /
     Reanimated 4, `react-native-worklets` must be installed.
 17. Read layout with `onLayout` (or a synchronous layout effect) rather than an
     imperative `measure()` callback — `measure()` results can land after the
@@ -162,6 +163,27 @@ node -p "require('./package.json').packageManager ?? 'unknown'"
 - [ ] **Gate — MEASURED:** the report carries a before and after value from the
       same measurement, and every claim that something is faster points at one.
 
+### migrate-legacy-module
+
+For an existing `NativeModules` module. The user needs the decision as much as the code,
+so the answer covers every point below, not only the spec file.
+
+- [ ] Open the answer with the decision, before any code: the New Architecture has been
+      the only runtime since 0.82 (rule 2), the untouched module still works through the
+      interop layer (rule 3), so this fixes no crash. It buys codegen type safety and
+      lazy loading.
+- [ ] Write the spec with the `Native` prefix, keeping the registered native name (rule 4).
+- [ ] Give each method a verdict: synchronous only if it is trivial, `Promise` for
+      everything else. Name the synchronous ones and say not to call them while
+      rendering (rule 7).
+- [ ] State the lookup choice and the reason: `getEnforcing` throws when the module is
+      missing, `get` returns `null` and obliges a fallback (rule 6).
+- [ ] Add `codegenConfig` (rule 5) and name the commands that run codegen on **both**
+      platforms: `pod install` (or `npx react-native spm update` for a SwiftPM app) and
+      `./gradlew generateCodegenArtifactsFromSchema` or an Android build.
+- [ ] Keep one JavaScript wrapper with the old public API so call sites do not change.
+- [ ] **Gate — CODEGEN CLEAN:** as in `add-native-capability`.
+
 ### add-native-capability
 
 - [ ] Check whether an existing library already covers it (`npx expo install`
@@ -198,10 +220,13 @@ node -p "require('./package.json').packageManager ?? 'unknown'"
 - [ ] Walk the version floors in `references/upgrading.md` for every release you
       cross: they gate Node version, engine, TypeScript surface and removed
       APIs, and skipping one produces a build that fails for a reason nothing in
-      the diff explains.
+      the diff explains. For each floor that hits the project, give the fix and the
+      documented opt-out with its cost (for example Hermes V1, legacy deep imports),
+      or say that there is none.
 - [ ] Triage dependencies in one pass — native libraries first, since they are
       what actually blocks a bump — then apply `package.json` changes and run
-      exactly one install with the repo's own package manager.
+      exactly one install with the repo's own package manager. When you go up in
+      several version steps, that is one install per step, never one per package.
 - [ ] Sync native deps (`pod install` for CocoaPods or `npx react-native spm update`
       for SwiftPM) and update the Gradle wrapper to the target template version.
 - [ ] For an Expo project, apply the Expo SDK layer too (`npx expo install
@@ -209,7 +234,9 @@ node -p "require('./package.json').packageManager ?? 'unknown'"
       leaves the SDK packages mismatched.
 - [ ] **Gate — BOTH PLATFORMS GREEN:** an iOS build and an Android build both
       succeed, typecheck and lint pass, and the app launches past its first
-      screen on a device or simulator. A green typecheck is not an upgrade.
+      screen on a device or simulator. A green typecheck is not an upgrade. End a
+      written plan with these commands spelled out for the repo: the install, the
+      native sync, the iOS build, the Android build, typecheck and lint.
 
 ### ship-update
 
@@ -283,18 +310,18 @@ For `review` and any other report on existing code, group findings by file,
 ordered by severity, with no preamble:
 
 ```
-Stack: react-native 0.87.1, expo 54.0.0, @shopify/flash-list 2.3.2
+Stack: react-native 0.88.0, expo 58.1.4
 
-src/screens/FeedScreen.tsx
-  L14 blocking - ScrollView + rows.map() over a 2000-item feed mounts every row
-       before the first frame. Use FlashList with data/renderItem/keyExtractor.
-  L37 important - `new Intl.DateTimeFormat(...)` is constructed inside the row
-       render; hoist it to module scope.
-       before: const formatter = new Intl.DateTimeFormat('en-US', {...});
-       after:  // module scope, created once
-  L18 minor - key={index} breaks recycling on reorder; use row.id.
+src/screens/PlayerScreen.tsx
+  L22 blocking - `{lyrics.length && <Lyrics />}` leaves a bare 0 under a View when there
+       are no lyrics, and text outside <Text> throws.
+       before: {lyrics.length && <Lyrics lines={lyrics} />}
+       after:  {lyrics.length > 0 ? <Lyrics lines={lyrics} /> : null}
+  L47 important - the AppState subscription is never removed, so every visit adds a
+       listener; return `() => subscription.remove()` from the effect.
+  L12 minor - legacyTheme is never read; delete it.
 
-src/native/DeviceInfo.ts
+src/native/KeepAwake.ts
   ✓ pass
 ```
 
