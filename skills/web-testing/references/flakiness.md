@@ -1,6 +1,6 @@
 # Flakiness
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -59,7 +59,7 @@ Playwright's default (`fullyParallel: false`) runs *files* in parallel and *test
 serially in one worker, in declaration order. So a module-level variable written by one test and
 read by the next works — as a scheduling accident.
 
-Verified. A file where test A writes `token` and test B reads it, plus a genuinely racy test C:
+Verified. A file where test A writes a variable and test B reads it, plus a genuinely racy test C:
 
 ```
 $ npx playwright test flaky.spec.ts --reporter=line
@@ -77,8 +77,8 @@ on `fullyParallel` (usually so that sharding splits by test rather than by file)
 every latent coupling at once. The coupling patterns to grep for:
 
 - module-level `let` written by one test and read by another;
-- `beforeAll` that logs in, stores a token, and closes its page;
-- ordinal test titles (`01 - adds an item`, `02 - cart shows the item added by 01`);
+- `beforeAll` that leaves a value behind for the tests to read;
+- test titles that number the steps of one story (`step 2: rename the album made in step 1`);
 - a fixed record id, email or slug that two tests both write;
 - an assertion on a count or a total that only holds if no other test has touched the data.
 
@@ -102,14 +102,14 @@ $ npx playwright test -g "genuinely racy" --repeat-each=8 --retries=3 --fail-on-
 with-flag exit=1
 ```
 
-A run with a non-zero flaky count exits **0**. So "CI has been green for weeks" is compatible with
+A run with a non-zero flaky count exits **0**. So an unbroken green history is compatible with
 a third of the suite being racy, and nobody finds out until a flake's probability drifts past the
 retry budget. `--fail-on-flaky-tests` (or `failOnFlakyTests: true`) makes the flaky count fail the
 job, which is the only way the number becomes visible.
 
 Two further consequences:
 
-- `retries: 3` outside a quarantine project is an admission that 2 was not enough, which means the
+- Going past 2 retries outside a quarantine project is an admission that 2 was not enough, so the
   failure rate is high enough to be a bug. Fix it or quarantine it.
 - Surface the count even if you are not yet ready to fail on it:
 
@@ -125,19 +125,20 @@ test.afterEach(async ({}, testInfo) => {
 
 `workers: 1` is the reflex fix and the wrong one. It does not remove the coupling; it arranges for
 the coupling not to be observed, while multiplying CI wall time by the worker count. It also
-contradicts everything else a suite needs — per-worker accounts, sharding, `workerInfo.workerIndex`
-— all of which presuppose more than one worker.
+contradicts everything else a suite needs — per-worker accounts, sharding — all of which presuppose
+more than one worker.
 
 The ladder, narrowest first:
 
 1. **Make the test self-sufficient.** Create its data, act, assert, clean up. This removes the
    problem rather than scheduling around it.
-2. **Per-worker resources.** A worker-scoped fixture keyed on `workerInfo.workerIndex` gives each
-   worker its own account, tenant or record namespace.
+2. **Per-worker resources.** A worker-scoped fixture keyed on `workerInfo.parallelIndex` gives each
+   worker its own account, tenant or record namespace. `workerIndex` grows each time a worker is
+   replaced after a failure, so a fixed pool keyed on it runs dry.
 3. **`{ lock: 'name' }`** (Playwright 1.63+) for a genuinely shared resource that cannot be
    partitioned. Only tests naming the same lock queue; everything else stays parallel.
 4. **A single-worker project** for a small set of tests whose writes are globally visible —
-   organisation settings, feature flags, tax rules. `projects: [{ name: 'admin', workers: 1, ... }]`.
+   opening hours, a site banner, a rate limit. `projects: [{ name: 'librarian', workers: 1, ... }]`.
 5. **`test.describe.configure({ mode: 'serial' })`** when a file genuinely models a sequence of
    steps and a failure should skip the rest. Note the tension: a serial block *is* an ordering
    dependency, so prefer 3 or 4 when the real reason is contention rather than sequence.
@@ -173,8 +174,8 @@ Running 4 tests using 4 workers
 ```
 
 Locks are named and cross-file: tests in different files and different projects that declare the
-same lock name never run concurrently. That makes it the right tool for "these six tests fight over
-one staging tenant" without touching the other 174.
+same lock name never run concurrently. That makes it the right tool for "a few tests fight over one
+staging printer" without touching the rest of the suite.
 
 ## Timing flakes inside one test
 
@@ -185,7 +186,8 @@ Almost all of them are one of:
 - a navigation-triggering click followed immediately by an assertion on the new page — assert
   `toHaveURL` first, or assert on an element that only exists after the navigation;
 - an event waiter created after the action that triggers it;
-- a dialog handler registered after the click that opens the dialog;
+- a dialog handler registered after the click that opens the dialog (with no listener Playwright
+  dismisses the dialog, so a `confirm` silently answers "Cancel");
 - an animation moving the target, so a click lands on the previous position. `stable` covers the
   common case; for CSS that animates indefinitely, `page.emulateMedia({ reducedMotion: 'reduce' })`
   if the app honours it, and `toHaveScreenshot(..., { animations: 'disabled' })` for screenshots.

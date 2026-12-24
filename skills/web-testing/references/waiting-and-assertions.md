@@ -1,6 +1,6 @@
 # Waiting and assertions
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -53,16 +53,16 @@ such as network events, selectors becoming visible and others instead.`
 The same argument rules out the hand-rolled version, which appears in almost every legacy suite:
 
 ```ts
-let ok = false;
-for (let i = 0; i < 10; i++) {
-  if (await page.locator('div.confirmation').isVisible()) { ok = true; break; }
-  await page.waitForTimeout(1000);
+const deadline = Date.now() + 20_000;
+while ((await page.getByTestId('import-state').textContent()) !== 'Done') {
+  if (Date.now() > deadline) throw new Error('import never finished');
+  await page.waitForTimeout(500);
 }
-expect(ok).toBeTruthy();   // report says "expected true, received false" and nothing else
 ```
 
 That is a reimplementation of the retry loop `expect` already runs, with a worse failure message.
-One line replaces it: `await expect(page.getByRole('status')).toBeVisible({ timeout: 10_000 })`.
+One line replaces it:
+`await expect(page.getByTestId('import-state')).toHaveText('Done', { timeout: 20_000 })`.
 
 ## Actionability: what each action already waits for
 
@@ -105,9 +105,9 @@ set from a mount effect on the root) and assert it after navigation, or make the
 assertion the positive result of the action so a lost click fails with a readable message:
 
 ```ts
-await page.goto('/checkout');
+await page.goto('/newsletter');
 await expect(page.locator('body')).toHaveAttribute('data-hydrated', 'true');
-await page.getByRole('button', { name: 'Apply coupon' }).click();
+await page.getByRole('button', { name: 'Subscribe' }).click();
 ```
 
 ## Web-first assertions retry; awaited values do not
@@ -164,27 +164,27 @@ loading state. None of them say anything about client-rendered content.
 Four shapes recur, and all four report success regardless of the application's behaviour:
 
 ```ts
-// 1. conditional assertion — if the banner never renders, nothing is checked
-if (await banner.isVisible()) {
-  expect(await banner.textContent()).toContain('10%');
+// 1. conditional assertion — if the map never renders, nothing is checked
+if (await map.isVisible()) {
+  await expect(map.getByRole('img')).toHaveCount(3);
 }
 
-// 2. existence guard — if the row never renders, the test passes
-const first = await page.$('#orders > div:first-child');
-if (first) { expect(await first.textContent()).not.toBe(''); }
+// 2. existence guard — if the avatar never renders, the test passes
+const avatar = await page.$('header img');
+if (avatar) { expect(await avatar.getAttribute('alt')).toBe('Ada'); }
 
 // 3. try/catch around an assertion — swallows the only signal the test produces
-try { await expect(total).toHaveText('$42.00'); } catch { /* flaky sometimes */ }
+try { await expect(unread).toHaveText('7'); } catch { /* flaky sometimes */ }
 
 // 4. asserting a flag the test computed itself
-expect(ok).toBeTruthy();
+expect(sawUpdate).toBeTruthy();
 ```
 
-Shape 1 usually comes from a real ambiguity: the app shows either a banner or a toast. Express the
-ambiguity in the locator, so the assertion still fails when neither appears:
+Shape 1 usually comes from a real ambiguity: a search shows either a result table or an empty state.
+Express the ambiguity in the locator, so the assertion still fails when neither appears:
 
 ```ts
-await expect(banner.or(toast)).toContainText('10%');
+await expect(results.or(emptyState)).toBeVisible();
 ```
 
 Shape 2 is a handle plus a null check — replace both with `expect(locator).toHaveCount(1)` and then
@@ -217,9 +217,9 @@ and it fails with a readable diff.
 ```ts
 await expect(page.getByRole('navigation')).toMatchAriaSnapshot(`
   - navigation:
-    - link "Dashboard"
-    - link "Orders"
-    - button "Submit"
+    - link "Catalogue"
+    - link "My loans"
+    - button "Sign out"
 `);
 ```
 
@@ -239,7 +239,7 @@ for state that is not in the DOM — an API read, a database row, a queue depth:
 
 ```ts
 await expect.poll(
-  async () => (await request.get('/api/orders/42')).status(),
+  async () => (await request.get('/api/exports/42')).status(),
   { intervals: [500, 1000, 2000], timeout: 15_000 }
 ).toBe(200);
 ```
@@ -251,7 +251,7 @@ a composite condition:
 await expect(async () => {
   const rows = page.getByRole('row');
   await expect(rows).toHaveCount(5);
-  await expect(rows.first()).toContainText('Widget');
+  await expect(rows.first()).toContainText('Moby-Dick');
 }).toPass({ timeout: 15_000 });
 ```
 
@@ -264,9 +264,9 @@ a retry loop around a retry loop and makes the timeout arithmetic opaque.
 only the first:
 
 ```ts
-await expect.soft(page.getByTestId('subtotal')).toHaveText('$40.00');
-await expect.soft(page.getByTestId('tax')).toHaveText('$2.00');
-await expect.soft(page.getByTestId('total')).toHaveText('$42.00');
+await expect.soft(page.getByTestId('author')).toHaveText('Herman Melville');
+await expect.soft(page.getByTestId('pages')).toHaveText('635');
+await expect.soft(page.getByTestId('language')).toHaveText('English');
 expect(test.info().errors).toHaveLength(0);   // or bail before an expensive step
 ```
 
@@ -286,9 +286,8 @@ already proven wrong and produce a second, confusing failure.
 | `webServer.timeout` | 60 000 ms | Raise for a slow build step, not for a slow app |
 
 The reason to leave action timeouts unset is that they control *how long a failure takes to
-surface*, not whether it occurs. A config with `actionTimeout: 90_000`, `navigationTimeout:
-120_000`, `expect.timeout: 60_000` and `timeout: 180_000` has not fixed a single race; it has
-multiplied the cost of every failure and made the suite's wall time a function of its bugs.
+surface*, not whether it occurs. Raising them all has not fixed a single race; it has multiplied the
+cost of every failure and made the suite's wall time a function of its bugs.
 
 Where a *specific* step is legitimately slow — a report generation, a video transcode — put the
 timeout on that assertion (`{ timeout: 60_000 }`) and leave the globals alone. That way the
@@ -308,15 +307,17 @@ Response, request, popup and download waiters must be created before the action 
 them, or the event fires into a void:
 
 ```ts
-const responsePromise = page.waitForResponse(r => r.url().includes('/api/promo') && r.ok());
-await page.getByRole('button', { name: 'Apply' }).click();
+const responsePromise = page.waitForResponse(r => r.url().includes('/renew') && r.ok());
+await page.getByRole('button', { name: 'Renew' }).click();
 const response = await responsePromise;
 ```
 
 The same ordering applies to `page.route` and `page.on('dialog')`. Verified: a route registered
 after `goto` misses the request the page issued during load, and the page falls into its error
-branch. Dialog handlers registered after the click that opens the dialog never run, and the action
-hangs until the test times out.
+branch. A dialog handler registered after the click that opens the dialog never runs either, and
+nothing hangs to warn you: with no listener Playwright dismisses the dialog, so the click returns and
+`confirm()` answers `false` [verified]. The hang comes from the opposite mistake, a registered
+listener that neither accepts nor dismisses.
 
 ## The rewrite table
 

@@ -1,6 +1,6 @@
 # Authentication state
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -20,9 +20,9 @@ Verified against: Playwright 1.63.0.
 ## The cost being removed
 
 A `beforeEach` that drives the login form runs the slowest, least interesting part of the
-application once per test. On a 180-test suite that is 180 form submissions, 180 round trips and
-180 chances for the login page to be the thing that failed. It also makes every test's failure
-ambiguous: a blank dashboard could be the feature under test or the login that did not settle.
+application once per test: as many form submissions and round trips as there are tests, and as many
+chances for the login page to be the thing that failed. It also makes every test's failure
+ambiguous: an empty page could be the feature under test or the login that did not settle.
 
 The replacement is to perform the login once per run, capture the browser's authenticated state to
 disk, and have every test start from it.
@@ -41,10 +41,15 @@ Verified by capturing a page that sets `localStorage.session = 'abc123'`:
 }
 ```
 
-Two top-level keys, and nothing else: `cookies` (each with name, value, domain, path, expires,
-httpOnly, secure, sameSite) and `origins` (per-origin localStorage). `HttpOnly` cookies are
+By default, two top-level keys and nothing else: `cookies` (each with name, value, domain, path,
+expires, httpOnly, secure, sameSite) and `origins` (per-origin localStorage). `HttpOnly` cookies are
 included — the file is written by the browser context, not by page script, so an `HttpOnly`
 session cookie round-trips correctly.
+
+IndexedDB is left out unless you ask: `storageState({ path, indexedDB: true })` adds it to the
+`origins` entry and restores it into later contexts [verified]. Apps that keep the token there
+(Firebase Authentication is the common one) look signed out without that flag. `opfs: true`
+(Playwright 1.63+) does the same for the origin private file system. `sessionStorage` has no flag.
 
 Verified on a page that writes only `sessionStorage`:
 
@@ -66,12 +71,12 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   fullyParallel: true,
-  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:3000' },
+  use: { baseURL: process.env.BASE_URL ?? 'http://localhost:4173' },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/viewer.json' },
+      use: { ...devices['Desktop Chrome'], storageState: 'playwright/.auth/reader.json' },
       dependencies: ['setup'],
     },
   ],
@@ -82,15 +87,15 @@ export default defineConfig({
 // tests/auth.setup.ts
 import { test as setup, expect } from '@playwright/test';
 
-const file = 'playwright/.auth/viewer.json';
+const file = 'playwright/.auth/reader.json';
 
-setup('authenticate as viewer', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(process.env.VIEWER_EMAIL!);
-  await page.getByLabel('Password').fill(process.env.VIEWER_PASSWORD!);
+setup('authenticate as reader', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Library card').fill(process.env.READER_CARD!);
+  await page.getByLabel('PIN').fill(process.env.READER_PIN!);
   await page.getByRole('button', { name: 'Sign in' }).click();
   // Assert the post-login state before saving, or a failed login is saved as "success".
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My loans' })).toBeVisible();
   await page.context().storageState({ path: file });
 });
 ```
@@ -106,11 +111,11 @@ Verified run:
 Three dependency semantics worth knowing: projects with no dependencies run first; a dependent
 project starts only after its dependency **completes successfully**; and if the dependency fails,
 every dependent project is *skipped* rather than failed — which is why the report suddenly shows
-zero tests rather than 180 failures when the login breaks. While iterating on one spec, `--no-deps`
+zero tests rather than a wall of failures when the login breaks. While iterating on one spec, `--no-deps`
 skips setup and reuses whatever state file is already on disk.
 
 The assertion before `storageState()` is the part most often omitted. Without it, a login that
-silently failed still writes a file, and the next 180 tests fail with unrelated messages.
+silently failed still writes a file, and every later test fails with an unrelated message.
 
 ## Why not `globalSetup`
 
@@ -131,24 +136,22 @@ The division of labour:
 ## One session per role
 
 Sharing a single administrator account across a suite makes most of the suite unable to test what
-it claims. A test authenticated as an administrator cannot prove that a viewer is denied anything,
-and a viewer-scoped dashboard assertion passes trivially when the session has every permission.
+it claims. A test signed in with every permission cannot prove that a restricted role is denied
+anything, and an assertion about what the restricted role may see passes trivially.
 
 ```ts
 projects: [
   { name: 'setup', testMatch: /.*\.setup\.ts/ },
-  { name: 'viewer', testMatch: /viewer\/.*\.spec\.ts/,
-    use: { storageState: 'playwright/.auth/viewer.json' }, dependencies: ['setup'] },
-  { name: 'editor', testMatch: /editor\/.*\.spec\.ts/,
-    use: { storageState: 'playwright/.auth/editor.json' }, dependencies: ['setup'] },
-  { name: 'admin',  testMatch: /admin\/.*\.spec\.ts/, workers: 1,
-    use: { storageState: 'playwright/.auth/admin.json' }, dependencies: ['setup'] },
+  { name: 'reader', testMatch: /reader\/.*\.spec\.ts/,
+    use: { storageState: 'playwright/.auth/reader.json' }, dependencies: ['setup'] },
+  { name: 'librarian', testMatch: /librarian\/.*\.spec\.ts/, workers: 1,
+    use: { storageState: 'playwright/.auth/librarian.json' }, dependencies: ['setup'] },
 ]
 ```
 
-One setup file per role, or one file that loops the roles. The `admin` project above carries
-`workers: 1` because its tests change organisation-wide settings that every other test can observe
-— that is a scoped serialization, not a suite-wide one. `{ lock: 'org-settings' }` (Playwright
+One setup file per role, or one file that loops the roles. The `librarian` project above carries
+`workers: 1` because its tests change the opening hours that every other test can observe
+— that is a scoped serialization, not a suite-wide one. `{ lock: 'opening-hours' }` (Playwright
 1.63+) is the narrower alternative when only a few tests contend.
 
 For a test that genuinely needs a signed-in state no shared file can provide — a brand-new user, a
@@ -170,16 +173,18 @@ export const test = base.extend<{ freshUser: Page }>({
 ## Per-worker sessions when tests mutate the user
 
 A single state file shared by every worker is fine while all tests only read. As soon as a test
-changes something on the account — a preference, a draft, a cart — parallel workers are editing one
+changes something on the account — a preference, a draft, a hold — parallel workers are editing one
 user and failing each other. Key the state file on the worker:
 
 ```ts
 export const test = base.extend<{}, { workerStorageState: string }>({
   storageState: ({ workerStorageState }, use) => use(workerStorageState),
   workerStorageState: [async ({ browser }, use, workerInfo) => {
-    const file = `playwright/.auth/user-${workerInfo.workerIndex}.json`;
+    const slot = workerInfo.parallelIndex;                 // 0 .. workers-1, reused after a restart
+    // outputDir is wiped at the start of every run, so a state file never outlives its session
+    const file = path.join(workerInfo.project.outputDir, `.auth/user-${slot}.json`);
     if (!fs.existsSync(file)) {
-      const account = await claimAccount(workerInfo.workerIndex);   // or create via API
+      const account = await claimAccount(slot);            // or create via API
       const context = await browser.newContext({ storageState: undefined });
       await signIn(await context.newPage(), account);
       await context.storageState({ path: file });
@@ -190,15 +195,17 @@ export const test = base.extend<{}, { workerStorageState: string }>({
 });
 ```
 
-`workerInfo.workerIndex` is stable for the life of a worker, so the account pool can be as small as
-the worker count. `testInfo.parallelIndex` is the equivalent when the fixture is test-scoped.
+Key on `parallelIndex`, not `workerIndex`. Playwright replaces the worker process after every failed
+test, and the replacement gets a new `workerIndex` but the same `parallelIndex`: with one worker,
+two failures in a row gave `workerIndex` 0, 1, 2 while `parallelIndex` stayed 0 [verified]. Only
+`parallelIndex` is therefore safe for picking from a fixed set. `testInfo.parallelIndex` is the same
+number inside a test.
 
 ## sessionStorage and anything else the state file omits
 
 Because `sessionStorage` is not serialised, any application that keeps state there will behave as
-though nothing was restored. The concrete symptom: a suite whose `storageState` restores the login
-cookie correctly, but every page under a section still bounces to a picker because the selected
-tenant, warehouse or workspace lived in `sessionStorage`.
+though nothing was restored. The symptom is a half-restored session: the login cookie works, while
+every page that reads the missing key behaves as on a first visit.
 
 Seed it explicitly. `addInitScript` runs before any page script on every navigation in the context,
 which is the only reliable moment:
@@ -207,36 +214,36 @@ which is the only reliable moment:
 export const test = base.extend({
   page: async ({ page }, use) => {
     await page.addInitScript(() => {
-      sessionStorage.setItem('shop.warehouse', JSON.stringify({ id: 'wh-1' }));
+      sessionStorage.setItem('kiosk.layout', JSON.stringify({ columns: 2 }));
     });
     await use(page);
   },
 });
 ```
 
-The same technique covers IndexedDB and any in-memory store the app hydrates on boot. Do not
-attempt it with `page.evaluate` after `goto` — by then the app has already read the empty value and
-redirected.
+The same technique covers any in-memory store the app hydrates on boot. For IndexedDB use
+`storageState({ indexedDB: true })` instead: its API is asynchronous, so an init script cannot finish
+seeding before the app reads. Do not attempt either with `page.evaluate` after `goto` — by then the
+app has already read the empty value and redirected.
 
 ## Second factors
 
 Disabling 2FA on the test account is the tempting fix and the wrong one: the suite then never
-exercises the code path every real user goes through, and it breaks in one step the day the policy
-becomes mandatory.
+exercises the code path every real user goes through, and the environment keeps an account that is
+weaker than any real one.
 
 Generate the code instead. The setup project has exactly one place that needs it:
 
 ```ts
 import { TOTP } from 'otpauth';   // any standard TOTP implementation
 
-const secret = (await request.get('/api/test/totp-secret')).json();
-const code = new TOTP({ secret: secret.value }).generate();
-await page.getByLabel('Authentication code').fill(code);
+const totp = new TOTP({ secret: process.env.LIBRARIAN_TOTP_SECRET! });   // base32 secret
+await page.getByLabel('One-time code').fill(totp.generate());
 ```
 
-Two constraints: the seeded secret must come from a test-only endpoint or fixture that does not
-exist in production, and the generated code is time-bound, so generate it immediately before
-filling rather than at the top of the setup file.
+Two constraints: the secret must belong to a test account and come from a secret store or a test-only
+source that does not exist in production, and the generated code is time-bound, so generate it
+immediately before filling rather than at the top of the setup file.
 
 Where the second factor is genuinely un-automatable (hardware key, SMS to a real number), the
 honest answer is that the login step cannot be covered end to end. Test it manually, mint the
@@ -246,28 +253,30 @@ configuration to suit the suite.
 ## Skipping the UI entirely
 
 For everything except the login test itself, the fastest correct path is often not the form at all:
-call the session endpoint through Playwright's `request` fixture and write the resulting cookies
-into the context.
+call the session endpoint through Playwright's `request` fixture and save that request context's own
+cookies.
 
 ```ts
-setup('authenticate via api', async ({ request, context }) => {
-  const res = await request.post('/api/session', {
-    data: { email: process.env.VIEWER_EMAIL, password: process.env.VIEWER_PASSWORD },
+setup('authenticate via api', async ({ request }) => {
+  const res = await request.post('/api/kiosk/sign-in', {
+    data: { card: process.env.READER_CARD, pin: process.env.READER_PIN },
   });
-  expect(res.ok()).toBeTruthy();
-  await context.storageState({ path: 'playwright/.auth/viewer.json' });
+  await expect(res).toBeOK();
+  await request.storageState({ path: 'playwright/.auth/reader.json' });   // not context.storageState
 });
 ```
 
-`request` shares the context's cookie jar, so a `Set-Cookie` from the API lands in the state file.
+The `request` fixture is isolated from the browser context. After a login through it,
+`context.storageState()` held 0 cookies and `request.storageState()` held 1 [verified], so saving the
+context writes an empty, signed-out file. When a test needs one cookie jar for both, call
+`page.request` or `context.request`, which share the browser context's cookies in both directions.
 This is appropriate precisely because there is one other test — the login spec — whose job is to
 prove the form works. Keep that test, and let nothing else depend on it.
 
 ## Expiry and regeneration
 
-A saved state is only valid as long as its cookies are. A 12-hour session cookie means the state
-file is per-run, not per-day, and a stale file produces a suite-wide failure that looks like an
-application bug.
+A saved state is only valid as long as its cookies are. Treat the state file as per-run whatever the
+cookie's lifetime: a stale file produces a suite-wide failure that looks like an application bug.
 
 - Regenerate in the setup project on every run; do not cache the file between CI jobs.
 - Add `playwright/.auth/` to `.gitignore`. The file is a live credential.
@@ -294,10 +303,10 @@ flag in review:
 
 - [ ] Login happens once per run in a setup project, not in `beforeEach`.
 - [ ] The setup asserts a post-login state before calling `storageState()`.
-- [ ] Each role has its own state file and project; nothing runs as admin by accident.
+- [ ] Each role has its own state file and project; nothing runs with every permission by accident.
 - [ ] Tests that mutate the account use per-worker state or a per-test fresh user.
 - [ ] Anything the app keeps in `sessionStorage` is seeded with `addInitScript`.
-- [ ] A mandatory second factor is generated, not disabled.
+- [ ] A second factor is generated, not disabled.
 - [ ] `playwright/.auth/` is gitignored, regenerated per run, never an artifact.
 - [ ] No credential literal in any spec, config or workflow file.
 

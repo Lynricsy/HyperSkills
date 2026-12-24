@@ -1,6 +1,6 @@
 # Artifacts and debugging
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -96,7 +96,7 @@ whole diagnosis. Attach it in `afterEach` if the reporter in use does not surfac
 
 ## Trace modes
 
-The `--trace` choices in 1.63.0, read from `--help`:
+The `--trace` choices, read from `--help`:
 
 ```
 --trace <mode>   Force tracing mode (choices: "on", "off", "on-first-retry", "on-all-retries",
@@ -221,10 +221,11 @@ Set `PLAYWRIGHT_HTML_OPEN=never`:
 PLAYWRIGHT_HTML_OPEN=never npx playwright test
 ```
 
-The HTML reporter otherwise starts a local server to show the report and does not exit, so a
-non-interactive run hangs rather than failing — the most common way an automated Playwright
-invocation appears to "take forever". `reporter: [['html', { open: 'never' }]]` does the same in
-config; the environment variable is the one that also covers a project's own npm script.
+After a failure the HTML reporter otherwise starts a local server to show the report and does not
+exit. It does so only when stdin is a terminal and `CI` is unset [verified], so an ordinary pipe is
+safe and the hang appears where an automated run is given a pseudo-terminal: an agent's PTY session,
+`script`, `docker run -t`. `reporter: [['html', { open: 'never' }]]` does the same in config; the
+environment variable is the one that also covers a project's own npm script.
 
 `npx playwright show-report` has the same property: it is a server, and it must not be part of an
 automated sequence.
@@ -232,8 +233,8 @@ automated sequence.
 ## Narrowing the run while iterating
 
 ```bash
-npx playwright test tests/checkout.spec.ts:42    # one test by line
-npx playwright test -g "applies a promo code"    # by title
+npx playwright test tests/search.spec.ts:42      # one test by line
+npx playwright test -g "filters by language"     # by title
 npx playwright test --project=chromium           # one project
 npx playwright test --last-failed                # only the previous failures
 npx playwright test --only-changed=origin/main   # only specs changed vs a ref

@@ -1,6 +1,6 @@
 # Locators
 
-Verified against: Playwright 1.63.0 (Chromium 153).
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -28,8 +28,8 @@ Stop at the first that works:
 5. `getByTestId(id)` — a deliberate contract, see below.
 
 The argument for this order is not style. A CSS descendant chain such as
-`#product-list > li:nth-child(3) > div.card > button` encodes the DOM shape at the moment the test
-was written: wrap the card in one more `div`, or reorder the list, and the test breaks while the
+`main > section:nth-of-type(2) .toolbar > span > a` encodes the DOM shape at the moment the test
+was written: wrap the toolbar in one more `div`, or reorder the sections, and the test breaks while the
 product still works. A role-based locator encodes what the user perceives, so it breaks exactly
 when the user-visible contract breaks.
 
@@ -37,24 +37,26 @@ when the user-visible contract breaks.
 and `disabled`, which is usually enough to avoid falling down the list:
 
 ```ts
-page.getByRole('heading', { level: 2, name: 'Order summary' })
-page.getByRole('checkbox', { name: 'Ship to billing address', checked: false })
+page.getByRole('heading', { level: 2, name: 'Upcoming loans' })
+page.getByRole('checkbox', { name: 'Email me a reminder', checked: false })
 page.getByRole('button', { name: /^Save$/ })   // regexp when the name has decoration
 ```
 
 ## Accessible names are computed, not read off an attribute
 
-The name that `getByRole` matches comes from the accessible-name computation: `aria-label`, then
-`aria-labelledby`, then a `<label>`, then the element's text content, then `title`, then `alt` on
-an image inside it. Three consequences that produce confusing misses:
+The name that `getByRole` matches comes from the accessible-name computation: `aria-labelledby`, then
+`aria-label`, then a `<label>` (or an image's own `alt`), then the element's content including the
+`alt` of images inside it, then `title`. Three consequences that produce confusing misses:
 
 - An icon-only button with no `aria-label` has no accessible name, so
   `getByRole('button', { name: 'Delete' })` cannot find it even though the tooltip says Delete.
   That is a real defect; fix the component rather than switching to a CSS class.
 - Whitespace and case are normalised, and matching is substring-and-case-insensitive by default.
   `{ name: 'save' }` matches `Save changes`. Pass `exact: true` or a regexp when that is too loose.
-- Text inserted by CSS `::before`/`::after` is not in the accessibility tree, so a label that is
-  visually present can be invisible to a role locator.
+- Text inserted by CSS `::before`/`::after` is part of the name: a button showing `Text` with
+  `::before { content: "Generated " }` is named `Generated Text` [verified]. An exact match on the
+  text in the markup then fails although the source looks right; read the name from
+  `ariaSnapshot()`.
 
 ## Strict mode
 
@@ -84,19 +86,19 @@ identical skeleton placeholders, for instance.
 Scope to a region rather than lengthening the selector:
 
 ```ts
-const summary = page.getByRole('region', { name: 'Order summary' });
-await expect(summary.getByRole('button', { name: 'Submit' })).toBeEnabled();
+const filters = page.getByRole('region', { name: 'Filters' });
+await expect(filters.getByRole('button', { name: 'Reset' })).toBeEnabled();
 ```
 
 `filter` narrows by content or by a child:
 
 ```ts
 page.getByRole('listitem')
-    .filter({ hasText: 'Widget A1' })
-    .getByRole('button', { name: 'Remove' })
+    .filter({ hasText: 'Moby-Dick' })
+    .getByRole('button', { name: 'Renew' })
 
 page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Overdue' }) })
-page.getByRole('row').filter({ hasNot: page.getByRole('cell', { name: 'Paid' }) })
+page.getByRole('row').filter({ hasNot: page.getByRole('cell', { name: 'Returned' }) })
 ```
 
 `and` intersects two locators, which is how you express "the button that is also in this state"
@@ -104,8 +106,8 @@ without a CSS attribute selector. `or` expresses a genuine either/or — and it 
 replacement for a conditional assertion, because it still fails when neither appears:
 
 ```ts
-const confirmation = page.getByRole('status').or(page.getByRole('alert'));
-await expect(confirmation).toContainText('10%');
+const outcome = page.getByRole('table', { name: 'Results' }).or(page.getByText('No matches'));
+await expect(outcome).toBeVisible();
 ```
 
 ## `getByTestId` is a contract
@@ -122,7 +124,7 @@ Two rules make it honest:
   passing test. Add the label, then locate by role.
 
 The attribute name is configurable once, in the config, rather than per call:
-`use: { testIdAttribute: 'data-qa' }`.
+`use: { testIdAttribute: 'data-pw' }`.
 
 ## Laziness, re-resolution, and the staleness myth
 
@@ -130,10 +132,10 @@ A locator is a description, not a reference. Nothing is queried when it is const
 runs on every use. So this is correct, and the reload does not invalidate anything:
 
 ```ts
-const total = page.getByTestId('order-total');
-await expect(total).toHaveText('$42.00');
+const unread = page.getByTestId('unread-count');
+await expect(unread).toHaveText('7');
 await page.reload();
-await expect(total).toHaveText('$42.00');   // fine — re-resolved
+await expect(unread).toHaveText('7');   // fine — re-resolved
 ```
 
 The thing that genuinely goes stale is a raw `ElementHandle` from `page.$`, `page.$$` or
@@ -143,8 +145,8 @@ locators and web-first assertions, and there are two independent reasons:
 - **No waiting.** `await page.$('#late:visible')` on an element that appears 1.5 s later returns
   `null` immediately — verified locally. Every handle-based flow therefore needs a wait bolted on
   in front of it, which is where fixed waits come from.
-- **No strictness.** `page.$$('table.cart tbody tr')` returns however many rows had rendered at
-  that instant, so `rows.length` is a sample, not an assertion. `expect(locator).toHaveCount(n)`
+- **No strictness.** `page.$$('.message')` returns however many messages had rendered at that
+  instant, so the array's length is a sample, not an assertion. `expect(locator).toHaveCount(n)`
   retries until the count is right or the timeout expires.
 
 ## `visible()` and the `:visible` pseudo-class
@@ -169,13 +171,15 @@ Closed shadow roots are not reachable, by design.
 Iframes need an explicit hop, and `frameLocator` composes with everything else:
 
 ```ts
-const checkout = page.frameLocator('iframe[title="Secure payment"]');
-await checkout.getByLabel('Card number').fill('4242 4242 4242 4242');
+const player = page.frameLocator('iframe[title="Lecture video"]');
+await player.getByRole('button', { name: 'Play' }).click();
 ```
 
-Two frame-specific traps: a frame that navigates invalidates work in progress inside it, so scope
-the frame locator freshly rather than holding one across a navigation; and a third-party payment
-or captcha frame is exactly the kind of dependency to stub rather than drive.
+Frame locators are as lazy as any other locator: one created before the iframe navigates resolves
+into the new document afterwards [verified], so there is no need to rebuild it. Two frame-specific
+traps: since Playwright 1.64 everything inside an iframe that is itself hidden counts as hidden, so
+reveal the frame the way a user would first; and a third-party payment or captcha frame is exactly
+the kind of dependency to stub rather than drive.
 
 ## Reading the page before writing the locator
 
@@ -201,8 +205,8 @@ roles that the locators will use, while a screenshot carries pixels.
 | Instead of | Use | Why |
 |---|---|---|
 | `page.click('button[type=submit]')` | `page.getByRole('button', { name: 'Submit' }).click()` | The string-selector shorthand encodes markup and skips the role layer |
-| `page.$('.badge')`, `page.$$('tr')` | `page.locator(...)` + `toHaveText` / `toHaveCount` | Handles neither wait nor enforce uniqueness |
-| `div.card > button.primary` | a scoped role locator | Breaks on any refactor that adds a wrapper |
+| `page.$(css)`, `page.$$(css)` | `page.locator(...)` + `toHaveText` / `toHaveCount` | Handles neither wait nor enforce uniqueness |
+| `nav > ul > li > a.active` | a scoped role locator | Breaks on any refactor that adds a wrapper |
 | `locator.first()` on an ambiguous match | `filter` / `and` / a scoped parent | Pins the test to document order |
 | `:visible` inside a selector string | `locator.visible()` (1.63+) | Re-evaluated per use, composes with filters |
 | `getByTestId` because the name is missing | add the accessible name, then `getByRole` | The missing name is the bug |

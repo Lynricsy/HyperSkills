@@ -1,6 +1,6 @@
 # .github/workflows/e2e.yml — extracted for review.
 # Symptoms: the job takes 41 min, occasionally fails with
-# "browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1200/...",
+# "browserType.launch: Executable doesn't exist at /home/runner/.cache/ms-playwright/chromium_headless_shell-1200/...",
 # and when a shard does fail nobody can tell why from the logs.
 name: e2e
 
@@ -19,13 +19,15 @@ jobs:
           node-version: 20
 
       - name: Cache browsers
+        id: browsers
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-browsers
 
       - run: npm ci
-      - run: npx playwright install --with-deps
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps
 
       - name: Start app
         run: npm run start &

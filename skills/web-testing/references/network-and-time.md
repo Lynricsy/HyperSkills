@@ -1,6 +1,6 @@
 # Network interception and time
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -64,8 +64,9 @@ test('route fulfils the api call', async ({ page }) => {
 
 The same ordering rule applies to `page.on('dialog')`, `page.on('download')`,
 `page.waitForResponse` and `page.waitForEvent('popup')`: the handler or promise must be in place
-before the action that triggers the event. A dialog handler registered after the click never runs,
-and the click waits until the test times out because the dialog blocks the page.
+before the action that triggers the event. A dialog handler registered after the click never runs, and
+nothing fails at that point: with no listener Playwright dismisses the dialog, `confirm()` answers
+`false`, and the test goes on as if the user had pressed Cancel [verified].
 
 For routes that must apply to every test, register them in a fixture or in `context.route` rather
 than repeating them:
@@ -84,19 +85,19 @@ export const test = base.extend({
 
 ```ts
 // JSON body — `json` sets the content type for you
-await page.route('**/api/orders', r => r.fulfill({ json: { orders: [] } }));
+await page.route('**/api/loans', r => r.fulfill({ json: { loans: [] } }));
 
 // status only
-await page.route('**/api/orders', r => r.fulfill({ status: 503 }));
+await page.route('**/api/loans', r => r.fulfill({ status: 503 }));
 
 // a network failure rather than an HTTP error
-await page.route('**/api/orders', r => r.abort('failed'));
+await page.route('**/api/loans', r => r.abort('failed'));
 
 // block a whole class of resource to speed a test up
 await page.route(/\.(png|jpe?g|webp|woff2?)$/, r => r.abort());
 
 // conditional: mock one case, let the rest through
-await page.route('**/api/orders/**', async r => {
+await page.route('**/api/loans/**', async r => {
   if (r.request().url().endsWith('/999')) return r.fulfill({ status: 404 });
   return r.fallback();
 });
@@ -115,10 +116,10 @@ Often the useful mock is the real response with one field changed, which keeps t
 payload honest:
 
 ```ts
-await page.route('**/api/cart', async r => {
+await page.route('**/api/weather', async r => {
   const response = await r.fetch();
   const body = await response.json();
-  body.discountPct = 10;
+  body.windKph = 120;
   await r.fulfill({ response, json: body });
 });
 ```
@@ -145,15 +146,15 @@ await page.route('**/api/**', r =>
 Create the promise first, then act:
 
 ```ts
-const promoResponse = page.waitForResponse(
-  r => r.url().includes('/api/promo') && r.request().method() === 'POST');
-await page.getByRole('button', { name: 'Apply' }).click();
-expect((await promoResponse).status()).toBe(200);
+const renewResponse = page.waitForResponse(
+  r => r.url().includes('/api/loans/7/renew') && r.request().method() === 'POST');
+await page.getByRole('button', { name: 'Renew' }).click();
+expect((await renewResponse).status()).toBe(200);
 ```
 
 This is a legitimate wait, unlike `networkidle`: it names the exact request. Even so, prefer
-asserting on the rendered result when one exists — `expect(discountRow).toHaveText('-10%')` proves
-the user sees the discount, while a 200 only proves the server answered. Use the response waiter
+asserting on the rendered result when one exists — `expect(dueDate).toHaveText('28 May')` proves
+the user sees the new date, while a 200 only proves the server answered. Use the response waiter
 when the assertion genuinely concerns the request (an analytics event fired, the right payload was
 sent), or to get at a value the UI does not show.
 
@@ -163,11 +164,11 @@ For an application with many third-party calls, recording once and replaying is 
 writing individual routes:
 
 ```bash
-npx playwright open --save-har=fixtures/checkout.har --save-har-glob='**/api/**' https://app.test
+npx playwright open --save-har=fixtures/catalogue.har --save-har-glob='**/api/**' https://app.test
 ```
 
 ```ts
-await page.routeFromHAR('fixtures/checkout.har', { url: '**/api/**', update: false });
+await page.routeFromHAR('fixtures/catalogue.har', { url: '**/api/**', update: false });
 ```
 
 `update: true` re-records on the next run, which is how the fixture is refreshed. Two caveats: a
@@ -181,15 +182,15 @@ Sometimes the requirement is about the request, not the response — an event wa
 carried the right body, no request was made at all:
 
 ```ts
-const calls: string[] = [];
-await page.route('**/api/tasks/*', async r => {
-  calls.push(`${r.request().method()} ${new URL(r.request().url()).pathname}`);
-  await r.fallback();
+const calls: { method: string; path: string; body: unknown }[] = [];
+page.on('request', r => {
+  const path = new URL(r.url()).pathname;
+  if (path.startsWith('/api/tasks/')) calls.push({ method: r.method(), path, body: r.postDataJSON() });
 });
 
 await page.getByRole('checkbox', { name: 'Write tests' }).check();
-await expect.poll(() => calls).toContain('PATCH /api/tasks/42');
-expect(r.request().postDataJSON()).toEqual({ status: 'completed' });
+await expect.poll(() => calls).toContainEqual(
+  { method: 'PATCH', path: '/api/tasks/42', body: { status: 'completed' } });
 ```
 
 `expect.poll` rather than a bare `expect` on the array, because the request is asynchronous with
@@ -202,14 +203,14 @@ polling interval needs the clock controlled, not tolerated. Playwright installs 
 the page:
 
 ```ts
-await page.clock.install({ time: new Date('2026-03-01T10:00:00Z') });
-await page.goto('/dashboard');
+await page.clock.install({ time: new Date('2026-09-14T07:30:00Z') });
+await page.goto('/today');
 await expect(page.getByTestId('greeting')).toHaveText('Good morning');
 
-await page.clock.fastForward('02:00');          // skip two hours of timers
+await page.clock.fastForward('06:00:00');       // hh:mm:ss; a two-part string is mm:ss [verified]
 await expect(page.getByTestId('greeting')).toHaveText('Good afternoon');
 
-await page.clock.pauseAt(new Date('2026-03-01T23:59:50Z'));
+await page.clock.pauseAt(new Date('2026-09-14T23:59:50Z'));
 await page.clock.runFor(20_000);                // cross midnight deliberately
 ```
 
@@ -247,16 +248,18 @@ Permissions and geolocation are context-level too: `permissions: ['geolocation']
 
 ## The `request` fixture for setup and teardown
 
-`request` is an HTTP client that shares the browser context's cookie jar. It is the fastest way to
-create the data a test needs and to remove it afterwards, and it keeps the UI out of setup:
+`request` is an HTTP client with its own cookie jar. It starts from the project's `storageState`, so a
+signed-in project makes signed-in calls [verified], but cookies it receives later never reach the
+page; use `page.request` or `context.request` when they must. It is the fastest way to create the data
+a test needs and to remove it afterwards, and it keeps the UI out of setup:
 
 ```ts
-export const test = base.extend<{ order: Order }>({
-  order: async ({ request }, use) => {
-    const created = await request.post('/api/test/orders', { data: { lines: 1 } });
-    const order = await created.json();
-    await use(order);
-    await request.delete(`/api/test/orders/${order.id}`);   // runs even if the test failed
+export const test = base.extend<{ loan: Loan }>({
+  loan: async ({ request }, use) => {
+    const created = await request.post('/api/test/loans', { data: { title: 'Moby-Dick' } });
+    const loan = await created.json();
+    await use(loan);
+    await request.delete(`/api/test/loans/${loan.id}`);   // runs even if the test failed
   },
 });
 ```

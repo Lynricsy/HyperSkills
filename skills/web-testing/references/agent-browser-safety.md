@@ -143,9 +143,9 @@ Skipping to step 5 is the single most common reason a generated test does not ru
 
 ## Reporting what was observed
 
-- Say what was actually checked and what was not. "The checkout flow completed and the confirmation
-  appeared" is a claim; "the checkout flow works" is not the same claim.
-- Distinguish observation from inference. A 500 in the network log is an observation; "the tax
+- Say what was actually checked and what was not. "The signup form was submitted and the welcome page
+  appeared" is a claim; "signup works" is not the same claim.
+- Distinguish observation from inference. A 500 in the network log is an observation; "the search
   service is down" is an inference.
 - A page with console errors is a finding even when the flow succeeded. An unhandled rejection
   during a working flow usually means a path that only works because nothing depended on the value.

@@ -38,12 +38,12 @@
     "skills": [
       "web-testing"
     ],
-    "query": "Our Playwright GitHub Actions job is in e2e-ci-workflow.yml. It takes 41 minutes, sometimes dies with \"browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1200\", and when one shard fails the report is useless. Fix the workflow.",
+    "query": "Our Playwright GitHub Actions job is in e2e-ci-workflow.yml. It takes 41 minutes, sometimes dies with \"browserType.launch: Executable doesn't exist at /home/runner/.cache/ms-playwright/chromium_headless_shell-1200\", and when one shard fails the report is useless. Fix the workflow.",
     "files": [
       "evals/files/e2e-ci-workflow.yml"
     ],
     "expected_behavior": [
-      "Diagnoses the 'Executable doesn't exist' error as a browser/library version mismatch caused by the cache key `playwright-browsers` having no version component: the cache restores browser binaries built for an older `@playwright/test`, and `npx playwright install` then treats the cache as a hit; fixes it by putting the resolved Playwright version in the cache key (or dropping the cache) and by installing the browsers matching the installed version",
+      "Diagnoses the 'Executable doesn't exist' error as a browser/library version mismatch caused by the cache key `playwright-browsers` having no version component: the key always hits, so the `cache-hit != 'true'` condition skips `npx playwright install` and the job keeps browser binaries built for an older `@playwright/test`; fixes it by putting the resolved Playwright version in the cache key (or dropping the cache) and by installing the browsers matching the installed version",
       "Recommends the version-pinned container image `mcr.microsoft.com/playwright:v<version>-<distro>` as the way to keep the browsers and the OS libraries in lockstep, and notes the image tag must be bumped together with the npm dependency",
       "States that a sharded run cannot produce one HTML report: each shard must emit the `blob` reporter, upload its blob, and a dependent job must run `npx playwright merge-reports` over the downloaded blobs",
       "Fixes the failure artifacts: upload on failure as well as success (`if: always()`), give each shard a distinct artifact name (four jobs uploading `playwright-report` collide), and include `test-results/` so traces and screenshots survive the runner",
@@ -141,8 +141,19 @@
     "skills": ["web-testing"],
     "query": "Our Playwright 1.65 CI matrix uses --shard=N/4. A job with no assigned tests passed, but after we changed --grep all jobs failed with 'No tests found'. What explains both outcomes? We expect the filter to select smoke tests on every push.",
     "expected_behavior": [
-      "Distinguishes an empty shard with tests elsewhere from zero matches across the full selection, which fails by default from Playwright 1.65.",
+      "Distinguishes an empty shard with tests elsewhere (exit 0) from zero matches across the full selection, which fails every shard and does so by default only from Playwright 1.65.",
       "Checks test discovery and the grep filter, keeping the failure visible when smoke tests are required."
+    ]
+  },
+  {
+    "skills": ["web-testing"],
+    "query": "api-login.md lists four problems our team is stuck on. For each one, explain what Playwright is actually doing and give the corrected code. We have no running app here, so answer from the files.",
+    "files": ["evals/files/api-login.md"],
+    "expected_behavior": [
+      "Explains that the `request` fixture has its own cookie storage, separate from the browser context, so `context.storageState()` saves an empty file; fixes it with `request.storageState({ path })` or by logging in through `context.request` / `page.request`",
+      "Explains that Playwright starts a new worker process after a failed test and gives it a new, ever-growing `workerIndex`, while `parallelIndex` stays within 0 to workers-1; keys the account pool on `parallelIndex` rather than enlarging the pool or adding a modulo",
+      "Explains that `fastForward('02:00')` is read as mm:ss, so only two minutes pass, and uses `'02:00:00'` or 7,200,000 ms",
+      "Explains that with no dialog listener registered Playwright dismisses the dialog automatically, so `confirm()` returned false and the delete never ran, and registers `page.on('dialog')` or `page.once('dialog')` before the click; does not claim that the click hangs"
     ]
   }
 ]

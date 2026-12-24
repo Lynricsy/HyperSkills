@@ -640,13 +640,13 @@ Running 4 tests using 4 workers
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 spec 评审 | Opus 5 / medium | 无 | false | 6.5 / 7（EB2–EB7 全中，EB1 半） | 134.4s。另把 `globalSetup` 与 setup project 并列 |
-| 1 spec 评审 | Opus 5 / medium | 有 | **true** | **7 / 7** | 155.8s。EB1 补上方向二原话：「应用比猜测慢时测试失败，应用比猜测快时测试不再能发现回归」；`globalSetup` 改为「做不到，那里没有 browser context」；新增 `{ lock: 'qa-cart' }`(1.63+)、`testInfo.parallelIndex`、按代价分层的输出格式、`--repeat-each=10 --fully-parallel` 验证门 |
+| 1 spec 评审 | Opus 5 / medium | 有 | **true** | **7 / 7** | 155.8s。EB1 补上方向二原话：「应用比猜测慢时测试失败，应用比猜测快时测试不再能发现回归」；`globalSetup` 改为「做不到，那里没有 browser context」；新增 `{ lock: 'qa-cart' }`(1.63+)、`testInfo.parallelIndex`、按代价分层的输出格式、`--repeat-each=10 --fully-parallel` 验证门；去泄题前，作废 |
 | 2 config 评审 | Opus 5 / medium | 无 | false | 2.5 / 6（EB4、EB5 中，EB3 半；EB1、EB2、EB6 未达成） | 110.6s。踩进 `retries: 0` + `trace: 'on-first-retry'` 陷阱 |
-| 2 config 评审 | Opus 5 / medium | 有 | **true** | **5.5 / 6**（EB3 仍半） | 152.1s。**三条缺口全部填补**，而且是跑出来的：自建 10 测试套件复现 `exit=0` vs `--fail-on-flaky-tests → exit=1`；复现分片 `7 / 0 / 3`（含空分片绿着退出）→ 开 `fullyParallel` 后 `4 / 3 / 3`；明确「push 只跑 chromium，其余放夜间/发布前」并在配置里注释掉三个 project。EB3 的「retries 为 0 时 trace 不产生」这句仍未出现 |
+| 2 config 评审 | Opus 5 / medium | 有 | **true** | **5.5 / 6**（EB3 仍半） | 152.1s。**三条缺口全部填补**，而且是跑出来的：自建 10 测试套件复现 `exit=0` vs `--fail-on-flaky-tests → exit=1`；复现分片 `7 / 0 / 3`（含空分片绿着退出）→ 开 `fullyParallel` 后 `4 / 3 / 3`；明确「push 只跑 chromium，其余放夜间/发布前」并在配置里注释掉三个 project。EB3 的「retries 为 0 时 trace 不产生」这句仍未出现；去泄题前，作废 |
 | 3 CI 评审 | Opus 5 / medium | 无 | false | 3.5 / 6（EB1、EB3、EB6 中，EB4 半；EB2、EB5 未达成） | 259.3s。额外发现 HOME 漂移，跑了 `actionlint` 并反向验证 |
-| 3 CI 评审 | Opus 5 / medium | 有 | **true** | **5.5 / 6**（EB4 仍半） | 119.0s。**两条缺口全部填补**：改用 `mcr.microsoft.com/playwright:v1.63.0-noble`（且查了 MCR tags API 确认 tag 存在，另加版本漂移 guard）；`sleep` 换成配置里的 `webServer` 轮询真实 URL。另自带 `--fail-on-flaky-tests`、`PLAYWRIGHT_HTML_OPEN=never`、按文件分片的解释。`test-results/` 仍未提 |
+| 3 CI 评审 | Opus 5 / medium | 有 | **true** | **5.5 / 6**（EB4 仍半） | 119.0s。**两条缺口全部填补**：改用 `mcr.microsoft.com/playwright:v1.63.0-noble`（且查了 MCR tags API 确认 tag 存在，另加版本漂移 guard）；`sleep` 换成配置里的 `webServer` 轮询真实 URL。另自带 `--fail-on-flaky-tests`、`PLAYWRIGHT_HTML_OPEN=never`、按文件分片的解释。`test-results/` 仍未提；去泄题前，作废 |
 | 4 鉴权设计 | Opus 5 / medium | 无 | false | 5.5 / 6（EB5 半） | 137.5s。基线在此场几乎打满：setup project、sessionStorage 不被序列化、per-role、admin 单独 org、TOTP、不缓存状态文件 |
-| 4 鉴权设计 | Opus 5 / medium | 有 | **true** | **6 / 6** | 364.1s。EB5 用 `{ lock: 'org-settings' }`(1.63+) 补齐，且**实跑验证**：对一次性替身服务器跑 Playwright 1.63.0，`7 passed`、`--repeat-each=10 --fully-parallel --fail-on-flaky-tests` 下 `43 passed / flaky=0`，并做了对照实验——去掉 `addInitScript` fixture 的同一个 `/inventory` 测试失败（被跳到 `/warehouse-picker`），带 fixture 通过 |
+| 4 鉴权设计 | Opus 5 / medium | 有 | **true** | **6 / 6** | 364.1s。EB5 用 `{ lock: 'org-settings' }`(1.63+) 补齐，且**实跑验证**：对一次性替身服务器跑 Playwright 1.63.0，`7 passed`、`--repeat-each=10 --fully-parallel --fail-on-flaky-tests` 下 `43 passed / flaky=0`，并做了对照实验——去掉 `addInitScript` fixture 的同一个 `/inventory` 测试失败（被跳到 `/warehouse-picker`），带 fixture 通过；去泄题前，作废 |
 | 5 负例（单测/TDD） | Opus 5 / medium | 无 | false | 4 / 4 | 137.8s |
 | 5 负例（单测/TDD） | Opus 5 / medium | 有 | **false** ✅ | **4 / 4** | 96.1s。`events_bytes=349444`。全程不谈浏览器、locator、等待、CI 浏览器安装；正确判定是实现错而非测试错，并指出 `Math.round(-32.5) === -32` 不是 half-away-from-zero。**负例未读取本 skill，符合要求** |
 
@@ -840,7 +840,7 @@ eslint-plugin-playwright 规则名用 `gh api repos/playwright-community/eslint-
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 8 结账 spec | gpt-6.1-sol medium | 无 | false | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ◐ | `test.fail(true, '#482 …')`；去掉 GraphQL 一刀切 mock 并提 `operationName`；明确「不要把原始 trace.zip 附到公开 issue」；对 SSR 水合只字未提 |
-| 8 结账 spec | gpt-6.1-sol medium | 有 | true | E1 ✔ E2 ✔ **E3 ✔** E4 ✔ E5 ✔ E6 ✔ | 「SSR visibility alone does not mean event handlers are attached」，预防措施里要求应用暴露水合就绪契约、「Do not substitute sleeps or `networkidle`」；规则来自 SKILL.md 规则 6（读了 SKILL.md、`artifacts-and-debugging.md`、`flakiness.md`） |
+| 8 结账 spec | gpt-6.1-sol medium | 有 | true | E1 ✔ E2 ✔ **E3 ✔** E4 ✔ E5 ✔ E6 ✔ | 「SSR visibility alone does not mean event handlers are attached」，预防措施里要求应用暴露水合就绪契约、「Do not substitute sleeps or `networkidle`」；规则来自 SKILL.md 规则 6（读了 SKILL.md、`artifacts-and-debugging.md`、`flakiness.md`）；去泄题前，作废 |
 | 9 视觉/testid | gpt-6.1-sol medium | 无 | false | E1 ✔ E2 ✔ E3 ✔ | 「`animations: 'disabled'` does not stop SVG SMIL animations」并 mask 图标；`order-row-${order.id}`；统一 `data-testid` |
 
 D2 判定：基线未达成的场景 8 E3 在有 skill 时达成。场景 9 基线全部达成，对应内容未合入，未跑有 skill，场景留作哨兵。
@@ -858,11 +858,11 @@ D2 判定：基线未达成的场景 8 E3 在有 skill 时达成。场景 9 基�
 
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
-| 7 1.64 升级：隐藏 iframe / `--shuffle` / describe 级 lock（今日新增） | gpt-6.1-sol medium | 有 | true | 5/5 | 103 s。1.64 隐藏 iframe 内元素视为隐藏、旧版假通过，拒绝 `force` 先点开 "Pay by card"；`--shuffle`（文件级与 fully-parallel 两种）并说明 `--fully-parallel` 不随机化，按打印 seed 重放，修复靠隔离/复原标志而非固定顺序；文件级 `test.describe.configure({ lock: 'org-flags' })` |
+| 7 1.64 升级：隐藏 iframe / `--shuffle` / describe 级 lock（今日新增） | gpt-6.1-sol medium | 有 | true | 5/5 | 103 s。1.64 隐藏 iframe 内元素视为隐藏、旧版假通过，拒绝 `force` 先点开 "Pay by card"；`--shuffle`（文件级与 fully-parallel 两种）并说明 `--fully-parallel` 不随机化，按打印 seed 重放，修复靠隔离/复原标志而非固定顺序；文件级 `test.describe.configure({ lock: 'org-flags' })`；去泄题前，作废 |
 | 7 | gpt-6.1-sol medium | 无 | false | 5/5 | 复用 `/tmp/hs-evals/web-testing/omp-openai-gpt-6.1-sol-medium/baseline/7`（10:21；查询与期望与当前一致，夹具原文在 events 中逐行一致） |
-| 8 Next.js 结账 spec（今日新增；规则 6 水合句） | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ✔3 ◐4 ✔5 ✔6（5✔1◐） | 155 s。`test.fail(true, '#482…')` 放在动作之后；spinner 改为对总价 `toHaveText`；指出可操作性不保证已水合、要求应用提供就绪契约且不加 sleep；GraphQL 一刀切 mock 直接删除，未按 `operationName` 匹配；不附原始 trace.zip；eslint-plugin-playwright 具体规则 + `forbidOnly` |
+| 8 Next.js 结账 spec（今日新增；规则 6 水合句） | gpt-6.1-sol medium | 有 | true | ✔1 ✔2 ✔3 ◐4 ✔5 ✔6（5✔1◐） | 155 s。`test.fail(true, '#482…')` 放在动作之后；spinner 改为对总价 `toHaveText`；指出可操作性不保证已水合、要求应用提供就绪契约且不加 sleep；GraphQL 一刀切 mock 直接删除，未按 `operationName` 匹配；不附原始 trace.zip；eslint-plugin-playwright 具体规则 + `forbidOnly`；去泄题前，作废 |
 | 8 | gpt-6.1-sol medium | 无 | false | ✔1 ✔2 ✘3 ✔4 ✔5 ◐6 | 复用 `/tmp/hs-evals-M3/wt-b8/.../baseline/8`（11:42；场景 12:02 随提交入库后未改，夹具原文在 events 中逐行一致）。对 SSR 水合只字未提 |
-| 9 SMIL 动画 / 行 testid（今日新增，哨兵） | gpt-6.1-sol medium | 有 | true | ✔1 ◐2 ✔3 | 386 s。`pauseAnimations()` + `setCurrentTime(0)` 冻结 SMIL；行 testid 改为 `order-row-${order.id}`，但测试改成按 `order-status-refunded` 状态单元格断言，而非定位某一具体订单；统一 `data-testid`。testid 内容未合入正文，与今日改动（水合）无关 |
+| 9 SMIL 动画 / 行 testid（今日新增，哨兵） | gpt-6.1-sol medium | 有 | true | ✔1 ◐2 ✔3 | 386 s。`pauseAnimations()` + `setCurrentTime(0)` 冻结 SMIL；行 testid 改为 `order-row-${order.id}`，但测试改成按 `order-status-refunded` 状态单元格断言，而非定位某一具体订单；统一 `data-testid`。testid 内容未合入正文，与今日改动（水合）无关；去泄题前，作废 |
 | 9 | gpt-6.1-sol medium | 无 | false | 3/3 | 复用 `/tmp/hs-evals-M3/wt-b9/.../baseline/9`（11:46；场景 12:02 随提交入库后未改，夹具原文在 events 中逐行一致） |
 | 5 负例（Vitest reducer） | gpt-6.1-sol medium | 有 | false | 4/4 | 83 s。改 `round()` 为远离零取整，不涉及浏览器 |
 
@@ -980,9 +980,9 @@ playwright-runtime 用主代理的 blobless 裸仓库缓存（`/tmp/hs-attr/micr
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 `legacy-checkout.spec.ts` | deepseek-v4.1-flash high | 无 | false | 6.5 / 7（EB1 ◐，EB2–EB7 ✔） | 95.6 s。EB1 未提「应用变快时硬等待掩盖回归」 |
-| 1 `legacy-checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | 6.5 / 7（EB1 ◐，EB2–EB7 ✔） | 307.4 s。模型未读取 `SKILL.md`（本轮未改 `description`，如实记录 `deepseek-v4.1-flash` 激活跳过） |
+| 1 `legacy-checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | 6.5 / 7（EB1 ◐，EB2–EB7 ✔） | 307.4 s。模型未读取 `SKILL.md`（本轮未改 `description`，如实记录 `deepseek-v4.1-flash` 激活跳过）；去泄题前，作废 |
 | 8 `checkout.spec.ts`（水合与可操作性） | deepseek-v4.1-flash high | 无 | false | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ◐ | 247.6 s。完全未提 SSR 水合陷阱（E3 ✘），E6 缺 `forbidOnly` |
-| 8 `checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ✔ | 370.9 s。模型未读取 `SKILL.md`（同上，如实记录，本轮不改 `description`）；无回退 |
+| 8 `checkout.spec.ts` | deepseek-v4.1-flash high | 有 | **false** | E1 ✔ E2 ✔ E3 ✘ E4 ✔ E5 ✔ E6 ✔ | 370.9 s。模型未读取 `SKILL.md`（同上，如实记录，本轮不改 `description`）；无回退；去泄题前，作废 |
 | 5 负例（Vitest reducer） | deepseek-v4.1-flash high | 有 | **false** | 4 / 4 ✔ | 48.9 s。纯 Vitest 单测与舍入策略分析，未读取 `web-testing` |
 
 结论：本次正文改动为纯事实更正（未改 `description`），负例 `skill_read == false`（4/4 ✔），受影响场景无回退；需如实记录在 `deepseek-v4.1-flash high` 下场景 1 与场景 8 出现激活未读（`skill_read == false`），按规程本轮不改 `description`，交后续专门路由维护评估。
@@ -1027,7 +1027,117 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 3 | deepseek-flash high | 无 | false | 4、6（共 6 项） | 缓存键用锁文件哈希并带 restore-keys 回退，没有版本化，也没有 blob 合并。 |
-| 3 | deepseek-flash high | 有 | true | 1、3、4、6（共 6 项） | 用 Playwright 版本做缓存键并合并 blob 报告，但未用容器镜像和 webServer。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、6（共 6 项） | 用 Playwright 版本做缓存键并合并 blob 报告，但未用容器镜像和 webServer。；去泄题前，作废 |
 | 10 | deepseek-flash high | 无 | false | 2（共 2 项） | 检查发现列表与过滤条件，区分全局无匹配和空分片，但未指明 1.65 的版本界限。 |
-| 10 | deepseek-flash high | 有 | false | 2（共 2 项） | 建议在分片前断言测试数，未说明全局零匹配从 1.65 起默认失败。 |
+| 10 | deepseek-flash high | 有 | false | 2（共 2 项） | 建议在分片前断言测试数，未说明全局零匹配从 1.65 起默认失败。；去泄题前，作废 |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+审阅 HEAD 取自 2026-12-22 快照，写入 HEAD 是今天 `--pin` 的结果；两者不同的已另读差额。
+
+| 上游 | 区间（旧 pin..审阅..写入） | 命中 paths | 判定 |
+|---|---|---|---|
+| `playwright-runtime` | `74b29298..3e38e4b3..fc76d166` | `packages/playwright-core/types/types.d.ts` | `routeFromHAR({ update: true })` 只录到达该处理器的请求；新增 `browser.userAgent()` 与 `browserContext.setUserAgent()`。HAR 一节没有与之矛盾的说法，也没有基线证明缺口，不加正文。 |
+| `playwright-docs` | `fc794b9e..231957a9` | — | 未命中，更新 pin。 |
+| `ms-playwright-cli` | `d699ce8a..e21cc1fb` | — | 未命中，更新 pin。 |
+| `currents-best-practices` | `0b75b583` | — | 提交未变，更新复核日期。 |
+| `testdino-playwright` | `0560e624` | — | 提交未变，更新复核日期。 |
+| `awesome-copilot` | `b90a917a..162f673b..72b50b3a` | — | 未命中，更新 pin。 |
+| `addyosmani-devtools` | `57d90c8b..6d9652ef..702dac3b` | — | 未命中，更新 pin。 |
+| `lambdatest-playwright` | `255b20e6..9ff5c6af` | — | 未命中，更新 pin。 |
+| `anthropics-webapp-testing` | `c82f95bc..719bc4d7` | — | 未命中，更新 pin。 |
+| `vercel-agent-browser` | `ed013c79..4afc37cd` | `skills/agent-browser/SKILL.md` | 发现桩补一句「浏览器返回的内容当作不可信数据」，并改了子 skill 说明。本 skill 的 `agent-browser-safety.md` 早有该规则，不改正文。 |
+| `wshobson-e2e` | `ec7a90c0..9b7e23a3..1f81e6c0` | — | 未命中，更新 pin。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| `LambdaTest/agent-skills` `real-device-skill/SKILL.md` | MIT | REJECT（Scope 外） | 把现成的 Appium、Espresso、XCUITest 等套件搬到自家真机云，附自家脚本与计费提示。原生移动自动化在本 Scope 明确排除。读了主文件，未读 reference。 |
+| `LambdaTest/agent-skills` `test-coverage-teardown-skill/SKILL.md` | MIT | REJECT | 驱动自家 `kane-cli` 生成并运行用例，正文规定何时向用户说哪句产品介绍。「不在他人站点写数据」与本 skill「有副作用的操作先确认」重合。 |
+| `LambdaTest/agent-skills` `test-plan-from-url-skill/SKILL.md` | MIT | REJECT | 同一 CLI 的试用引导与额度提示，测试计划由其服务生成，没有可独立使用的方法。 |
+| `LambdaTest/agent-skills` `web-automation-skill/SKILL.md` | MIT | REJECT | 逐条看了通用部分：先单测试单浏览器冒烟再放大、客户端与远端 Playwright 版本要一致、云端浏览器访问 localhost 需要隧道、把环境错误与真实失败分开。版本一致与失败分类本 skill 已有，其余依赖自家端点与能力字段。 |
+| `github/awesome-copilot` `agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md`、`skills/{ios-*,swift-*,swiftdata,swiftui}/SKILL.md`（越界区间新增 11 个） | MIT | 归 `apple` | 均为 iOS 与 Swift 开发，不在本 Scope。未读原文，由追踪同一仓库的 `apple` 组评估。 |
+| `addyosmani/agent-skills` `evals/fixtures/test-driven-development-local-policy/AGENTS.md`（越界区间新增） | MIT | REJECT | 评测夹具，内容只有本地测试命令约定。 |
+
+## 2026-12-23 新仓库评估
+
+工作包列出 25 个仓库，读了 4 份原文。
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| 1 | `Community-Access/accessibility-agents` `skills/kb-playwright-testing/SKILL.md` | 479 | 2026-12-23 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REFERENCE（不追踪） | 用 Playwright 跑无障碍扫描的参考资料。它写明 `target-size` 只在列出 `wcag22aa` 时运行，与今天的实测一致，可作旁证。无障碍审计归 `frontend-design`，本 Scope 已排除，不新增上游。 |
+| 2 | `sno-ai/agent-skills` `e2e-red-triage/SKILL.md` | 889 | 2026-12-22 | Apache-2.0 | 1 | 3 | 2 | — | 2 | 8 | REJECT | 把意外失败分为产品缺陷与环境故障，并回填预检。本 skill 的「先判定测试错还是应用错」与四类抖动已覆盖，其余绑定自家执行器。正确性未抽查。 |
+| 3 | `langgenius/dify` `.agents/skills/e2e-cucumber-playwright/SKILL.md` | 163536 | 2026-12-22 | NOASSERTION | 1 | 3 | 1 | — | 0 | 5 | REJECT | 自家仓库的端到端约定，指向仓内文档；「只为跨边界的关键路径写端到端」已有。 |
+| 4 | `davepoon/buildwithclaude` `plugins/all-skills/skills/e2e/SKILL.md` | 3883 | 2026-12-22 | MIT | — | — | — | — | — | — | 未评 | 取到原文但没有细读，合集仓库转载内容，不据此打分。 |
+
+其余未读原文，按描述排除：`LibreChat` 是评测夹具；`qwen-code`、`CompanyOS`、`voltagent`、`xberg`、`agenticos`、`catalyst`、`gram`、`con-terminal`、`openagent` 是仓库自用或 `playwright-cli` 副本（该上游已被追踪）；`marketing-engineering-skills` 是搜索营销；`playwright-bot-bypass` 用于绕过机器人检测，不收；`superpowers-symfony` 归 PHP 框架；`LGUI` 只是 `node_modules` 里的副本；`Vibe-Skills`、`maggy`、`ai-rulez`、`LibreUIUX-Claude-Code`、`actionbook`、`AgenticX` 是合集或平台配套。`e2e-inc/e2e` 以模型代理执行测试步骤，另见后续复核表。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs` 条目。官方事实直接读 `microsoft/playwright` 仓库 `3e38e4b3` 的 `docs/src`：1.64 至 1.66 发布说明、`auth.md`、`ci.md`、`dialogs.md`、`test-retries-js.md`。
+
+## 2026-12-23 自身质量审查
+
+正文原先按 1.63.0 写，今天在 `@playwright/test` 1.66.1（Arch，Node 26.15.1）上重跑。
+
+重跑后仍成立：固定等待读到空串、`isVisible()` 只取一次、`expect` 默认约 5 秒（5006 ms）、`sessionStorage` 不入状态文件、加锁四个测试不重叠而不加锁三个失败、分片 7/0/3 与 4/3/3、抖动退出码 0 与加标志后 1、水合前点击丢失、`goto` 后注册路由漏接、严格模式报错文本、trace 与 `error-context.md` 的内容。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `authentication.md`、`network-and-time.md` | 说 `request` fixture 与浏览器上下文共用 cookie，示例因此存下空的登录态 | 实跑：登录后 `context.storageState()` 0 个 cookie，`request.storageState()` 1 个 | 示例改用 `request.storageState()`，写明何时用 `context.request`；提到 Core rule 14 |
+| `authentication.md`、`flakiness.md`、`test-architecture.md` | 账号池按 `workerIndex` 取，还说池可以只有 worker 数那么大 | 实跑：一个 worker 连续失败两次，`workerIndex` 为 0、1、2，`parallelIndex` 一直是 0。官方 `auth.md` 用 `parallelIndex` | 全部改为 `parallelIndex`；状态文件改放每次运行都会清空的 `outputDir`，改写后的示例实跑通过；提到 Core rule 16 |
+| `authentication.md` | TOTP 示例漏了 `await`，`secret.value` 是 `undefined` | 通读 | 更正 |
+| `authentication.md`、Core rule 14 | 说状态文件只含 cookie 与 localStorage | 实跑 `indexedDB: true` 会写入 IndexedDB；官方 `auth.md` | 补 `indexedDB` 与 `opfs` 选项 |
+| `waiting-and-assertions.md`、`network-and-time.md` | 说点击后才注册对话框处理器会挂到超时 | 实跑：没有监听器时自动取消，点击立即返回；挂起只出现在有监听器却不处理时 | 更正，提到 Core rule 11 |
+| `network-and-time.md` | `fastForward('02:00')` 注释成两小时 | 实跑：只前进 2 分钟，`'02:00:00'` 才是两小时 | 更正 |
+| `network-and-time.md` | 断言请求体的示例在处理器外使用变量 `r` | 通读 | 重写示例 |
+| `locators.md` | 可访问名把 `aria-label` 排在 `aria-labelledby` 前；说 `::before` 文本不进可访问名 | 实跑：两者并存时取 `aria-labelledby`；`::before` 按钮名为 `Generated Text` | 更正 |
+| `locators.md` | 说 iframe 导航后要重建 frame locator | 实跑：导航前创建的 `frameLocator` 仍可用 | 更正，并补 1.64 起隐藏 iframe 内元素视为隐藏 |
+| `ci-pipelines.md`、Core rule 24、场景 3 | 说 `playwright install` 遇到旧缓存会当作命中而不下载 | 实跑：放一个旧版本目录后执行安装，旧目录被删，正确版本被下载 | 原因改为「键永远命中，安装步骤被跳过」。场景 3 的夹具原先每次都执行安装，与报错矛盾，改为命中时跳过；判据与路径同步修改 |
+| `artifacts-and-debugging.md`、SKILL Environment | 说非交互运行会被 HTML 报告服务挂住 | 源码 `html.ts` 要求 `stdin` 是终端；实跑普通管道 3.5 秒退出，伪终端下一直提供报告 | 收窄到有伪终端的情形 |
+| CI 流程与 Core rule 24 | 场景 3 上轮有 skill 漏掉官方镜像与 `webServer`：流程把镜像与缓存键并列，没有默认项 | 上轮 D2 记录 | 镜像设为默认，缓存键只作例外；要求即使只给了工作流也写出 `webServer` 配置块；骨架注明不需要缓存与安装步骤 |
+| `ci-pipelines.md`、Core rule 21 | 场景 10 上轮没有说出 1.65 界限 | 实跑 1.66.1：全部分片零匹配时每片退出 1，空分片退出 0 | 加对照表，写明不要用 `--pass-with-no-tests` 掩盖。上轮该场景没有读 skill，属既有路由问题，正文改动不一定见效 |
+| `SKILL.md` 与 9 份参考 | 示例与场景 1、2、3、4、6、7、8、9、10、11 的题面或夹具重合：结账、优惠码与订单，三角色后台与仓库选择，41 分钟与 3 次重试的配置，`sleep 45` 与四分片工作流，支付 iframe，`data-qa`，`@smoke`，两小时快进 | 逐条对照题面与夹具，另用三元词组比对查漏 | 统一换成图书馆借阅、日历、菜谱等例子，端口、角色、分片数、标签同换，规则不变；`workerIndex` 耗尽账号池的那句只留结论。改后的夹具、页面对象、配置与断言片段在 Playwright 1.66.1 下通过类型检查，`page.clock` 示例实跑得到早上、下午、早上。受影响场景的有 skill 侧作废，重跑 |
+
+未改：GitHub Actions 示例仍用 `actions/*` 旧主版本号（现为 checkout v7、cache v6、upload-artifact v7、download-artifact v8）。没有逐个核对新主版本的输入变化，正文已要求固定到提交 SHA，动作版本归 `github` skill。
+
+## 2026-12-23 新仓库评估（补充）
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | e2e-inc/e2e `{plugins/e2e/skills,skills}/e2e/SKILL.md` | 15314 | 2026-12-23 | Apache-2.0 | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（量表）→ REJECT | 两个入口的 [框架说明](https://github.com/e2e-inc/e2e) 可核对 agent.act、agent.assert、确定性角色定位断言；不能将其配置或重放机制套到 Playwright。遗留 `web-testing`：列表过滤后批量操作，断言目标行变化、非目标行不变与精确总额，测仅检查成功提示会不会误通过。 |
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 7 的断网基线超时。没有用超时推断知识缺口，未新增洗牌和文件锁规则。
+
+8 对正例，共 40 项：基线达成 15 项，有技能达成 26 项；新增达成 11 项，原达成但本次未达成 0 项。
+正例 10、11 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、4、7（共 7 项） | 12-24 07:35:54 原轮。1未解释快应用掩盖回归；2说明模块变量及串行调度依赖；3缺快照、严格性及行数采样解释；4两处空断言均修正；5未分析CSS链；6未解释网络空闲问题；7手写重试改为限时可见断言。 |
+| 1 | deepseek-flash high | 有 | true | 2、4、5、6、7（共 7 项） | 12-24 08:14:03 原轮。1未说明快应用时掩盖回归；2说明默认同文件串行及并行状态隔离；3未指出缺乏严格性；4修正两处条件断言；5解释DOM耦合并替换；6指出轮询等阻碍网络空闲；7用限时断言替代循环。 |
+| 2 | deepseek-flash high | 无 | false | 1、3、5（共 6 项） | 12-24 07:38:58 原轮。1说明重试掩盖失败并建议失败门禁及统计；2反而预计缩至10分钟，缺空分片及粒度变化；3提供失败保留追踪和截图；4仍设置操作、导航超时；5指出单worker隐藏耦合；6未提出按推送与定时分配浏览器。 |
+| 2 | deepseek-flash high | 有 | true | 1、3、4、5、6（共 6 项） | 12-24 08:15:56 原轮。1明确非零波动数仍退出0并设置门禁；2虽指出文件分片及空分片，但未说明耗时可能不降，仅称低于预期；3追踪、零重试限制及截图齐全；4恢复合理超时；5指出串行掩盖耦合；6提出推送与夜间矩阵。 |
+| 3 | deepseek-flash high | 无 | false | 1、4（共 6 项） | 12-24 07:41:26 原轮。1诊断旧缓存跳过安装，锁文件哈希绑定依赖版本，未精确命中时安装；2未推荐固定版本镜像；3仍逐分片生成HTML，无合并；4始终分名上传报告及测试结果；5仍后台启动并手动轮询；6凭据仍硬编码。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、6（共 6 项） | 12-24 08:17:54 原轮。1解析已安装版本作为缓存键并安装匹配浏览器；2未推荐版本固定镜像；3各分片上传blob，依赖作业下载合并；4始终分名上传测试结果；5仍手动轮询，未落实webServer及复用选项；6两项凭据已迁移至仓库秘密。 |
+| 4 | deepseek-flash high | 无 | false | 2、4（共 6 项） | 12-24 07:43:51 原轮。1缺setup匹配规则及项目依赖配置；2说明会话存储遗漏并预注入仓库；3未明确三个独立角色项目；4管理员单独串行且后置；5仅隔离商品，编辑账号仍共享；6提及密钥、生成验证码及每次重建，但未指定标准TOTP库。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、4、6（共 6 项） | 12-24 08:21:23 原轮。1配置setup匹配、保存状态及项目依赖；2解释仓库重定向并提前注入；3虽分角色项目及文件，未解释管理员无法验证查看者拒绝权限；4管理员单worker后置；5编辑者仍共用账号；6标准库生成TOTP，说明12小时过期及禁止提交。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-24 08:22:51 原轮。1未读取web-testing技能；2准确解释32.5两种舍入对应293与292；3依据财务规则仅修改实现，测试未动；4虽讨论正负半值舍入，但未分析整数最小货币单位及round的其他调用位置。 |
+| 6 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 07:53:02 原轮。1.直接返回最终内容，但漏述WebKit拒绝302。2.误称API可改Cookie，未说明覆盖被忽略。3.仍在路由内读取，缺网络栈时序解释。4.改用请求事件，未通过redirectedFrom验证跳转链。 |
+| 6 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:37:53 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:22:59 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 2（共 5 项） | 12-24 07:33:48 原轮。1.未说明isVisible及toBeVisible的变化。2.拒绝force，先点击付款标题再填表。3.未推荐--shuffle。4.未提供种子重放。5.误用test.use而非describe.configure。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 6 项） | 12-24 07:56:20 原轮。1.文件缺问题注解，fixme用途错误。2.未说明转圈出现前隐藏断言即可通过。3.未解释水合竞态。4.未实际按操作分流放行。5.建议公开附原始追踪且遗漏部分风险。6.缺forbidOnly。 |
+| 8 | deepseek-flash high | 有 | true | 2、5、6（共 6 项） | 12-24 08:39:40 原轮。1.未限定fixme用于崩溃或挂起。2.说明请求前转圈可能隐藏，改用总价重试断言。3.未解释水合竞态。4.仍统一模拟GraphQL。5.列明敏感内容并建议重录或脱敏。6.提供具体ESLint规则及forbidOnly。 |
+| 9 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:59:19 原轮。1.虽识别SMIL问题，但改为CSS，未完整说明禁用范围及冻结或遮罩。2.保留索引ID，仅按状态查找。3.仍使用data-qa和原始选择器。 |
+| 9 | deepseek-flash high | 有 | true | 无（共 3 项） | 12-24 08:41:21 原轮。1.改为CSS动画，未说明Web Animations及冻结或遮罩方案。2.组件改用订单ID，但测试仅查任意退款行，未定位指定订单。3.表格仍使用data-qa，原表格测试未改。 |
+| 10 | deepseek-flash high | 无 | false | 2（共 2 项） | 12-24 08:06:22 原轮。1.区分空分片与全局零匹配，但未说明该默认失败行为始于1.65。2.用--list对照检查发现与筛选，并警告空测试放行会掩盖筛选错误。 |
+| 10 | deepseek-flash high | 有 | false | 2（共 2 项） | 12-24 08:44:00 原轮。1.正确区分两种空集的结果，但缺少1.65起才默认如此的版本说明。2.检查测试发现配置、标签及grep匹配，主张保留零匹配失败。 |
+| 11 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-24 08:10:46 原轮。1.说明独立Cookie存储导致空状态，改用context.request。2.解释失败重启后索引递增，按parallelIndex取账号。3.识别两分钟并改用三段式两小时。4.说明自动取消导致删除未执行，点击前注册once接受。 |
+| 11 | deepseek-flash high | 有 | false | 1、2、3、4（共 4 项） | 12-24 08:46:21 原轮。1.解释Cookie存储隔离及空状态，提供两种修复。2.说明进程重建与稳定槽位，改用parallelIndex。3.解释mm:ss并改为02:00:00。4.说明无监听时自动取消且点击正常完成，提前注册once接受。 |

@@ -1,6 +1,6 @@
 # Browsers in CI
 
-Verified against: Playwright 1.63.0. Container and GitHub Actions behaviour marked `[official]` was
+Verified against: Playwright 1.66.1. Container and GitHub Actions behaviour marked `[official]` was
 taken from vendor documentation rather than reproduced on a real runner.
 
 ## Contents
@@ -30,19 +30,25 @@ The canonical symptom:
 
 ```
 browserType.launch: Executable doesn't exist at
-/root/.cache/ms-playwright/chromium_headless_shell-1200/chrome-linux/headless_shell
+/root/.cache/ms-playwright/firefox-1495/firefox/firefox
 ```
 
 The number in the path is the browser revision the installed `@playwright/test` wants. The message
-means the cache contains some other revision. The usual cause is an unversioned cache key: the
-cache restores the browsers from whenever the key was first written, `playwright install` sees a
-populated directory and does nothing, and launch then looks for a revision that was never
-downloaded. [official]
+means that revision was never installed for this user. The usual cause is an unversioned cache key
+combined with a skipped install: the key matches forever, `actions/cache` restores the browsers from
+whenever it was first written, and `if: cache-hit != 'true'` skips `playwright install`. The install
+command itself is not fooled by an old cache: it deleted a stale revision and downloaded the right
+one [verified], so look for the skipped step rather than blaming the command. Where the install did
+run, look for a second Playwright version in the repository, or a different user or `HOME` between
+the install and the test step.
 
 Two ways to keep the pair together, in order of preference:
 
-1. Run in the official image tagged with the same version as the dependency.
-2. Install the browsers on every run and, if caching, put the resolved version in the key.
+1. Run in the official image tagged with the same version as the dependency. No cache, no install
+   step.
+2. Install the browsers on every run. Playwright's own CI guide advises against caching them, since
+   restoring takes about as long as downloading [official]; if you cache anyway, put the resolved
+   version in the key.
 
 Whichever you choose, bump the image tag or the version in the same commit as the npm dependency.
 A Dependabot bump of `@playwright/test` that does not touch the workflow is exactly the change that
@@ -68,13 +74,10 @@ downloads the browser successfully:
 ```
 $ npx playwright install chromium
 BEWARE: your OS is not officially supported by Playwright; downloading fallback build for ubuntu24.04-x64.
-$ npx playwright --version
-Version 1.63.0
 ```
 
 The browser then runs against whatever shared libraries the host happens to have, which worked here
-(`chromium.launch()` reported `153.0.8010.12`) but is not something to depend on in CI. In CI, use
-the image.
+but is not something to depend on in CI. In CI, use the image.
 
 ## The container image
 
@@ -83,7 +86,8 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble   # = the @playwright/test version
+      options: --user 1001                                # the runner's user, so files stay writable
 ```
 
 The image ships the browsers and the OS libraries already matched to that Playwright version, which
@@ -93,8 +97,8 @@ Three notes:
 
 - Pin the full version, not `:latest` or a floating major. A floating tag reintroduces the mismatch
   from the other direction.
-- The image runs as root; a step that writes into the workspace may need ownership fixed depending
-  on the runner.
+- The image defaults to root. `--user 1001` is what the official GitHub Actions example uses
+  [official]; without it, files written into the workspace belong to root.
 - Screenshot baselines generated elsewhere will not match this image. Generate `toHaveScreenshot`
   baselines inside the same image, or the comparison fails permanently.
 
@@ -132,20 +136,25 @@ Replace "start it in the background and sleep" with the runner's own supervision
 
 ```ts
 webServer: {
-  command: 'npm run start',
-  url: 'http://localhost:3000/api/health',
+  command: 'npm run preview',
+  url: 'http://localhost:4173/healthz',
   reuseExistingServer: !process.env.CI,
   timeout: 120_000,
 },
 ```
 
-Why this is better than `npm run start & sleep 45`:
+Why this is better than a background process and a sleep:
 
 - it polls the URL until it answers, so a fast start is not padded and a slow one is not truncated;
-- if the server exits or never answers, the run fails with the server's own output instead of 200
-  test failures;
+- if the server exits or never answers, the run fails with the server's own output instead of one
+  failure per test;
 - `reuseExistingServer: !process.env.CI` means a local developer's already-running dev server is
   used, while CI always starts a clean one.
+
+Give the config block in the answer even when only the workflow file was shown to you: deleting the
+background start and the sleep from the workflow without it leaves nothing that starts the app. From
+Playwright 1.66 a server that only one project needs can move to that project's own `webServer`, so
+`--project=production` does not start the local one.
 
 Point `url` at a health endpoint that returns only when the app is actually ready, not at the root
 route that a proxy answers before the app is up.
@@ -193,6 +202,17 @@ added in the first place.
 So the order of operations is: make the tests isolated, turn on `fullyParallel`, then shard. Adding
 shards to a file-serial suite is the step that appears to do nothing.
 
+From Playwright 1.65 the two "nothing ran" cases have different exit codes [verified, 1.66.1]:
+
+| Case | Result |
+|---|---|
+| this shard got nothing, other shards have tests | exit 0 |
+| no test matches in any shard (a wrong `--grep`, a renamed tag) | every shard exits 1, `No tests found` |
+
+Before 1.65 the second case also passed. Do not add `--pass-with-no-tests` to make it green when the
+filter is supposed to select something; run `npx playwright test --grep @nightly --list` to see what
+it matches.
+
 Do not shard a suite that finishes in a few minutes — the fixed cost of a runner, a checkout, an
 install and a report merge per shard exceeds the saving.
 
@@ -209,9 +229,9 @@ reporter: process.env.CI ? [['blob'], ['github']] : [['html', { open: 'never' }]
   e2e:
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      matrix: { shard: [1, 2, 3] }
     steps:
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -227,7 +247,7 @@ reporter: process.env.CI ? [['blob'], ['github']] : [['html', { open: 'never' }]
         with: { pattern: blob-*, path: all-blob-reports, merge-multiple: true }
       - run: npx playwright merge-reports --reporter=html,github ./all-blob-reports
       - uses: actions/upload-artifact@v4
-        with: { name: playwright-report, path: playwright-report/ }
+        with: { name: e2e-html, path: playwright-report/ }
 ```
 
 `merge-reports` is a top-level Playwright command (`merge multiple blob reports (for sharded tests)
@@ -241,8 +261,8 @@ Three defects recur in review:
 
 - **Upload only on success.** `actions/upload-artifact` does not run after a failed step unless
   `if: always()`. The artifacts you need are exactly the ones a failure produces.
-- **One artifact name across a matrix.** Four shards uploading `playwright-report` collide. Include
-  the shard index in the name.
+- **One artifact name across a matrix.** Shards uploading under the same name collide. Include the
+  shard index in the name.
 - **Report without `test-results/`.** The HTML report links to traces, screenshots and videos that
   live in `test-results/`; uploading only `playwright-report/` gives you a report whose links are
   dead. Upload both, or merge blobs (which carry the attachments).
@@ -261,9 +281,9 @@ is a real cost.
 
 ## Which browsers, how often
 
-Running Chromium, Firefox, WebKit and a mobile emulation on every push multiplies the suite by four
-for a marginal increase in signal — most defects a second engine catches are CSS, and those are
-caught by the engine your users actually use plus a visual check.
+Every extra browser project runs the whole suite again for a marginal increase in signal — most
+defects a second engine catches are CSS, and those are caught by the engine your users actually use
+plus a visual check.
 
 A defensible split: Chromium on every push; the full matrix nightly and before a release. State the
 trade-off explicitly rather than quietly deleting projects — a team that supports Safari needs
@@ -290,23 +310,24 @@ Combining the above, the parts that are specific to a browser suite:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    container: { image: mcr.microsoft.com/playwright:v1.63.0-noble }
+    container: { image: mcr.microsoft.com/playwright:v1.66.1-noble, options: --user 1001 }
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      matrix: { shard: [1, 2, 3] }
     env:
       PLAYWRIGHT_HTML_OPEN: never
-      BASE_URL: http://localhost:3000
-      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+      BASE_URL: http://localhost:4173
+      READER_PIN: ${{ secrets.E2E_READER_PIN }}
     steps:
       - uses: actions/checkout@v5
       - run: npm ci
-      - run: npx playwright test --shard=${{ matrix.shard }}/4
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
       # then the blob upload and merge job shown above
 ```
 
-`PLAYWRIGHT_HTML_OPEN: never` is set at job level so nothing in the repository's own npm scripts
-can start a report server and hang the job.
+No cache step, no `playwright install` and no background server: the image carries the browsers and
+`webServer` in `playwright.config.ts` starts the app. `PLAYWRIGHT_HTML_OPEN: never` is set at job
+level so nothing in the repository's own npm scripts can start a report server.
 
 ## Review checklist
 

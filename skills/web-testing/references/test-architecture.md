@@ -1,6 +1,6 @@
 # Test architecture
 
-Verified against: Playwright 1.63.0.
+Verified against: Playwright 1.66.1.
 
 ## Contents
 
@@ -74,20 +74,20 @@ or failed — which nothing else in the framework guarantees.
 import { test as base, expect, type Page } from '@playwright/test';
 
 type Fixtures = {
-  order: { id: string };
-  ordersPage: OrdersPage;
+  loan: { id: string };
+  loanPage: LoanPage;
 };
 
 export const test = base.extend<Fixtures>({
-  order: async ({ request }, use) => {
-    const created = await request.post('/api/test/orders', { data: { lines: 1 } });
-    const order = await created.json();
-    await use(order);
-    await request.delete(`/api/test/orders/${order.id}`);
+  loan: async ({ request }, use) => {
+    const created = await request.post('/api/test/loans', { data: { title: 'Moby-Dick' } });
+    const loan = await created.json();
+    await use(loan);
+    await request.delete(`/api/test/loans/${loan.id}`);
   },
 
-  ordersPage: async ({ page }, use) => {
-    await use(new OrdersPage(page));
+  loanPage: async ({ page }, use) => {
+    await use(new LoanPage(page));
   },
 });
 
@@ -97,17 +97,17 @@ export { expect };
 ```ts
 import { test, expect } from './fixtures';
 
-test('an order can be cancelled', async ({ order, ordersPage }) => {
-  await ordersPage.goto(order.id);
-  await ordersPage.cancel();
-  await expect(ordersPage.status).toHaveText('Cancelled');
+test('a borrowed book can be returned', async ({ loan, loanPage }) => {
+  await loanPage.goto(loan.id);
+  await loanPage.returnBook();
+  await expect(loanPage.status).toHaveText('Returned');
 });
 ```
 
 Scopes: the default is per-test; `{ scope: 'worker' }` creates once per worker and is the right home
 for an expensive resource (a database client, a claimed account, a per-worker auth state). A
-worker-scoped fixture receives `workerInfo`, whose `workerIndex` is the key for partitioning
-shared resources such as accounts.
+worker-scoped fixture receives `workerInfo`, whose `parallelIndex` (0 to workers-1, reused when a
+worker restarts) is the key for partitioning a fixed pool such as accounts.
 
 Module-level `let` is the thing fixtures replace. It looks like sharing and behaves like coupling:
 it survives between tests in one worker and is empty in another, which is precisely the bug that
@@ -124,22 +124,22 @@ Below that, a plain helper function is smaller and clearer. The threshold exists
 object has a real cost: an indirection that has to be read to understand any test that uses it.
 
 ```ts
-export class OrdersPage {
+export class LoanPage {
   readonly status: Locator;
-  readonly cancelButton: Locator;
+  readonly returnButton: Locator;
 
   constructor(private readonly page: Page) {
-    this.status = page.getByTestId('order-status');
-    this.cancelButton = page.getByRole('button', { name: 'Cancel order' });
+    this.status = page.getByTestId('loan-status');
+    this.returnButton = page.getByRole('button', { name: 'Return book' });
   }
 
   async goto(id: string) {
-    await this.page.goto(`/orders/${id}`);
-    await expect(this.page.getByRole('heading', { name: 'Order' })).toBeVisible();
+    await this.page.goto(`/loans/${id}`);
+    await expect(this.page.getByRole('heading', { name: 'Loan' })).toBeVisible();
   }
 
-  async cancel() {
-    await this.cancelButton.click();
+  async returnBook() {
+    await this.returnButton.click();
     await this.page.getByRole('button', { name: 'Confirm' }).click();
   }
 }
@@ -150,8 +150,8 @@ Assign locator fields inside `constructor` rather than as class field initialize
 `tsconfig.json` (on by default for `ES2022+` and unset `target`), so field initializers run before
 constructor parameter properties exist and throw `TypeError` `[official]`.
 
-Two things make this one worth its indirection: the methods express *intent* (`cancel()`, not
-`clickButton('Cancel order')`), and the locators are exposed so tests can assert on them directly
+Two things make this one worth its indirection: the methods express *intent* (`returnBook()`, not
+`clickButton('Return book')`), and the locators are exposed so tests can assert on them directly
 rather than through a `getStatusText()` wrapper.
 
 Inject page objects through fixtures rather than constructing them in each test — that way the
@@ -161,7 +161,7 @@ lifecycle stays in the fixture layer where teardown is guaranteed.
 
 - **Locator-only page objects.** A class whose entire body is public locators and no methods is a
   namespace with extra syntax. Either add intent-revealing methods, or skip the class.
-- **Page objects that manage resources.** A `createOrder()` that posts to the API inside a page
+- **Page objects that manage resources.** A `createLoan()` that posts to the API inside a page
   object has no teardown guarantee. Resource lifecycle belongs in a fixture.
 - **Over-abstraction.** `clickButton(page, name)` and `getTitle()` wrappers add a layer and remove
   information — the reader now has to check whether `clickButton` does anything unusual.
@@ -176,10 +176,10 @@ lifecycle stays in the fixture layer where teardown is guaranteed.
 Steps group actions so that the report names the phase that failed rather than a line number:
 
 ```ts
-test('a visitor can check out', async ({ page }) => {
-  await test.step('add an item to the cart', async () => { /* ... */ });
-  await test.step('apply the promo code', async () => { /* ... */ });
-  await test.step('complete payment', async () => { /* ... */ });
+test('a visitor can publish a recipe', async ({ page }) => {
+  await test.step('write the ingredients', async () => { /* ... */ });
+  await test.step('upload a photo', async () => { /* ... */ });
+  await test.step('publish and share', async () => { /* ... */ });
 });
 ```
 
@@ -192,17 +192,17 @@ reason unrelated to step 1, they are separate tests.
 
 ## One behaviour per test
 
-One behaviour, not one assertion. A checkout test may legitimately assert the confirmation appears,
-the order id is shown and the cart is empty — those are one behaviour observed three ways. It may
-not also assert that the promo code endpoint validates its input; that is a different behaviour and
+One behaviour, not one assertion. A publishing test may legitimately assert that the recipe page
+opens, the author is shown and the draft is gone — those are one behaviour observed three ways. It
+may not also assert that the photo endpoint validates its input; that is a different behaviour and
 belongs in its own test, where its failure is unambiguous.
 
-Ordinal test titles (`01 - adds an item`, `02 - cart shows the item added by 01`) are the symptom of
-the opposite: one behaviour split across several tests that depend on each other. Merge them into
-one test, or give each one its own data.
+Test titles that number the steps of one story (`step 2: rename the album made in step 1`) are the
+symptom of the opposite: one behaviour split across several tests that depend on each other. Merge
+them into one test, or give each one its own data.
 
-Name tests for the behaviour and the outcome, not the mechanics: `a promo code reduces the total by
-its percentage`, not `test promo`.
+Name tests for the behaviour and the outcome, not the mechanics: `a renewed loan moves the due date by
+two weeks`, not `test renew`.
 
 ## File, project and tag layout
 
@@ -210,20 +210,20 @@ its percentage`, not `test promo`.
 e2e/
   fixtures.ts
   auth.setup.ts
-  checkout/
-    guest-checkout.spec.ts
-    promo-codes.spec.ts
-  admin/
-    tax-rules.spec.ts
+  loans/
+    borrow.spec.ts
+    renewals.spec.ts
+  librarian/
+    opening-hours.spec.ts
   pages/
-    orders-page.ts
+    loan-page.ts
 ```
 
 - One spec file per feature or page; the file name matches the feature.
-- Projects carry configuration differences (a role's storage state, a browser, a serialized admin
-  group), not organisational ones.
-- Tags are the selective-run mechanism: `test('checkout works', { tag: ['@smoke'] }, ...)` and
-  `npx playwright test --grep @smoke`. Keep the tag vocabulary small — `@smoke` and `@slow` earn
+- Projects carry configuration differences (a role's storage state, a browser, a serialized
+  project), not organisational ones.
+- Tags are the selective-run mechanism: `test('search works', { tag: ['@critical'] }, ...)` and
+  `npx playwright test --grep @critical`. Keep the tag vocabulary small — `@critical` and `@slow` earn
   their place; a tag per team does not.
 - `test.fixme` with an issue link for a test that is currently wrong; `test.skip(condition, reason)`
   for an environment that genuinely cannot run it. A bare `test.skip` is how a test dies quietly.
@@ -231,11 +231,11 @@ e2e/
 ## `baseURL` and never a hardcoded host
 
 ```ts
-use: { baseURL: process.env.BASE_URL ?? 'http://localhost:3000' }
+use: { baseURL: process.env.BASE_URL ?? 'http://localhost:4173' }
 ```
 
-Then every navigation is relative: `await page.goto('/orders')`. An absolute URL passed to `goto`
-silently ignores `baseURL`, so one hardcoded `http://localhost:3000/...` in a spec makes that test
+Then every navigation is relative: `await page.goto('/loans')`. An absolute URL passed to `goto`
+silently ignores `baseURL`, so one hardcoded `http://localhost:4173/...` in a spec makes that test
 un-runnable against staging while every other test moves — and it fails with a connection error
 rather than anything that names the cause.
 
@@ -246,7 +246,7 @@ Order of preference:
 1. **Through the API, in a fixture.** Fastest, most reliable, teardown guaranteed. Needs a
    test-only endpoint or an admin token.
 2. **Through a seeded fixture dataset**, with each test claiming a record it alone owns (keyed on
-   `workerInfo.workerIndex` or a generated id).
+   `workerInfo.parallelIndex` or a generated id).
 3. **Through the UI.** Only when the creation flow is itself under test. A test that creates its
    prerequisite through five pages of UI has five extra ways to fail for reasons unrelated to its
    assertion.
