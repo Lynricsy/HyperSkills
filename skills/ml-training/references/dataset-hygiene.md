@@ -29,8 +29,11 @@ duplicates inside each split and leaves every cross-split pair intact, which
 is exactly the pair that inflates your eval number. Splitting before
 decontaminating means the benchmark rows are already in `train`.
 
-`scripts/dataset_overlap.py` runs steps 3-4 as a check and exits non-zero on
-leakage, so it can gate a pipeline.
+`scripts/dataset_overlap.py` reports duplicates within training and exits
+non-zero on cross-split overlap or invalid input. It rejects empty text and
+counts identical normalized rows shorter than the n-gram window as overlap,
+not as literal shared n-grams. Inspect matches: common boilerplate can trigger
+the gate without proving memorisation or bounding the score.
 
 ## Deduplication
 
@@ -42,9 +45,9 @@ Three levels, increasing cost:
 | Near | n-gram Jaccard or MinHash/LSH over shingles | re-posts, templated rows, minor edits |
 | Semantic | embedding similarity | paraphrase, translation |
 
-Exact dedup alone is close to useless on real corpora. Support tickets get
-re-opened with `RE:` prefixes, documentation gets copied between pages, and
-scraped web text arrives with different boilerplate around identical bodies.
+Exact dedup misses a syndicated article with different bylines and a poem
+printed in multiple anthologies. Boilerplate around the same body can make
+otherwise identical files hash differently.
 A corpus that looks 2% duplicated by hash is routinely 20-30% duplicated by
 n-gram overlap.
 
@@ -109,14 +112,14 @@ and chat template** you will train with:
 - fraction of rows that would be truncated at the chosen `max_length`
 - total token count — this, times epochs, is what you are paying for
 
-A p99 of 9.6k against `max_length=1024` means 1% of your rows enter training
-as a truncated prompt with the answer cut off. They are not slightly worse
-examples; they are noise with a loss attached.
+A percentile does not give the truncated fraction at an arbitrary cap.
+Count examples longer than the cap and divide by the number of examples.
+Measure the fraction and check how many supervised tokens survive; with
+`keep_start`, a long prompt can lose its entire answer.
 
-Padding waste is the other half. If the median is 1.4k and `max_length` is
-8192, most of every batch is padding. Fix it with packing (concatenate short
-examples), padding-free batching, or length-grouped sampling — in that order
-of preference.
+Dynamic padding follows the longest sequence in each batch, not necessarily
+`max_length`. Measure wasted tokens before choosing packing, padding-free
+batching or length-grouped sampling.
 
 ## Labels and loss masking
 

@@ -38,8 +38,8 @@ rungs is the most common source of a 3x slowdown nobody can explain.
 | Axis | Communication per step | Where it must live |
 |---|---|---|
 | DDP | one gradient all-reduce, overlappable with backward | anywhere |
-| ZeRO-1 | all-reduce + optimizer-state gather at step | anywhere |
-| ZeRO-2 | reduce-scatter of gradients | anywhere |
+| ZeRO-1 | gradient reduction and updated parameter gather, not an optimizer-state gather | anywhere |
+| ZeRO-2 | reduce-scatter of gradients and updated parameter gather | anywhere |
 | ZeRO-3 / FSDP | parameter all-gather per layer, twice per step | fast interconnect |
 | Tensor parallel | 2 all-reduces per transformer block | inside one NVLink domain |
 | Pipeline parallel | point-to-point activations at stage boundaries | fine across nodes |
@@ -51,7 +51,7 @@ nodes.** TP across nodes is almost always a net loss. [official]
 
 Doubling TP as an OOM fix is a trap: NVIDIA's measured Llama3-70B SFT run
 lost **28%** throughput going from TP=4 to TP=8, against a **3 GB** memory
-saving, while simply enabling `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`
+saving, while simply enabling `expandable_segments:True`
 fixed the same OOM at zero cost. [official]
 
 ## ZeRO stages and what they shard
@@ -114,19 +114,18 @@ expert parallel becomes the main axis. [official]
 
 ## Counting GPUs correctly
 
-The minimum GPU count for a combined config is **not** the product of every
-dimension:
+For overlapping Megatron dense and expert meshes, the GPU count per pipeline
+stage must divide into **whole replicas of both meshes**. The smallest world
+size passing those divisibility checks is:
 
 ```
-min_gpus = PP * max(TP * CP, EP * ETP)
+mesh_multiple = PP * lcm(TP * CP, EP * ETP)
 ```
 
-The dense `TP x CP` mesh and the MoE `EP x ETP` mesh share the same GPUs
-inside each pipeline stage — they overlap rather than multiply. Only pipeline
-stages multiply. The common `PP * TP * CP * EP * ETP` formula over-allocates
-hardware and appears in many sizing tables; do not propagate it. [official]
-
-Data-parallel size is implicit and must be consistent on both paths:
+Use `max` only when the larger mesh is a multiple of the smaller one.
+Meshes of 8 and 12 require a stage size divisible by 24, not just 12.
+Check the framework's other layout constraints separately. Both of the
+following must be integers:
 
 ```
 data_parallel_size        = world_size / (TP * PP * CP)
@@ -136,14 +135,13 @@ expert_data_parallel_size = world_size / (PP * EP * ETP)
 ## Gradient accumulation and effective batch
 
 ```
-effective_batch = per_device_batch * gradient_accumulation_steps * world_size
+effective_batch = micro_batch * gradient_accumulation_steps * data_parallel_size
 ```
 
-Changing the world size therefore changes the effective batch and silently
-changes the learning dynamics. When you scale from 1 GPU to 8 and keep every
-other number, you have octupled the batch — the run that converged before now
-underfits at the same learning rate and epoch count. Fix the effective batch
-first, then derive `gradient_accumulation_steps` from the device count.
+Count independent batches, not processes. Only in pure data parallelism does
+DP equal world size. For a world of 72 with PP=3, TP=4, CP=2, EP=12 and ETP=1,
+dense DP is 3 and expert DP is 2. With a micro-batch of 3 and 5 accumulated
+micro-batches, the global batch is 45 examples.
 
 One subtlety that produces a real, small, mysterious quality difference:
 transformers 5 defaults `average_tokens_across_devices=True`, so token-level
@@ -155,7 +153,7 @@ identical hyperparameters compares two different loss normalisations.
 
 | Symptom | Cause | Check |
 |---|---|---|
-| OOM on one rank, headroom on the others | fragmentation | is `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` set |
+| OOM on one rank, headroom on the others | uneven batch lengths, expert load or fragmentation | compare local shapes, token counts and allocator snapshots |
 | Step time doubles going multi-node | TP crossed the node boundary | `TP <= GPUs per node` |
 | Throughput drops after raising PP | DP fell, accumulation steps rose | recompute the effective batch |
 | Loss differs between 1-GPU and N-GPU runs | effective batch changed, or loss normalisation | recompute; compare per-token loss |

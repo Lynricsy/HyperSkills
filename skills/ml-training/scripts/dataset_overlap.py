@@ -85,7 +85,12 @@ def load(path: Path, field: str) -> list[str]:
                 row = json.loads(line)
             except json.JSONDecodeError as e:
                 raise SystemExit(f"{path}:{i}: not valid JSON ({e.msg})") from None
-            out.append(normalise(extract(row, field, path, i)))
+            if not isinstance(row, dict):
+                raise SystemExit(f"{path}:{i}: expected a JSON object")
+            text = normalise(extract(row, field, path, i))
+            if not text:
+                raise SystemExit(f"{path}:{i}: empty text; check --field and message content")
+            out.append(text)
     if not out:
         raise SystemExit(f"{path}: no rows")
     return out
@@ -115,6 +120,8 @@ def main() -> int:
     a = p.parse_args()
     if a.n < 1:
         raise SystemExit("--n must be >= 1")
+    if not 0 < a.jaccard <= 1:
+        p.error("--jaccard must be in (0, 1]")
 
     train = load(a.train, a.field)
     print(f"train rows: {len(train)}")
@@ -146,7 +153,7 @@ def main() -> int:
         candidates = {j for gram in g for j in index[gram] if j > i}
         for j in candidates:
             inter = len(g & train_grams[j])
-            union = len(g | train_grams[j])
+            union = len(g) + len(train_grams[j]) - inter
             if union and inter / union >= a.jaccard:
                 near += 1
                 if len(near_examples) < MAX_EXAMPLES:
@@ -160,11 +167,10 @@ def main() -> int:
     if a.eval_path:
         ev = load(a.eval_path, a.field)
         print(f"eval rows: {len(ev)}")
-        exact_train = set(seen)
         leak_examples = []
         exact_leaks = 0
         for k, e in enumerate(ev):
-            if digest(e) in exact_train:
+            if digest(e) in seen:
                 exact_leaks += 1
             hit = next((gram for gram in grams(e, a.n) if gram in index), None)
             if hit is not None:
@@ -173,14 +179,13 @@ def main() -> int:
                     leak_examples.append((k, hit))
         print(f"  eval rows identical to a train row: {exact_leaks} "
               f"({100 * exact_leaks / len(ev):.1f}%)")
-        print(f"  eval rows sharing a {a.n}-gram with train: {leaks} "
+        print(f"  eval rows sharing a {a.n}-gram or identical short text with train: {leaks} "
               f"({100 * leaks / len(ev):.1f}%)")
         for k, gram in leak_examples:
             print(f"    eval row {k}: {gram[:90]!r}")
 
     if leaks:
-        print("\nleakage found: every number measured on this eval set is an "
-              "upper bound on real performance", file=sys.stderr)
+        print("\noverlap found: inspect shared text and re-evaluate on clean data", file=sys.stderr)
         return 1
     return 0
 

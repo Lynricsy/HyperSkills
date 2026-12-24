@@ -11,7 +11,7 @@ are reported separately because each has a different, non-interchangeable
 remedy.
 
 Everything here is arithmetic on the four terms, not a measurement. Treat the
-total as a lower bound: it excludes allocator fragmentation, NCCL and cuBLAS
+total as an estimate: it excludes allocator fragmentation, NCCL and cuBLAS
 workspaces, CUDA graph buffers and the framework's own overhead, which
 together routinely add 10-20% on a real run.
 
@@ -23,18 +23,14 @@ together routinely add 10-20% on a real run.
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 
 GIB = 1024**3
 
-# Adam/AdamW keeps two fp32 moments per trainable parameter (exp_avg,
-# exp_avg_sq). Measured on torch 2.14: 8.000005 bytes/param for a 58M model,
-# the remainder being the scalar `step` entry per parameter tensor.
-ADAM_BYTES_PER_PARAM = 8
-# Mixed-precision training additionally keeps an fp32 master copy of every
-# trainable weight, which the optimizer updates. bf16 compute + fp32 master
-# is the default shape of torch AMP and of DeepSpeed/Megatron mixed precision.
-FP32_MASTER_BYTES = 4
+# Native AdamW keeps exp_avg and exp_avg_sq in the parameter dtype.
+ADAM_MOMENTS = 2
+FP32_BYTES = 4
 # 8-bit optimizers (bitsandbytes adamw_bnb_8bit) keep the same two moments
 # quantized to one byte each.
 ADAM8BIT_BYTES_PER_PARAM = 2
@@ -74,13 +70,20 @@ def main() -> int:
     p.add_argument("--grad-checkpoint", action="store_true",
                    help="recompute activations; keeps one block's worth plus layer boundaries")
     p.add_argument("--optimizer", choices=["adamw", "adamw8bit", "sgd"], default="adamw")
-    p.add_argument("--weight-bytes", type=int, default=2, choices=[1, 2, 4],
-                   help="bytes per stored weight: 2 for bf16/fp16, 1 for 8-bit, 4 for fp32")
+    p.add_argument("--weight-bytes", type=int, default=4, choices=[1, 2, 4],
+                   help="stored parameter bytes: 4 for fp32 even under autocast, "
+                        "2 for bf16/fp16, 1 for a frozen 8-bit base with fp32 adapters")
+    p.add_argument("--fp32-master", action="store_true",
+                   help="model a separate fp32 master and fp32 AdamW moments for 2-byte weights")
     a = p.parse_args()
 
-    if a.params <= 0 or a.seq <= 0 or a.micro_batch <= 0:
-        print("--params, --seq and --micro-batch must all be positive", file=sys.stderr)
-        return 2
+    if not math.isfinite(a.params) or min(a.params, a.seq, a.micro_batch, a.hidden,
+                                          a.layers, a.dp, a.tp, a.pp) <= 0:
+        p.error("parameter count, model dimensions, batch, sequence and parallel degrees must be finite and positive")
+    if a.weight_bytes == 1 and not a.lora:
+        p.error("--weight-bytes 1 requires --lora: the quantized base must be frozen")
+    if a.fp32_master and (a.weight_bytes != 2 or a.optimizer != "adamw"):
+        p.error("--fp32-master requires --weight-bytes 2 and --optimizer adamw")
     if a.lora and not 0 < a.lora_frac < 1:
         print(f"--lora-frac must be in (0, 1); got {a.lora_frac}", file=sys.stderr)
         return 2
@@ -91,21 +94,23 @@ def main() -> int:
 
     trainable = n * a.lora_frac if a.lora else n
 
-    weights = n * a.weight_bytes / shard
+    # --params counts the entire model, including any adapters.
+    trainable_bytes = FP32_BYTES if a.weight_bytes == 1 else a.weight_bytes
+    weights = ((n - trainable) * a.weight_bytes + trainable * trainable_bytes) / shard
     if a.zero == 3:
         weights /= dp_shard
 
-    grads = trainable * 2 / shard  # gradients live in compute precision
+    grads = trainable * trainable_bytes / shard
     if a.zero >= 2:
         grads /= dp_shard
 
-    per_param = {"adamw": ADAM_BYTES_PER_PARAM,
+    moment_bytes = FP32_BYTES if a.fp32_master else trainable_bytes
+    per_param = {"adamw": ADAM_MOMENTS * moment_bytes,
                  "adamw8bit": ADAM8BIT_BYTES_PER_PARAM,
                  "sgd": 0}[a.optimizer]
-    # The fp32 master copy is part of the optimizer's state, not the weights:
-    # it is sharded and offloaded with the optimizer, and it disappears with
-    # the frozen parameters under LoRA.
-    opt = trainable * (per_param + FP32_MASTER_BYTES) / shard
+    if a.fp32_master:
+        per_param += FP32_BYTES
+    opt = trainable * per_param / shard
     if a.zero >= 1:
         opt /= dp_shard
 
@@ -122,12 +127,12 @@ def main() -> int:
     print(f"  weights        {human(weights)}")
     print(f"  gradients      {human(grads)}")
     print(f"  optimizer      {human(opt)}   ({a.optimizer}"
-          f"{' + fp32 master' if per_param else ''})")
+          f"{' + fp32 master' if a.fp32_master else ''})")
     print(f"  activations    {human(act)}   "
           f"({'recomputed' if a.grad_checkpoint else 'stored'}, "
           f"{a.micro_batch}x{a.seq} tokens)")
     print(f"  ---------------{'-' * 12}")
-    print(f"  lower bound    {human(total)}   (add 10-20% for fragmentation and workspaces)")
+    print(f"  estimate       {human(total)}   (budget headroom for fragmentation and workspaces)")
 
     biggest = max([("weights", weights), ("gradients", grads),
                    ("optimizer", opt), ("activations", act)], key=lambda kv: kv[1])

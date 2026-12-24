@@ -32,9 +32,6 @@ Serve the merged bf16 model and measure it before quantizing. Quantization is
 then compared against that measurement rather than against expectations, and a
 regression has a known baseline to be a regression *from*.
 
-Format selection, what quantization actually buys, and how to measure the
-damage are in `references/quantization.md`.
-
 ## Adapter provenance
 
 An adapter is only meaningful against the base model revision it was trained
@@ -47,10 +44,8 @@ its effect on KV cache.
 
 ## Distributed checkpoints
 
-`torch.save(model.state_dict())` over DTensors writes a file that loads
-nowhere else, and that is discovered at serving time. Use the distributed
-state-dict helpers, and verify the artefact loads in a fresh process before
-declaring the run finished — details in
-`references/checkpointing-and-reproducibility.md`.
+A single rank's shard is not a portable model. For FSDP2, gather a full state
+dict with the distributed helpers and verify it loads in a fresh process
+before declaring the run finished.
 
-<!-- sources: vllm-docs, orchestra-ai-research -->
+<!-- sources: vllm-docs, orchestra-ai-research, pytorch-docs -->

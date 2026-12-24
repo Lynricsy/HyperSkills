@@ -10,18 +10,17 @@ Verified against: torch 2.14.0, transformers 5.17.0, trl 1.13.0, peft 0.20.0.
 - [The activation term](#the-activation-term)
 - [What each remedy moves](#what-each-remedy-moves)
 - [Worked ledgers](#worked-ledgers)
-- [Why the estimate is always low](#why-the-estimate-is-always-low)
+- [What the estimate misses](#what-the-estimate-misses)
 
 ## Four terms, four remedies
 
-Peak device memory during a training step is four independent terms:
+Estimate a training step from four terms:
 
 ```
 weights + gradients + optimizer state + activations
 ```
 
-They are independent in the sense that matters: no single knob shrinks more
-than two of them. Answering "we are out of memory" without first saying which
+Answering "we are out of memory" without first saying which
 term dominates produces the classic wasted afternoon — halving the batch size
 on a run whose optimizer state alone exceeds the card.
 
@@ -29,37 +28,35 @@ on a run whose optimizer state alone exceeds the card.
 
 ## Bytes per parameter
 
-Per **trainable** parameter, for the common bf16-compute / fp32-optimizer setup:
+Count resident bytes per **trainable** parameter, excluding scalar step
+counters. Inspect the parameter, its gradient and the optimizer state after
+one step; a precision flag alone does not identify the row.
 
-| Term | Bytes | Note |
-|---|---|---|
-| Weight (bf16/fp16) | 2 | 4 if training in pure fp32, 1 under 8-bit, ~0.5 under NF4 |
-| Gradient | 2 | matches compute precision; only trainable parameters have one |
-| Adam `exp_avg` | 4 | fp32 |
-| Adam `exp_avg_sq` | 4 | fp32 |
-| fp32 master weight | 4 | the copy the optimizer updates |
+| Layout | Weight | Gradient | Adam moments | Separate master | Total |
+|---|---|---|---|---|---|
+| Native AdamW, fp32 parameters with bf16 autocast | 4 | 4 | 8 | 0 | 16 |
+| Native AdamW, explicitly bf16 parameters | 2 | 2 | 4 | 0 | 8 |
+| Two-byte parameters and gradients, fp32 master and moments | 2 | 2 | 8 | 4 | 16 |
 
-[verified] `torch.optim.AdamW` state measured at **8.000005 bytes per
-parameter** on a 58,073,600-parameter Llama after one `step()` — two fp32
-moments (`exp_avg`, `exp_avg_sq`) plus a scalar `step` per parameter tensor.
-There is no hidden third moment and no per-parameter overhead worth modelling.
-
-So a full fine-tune costs roughly **16 bytes per parameter of model state**
-before a single activation is stored, and about 18 with the fp32 master copy.
-For an 8B model that is ~119 GiB — which is why full fine-tuning an 8B model
-on one 80 GB card is arithmetically impossible, not merely tight, and why no
-batch size or sequence length rescues it.
-
-SGD with momentum is 4 bytes of state per parameter, plain SGD is 0. They are
-rarely worth it for LLM fine-tuning: the learning-rate schedule that makes
-them converge costs more wall-clock than the memory saves.
+[verified] `torch.optim.AdamW` initializes both moments like the parameter.
+For 3B parameters the first row is 48 GB (~44.7 GiB), the second 24 GB
+(~22.4 GiB). Only the former already exceeds a 32 GiB card before activations.
+Plain SGD has no moments; momentum adds one buffer.
 
 ## What mixed precision actually costs
 
-`bf16=True` does not halve training memory. It halves the *weight* and
-*gradient* terms and leaves the optimizer term alone, because the optimizer
-still keeps fp32 moments and an fp32 master copy of each trainable weight.
-Expect roughly a 25-30% reduction in model state, not 50%. [official]
+`bf16=True` enables mixed-precision compute, not a conversion of all stored
+tensors. Native autocast can save activation memory while leaving fp32
+model state untouched. Loading parameters in bf16 is different: native
+AdamW then updates in lower precision, which can round away small updates.
+Do not assume a framework maintains a separate fp32 master. [verified]
+
+`scripts/vram_ledger.py` defaults to the first row. For the second pass
+`--weight-bytes 2`; add `--fp32-master` only for the third. The activation
+estimate assumes two-byte intermediates in all three. Under LoRA the
+script assumes trainable parameters have the stored weight dtype (fp32 for
+an 8-bit base); check for adapter upcasts and supply the measured trainable
+fraction, including adapters in the total count.
 
 bf16 over fp16 for anything above toy scale: bf16 has fp32's exponent range,
 so it does not need loss scaling and does not produce the fp16 overflow-to-inf
@@ -78,7 +75,7 @@ Two consequences people get wrong:
 
 - **Sequence length is linear here, not quadratic** — with FlashAttention or
   any fused attention kernel the `seq^2` score matrix is never materialised.
-  A run that OOMs at 8192 tokens and survives at 4096 is telling you about the
+  A run that OOMs at 6144 tokens and survives at 3072 is telling you about the
   linear term; if it behaves quadratically, the attention implementation fell
   back to the eager path.
 - **Evaluation has its own peak.** An eval pass with the same
@@ -91,9 +88,9 @@ Two consequences people get wrong:
 
 | Remedy | Weights | Grads | Optimizer | Activations |
 |---|---|---|---|---|
-| LoRA / QLoRA | — (frozen, still resident) | ~0 | ~0 | small drop |
+| LoRA / QLoRA | frozen; QLoRA quantizes the base | adapters | adapters | workload-dependent |
 | Gradient checkpointing | — | — | — | large drop, ~30% slower step |
-| 8-bit optimizer | — | — | halves moments | — |
+| 8-bit optimizer | — | — | two quantized moments, ~2 bytes total | — |
 | ZeRO-1 / FSDP optimizer shard | — | — | / DP | — |
 | ZeRO-2 | — | / DP | / DP | — |
 | ZeRO-3 / FSDP full shard | / DP | / DP | / DP | — |
@@ -115,26 +112,25 @@ The two rows that surprise people:
 
 [verified] LoRA `r=16` on `q_proj`/`v_proj` of a 58.07M-parameter Llama leaves
 262,144 trainable parameters — 0.45% — so the AdamW state drops from 464 MB to
-2.1 MB. The ratio, not the absolute size, is the point: it holds at any scale.
+2.1 MB for fp32 moments. The ratio depends on the architecture, rank and targets.
 
 ## Worked ledgers
 
-8B parameters, 32 layers, hidden 4096, bf16, AdamW, one GPU, computed by
-`scripts/vram_ledger.py`:
+3B parameters, 28 layers, hidden 3072, AdamW, one GPU, GiB from
+`scripts/vram_ledger.py` (layouts in table order above):
 
-| Configuration | Weights | Grads | Optim | Activations | Lower bound |
+| Configuration | Weights | Grads | Optim | Activations | Estimate |
 |---|---|---|---|---|---|
-| Full FT, micro-batch 8, seq 8192 | 14.9 | 14.9 | 89.4 | 272.0 | 391 GiB |
-| Full FT, micro-batch 1, seq 4096, checkpointing | 14.9 | 14.9 | 89.4 | 1.5 | 121 GiB |
-| LoRA 0.5%, micro-batch 1, seq 8192, checkpointing | 14.9 | 0.07 | 0.45 | 3.1 | 18 GiB |
+| Full FT, fp32 + autocast, micro-batch 2, seq 3072, checkpointing | 11.18 | 11.18 | 22.35 | 1.58 | 46.29 |
+| Full FT, explicit bf16, micro-batch 6, seq 6144 | 5.59 | 5.59 | 11.18 | 100.41 | 122.76 |
+| LoRA 0.5%, bf16 + master, micro-batch 2, seq 6144, checkpointing | 5.59 | 0.03 | 0.17 | 3.16 | 8.95 |
 
-Read the middle row: even with the activation term driven to nothing, full
-fine-tuning still needs 121 GiB. The first configuration's problem is not the
-batch size, and the second configuration's problem is not solvable by tuning.
+The first run cannot fit in 32 GiB at any batch size. In the second,
+activations dominate; reducing the micro-batch addresses that term.
 
-## Why the estimate is always low
+## What the estimate misses
 
-The four terms are a lower bound. Real peak adds:
+Terms need not peak together. Real runs can also allocate:
 
 - allocator fragmentation — free memory exists but not contiguously
 - NCCL and cuBLAS workspaces, and CUDA graph capture buffers

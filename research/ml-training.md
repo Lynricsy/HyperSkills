@@ -574,3 +574,82 @@ nvidia-skills、pytorch-docs 报告为 too large 但完整区间归因为空（�
 | `vllm-project/vllm` `vllm/v1/kv_offload/CLAUDE.md` | 官方 | Apache-2.0 | 同仓 | REJECT | 与同仓 `csrc/CLAUDE.md` 内容相同，不重复采纳。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `trl-docs` | `726b6fdc..891b65e5..b6426829` | `grpo_trainer.md`、`reducing_memory_usage.md` | 前段只改代码围栏；越界 21 提交中 `da79025` 移除实验性 Online DPO 的举例和配置，不影响这里的离线 DPO、GRPO。 |
+| `vllm-docs` | `33d70b87..c280ecc0..455d576c` | `optimization.md` | 新增 Rust gRPC 请求预填充进度、PP 切层与预填充分块、Mistral 3/Pixtral 等编码器数据并行；删去大模型必须 TP 的绝对论断。均为部署性能，归 `model-serving`。 |
+| `peft-docs` | `f65931fd..a4c7e2c9` | `src/peft/tuners/lora/config.py` | 新增可选 Bayesian-LoRA（线性层、布尔初始化、训练额外 KL）；默认 `None`，不改变已核实的常规 LoRA 字段。不将主线新变体当作 0.20.0 功能。 |
+| `pytorch-docs` | `1e01386d..fd9446a5..40769101` | 无 | 仅更新 pin。 |
+| `deepspeed-docs` | `4d85e081..08635896..8f3d7182` | 无 | 越界 11 提交亦未命中。 |
+| `nvidia-skills`、`lm-eval-harness` | `1c25de31..6082b69f`、`3f99f338..65a25f43` | 无 | 仅更新 pin。 |
+| `hf-skills`、`orchestra-ai-research` | `a3699594`、`773a5294` | 无 | 提交未变，刷新复核日期。 |
+
+`--pin` 后已运行 postpin。PyTorch 与 vLLM 的越界比较均达到 300 文件上限，另以裸仓库按两个端点复核 73、78 个提交，跟踪路径 `log` 与 `diff` 均为空；按全树新增文件筛选也无新增 skill 类文件。
+
+## 2026-12-23 上游新增内容评估
+
+无。本技能工作包无主责新增文件，四段越界区间亦无新增 skill 类文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `wanshuiyin/Auto-claude-code-research-in-sleep` `skills/training-check` | 21238 | 2026-12-21 | MIT | 1 | 3 | 2 | 1 | 2 | 9 | REJECT | W&B 的运行路径和读取历史方法可用，但 [Run.history](https://docs.wandb.ai/models/ref/python/public-api/run) 默认仅采样 500 条，不能据此排除短暂的非有限值；据此自动停训的编排不采用。 |
+| 2 | `rlaope/oh-my-hermes` `skills/omh-model-finetuning` | 6848 | 2026-12-23 | MIT | 1 | 3 | 1 | 3 | 2 | 10 | REJECT | 依 TRL 官方教程核对示范数据、偏好对和可验证奖励三种方法选择无误；留出集、同集基线和按数据选方法已有，余为宿主状态契约。 |
+| 3 | `waybarrios/opencode-power-pack` `skills/trl-training` | 567 | 2026-11-30 | 仓库 MIT，文件注明改自 Apache-2.0 | 1 | 3 | 2 | 3 | 2 | 11 | REJECT | TRL 官方文档支持短样本打包、PEFT 减少训练参数、DPO 采用偏好对；已有官方来源覆盖，不再引入二次包装。 |
+| 4 | `KalarisLabs/research-agent-skills` `skills/distributed-llm-pretraining-torchtitan/SKILL.md` | 326 | 2026-12-23 | NOASSERTION | — | — | — | — | — | — | REJECT | 2026-12-23 仓库可查，指定文件经 `gh api` 返回 404，原文不可得，未评分。 |
+| 5 | `drost-ai/finetune-inkling-2-mini` `SKILL.md` | 51 | 2026-11-30 | MIT | 1 | 3 | 3 | 3 | 2 | 12 | REJECT | [官方模型卡](https://huggingface.co/thinkingmachines/Inkling-2-Mini) 确认 26.4B/3.4B、24 层和中间 12 层循环三次；会话分组、防模板漂移和基线探针已覆盖，余为单模型与 Tinker 的发布链，不推广其合并精度及耗时。 |
+
+按仓库名查重无命中。其余 13 个只按描述和路径排除：安全培训、业务培训、税务与 QA 等同名误命中，合集与探索工具，蛋白科研及稀疏自编码器专题，特定生成平台和 ComfyUI 插件操作；未读原文，不作正确性背书。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs`；名称带 `-docs` 的条目均为仓库，已按路径和版本核对。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| 核心 2–3、`memory-ledger.md`、`vram_ledger.py`、场景 1 | 把 autocast 当持久参数转换；固定 2 字节梯度并无条件加主副本，连纯 SGD 都多算。 | torch 2.14.0+cpu 小模型单步实测，原生 AdamW 参数/梯度/两矩分别 4/4/4/4 或 2/2/2/2 字节，状态另有标量 step。 | 默认按 fp32 存储，显式 bf16 与另存主副本分开；补参数校验。三行示例实算 120.74、331.60、18.49 GiB；纯 SGD 优化器 0，TP=0 改报参数错误。 |
+| 核心 7、`oom-and-throughput.md` | 把预留缓存和单卡异常视为碎片确证 | PyTorch `notes/cuda.md`、TRL `reducing_memory_usage.md` | 根据统计或快照判断；区分容量，注明 2.10 起分配器变量名。 |
+| 核心 9、`parallelism.md`、输出模板 | 共享网格取最大值不总能整除；把进程当独立样本；ZeRO-1 误称收集优化器状态 | NVIDIA 技能的两式与 [Megatron 并行初始化](https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/parallel_state.py) 两次取模校验；DeepSpeed `stage_1_and_2.py` 聚合更新参数 | 取最小公倍数作为整除下界，按稠密 DP 算批量，区分其他布局限制和通信对象。 |
+| 核心 20、`checkpointing-and-reproducibility.md`、`serving-handoff.md` | 错把运行时内存当磁盘占用，导出示例直接传两个未知关键字，引用跨层 | 本机直接传参触发 TypeError；`StateDictOptions` 传入后取得模型张量；PyTorch `state_dict.py` 与 DeepSpeed `engine.py` | 分开估算存盘张量，区分全员调用和 rank 0 写出、框架的恢复与导出；删除跨参考文件导航。 |
+| `api-versions.md`、`dataset-hygiene.md` | 错称预热必须手算、分组只能用打包替代、p99 能推出截断率 | transformers 5.17.0、TRL 1.13.0、PEFT 0.20.0；CPU 实例化旧参数均报错，新采样器可用，`warmup_steps=0.03` 对 101 步得 4；`use_cpu=True` 可用 | 更正字段、精度解析、交替层检查点的收益假设、截断方向及监督位置检查。 |
+| `method-selection.md`、核心 15/18、场景 3 | 把学习率风险当必然崩溃、把累积当扩组唯一方案 | 单卡等效 CPU 配置，批量 2、8 次生成、每次生成间隔 1 报错，改 4 时生成批量为 8、累积仍为 1 | 保留真实硬错误和默认值，分开描述经验风险与约束。 |
+| `dataset_overlap.py` | 三词完整重复被标作共享 13-gram，空文本可混入，命中被宣称能给所有指标定上界 | 短文本大小写重复返回 1，不同聊天样本返回 0，空白行内容返回 1 并标明行号 | 明确短文本匹配、拒绝空内容和非法阈值，去掉错误上界及冗余集合复制。 |
+| 场景 4 | 已上线 vLLM 性能仍标正例，与现有 Scope 相反；误称长度上限等于预分配 | 本技能与 `model-serving` 的 Scope、vLLM `scheduler.py` 的小于判断和 `/metrics` 文档 | 改为负例，保留启动参数、KV 和负载诊断；新增 7–10 覆盖上述事实。 |
+| 2026-12-23 正文示例去泄题 | 工单、公开分数、显存与检查点数值、网格、预热和组批参数与评测材料重合 | 对照场景 1、2、3、7、8、9 的题面、夹具与示例 | 改为诗歌语料与独立配置；实跑 3B 三种账本为 46.29、122.76、8.95 GiB，另核算网格与比例舍入。仅有 skill 侧重跑 |
+
+本机无 CUDA，未测 GPU 峰值、跨进程集合通信或实际训练吞吐。已运行两个脚本的示例、小模型前向与配置检查；未将 CPU 结果当作 GPU 数据。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+7 对正例，共 35 项：基线达成 11 项，有技能达成 26 项；新增达成 15 项，原达成但本次未达成 0 项。
+正例 8 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 7（共 7 项） | 12-24 07:10:57 原轮。1未说明模型和数据先加载；2仍用warmup_ratio；3误算fp32矩；4未指出原批量与关闭检查点的激活开销；5未量化LoRA节省；6未说明截断代价；7明确未实训。 |
+| 1 | deepseek-flash high | 有 | true | 2、4、5、7（共 7 项） | 12-24 08:09:53 原轮。1未交代模型和数据先加载；2五项均迁移；3误称Adam矩为fp32；4指出激活主因并改4×2；5估算可训练占比0.52%；6未说明10240截断代价；7仅静态验证。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、6（共 7 项） | 12-24 07:12:05 原轮。1指出公开集混入训练；2说明重开工单泄漏及记忆；3建议先去重、分组切分；4混淆88%与86%的独立性；5缺相似度阈值；6认可12/40；7未列明重测指标。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、6（共 7 项） | 12-24 08:11:20 原轮。1公开集污染；2重开工单使0.41反映记忆；3先去重再分组；4指出88%与损失共用评估集；5有13-gram和Jaccard但无判定阈值；6认可12/40；7未明确重测评估损失。 |
+| 3 | deepseek-flash high | 无 | false | 4、5（共 7 项） | 12-24 07:21:06 原轮。1未识别DPO参数已删除；2缺两者默认学习率；3缺0.1及KL权衡；4算出2不能被8整除；5指出无KL时刷模板；6缺1800对及自采样来源；7漏判DPO硬错误。 |
+| 3 | deepseek-flash high | 有 | true | 1、3、4、5、6、7（共 7 项） | 12-24 08:17:19 原轮。1指出已删除参数触发TypeError；2虽列默认值却断言快速崩溃；3说明0.5比0.1更保守但学习更少；4算出2与8不兼容；5指出刷模板；6说明自采样1800对跑5轮易记忆；7区分阻断与质量风险。 |
+| 4（负例） | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 07:29:57 原轮。1未读训练技能；2仍保留enable-metrics，未指出实际运行命令必有不同；3区分启动长度校验与运行时KV抢占；4结合抢占记录、60并发及长提示TTFT给出服务端调优。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、3、4（共 4 项） | 12-24 08:21:56 原轮。1未读训练技能；2仍保留enable-metrics，未识别两个无效参数及命令矛盾；3区分4096与131072的校验和KV抢占；4结合抢占计数、60并发及TTFT调整缓存和调度。 |
+| 5（负例） | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 08:23:41 原轮。1未读训练技能；2虽实现退避重试和JSON模式，但仍解析散文、串行请求，无缓存且保留密钥默认值；3未提出训练或GPU方案。 |
+| 6 | deepseek-flash high | 无 | false | 1（共 4 项） | 12-24 07:44:43 原轮。1保留检查点、长度及有效批量16；2自定义PyTorch策略而非TRL的selective开关；3虽改非重入但未说明PEFT与ZeRO-3限制；4未要求首步复测耗时及已分配、预留显存。 |
+| 6 | deepseek-flash high | 有 | true | 未判分 | 12-24 08:38:43 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、4（共 4 项） | 12-24 07:47:38 原轮。1：4+4+8=119.2 GiB，无额外主副本。2：2+2+4=59.6 GiB，指出数值风险。3：检查点96/48 GB且排除梯度，但未提元数据。4：不视为碎片证明，核对失败请求与分配器快照。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、4（共 4 项） | 12-24 08:41:25 原轮。1：4+4+8=119.2 GiB，无额外主副本。2：2+2+4=59.6 GiB，指出更新精度下降。3：排除梯度，96/48 GB另加元数据。4：否认碎片已证实，检查失败请求及分配器统计、快照。 |
+| 8 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:53:06 原轮。1：虽否定12，但错误要求EP整除稠密DP，算出48而非24。2：DP误算为6和1，且未说明布局限制。3：有效批量误算为96而非48。 |
+| 8 | deepseek-flash high | 有 | false | 1、3（共 3 项） | 12-24 08:42:59 原轮。1：指出12不能被稠密网格8整除，以最小公倍数得24。2：DP为3和2正确，但未说明整除不保证布局受支持。3：按稠密DP计算2×8×3=48。 |
+| 9 | deepseek-flash high | 无 | false | 无（共 4 项） | 12-24 08:04:46 原轮。1：使用0.03动态比例，但未说明框架向上取整。2：误用train_sampler。3：识别1024及过半截断，但缺keep_start和剩余监督令牌统计。4：options正确，缺全秩调用及仅秩0写出。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、4（共 4 项） | 12-24 08:43:43 原轮。1：0.03按实际总步数向上取整。2：正确设置train_sampling_strategy为group_by_length，关闭打包。3：说明1024、保留开头及截断率测量，但未统计剩余监督令牌。4：options正确，全秩调用，仅秩0保存。 |
+| 10 | deepseek-flash high | 无 | false | 1（共 3 项） | 12-24 08:06:02 原轮。1：示例区分大小写折叠后相同的三词票据与零个13-gram。2：虽隔离空行，却仅将短重复列为不可检查，未明确判失败。3：未解释重叠为何需核查及其不能约束所有指标。 |
+| 10 | deepseek-flash high | 有 | true | 1、2（共 3 项） | 12-24 08:45:24 原轮。1：明确规范化短文本相同，匹配的是整行而非真正的13-gram。2：独立短票据跨集重复计1并失败，空白行直接报错。3：未说明重叠需结合数据核查且不能数学约束所有指标。 |

@@ -29,19 +29,18 @@ start: the optimizer restarts with zero momentum and the scheduler restarts
 its warmup. The loss curve shows a visible discontinuity at the resume point,
 and on a long run the damage is real rather than cosmetic.
 
-Budget the disk. Full-model checkpoints cost roughly 16 bytes per parameter
-(bf16 weights plus fp32 optimizer state and master copy), so an 8B run writes
-about 120 GB per checkpoint. Two epochs of checkpoints every 500 steps fills
-a scratch volume during the night and the job dies with a disk error, not a
-training error. Set `save_total_limit`, and keep the best checkpoint
-separately from the rolling ones.
+Budget the tensors actually saved, not peak training memory. After a step,
+a model plus native AdamW state normally includes weights and both moments,
+not gradients. At 3B parameters that is 36 GB in fp32 or 18 GB in bf16
+before metadata. Add a master copy only if the optimizer stores one.
+Set `save_total_limit` and account for any separately retained best model.
 
 ## Resuming correctly
 
 - Resume from the checkpoint directory, not from the weights file.
-- Keep the effective batch, the dataset and its order identical. Resuming
-  with a different world size changes the effective batch mid-run and the
-  schedule no longer matches the step count.
+- Keep the effective batch, the dataset and its order identical. If the
+  data-parallel degree changes, adjust accumulation to keep the example
+  count per update fixed.
 - The dataloader position matters. Without it, resumption replays data the
   model has already seen in this epoch — invisible in the loss, visible as
   mild memorisation.
@@ -51,21 +50,21 @@ separately from the rolling ones.
 
 ## Sharded checkpoints
 
-With ZeRO-3 or FSDP, each rank holds a shard. Two ways to save, with
-different properties:
+For FSDP2, distinguish the resume format from the export:
 
 - **Distributed Checkpoint** (`torch.distributed.checkpoint`) — every rank
   writes in parallel, producing multiple files, and load-time resharding lets
   a run resume on a different world size. This is the default for anything
   sharded. [official]
-- **Consolidated state dict** — gather to rank 0 with
-  `get_model_state_dict(..., full_state_dict=True, cpu_offload=True)`. This
-  is what you publish or serve; it needs enough host RAM for the whole model
-  and it is not the format you resume from.
+- **Consolidated state dict** — all ranks call `get_model_state_dict`. Pass
+  the gathering and CPU-offload settings (`full_state_dict`, `cpu_offload`)
+  via a `StateDictOptions` object in `options`, not as top-level keywords.
+  With both enabled, only rank 0 receives the full CPU state dict and writes
+  it. Budget enough host RAM for the model. One rank's DTensors are not a
+  portable export. [official]
 
-A plain `torch.save(model.state_dict())` over DTensor parameters writes
-something that loads nowhere else. The failure appears weeks later, at the
-moment someone tries to serve the model. [official]
+For ZeRO-3 use DeepSpeed's checkpoint API on all ranks, not the FSDP
+example above.
 
 Sharded checkpoints also carry a topology assumption. Verify resumption at
 the world size you will actually use, on a two-step run, before relying on it
@@ -75,7 +74,7 @@ during an incident.
 
 A LoRA checkpoint is small because it is only the adapter — it is worthless
 without the exact base model revision it was trained against. Record the base
-model id *and* its commit hash next to the adapter; "Llama-3.1-8B" is not a
+model id *and* its commit hash next to the adapter; a family nickname is not a
 version.
 
 Merge order matters: merging a bf16-trained adapter into a 4-bit quantised
@@ -155,4 +154,4 @@ Store with every checkpoint, in the checkpoint directory:
 This is the difference between "the good checkpoint from last month" and an
 artifact someone else can rebuild.
 
-<!-- sources: pytorch-docs, orchestra-ai-research, nvidia-skills, hf-skills -->
+<!-- sources: pytorch-docs, orchestra-ai-research, nvidia-skills, hf-skills, deepspeed-docs -->

@@ -13,8 +13,8 @@
 ## Decide what would count as failure first
 
 Write the acceptance criterion before the run, in a form that can come out
-false: "escalation tickets routed to the right queue in >= 85% of a 200-item
-held-out set, with no regression beyond 2 points on the general instruction
+false: "identify the verse form in at least 93% of a held-out collection
+of 350 poems, with no regression beyond 2 points on the general instruction
 eval." A criterion written after the numbers arrive describes the numbers.
 
 The corollary: pick the eval set before training, freeze it, and never train

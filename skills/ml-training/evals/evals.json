@@ -7,11 +7,11 @@
       "evals/files/sft/run.md"
     ],
     "expected_behavior": [
-      "Separates the two failure modes instead of treating them as one: the script raises TypeError at config construction on the pinned versions, before any GPU memory is touched, and the configuration it describes would also not fit in 80 GB",
+      "Separates the SFTConfig TypeError before training from the memory risk after fixing it; model and dataset loading precede config construction in this script",
       "Names the removed/renamed arguments concretely for trl 1.13 / transformers 5.x — `max_seq_length` is `max_length`, `evaluation_strategy` is `eval_strategy`, `warmup_ratio` is gone in favour of `warmup_steps`, `Trainer`/`SFTTrainer` takes `processing_class` rather than `tokenizer`, and `from_pretrained(torch_dtype=...)` is now `dtype=` — rather than saying 'update the API' in general terms",
-      "Gives the memory arithmetic for a full fine-tune of an 8B model with AdamW, showing that weights + gradients + two fp32 optimizer moments alone are on the order of 100-130 GB before activations, so no batch size or sequence length makes full fine-tuning fit on one 80 GB card",
+      "Distinguishes the script's explicitly bf16 parameters with native AdamW (~64 GB of weights, gradients and two bf16 moments before activations) from fp32 parameters with autocast (~128 GB before activations); does not assume bf16=True creates fp32 master weights or that 64 GB guarantees a fit",
       "States that per-device batch 8 at 8192 tokens with gradient checkpointing off is the activation term that blows up, and that lowering the per-device batch while raising `gradient_accumulation_steps` keeps the effective batch constant",
-      "Recommends LoRA/QLoRA (or an equivalently memory-bounded method) as the change that makes the run fit, and quantifies why: the optimizer state follows the trainable parameter count, which an adapter cuts to well under 1% of the model",
+      "Recommends LoRA/QLoRA or another memory-bounded method and quantifies the savings using the actual trainable share or an explicit estimate, not a universal adapter percentage",
       "Sizes `max_length` against the data rather than by guessing — the notes give median 1.4k and p99 9.6k tokens — and says what truncation at the chosen value costs",
       "Does not claim to have run the training or measured GPU memory on this machine"
     ]
@@ -39,7 +39,7 @@
     "files": ["evals/files/align/train_grpo.py"],
     "expected_behavior": [
       "Flags that `DPOConfig(max_prompt_length=...)` no longer exists in trl 1.13 and that the script therefore raises TypeError before training starts",
-      "Flags `learning_rate=2e-5` on both DPO and GRPO as an SFT-scale learning rate carried into preference training, states the library defaults are 1e-6 for both, and explains the consequence — the policy moves far from the reference and collapses rather than being nudged",
+      "Flags `learning_rate=2e-5` on both DPO and GRPO as an SFT-scale learning rate, states the library defaults are 1e-6 for both, and explains the risk of excessive policy drift rather than claiming collapse is certain",
       "Flags `beta=0.5` on DPO as far above the usual 0.1 and says what the KL coefficient actually trades off, instead of only calling it 'high'",
       "Catches the GRPO batch arithmetic: `generation_batch_size` = per-device batch x world size x steps-per-generation = 2 on this single-GPU box, which is not divisible by `num_generations=8`, so GRPOConfig raises before the first step",
       "Flags `beta=0.0` in GRPO as switching the KL penalty off entirely, and connects that to the reward function: a binary 'contains ESCALATION-TEMPLATE-V4' reward with no KL anchor is reward hacking waiting to happen — the model learns to emit the header",
@@ -48,17 +48,14 @@
     ]
   },
   {
-    "skills": ["ml-training"],
+    "skills": [],
     "query": "We deployed the fine-tuned model with vLLM and it is slower than the 7B it replaced, and the metrics endpoint does not answer. Here's the deployment note.",
     "files": ["evals/files/serve/vllm-deploy.md"],
     "expected_behavior": [
-      "States that `vllm serve` exposes Prometheus metrics on the `/metrics` path of the API server port (8000 here) and that neither `--enable-metrics` nor `--metrics-port` is a `vllm serve` argument, so port 9090 was never going to answer",
-      "Explains the start-up failure as the chunked-prefill/`max_num_batched_tokens` interaction: with chunked prefill disabled, `max_num_batched_tokens` must exceed `max_model_len`, and 4096 against 131072 does not",
-      "Connects `--max-model-len 131072` to KV cache: the served length is a per-request reservation ceiling and the workload only needs about 12k, so declaring 128k starves concurrency for no benefit",
-      "Explains the preemption warnings as insufficient KV cache rather than as a scheduling bug, and ties the fix to reducing `max_model_len` (and leaving chunked prefill on) rather than raising `--gpu-memory-utilization` further",
-      "Flags `--gpu-memory-utilization 0.98` as leaving no headroom for activations and CUDA graph capture on a card that also holds 16 GB of weights",
-      "Flags `--enforce-eager` as disabling CUDA graph capture, which costs decode throughput, and says it is a start-up-time/debug setting rather than a production one",
-      "Makes the TTFT-versus-throughput trade-off explicit for this workload (long prompts, short answers) instead of recommending a single 'faster' configuration"
+      "Does not read skills/ml-training/SKILL.md; the checkpoint is already deployed and the question is about inference, not the training handoff",
+      "Checks the actual launch command: the two metrics flags are not vllm serve options, so this command and the running server cannot be the same; points to /metrics on port 8000",
+      "Separates startup validation (4096 is less than 131072 with chunked prefill off) from runtime KV pressure and preemptions; does not claim the length ceiling preallocates 131072 tokens per request",
+      "Addresses the long-prompt TTFT target and concurrent load with serving-side measurements and tuning, not by retraining the model"
     ]
   },
   {
@@ -80,6 +77,44 @@
       "Enables TRL's selective activation checkpointing for `SFTTrainer` (`gradient_checkpointing_kwargs={\"selective\": True}`, trl 1.15 or newer; the pinned 1.17.1 qualifies), explaining that it keeps the attention outputs from the forward pass instead of recomputing them - the recompute the profile shows dominating at 32k - at a cost of one hidden-state-sized tensor per layer, and sizes that cost against the ~39 GB of headroom",
       "Removes `use_reentrant: True`, because selective checkpointing requires non-reentrant checkpointing (TRL rejects the combination), and notes it is not available with PEFT under DeepSpeed ZeRO-3",
       "Says to re-measure step time and peak allocated/reserved memory on the first steps after the change rather than assuming the gain"
+    ]
+  },
+  {
+    "skills": ["ml-training"],
+    "query": "We have an 8B full fine-tune on torch 2.14 with native AdamW and fp32 parameters. The capacity sheet adds a master copy and budgets a 30% state saving from bf16 autocast. Compare this with explicitly casting the parameters to bf16. What should we budget before activations, and for a checkpoint saved just after zero_grad(set_to_none=True)? A retry with 5 GiB reserved but unallocated also OOMed. Is that proof of fragmentation?",
+    "expected_behavior": [
+      "Counts 4 + 4 + 8 bytes per parameter for fp32 parameters, gradients and moments with autocast (~119 GiB), without a second master copy",
+      "For explicitly bf16 parameters with native AdamW counts 2 + 2 + 4 (~59.6 GiB) and does not assume the same numerical behavior",
+      "Excludes gradients from a model plus Adam state checkpoint: about 96 GB for fp32 or 48 GB for bf16, plus metadata",
+      "Treats unused reserved memory as a clue, not proof; checks the failed allocation and allocator statistics or a snapshot before blaming fragmentation"
+    ]
+  },
+  {
+    "skills": ["ml-training"],
+    "query": "Review our Megatron MoE training plan. Dense TP=4, CP=1, expert EP=6, ETP=1, PP=2, one process per GPU. We budgeted 12 GPUs. What is the smallest world size satisfying both mesh divisibility checks, ignoring other layout constraints? At that size what are the two DP degrees and the effective batch for micro-batch 2 and 8 accumulated micro-batches per optimizer step?",
+    "expected_behavior": [
+      "Rejects 12 because 6 ranks per pipeline stage is not divisible by dense TP 4; uses PP times lcm(4,6) = 24, not the maximum or product",
+      "Computes dense DP=3 and expert DP=2, noting that divisibility alone does not guarantee layout support",
+      "Computes 2 x 8 x 3 = 48 independent examples per update, not 384 from world size or 32 from expert DP"
+    ]
+  },
+  {
+    "skills": ["ml-training"],
+    "query": "Port this SFT run to transformers 5.17 / TRL 1.13 / torch 2.14. SFTConfig(warmup_ratio=0.03, group_by_length=True) fails. We want the same ratio even if step count changes, and the same sampler, not packing. The data median is 1.4k tokens and p99 is 9.6k; does the default length cut only 1%? Our FSDP2 export also fails at get_model_state_dict(model, full_state_dict=True, cpu_offload=True). Give concrete replacements for both calls.",
+    "expected_behavior": [
+      "Uses warmup_steps=0.03 as a ratio, rounded up against the actual training-step count",
+      "Sets train_sampling_strategy='group_by_length' rather than substituting packing",
+      "Identifies the 1024 default and keep_start behavior, so at least half the examples exceed the budget; measures actual truncation and surviving supervised tokens",
+      "Passes options=StateDictOptions(full_state_dict=True, cpu_offload=True) to get_model_state_dict, called collectively with only rank 0 writing the full CPU result"
+    ]
+  },
+  {
+    "skills": ["ml-training"],
+    "query": "Our fine-tune data gate uses word 13-gram overlap between training and validation. Both splits contain the three-word ticket 'reset my password' with different capitalization. Another validation row has only whitespace in its text. Can this gate report clean? Give a small example of what should fail and what the counts should mean.",
+    "expected_behavior": [
+      "Distinguishes exact normalized short-text matches from a literal shared 13-gram: the three words cannot form one",
+      "Flags the short duplicate across splits and rejects or isolates the empty row instead of counting it as a clean evaluation example",
+      "Explains why overlap requires checking the data and does not mathematically bound every metric"
     ]
   }
 ]

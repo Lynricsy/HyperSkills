@@ -4,7 +4,7 @@ description: "Fine-tunes and trains model weights with LoRA, QLoRA, SFT, DPO, di
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -62,14 +62,14 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
    state, activations, separately. A total without a breakdown cannot tell
    you which knob to turn, and the default guess (batch size) is wrong
    whenever model state dominates.
-2. Full fine-tuning costs about 16 bytes per parameter of model state before
-   a single activation: 2 for the bf16 weight, 2 for the gradient, 8 for
-   Adam's two fp32 moments, 4 for the fp32 master copy. An 8B model is
-   therefore ~119 GiB and does not fit on one 80 GB card at any batch size —
-   proposing a smaller batch there wastes a launch and a queue slot.
-3. `bf16=True` does not halve training memory. It halves weights and
-   gradients and leaves the optimizer term alone, so expect 25-30% off model
-   state, not 50% — a plan built on "half" is short by a card.
+2. Count the stored parameter dtype, not the compute dtype. With native
+   AdamW, fp32 parameters, gradients and two moments cost 4 + 4 + 8 bytes
+   per parameter before activations. Explicit bf16
+   parameters with bf16 gradients and moments cost 2 + 2 + 4 bytes,
+   with less update precision. Neither number is the peak.
+3. `bf16=True` autocasts operations; it does not halve fp32 model state
+   or create master weights. Count a separate fp32 master only if the
+   optimizer actually maintains one — double-counting it can cost a GPU.
 4. Gradient accumulation changes the effective batch, not the activation
    peak; the micro-batch is what activations scale with. Reaching for
    `gradient_accumulation_steps` to fix an OOM without lowering the
@@ -81,23 +81,22 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
    optimizer state collapse to the adapter's size, the weights stay resident
    in full — so LoRA does not rescue a model whose *weights* alone exceed the
    card. QLoRA is the tool for that term.
-7. Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` before changing any
-   parallelism degree. Fragmentation-induced OOM is common and this costs
-   nothing, where doubling tensor parallelism to fix the same OOM has been
-   measured at -28% throughput for 3 GB. (Incompatible with `--use-nccl-ub`.)
+7. Check fragmentation before changing parallelism. For variable allocations
+   try `PYTORCH_ALLOC_CONF=expandable_segments:True` (PyTorch 2.10+, not
+   with `--use-nccl-ub`). It cannot make an oversized live set fit.
 8. Keep tensor parallelism inside one NVLink domain and cross node boundaries
    with pipeline or data parallelism — TP over the network turns an
    all-reduce per transformer block into the step's critical path.
-9. Minimum GPUs for a combined config is `PP * max(TP * CP, EP * ETP)`, not
-   the product of every dimension: the dense and expert meshes share the GPUs
-   inside a pipeline stage. The product form over-allocates hardware and is
-   in many sizing tables.
+9. For overlapping Megatron meshes, GPU count must be a multiple of
+   `PP * lcm(TP * CP, EP * ETP)` so both DP sizes are integers. Count
+   independent examples using dense DP, not world size — ranks sharing
+   one example do not increase the batch.
 10. Deduplicate and decontaminate the pooled corpus **before** splitting.
     Deduplicating each split separately leaves every cross-split pair intact,
     which is exactly the pair that inflates the eval number you will report.
 11. Split by the unit of independence — thread, document, customer, time —
-    never by row. A random row split over re-opened tickets or chunked
-    documents measures memorisation.
+    never by row. A random split over alternate translations of one novel
+    can put the same dialogue on both sides.
 12. Any public benchmark you report on is checked against the training corpus
     by n-gram overlap (n=13 is the standard), and the contaminated fraction
     is reported with the score. An unchecked benchmark number is not a
@@ -110,29 +109,27 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
     only its own task metric — a model that is better at one task and worse
     at everything else passes task-only evaluation and fails in the product.
 15. Preference methods run at roughly 1e-6, SFT at roughly 2e-5 (the trl 1.13
-    defaults). Carrying an SFT learning rate into DPO or GRPO moves the
-    policy off the manifold: it wins the preference eval and cannot hold a
-    conversation.
+    defaults). Reusing an SFT learning rate for DPO or GRPO risks excessive
+    policy drift; check general capability alongside preference wins.
 16. DPO's `beta` is the KL anchor to the reference model, and the reference
     is the SFT checkpoint the run started from. Anchoring to the base model,
     or dropping `beta` to learn faster, buys preference-set wins and pays in
     everything else.
 17. GRPO requires a reward that is verifiable — a test passes, the arithmetic
-    checks, the schema validates. A reward that can be satisfied by emitting
-    a fixed string will be, especially at the trl 1.13 default `beta=0.0`,
-    which switches the KL penalty off.
+    checks, the schema validates. A reward that can be maximised without
+    solving the task invites shortcuts, especially at the trl 1.13 default
+    `beta=0.0`, which switches the KL penalty off.
 18. GRPO's `generation_batch_size` (per-device batch x world size x
     steps-per-generation) must be divisible by `num_generations`, or the
-    config raises before the first step. On one GPU this is what forces
-    gradient accumulation: a group of two is a coin flip, not an advantage
-    estimate.
+    config raises before the first step. With a small micro-batch, adjust
+    steps per generation to fit the group; it defaults to accumulation steps.
 19. A resumable checkpoint carries optimizer state, scheduler state, step
     count, RNG state and the dataloader position. Weights alone resume as a
     warm start with zero momentum and a restarted warmup, and the loss curve
     shows it.
-20. Under FSDP or ZeRO-3, save with Distributed Checkpoint or the distributed
-    state-dict helpers. `torch.save(model.state_dict())` over DTensors writes
-    a file that loads nowhere else, and that is discovered at serving time.
+20. Save with the sharding framework's checkpoint API on all ranks. For
+    FSDP2 use Distributed Checkpoint for resume and gather a full state dict
+    for export — a single rank's shard is not a standalone model.
 21. Verify the loss mask by decoding the positions where `labels != -100` on
     one real batch. If that text is not exactly what the model should
     produce, every subsequent number is measuring the wrong objective.
@@ -172,8 +169,8 @@ Before requesting GPUs.
       `references/parallelism.md`.
 - [ ] Run `uv run scripts/dataset_overlap.py --train ... --eval ...` and fix
       what it reports before training: `references/dataset-hygiene.md`.
-- [ ] Decide checkpoint cadence, retention and disk budget at roughly 16
-      bytes per parameter per checkpoint.
+- [ ] Budget checkpoint cadence and retention from the tensors actually
+      saved: weights and optimizer state, not the live gradient buffers.
 - [ ] Smoke-run: 10 steps at the real sequence length and micro-batch, with
       eval and checkpointing both triggered once. Record peak memory.
 - [ ] **Gate — THE LEDGER MATCHES THE SMOKE RUN:** measured peak is within
@@ -183,11 +180,9 @@ Before requesting GPUs.
 
 ### debug-oom
 
-- [ ] Read the allocator message: allocated, reserved-but-unallocated, and
-      the size of the failed allocation. Reserved-but-unallocated in the
-      gigabytes means fragmentation.
-- [ ] Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and retry before
-      anything else.
+- [ ] Compare the failed allocation with free, allocated and reserved but
+      unallocated memory. The latter includes reusable cache, not just
+      fragmentation. Check allocator statistics before trying rule 7.
 - [ ] Establish *when* it OOMs — step 1, the first eval boundary, the first
       save, or gradually. Each has a different cause:
       `references/oom-and-throughput.md`.
@@ -244,10 +239,10 @@ The metric and reality disagree, or the fine-tune did not help.
 | "Just lower the batch size" | Only if activations dominate. Say which term does first. |
 | "We'll use LoRA, so memory is fine" | The frozen base is still resident. LoRA moves two of four terms. |
 | "More GPUs will fix the OOM" | Not if activations dominate; sharding does not touch them. |
-| "The benchmark is 86%, ship it" | Check whether the benchmark is in the training set before believing it. |
+| "The benchmark sets a new record" | Check the corpus for overlap before attributing gains to learning. |
 | "We deduplicated the data" | Per split, after splitting? Then the leakage is still there. |
 | "It converged, so the data is fine" | Convergence on leaked data is memorisation with a nice curve. |
-| "bf16 halves the memory" | It halves two terms of four. The optimizer is unchanged. |
+| "bf16 halves the memory" | Autocast changes compute, not stored parameter dtype. Inspect the optimizer state after one step. |
 | "Same hyperparameters as the SFT run" | For DPO or GRPO that is a twentyfold learning rate. |
 | "We'll evaluate after we see the loss" | Then the criterion will describe whatever you built. |
 
@@ -255,8 +250,8 @@ The metric and reality disagree, or the fine-tune did not help.
 
 Stop when you catch any of these: an OOM "fixed" by changing several knobs at
 once; a reported benchmark that was never checked against the corpus; a
-train/eval split created before deduplication; a preference run at 2e-5; a
-GRPO reward that a fixed string satisfies; a checkpoint directory containing
+train/eval split created before deduplication; a preference run using the SFT rate unchanged; a
+GRPO reward that ignores correctness; a checkpoint directory containing
 only weights; a run comparison across a transformers major version; a
 `max_length` chosen without looking at the length distribution; "we'll merge
 the adapter later" with no record of the base revision; a quantized model
@@ -309,8 +304,8 @@ Base: <model id @ revision>
 Data: <rows> rows, <tokens> tokens, p99 <N> tokens, truncated at max_length=<N>: <X>%
 Overlap check: <clean | N eval rows share a 13-gram with train>
 Ledger: <per-GPU total> on <hardware>, dominant term <term>
-Parallelism: <config>, min GPUs <PP * max(TP*CP, EP*ETP)>
-Effective batch: <per-device> x <accum> x <world> = <N>
+Parallelism: <config>, mesh multiple <PP * lcm(TP*CP, EP*ETP)>
+Effective batch: <micro-batch> x <accum> x <dense DP> = <N>
 Acceptance: <criterion that can come out false>, measured on <frozen eval set>
 Regression: <suite>, tolerance <N points>
 ```
@@ -320,7 +315,7 @@ Regression: <suite>, tolerance <N points>
 The scripts in `scripts/` are dependency-free and run anywhere:
 
 ```bash
-uv run scripts/vram_ledger.py --params 8e9 --seq 4096 --micro-batch 4
+uv run scripts/vram_ledger.py --params 3e9 --layers 28 --hidden 3072 --seq 3072 --micro-batch 2 --grad-checkpoint
 uv run scripts/dataset_overlap.py --train train.jsonl --eval eval.jsonl
 ```
 

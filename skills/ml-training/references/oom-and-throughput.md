@@ -12,13 +12,14 @@
 
 ## OOM: the fixed order
 
-Work down this list. The order is by cost — each step is cheaper in
-throughput than the one after it — and skipping to step 6 is how runs end up
-28% slower for a 3 GB saving.
+Start with cheap checks, then skip remedies that cannot affect the dominant
+term. The measured 28% throughput penalty for 3 GB was from doubling TP on
+one Llama3-70B run, not a universal ordering of costs.
 
-1. **Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.** Zero
-   throughput cost. Fixes fragmentation-induced OOM, which is a large share
-   of borderline cases. [official]
+1. **Check for fragmentation.** For varying allocation sizes try
+   `PYTORCH_ALLOC_CONF=expandable_segments:True` before launch (PyTorch
+   2.10+; `PYTORCH_CUDA_ALLOC_CONF` is the older alias). Check the
+   incompatibilities below first. [official]
 2. **Run the ledger** (`scripts/vram_ledger.py`) and find the dominant term.
    Everything below depends on knowing which of the four it is.
 3. **Cut the micro-batch, raise `gradient_accumulation_steps` to compensate.**
@@ -27,8 +28,8 @@ throughput than the one after it — and skipping to step 6 is how runs end up
 4. **Cut `max_length` to what the data actually needs.** Check the p99 length
    first; truncating real answers is not a memory fix, it is a data defect.
 5. **Enable gradient checkpointing.** Large activation saving, roughly 30%
-   slower step. In transformers 5, `every_n_layers=2` buys back half the
-   speed for half the saving.
+   slower step in some workloads. In transformers 5.17 `every_n_layers=2`
+   checkpoints alternate layers; measure the resulting peak and step time.
 6. **Switch to LoRA or an 8-bit optimizer** if the optimizer term dominates.
 7. **Shard: ZeRO-1, then ZeRO-2, then ZeRO-3/FSDP.** Only helps model state.
 8. **Tensor or pipeline parallel.** Last, and only within the topology: tensor
@@ -51,10 +52,11 @@ Three numbers matter:
 
 - **allocated** — the ledger's four terms. Compare against your estimate; a
   large gap means the estimate is wrong, not the GPU.
-- **reserved but unallocated** — fragmentation. When this is multiple GB,
-  step 1 above is the whole fix.
-- **tried to allocate** — the size tells you the term. A few hundred MB is
-  usually an activation or a logits tensor; tens of GB is model state.
+- **reserved but unallocated** — includes reusable cache. Check inactive
+  split blocks with `torch.cuda.memory_stats()` or inspect a memory snapshot;
+  a large gap alone does not prove fragmentation.
+- **tried to allocate** — compare with available capacity and trace the
+  failing operation. A single logits tensor can also be tens of GB.
 
 An OOM that names a `logits` tensor of `batch x seq x vocab` is the loss
 computation, not the model: reduce the eval batch, or use a chunked/fused
@@ -62,8 +64,8 @@ cross-entropy.
 
 ## Fragmentation first
 
-The signature is an OOM with free memory on the card, or an OOM on one rank
-while its peers have headroom. NVIDIA's measured case: a Llama3-70B SFT run
+A single-rank OOM can also reflect a longer batch or uneven expert routing.
+NVIDIA's measured fragmentation case: a Llama3-70B SFT run
 OOMing at 58.8 GB peak on 80 GB cards, "fixed" by parallelism changes that
 cost 6-28% throughput, when the actual cause was fragmentation and
 `expandable_segments:True` resolved it at no cost. The same investigation
@@ -93,7 +95,7 @@ Get one number before changing anything: **tokens per second per GPU**, and
 if you can, model FLOPs utilisation. Without it, every change is a guess and
 "it feels faster" is the report.
 
-Then find out whether the GPU is even busy. If utilisation sits at 40%, no
+Then find out whether the GPU is even busy. If utilisation sits at 23%, no
 kernel-level optimisation will help — the bottleneck is upstream.
 
 ## The usual throughput thieves

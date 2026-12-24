@@ -57,10 +57,9 @@ Failure modes that are not obvious from the loss curve:
   every unit test. Render one training example to a string and compare it
   byte-for-byte with what the serving stack sends.
 - **Truncation silently eating the answer.** `SFTConfig.max_length` defaults
-  to 1024 and `truncation_mode` to `keep_start`, so a 3k-token example is cut
-  at 1024 and the assistant's answer is gone — the row survives as a
-  prompt-only example and contributes gradient noise. Check the token-length
-  distribution against `max_length` before launching. [verified]
+  to 1024 and `truncation_mode` to `keep_start`. If the prompt fills that
+  budget, no completion tokens remain. Check for rows with no supervised
+  labels after truncation, not just the original length distribution. [verified]
 - **Packing.** `packing=False` by default; enabling it concatenates short
   examples up to `max_length` so padding stops dominating the step. Use it
   when your median length is far below `max_length`; the `bfd` strategy
@@ -104,8 +103,8 @@ above-average ones in each group.
 
 It is the right method only when the reward is **verifiable** — a test suite
 passes, the arithmetic checks out, the JSON parses against a schema. When the
-reward is a heuristic string match, GRPO will find the cheapest way to satisfy
-it, and that is not a bug in the algorithm.
+reward scores only the length of a poem, an agent can repeat one line to
+maximise it without producing a coherent verse.
 
 Batch arithmetic is a hard gate, not a guideline:
 
@@ -116,12 +115,10 @@ generation_batch_size = per_device_train_batch_size
 ```
 
 `generation_batch_size` must be divisible by `num_generations`, otherwise
-`GRPOConfig` raises before the first step:
-`generation_batch_size (2) must be divisible by num_generations (8)`.
-[verified] On a single GPU with `per_device_train_batch_size=2` and no
-accumulation, the largest legal `num_generations` is 2 — and a group of 2 is
-a coin flip, not an advantage estimate. Raising the accumulation steps is how
-you buy group size on one card.
+`GRPOConfig` raises before the first step. For example, three examples per
+rank on two ranks with two steps per generation yield twelve completions,
+enough for three groups of four. A binary reward that gives the whole
+group the same score still produces no relative signal.
 
 Defaults in trl 1.13 that differ from the published GRPO paper and from older
 recipes: `beta=0.0` (KL penalty **off**), `loss_type='dapo'`,
@@ -147,15 +144,14 @@ preference training.
 | `DPOConfig` | 1e-6 |
 | `GRPOConfig` | 1e-6 |
 
-[verified] The twentyfold gap is not conservatism: preference methods move a
-policy that is already good, and at 2e-5 they move it off the manifold. A DPO
-run at 2e-5 produces a model that wins the preference eval and cannot hold a
-conversation.
+[verified] The defaults differ twentyfold. Reusing the SFT rate is a risk,
+not a configuration error: check for preference wins accompanied by
+regressions on ordinary conversations.
 
 ## Full fine-tune, LoRA, or QLoRA
 
-Default to **LoRA** for any model you cannot hold three times over — weights,
-gradients and optimizer state run to roughly 16 bytes per parameter. Use a **full
+Default to **LoRA** when the frozen weights fit but the measured or estimated
+full training state does not. Use a **full
 fine-tune** when you are changing what the model fundamentally does and have
 the GPUs; use **QLoRA** when even the frozen base does not fit.
 
