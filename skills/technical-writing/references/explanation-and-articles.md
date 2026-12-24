@@ -33,11 +33,11 @@ before writing the page, and keep it visible at the top. [official]
 
 Good bounding questions are specific enough to end:
 
-- "Why does a shared rate limit need a shared store?"
-- "Why are retries and rate limiting in one library instead of two?"
-- "What breaks if the token bucket refills on read instead of on a timer?"
+- "Why does the log store the observer's position and not the bird's?"
+- "Why are species names kept in a separate file instead of in each entry?"
+- "What breaks if two phones edit the same outing offline?"
 
-A page whose question is "How does the limiter work?" has no end condition and
+A page whose question is "How does syncing work?" has no end condition and
 will grow until someone splits it. If you cannot write the question, the page
 is probably reference material that has been narrated.
 
@@ -85,9 +85,9 @@ An article is explanation addressed to someone who did not come looking for it.
 That changes two things and nothing else: it must earn attention in its first
 paragraph, and it cannot assume the product is installed.
 
-- **Lead with the finding, not the journey.** "Our p99 fell from 1.8s to 240ms
-  when we stopped retrying inside the connection pool" is a first line. "In this
-  post we will explore retries" is a table of contents.
+- **Lead with the finding, not the journey.** "Battery use on a day's walk fell
+  from 38% to 9% when we stopped asking for a GPS fix every second" is a first
+  line. "In this post we will explore power saving" is a table of contents.
 - **One claim per article.** An article with three claims gets remembered for
   none of them.
 - **Ground every general statement in the specific case you actually have.**
@@ -103,8 +103,8 @@ paragraph, and it cannot assume the product is installed.
 
 Whether it is a concept page or an article, the most valuable sentence states
 the single fact that makes this thing behave differently from the obvious
-default. For a shared limiter: it holds the total below the upstream's limit
-without knowing how many workers exist. For an ADR: it records the options that
+default. For an append-only log: a mistake is corrected by a new entry, so the
+wrong one stays readable. For an ADR: it records the options that
 were rejected, which the code cannot. [community]
 
 Write it as a plain declarative sentence. Not "The key insight is that…" and
@@ -132,7 +132,7 @@ find real cuts:
 1. **Delete the first paragraph.** In most drafts it announces the subject. The
    second paragraph is usually the real opening.
 2. **Check each heading's first sentence.** If it restates the heading, the
-   sentence is filler: `## Retries` followed by "Retries are an important part
+   sentence is filler: `## Backups` followed by "Backups are an important part
    of…" says nothing the heading did not.
 3. **Find sentences with no falsifiable content.** "It is important to consider
    the trade-offs" survives any edit because it asserts nothing. Cut it or
@@ -140,8 +140,8 @@ find real cuts:
 4. **Cut every intensifier and hedge that changes nothing** — *very*, *quite*,
    *really*, *simply*, *just*, *of course*, *it should be noted that*. "Simply
    run" tells a reader whose run failed that they are stupid.
-5. **One concept, one word, throughout.** Alternating between *bucket*,
-   *limiter* and *throttle* for one thing makes readers look for three things.
+5. **One concept, one word, throughout.** Alternating between *outing*, *trip*
+   and *session* for one thing makes readers look for three things.
 6. **Read the document once with only the headings and first sentences.** If
    that skim does not convey the argument, the structure is wrong and no
    sentence-level edit will fix it.

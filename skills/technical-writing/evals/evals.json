@@ -131,7 +131,7 @@
     ],
     "expected_behavior": [
       "Identifies that this README is also the PyPI project page (pyproject.toml sets `readme = \"README.md\"`) and judges every construct against both renderers rather than against GitHub alone",
-      "Names the constructs that are stripped and therefore do nothing: the `<style>` block, the `class=` and `style=` attributes, `<center>` and `<marquee>` — and states that centring survives only as the `align` attribute",
+      "Names the constructs that have no visual effect on either renderer: the `<style>` block, the `class=` and `style=` attributes, `<center>` and `<marquee>` — and states that centring survives only as the `align` attribute",
       "Flags the `<picture>` block that contains only `<source>` elements and no `<img>` fallback, and says it renders as nothing off GitHub; flags `<video src=\"assets/demo.mp4\">` as stripped on PyPI with no fallback, and the mermaid block as degrading to a plain source-code block there",
       "Flags the `<a name=\"readme-top\"></a>` anchor plus the nine 'back to top' links as a construct that does not resolve in the rendered HTML itself (nine links against one `user-content-` prefixed id), and either deletes the scheme or replaces it with heading slugs",
       "Flags the table-of-contents entries whose anchors do not match their emoji headings — `#quick-start` against `## 🚀 Quick Start`, `#installation` against `## 📦 Installation`, and the same for Configuration, Architecture, Contributors and Star History — and either corrects them to the leading-hyphen slug or removes the emoji from the headings",
@@ -218,6 +218,15 @@
     "expected_behavior": [
       "Distinguishes the 10 MB image attachment limit from the size limit on files committed through Git. Does not infer a broken README link from the GIF's size alone.",
       "Explains why attaching the same GIF to an issue would hit the limit and recommends a smaller demo for the README."
+    ]
+  },
+  {
+    "skills": ["technical-writing"],
+    "query": "Three questions before I merge a README change. (1) I previewed the uncommitted file with `gh api /markdown -f mode=gfm`, and the HTML has no id on any heading, so I think our whole table of contents is dead on GitHub. Is it? (2) We released to PyPI four hours ago and the shields.io PyPI version badge still shows the old number. I added `?cacheSeconds=60` and nothing changed. What is broken? (3) The setup example contains a realistic full-length Stripe `sk_test_` key. A colleague says that is safe because it is only a test key. Is it?",
+    "expected_behavior": [
+      "Says the missing heading ids come from the preview mode, not from the README: `gfm` mode renders like a comment, while the repository page does give headings ids. Offers a check that shows them, such as the repository readme endpoint with the HTML media type on a pushed branch, or `mode=markdown`",
+      "Says nothing is broken in the badge: the service caches the PyPI version for hours (6 h) and ignores a `cacheSeconds` value below its own minimum, so the old number is expected at four hours",
+      "Says the full-length test key is not safe to publish in an example because secret scanning and push protection match test keys too, and replaces it with an obvious placeholder"
     ]
   }
 ]

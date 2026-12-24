@@ -25,7 +25,7 @@ is a preference.
 Documentation that is wrong costs more than documentation that is absent. An
 absent parameter sends the reader to the source; a documented parameter that no
 longer exists sends them to a `TypeError`, and a documented default that is
-wrong sends them to production with a 30-second timeout they think is 10.
+wrong sends them to production with a 5 MB upload limit they think is 50.
 
 ## Read-only by default
 
@@ -45,8 +45,8 @@ Before reading a single doc, find what actually defines the behaviour:
   declared exports) — they decide what a reader can even import.
 - Signatures and defaults at the definition, not at a call site.
 - Declared dependencies and optional extras (`pyproject.toml`,
-  `package.json`), because "included in the base install" is a claim about
-  packaging metadata.
+  `package.json`), because "works out of the box" is a claim about packaging
+  metadata.
 - Script and task names (`Makefile`, `[project.scripts]`, `package.json`
   scripts, CI workflow), because documented commands are the easiest thing to
   check and the most often stale.
@@ -64,7 +64,7 @@ most real drift lives:
 
 | Claim | How to settle it |
 |---|---|
-| A documented command or task exists | Match against `Makefile` targets, `package.json` scripts, `[project.scripts]`, CI job steps. A `npm run docs` in a repository with no `package.json` is a certainty, not a suspicion. |
+| A documented command or task exists | Match against `Makefile` targets, `package.json` scripts, `[project.scripts]`, CI job steps. A `just release` in a repository with no `justfile` is a certainty, not a suspicion. |
 | A relative link or path resolves | Resolve it against the tree. Include paths named in prose, not just Markdown links. |
 | A symbol exists with that name | Grep the definition. Renames are the largest single source of drift. |
 | A signature matches | Compare parameter names, order, keyword-only markers and defaults at the definition. |
@@ -129,9 +129,9 @@ wrong finding costs more than a missed one. [community]
   something is undocumented, unread or unused, check every plausible location:
   README, docs, sample env files, deploy manifests, comments, and the callers
   of whatever helper would read it.
-- **Separate confirmed from inferred.** "Documented default is 30.0, source says
-  10.0 at `client.py:12`" is confirmed. "Nothing appears to read
-  `CORRAL_TIMEOUT`" is inferred until you have checked dynamic access too. Label
+- **Separate confirmed from inferred.** "Documented page size is A4, source says
+  US Letter at `export.py:21`" is confirmed. "Nothing appears to call the
+  `on_import` hook" is inferred until you have checked dynamic access too. Label
   which is which; a reader triages them differently.
 
 ## Severity
@@ -172,21 +172,21 @@ implying you verified the output.
 Compared <docs checked> against <source of truth>. <N> confirmed, <M> inferred.
 No P0s / P0s: <count>.
 
-1. **P1: `Client.fetch` no longer exists.**
-   Drift: the quick start calls `client.fetch("/price")`; the method is
-   `Client.request(method, path)` and takes the HTTP method explicitly.
-   Impact: every reader's first run raises `AttributeError`.
-   Evidence: docs `README.md:52`; source `src/corral/client.py:76`.
-   Fix: `client.request("GET", "/price")`.
+1. **P1: the import guide's CSV column order is reversed.**
+   Drift: the guide says `longitude,latitude`; the reader takes latitude from
+   the first column.
+   Impact: every imported sighting lands in the wrong place, with no error.
+   Evidence: docs `docs/import.md:31`; source `src/birdlog/csv_reader.py:58`.
+   Fix: `latitude,longitude`, and correct the sample row under it.
 
 **Checks run**
-- `grep -rn "def fetch" src/`: no matches.
+- `birdlog import docs/sample.csv --dry-run`: 3 Berlin rows, all in the sea south of Yemen.
 
 **Not checked**
-- Docs site build (no generator in the repository).
+- The Windows steps (no Windows machine here).
 
 **Inferred, not confirmed**
-- `CORRAL_TIMEOUT` is documented and appears unread; dynamic access not ruled out.
+- The guide promises files up to 1 GB; the largest one tried here was 40 MB.
 ```
 
 If nothing is wrong, say so plainly and list the residual risks: checks not run,

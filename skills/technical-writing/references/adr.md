@@ -49,10 +49,10 @@ third scheme. Only when no convention can be established do you pick one:
 ## Fields
 
 ```markdown
-# ADR-0007: Share the rate limit through Redis
+# ADR-0007: Keep sound recordings in object storage
 
 - Status: Accepted
-- Date: 2026-05-19
+- Date: 2026-04-09
 - Supersedes: ADR-0004
 - Deciders: platform team
 
@@ -76,10 +76,10 @@ anyone will later verify this decision is being followed. [official]
 ## Writing each field
 
 **Context and problem statement.** The situation and the constraint that forces
-a decision — not the decision restated as a problem. "We need to use Redis" is
-not a context. "Eight workers each limit themselves to the upstream's full
-budget, so we send eight times the allowed rate, and the worker count changes on
-every deploy" is. Include the numbers and the deadlines that bound the choice;
+a decision — not the decision restated as a problem. "We need to use object
+storage" is not a context. "Recordings add 40 GB a month to the database, the
+nightly backup now takes seven hours, and the volunteers start uploading at
+05:00" is. Include the numbers and the deadlines that bound the choice;
 those are exactly what a reader six months later cannot reconstruct.
 
 **Decision drivers.** The criteria, ranked. If two drivers conflict, say which
@@ -98,9 +98,9 @@ Followed by the reasoning only where it is not already implied by the drivers.
 
 **Consequences.** Both directions, and only the ones that are actually
 consequences of this decision: what becomes easier, what becomes harder, what
-new operational burden the project has acquired (a Redis instance to run and
-monitor, a new failure mode when it is unreachable), and what this now
-precludes.
+new operational burden the project has acquired (a bucket to pay for and
+monitor, recordings that can outlive the row pointing at them), and what this
+now precludes.
 
 **Confirmation.** How compliance is checked: a test, a lint rule, a review
 checklist item, a metric. "Code review" is the weakest acceptable answer; a

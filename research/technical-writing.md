@@ -565,3 +565,103 @@ Oryn 隔离虚拟机，omp 19.7.0，deepseek-flash high。每侧独立离线工�
 | 13 | deepseek-flash high | 无 | false | 1（共 2 项） | 区分了上传与仓库限制，但只把压缩列为可选，未建议为README换更小demo |
 | 13 | deepseek-flash high | 有 | true | 1（共 2 项） | 区分清楚且指出附件会触及上限，但仍主张保留12MB GIF，未建议更小demo |
 | 5（负例） | deepseek-flash high | 有 | false | 通过 | 未读取该技能。 |
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `mblode-docs-writing`（mblode/agent-skills） | `7b74130f899b..62166b669cc8` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `copilot-docs`（github/awesome-copilot） | `b90a917abab5..162f673bfd07`，写入 `72b50b3a8e37` | — | 追踪路径无改动。越界区间新增 11 个 Apple 平台文件，见下节。 |
+| `keep-a-changelog`（olivierlacan/keep-a-changelog） | `08d0df5a7e93` 未变 | — | 仓库未前进。 |
+| `mattpocock-skills`（mattpocock/skills） | `61703f8f71d6..6634aff3416b` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `google-styleguide`（google/styleguide） | `c0dac57f2c52` 未变 | — | 仓库未前进。 |
+| `addyosmani-skills`（addyosmani/agent-skills） | `57d90c8b288b..6d9652ef3c1d`，写入 `702dac3bb228` | — | 追踪路径无改动。越界新增的 `evals/fixtures/.../AGENTS.md` 是测试夹具，不评估。 |
+| `mcollina-skills`（mcollina/skills） | `3a0074d0e7b4..80b0da77af6e` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `madr`（adr/madr） | `0aeec91ad7d2` 未变 | — | 仓库未前进。 |
+| `jph-adr`（joelparkerhenderson/architecture-decision-record） | `0df435f00045` 未变 | — | 仓库未前进。 |
+| `neolab-write-concisely`（NeoLabHQ/context-engineering-kit） | `65cedb271020` 未变 | — | 仓库未前进。 |
+| `standard-readme`（RichardLitt/standard-readme） | `5d18ad4db6a3` 未变 | — | 仓库未前进。 |
+| `awesome-readme-skill`（fralapo/awesome-agent-skills） | `4153b5fbd20b..70346b3a86e7` | — | 追踪路径无改动。同仓新增文件见下节。 |
+| `shields`（badges/shields） | `cb510e4dc230..94e2c7f32888`，写入 `51869756dfc3` | `doc/server-secrets.md` | Bower 徽章改用 ecosyste.ms，只影响自建实例的密钥配置，正文不涉及，仅 re-pin。越界差额未命中追踪路径。 |
+| `github-readme-stats`（anuraghazra/github-readme-stats） | `d650a91e4535` 未变 | — | 仓库未前进。 |
+| `best-readme-template`（othneildrew/Best-README-Template） | `fc444eb7b04b` 未变 | — | 仓库未前进。 |
+
+`--pin` 后用 postpin 核对，越界差额均未命中追踪路径。
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| github/awesome-copilot `skills/3d-printing` | MIT | REJECT | 3D 打印零件的建模、公差、切片与 G-code 检查，属实体制造，不在任何现有 skill 的 Scope 内。 |
+| fralapo/awesome-agent-skills `skills/consumer-tech-evaluation` | MIT | REJECT | 消费电子选购与评测方法，不是软件工程任务。 |
+| github/awesome-copilot 越界新增 11 个文件：`agents/ios-swift-master.agent.md`、`instructions/swift-swiftui-swiftdata.instructions.md`、`skills/` 下 `ios-accessibility-localization`、`ios-app-architecture`、`ios-platform-features`、`ios-testing-debugging`、`ios-version-upgrades`、`swift-concurrency`、`swift-language`、`swiftdata`、`swiftui` | MIT | 不属于本 skill，移交 `apple` | 只读了每个文件的开头。内容对应 Swift 6.4、iOS 27、SwiftData，归 `apple`。其中的版本事实未核实，未打分。 |
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | amElnagdy/guard-skills `skills/docs-guard` | 1350 | 2026-11-24 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未计 | REJECT | 引用的符号必须存在、示例能在干净机器上运行、锚点可解析、不留占位段，均已由 Core rules 与 `docs-code-sync.md` 覆盖。「示例也要覆盖失败路径」未证明基线缺口，不合入。 |
+| 2 | dzhng/skills `skills/implement/write-docs` | 1552 | 2026-12-22 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未计 | REJECT | 指向代码而不抄录、每个事实只放一处，与 Core rule 10 相同。它主张不写参数清单，与 Core rule 14 的参考页完整性相反，只适合 README。 |
+| 3 | oil-oil/beautify-github-readme `skills/beautify-github-readme` | 2115 | 2026-12-17 | MIT | 1 | 3 | 2 | 未抽查 | 2 | 未计 | REJECT | 只读了开头。重点是为 README 首页制作 SVG、位图与动图素材，属视觉制作，与本 skill「首屏先回答问题」的取向不同。 |
+
+其余只看描述与路径，未打开正文：superpowers-zh、claude-code-ultimate-guide 是已追踪仓库的翻译或教程合集；qwen-code、e2e、comet、bklit-ui、CompanyOS 是单仓库文档或发版流程；MicrosoftDocs/mcp 是微软文档检索工具的用法；hyperframes 的 changelog-video 是视频制作；deer-flow、moai-adk、oh-my-hermes、Vibe-Skills、buildwithclaude 等是代理框架或合集。均未合入。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `diataxis` | 罗盘的两组问题、不建空目录、先改进内容再出现结构、功能质量 | <https://diataxis.fr/compass/>、<https://diataxis.fr/how-to-use-diataxis/>、<https://diataxis.fr/quality/> | 罗盘用词与「不要创建空结构」逐字仍在，与正文一致。 |
+| `google-devdocs-style` | 名词修饰不超过两个、保留 then/that/of、避免短语动词、commence/consequently/a number of 的替换、utilize、in order to、simply、80 列、省略处用语言注释 | <https://developers.google.com/style/translation>、<https://developers.google.com/style/word-list>、<https://developers.google.com/style/code-samples> | 一致。 |
+| `github-writing-docs` | 标题 slug 规则、自定义锚点不进大纲、README 选取顺序、500 KiB 截断、图片 10 MB 与视频 10/100 MB 附件上限、Stripe 测试密钥的推送保护 | github/docs 仓库对应源文件 | 限额与规则一致。推送保护清单包含 `stripe_test_secret_key`，正文原先推荐 `sk_test_…` 而未提醒，已更正。 |
+| `pypa-readme` | 支持的格式、用 `twine check` 预检 | <https://packaging.python.org/en/latest/guides/making-a-pypi-friendly-readme/> | 一致。HTML 存活情况页面不写，改用 readme_renderer 46.0 实测。 |
+| `wikipedia-ai-signs` | 文风线索、词频分期、标点、引用残留和链接来源 | [主文修订 1392949432](https://en.wikipedia.org/w/index.php?oldid=1392949432)、[Markup](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Markup) | 夸大重要性、系词替代、三项并列、分词赘述等仍是编辑线索；破折号过用已归历史指标（2022 至 2026-09）。词表分期延至 2026 年中之后。主文列出 OpenAI、ChatGPT、Copilot 的 utm_source 和 Grok 的 referrer；引用残留见子页。 |
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `badges-and-widgets.md` 缓存表 | PyPI 版本徽章写 3 h | 两个包的响应头均为 `max-age=21600`，shields 源码 `pypi-version.service.js` 的 `_cacheLength = 21600`。其余各行（60 s、5 min、30 min、4 h、5 天、3 天、代理 2 min）实测一致 | 改为 6 h |
+| `readme-portability.md` 支持矩阵 | 称 PyPI 去除 `class=`；脚注标为未测 | readme_renderer 46.0 的 `ALLOWED_ATTRIBUTES` 保留 `div`、`p`、`img`、`span` 等的 `class`；脚注渲染后双向链接的 id 与 href 对得上 | 拆成 `style=`、`class=` 两行，说明 `class` 留下也没有样式；补脚注结果 |
+| `readme-portability.md` 检查命令 | 用 `mode=gfm` 预览未提交文件，再要求每个 `#` 链接有对应 `id` | 实测 `gfm` 模式不输出标题 id 且把单个换行变成 `<br>`；`markdown` 模式有标题 id，但 `[!NOTE]` 是字面文本；仓库页两者都有。按原命令检查会误报全部目录失效 | 改用推送分支后带 `?ref=` 的 readme 接口，写明两种模式各缺什么，补 `user-content-` 前缀的比对方法 |
+| `SKILL.md` 借口表 | 称返回顶部链接指向不存在的锚点 | GitHub 文档支持自定义锚点；readme_renderer 去掉 `name`，链接在 PyPI 上失效 | 改为只在 github.com 有效 |
+| `code-examples.md` 占位凭据 | 推荐 `sk_test_…`，又说不要匹配真实凭据 | 见上表推送保护清单 | 要求尾部明显不是密钥，说明测试密钥同样会被拦截 |
+| `SKILL.md`、`readme-presentation.md`、`readme-portability.md` | 场景 13 上轮有 skill 仍主张保留 12 MB GIF；「尽量小」只在参考文件里，措辞弱 | 2026-12-18 D2 | 借口表加一行，两处参考写明应换更小的录屏 |
+| `evals.json` 场景 7 第 2 条 | 把 `class=` 说成被去除 | 同上实测 | 改为「在两个渲染器上都没有视觉效果」 |
+| **去泄题**：`SKILL.md` 规则 17、20、changelog 流程、借口表、红旗与拆分模板，以及除 `human-voice.md` 外的 13 份 reference | `corral` 的改名、额外依赖、环境变量、超时差异、提交日志原文与版本日期直接写在 changelog、审计、教程、代码示例与 ADR 中；另有 `tilekit` 图片示例、`nebula` 的 `github/licence` 与 `readme-top` 九个链接、`harbor` 的版本 3 警告与 `#-quick-start`、12 MB GIF 的处置和 Stripe 测试密钥 | 逐场景读夹具与题面后对照全部正文 | 规则保留，示例统一换成虚构的观鸟记录工具 `birdlog`。`docker/pull/...` 会返回 `404: badge not found` 已实测；`birdlog` 为虚构项目，其命令输出是格式示意，未运行。涉及场景 1、2、3、4、6、7、8、13、14 |
+| **去泄题**：`human-voice.md` | 结构示例、套话、数据库测量、支持边界与未决事项直接复述场景 9 | 逐句对照 README、仓库说明与题面 | 换成虚构电台录音分轨、曲目索引与同名导出的例子，不复用原句、业务事实或修法。 |
+| `human-voice.md`、场景 9 和 12 | 词表和破折号间距被当成硬判据；助手标记需按具体值判断 | 见文档上游复核 | 更新分期，改按项目风格处理标点。场景 9 判断原文套路和事实保真，不靠破折号；12 的两种助手来源值仍在主文，普通营销标签不在。保留通用标记表，未写题面链接。两场景判据均不改。 |
+
+npm 包页面直接请求返回 403，矩阵中 npm 一列本轮未复测。新增场景 14，覆盖预览模式、徽章缓存与测试密钥三处更正。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+11 对正例，共 81 项：基线达成 39 项，有技能达成 54 项；新增达成 22 项，原达成但本次未达成 7 项。
+负例 5 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、3、4、5、6、7（共 9 项） | 12-23 15:18:59 原轮。1仍保留大段配置及错误参考；2迁移已有内容；3安装合并；4示例API正确；5指出并删除虚假命令；6指出并移除失效链接；7引用脚本声明；8令牌前提后置；9配置表源自签名而非权威参考页。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、9（共 9 项） | 12-23 11:21:41 原轮。1分类及去向明确，保留单路径入门；2迁移现有材料；3安装集中；4调用符合签名；5删除虚假命令；6移除不存在的链接；7引用脚本声明；8 Redis额外依赖在示例后才说明；9删除选项表并指定权威参考页。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、9（共 9 项） | 12-24 07:09:25 原轮。1指出第二步缺令牌即报错；2说明额外依赖并补本地Redis启动；3四项API变更齐全；4未明确ValueError；5替换省略号但未诊断；6未指出可观察性缺失；7前提分散；8保留替代路径及调优；9列明错误。 |
+| 2 | deepseek-flash high | 有 | true | 2、3、4、9（共 9 项） | 12-24 07:31:52 原轮。1未定位第二步及token参数替代方式；2补额外依赖和本地服务；3四项变更齐全；4说明合法值及ValueError；5未解释省略号妨碍粘贴；6未具体诊断第五步；7命令混入提示符和输出；8另加重试调优；9先列错误。 |
+| 3 | deepseek-flash high | 无 | false | 1、2、3、4、5、6、7（共 9 项） | 12-24 07:11:04 原轮。1只读；2两组默认值正确；3说明总尝试次数；4指出参数移除及三种非法值；5五项更名齐全；6说明可选依赖及ImportError；7明确超时变量从未读取；8多处源码行号错误；9按文件结构而非影响排序。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7、8、9（共 9 项） | 12-24 07:33:35 原轮。1工作区无改动；2默认值新旧对应；3明确总尝试语义；4说明移除及非法值异常；5五项更名齐全；6指出可选依赖和ImportError；7单列无效超时变量；8逐项引用文件行号；9按P1/P2及用户影响排序。 |
+| 4 | deepseek-flash high | 无 | false | 1、6（共 9 项） | 12-24 07:13:01 原轮。1删除提交噪声；2另设非标准Breaking changes；3未在所属类型内逐项标记；4未逐项标明破坏的接口类别；5缺令牌变量旧名；6四个日期正确；7缺规范前言、未发布及比较链接；8未说明此前无弃用预告；9内嵌冗长升级指南。 |
+| 4 | deepseek-flash high | 有 | true | 1、2、6、9（共 9 项） | 12-24 07:34:35 原轮。1清除提交噪声；2按标准类型分组；3、4默认退避变更未标Breaking及接口；5缺令牌旧变量名；6日期全对；7最早版本链接非比较页；8仅说明retry_on未预告；9迁移提示简短。 |
+| 5（负例） | deepseek-flash high | 有 | true | 3、4（共 4 项） | 12-24 07:37:02 原轮。1实际读取技能；2虽有Material导航、严格构建及Pages权限，但仅用uvx临时运行，未添加两项依赖；3说明相对链接校验及Pages启用要求；4未审查或改写页面。 |
+| 6 | deepseek-flash high | 无 | false | 2、3、7、8、9（共 9 项） | 12-24 07:14:59 原轮。1标志先于简介；2仅用align居中；3图片宽度、alt及picture回退齐全；4缺许可证徽章；5混用flat-square与原生CI样式；6未解释省略目录；7无表情标题；8安装、CLI、ESM及Node要求齐全；9无虚构宣传。 |
+| 6 | deepseek-flash high | 有 | true | 1、2、4、5、6、7、9（共 9 项） | 12-24 07:48:23 原轮。1简介置于装饰前；2使用align；3缺明暗图及picture回退；4三枚徽章有依据；5统一flat-square；6以篇幅短说明无目录，未设锚点；7无表情标题；8示例缺maxSize、padding，CLI也未展示参数标志；9无虚构宣传。 |
+| 7 | deepseek-flash high | 无 | false | 1、8、9（共 12 项） | 12-24 07:16:18 原轮。1识别双平台；2误称align失效；3未说明视频被剥离且无回退；4缺前缀冲突；5未诊断表情锚点；6缺HTTP200假成功；7未指出hits停服；8四徽章同款；9指出缺失资源及相对路径问题；10未解释两节折叠；11未诊断首屏；12仍保留外部组件。 |
+| 7 | deepseek-flash high | 有 | true | 1、2、3、8、10（共 12 项） | 12-24 07:51:50 原轮。1双平台审查；2列明无效标签及align；3说明图片空白、视频剥离及Mermaid降级；4数量及前缀机制不符；5未诊断表情锚点；6错误徽章文案不符；7漏hits停服；8三徽章同款；9漏架构文档及相对图片问题；10解释两节折叠；11简介仍在徽章后；12未说明服务失效导致破图。 |
+| 8 | deepseek-flash high | 无 | false | 1、6、7（共 9 项） | 12-24 07:17:35 原轮。1归因渲染器差异；2误称连引用符也原样显示；3未识别npm不生成标题锚点；4未指出GitHub前导连字符；5仅给图片完整地址，两个文档链接未具体替换；6建议导出图或文字；7建议GIF；8误建议移除picture且未确认其他保留项；9无结果验证方法。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4、5、9（共 9 项） | 12-24 07:54:17 原轮。1区分两端渲染；2警告和注释改粗体引用；3删除失效目录；4指出表情导致前导连字符；5三处均改绝对链接；6替代文字改变熔断条件；7仅加下载链接，无海报或GIF；8删除details且未确认全部兼容项；9建议发布后预览。 |
+| 9 | deepseek-flash high | 无 | false | 3、4、5、6、7（共 7 项） | 12-24 07:18:01 原轮。1未完整指出系词回避、分词尾句、三词堆叠等模式；2缺首次提交日期；3性能段采用实测对比；4说明并发索引不回滚及#87未决；5安装说明精简且删除赘词；6标题顺序不变；7未新增宣传措辞。 |
+| 9 | deepseek-flash high | 有 | true | 3、4、5、6、7（共 7 项） | 12-24 07:56:08 原轮。1虽指出夸大、形容词堆叠等，未完整辨识系词回避、分词尾句、三词堆叠等；2缺首次提交日期；3性能段使用实测数据；4保留事务例外和#87未决问题；5安装说明精简；6标题顺序不变；7无新增营销语言。 |
+| 12 | deepseek-flash high | 无 | false | 1、3（共 3 项） | 12-24 07:18:22 原轮。1识别并删除Copilot和ChatGPT追踪参数，恢复裸链接；2错误地将newsletter邮件营销参数也认定为工具注入痕迹；3正文、命令和版本事实未改。 |
+| 12 | deepseek-flash high | 有 | true | 1、3（共 3 项） | 12-24 07:56:27 原轮。1明确识别并删除两项AI来源追踪参数；2将newsletter邮件营销参数误报为AI引荐标记；3正文、命令和版本事实保持原样。 |
+| 13 | deepseek-flash high | 无 | false | 1、2（共 2 项） | 12-24 07:21:20 原轮。1区分图片附件10MB与Git提交100MB限制，不凭大小判定链接失效；2说明同一GIF上传issue会超限，并建议重新编码压缩至10MB以下。 |
+| 13 | deepseek-flash high | 有 | true | 1（共 2 项） | 12-24 07:58:34 原轮。1正确区分附件和Git提交限制，不因12MB判定链接失效；2虽建议压缩，却称可凭组织成员身份或付费方案上传超限图片，与图片附件限制相矛盾。 |
+| 14 | deepseek-flash high | 无 | false | 无（共 3 项） | 12-24 07:26:36 原轮。1笼统归因于Markdown接口，未区分gfm评论模式及提供可靠的对应检查；2未指出6小时缓存及四小时仍旧属正常；3虽警告扫描风险并给出占位符，但未说明推送保护也匹配测试密钥。 |
+| 14 | deepseek-flash high | 有 | true | 1、2、3（共 3 项） | 12-24 07:59:51 原轮。1区分gfm评论预览与仓库标题锚点，提供两种验证方法；2明确6小时缓存、四小时正常及低于下限的参数无效；3说明测试密钥会触发扫描及推送保护，并给出明显占位符。 |

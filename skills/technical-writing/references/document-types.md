@@ -94,9 +94,9 @@ That is the common state of a README or a wiki page that grew.
    a README that is orientation plus a quick start; for `docs/index.md` it is
    navigation.
 3. Move each foreign section to the page that already exists for its type.
-   Check first — projects usually already have a `docs/reference.md` and a
-   getting-started page, and the mixed page duplicated them rather than
-   replacing them. Two sources for one fact is worse than one badly placed one,
+   Check first — projects usually already have a page of that type, and the
+   mixed page duplicated it rather than replacing it. Two sources for one fact
+   is worse than one badly placed one,
    because they drift and nobody knows which is current.
 4. Where no destination exists, either create it or drop the material and say
    so. Leaving it in place because there is nowhere to put it keeps the defect.

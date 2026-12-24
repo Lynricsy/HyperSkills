@@ -4,7 +4,7 @@ description: "Writes and audits READMEs, guides, reference docs, changelogs; not
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -122,8 +122,8 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
     those tells readers the product has no answer for their real problem.
 16. Explanation carries at its top the *why* question it answers. Nothing else
     bounds an explanation, and an unbounded one grows until someone splits it.
-17. The first sentence under a heading does not restate the heading. `## Retries`
-    followed by "Retries are an important part of…" spends a line saying what
+17. The first sentence under a heading does not restate the heading. `## Backups`
+    followed by "Backups are an important part of…" spends a line saying what
     the heading said.
 18. One name per concept across the document set, with the same capitalisation.
     Readers and translators treat two words as two things, so a synonym invents
@@ -135,11 +135,11 @@ Each rule is an invariant; the clause after the dash is what violating it costs.
     that register as evidence that nobody has used the thing, and they apply the
     judgement to the code.
 20. Changelog entries are grouped under the six standard types and no others,
-    and commit history is not changelog material: merge commits, `wip`, `lint`,
-    `fix CI`, `bump version` and `update tests` are deleted, not reworded. A
-    seventh type costs every reader the convention that lets them read every
-    other changelog the same way, and a changelog the reader has to filter is
-    one they stop reading.
+    and commit history is not changelog material: merges, checkpoints,
+    formatting, build repairs, version bumps and test-only commits are deleted,
+    not reworded. A seventh type costs every reader the convention that lets
+    them read every other changelog the same way, and a changelog the reader has
+    to filter is one they stop reading.
 21. A breaking changelog entry keeps its `**Breaking:**` marker inside the type
     it belongs to, and names which interface breaks — API, command line,
     protocol, file format, configuration, or the install. A separate
@@ -265,14 +265,14 @@ Comparing what the documentation claims against what the code does.
 
 Turning a commit log, or nothing, into a file an upgrader can act on.
 
-- [ ] Delete the non-entries: merge commits, `wip`, `typo`, `lint`, `fix CI`,
-      `bump version`, `update tests`, internal refactors nobody can observe
+- [ ] Delete the non-entries: merges, checkpoints, formatting, build repairs,
+      version bumps, test-only commits, internal refactors nobody can observe
       (rule 20).
 - [ ] Group the survivors by version, dating each from the tag list rather than
       guessing, and sort them into the six types (rule 20).
 - [ ] Read the source for renames, removed parameters and changed validation
       sets, and confirm each appears. A commit log routinely hides a break as a
-      tidy-up — "switch default", "rename for consistency", "remove dead code".
+      tidy-up — "clean up options", "align naming", "simplify config loading".
 - [ ] Rewrite each entry for the upgrader: old and new name in the entry, the
       observable effect where the name alone does not carry it, the reason where
       it is short.
@@ -293,14 +293,15 @@ Turning a commit log, or nothing, into a file an upgrader can act on.
 | "The code is self-documenting" | Code states what it does. It cannot state what was rejected, or which constraint has since disappeared. |
 | "I'll verify the examples later" | Then the page ships with them unverified, and the first reader does the verifying. |
 | "It's basically the same as the old name" | Then say both names in the entry and it costs you four words. |
-| "The README is the only doc anyone reads" | Because it is the only one anyone maintains. Fix the cause, not by adding to the README. |
+| "The README is the only doc anyone reads" | Because the other pages went stale. Fix the cause, not by adding to the README. |
 | "We'll document it when the API stabilises" | The document is the first test of the design; writing it is how you find out it has not stabilised. |
 | "Nobody reads the changelog" | Everybody reads it, once, on the day they upgrade and something breaks. |
 | "I'll just fix the doc while I'm reviewing it" | Then no one learns what was wrong, and the next page has the same defect. |
 | "`...` is obviously an omission" | It is legal Python and a YAML document separator. The reader's paste fails for a reason that is not the omission. |
 | "It only has to look right on GitHub" | The package page is where people land from a dependency list, and it is a different renderer. |
 | "The badges prove the project is healthy" | They prove someone pasted them once. A badge URL with a typo renders as a badge that says "not found". |
-| "A back-to-top link is standard, the most popular template uses it" | Its rendered HTML has nine links to an anchor that is not there. |
+| "A back-to-top link is standard, the most popular template uses it" | It works on github.com only. PyPI strips the `name`, so every such link there points at nothing. |
+| "Media size only matters for uploads" | Every visitor downloads the file. Ship a shorter, narrower recording. |
 
 ### Red flags
 
@@ -308,8 +309,8 @@ Stop and re-check when you see any of these: a code block you have not run; an
 install line that does not satisfy the imports below it; an environment variable
 name that appears in the docs and nowhere in the source; a "Next steps" section
 on a reference page; a quick start with a choice in it; two install sections; a
-step whose result is "notice how it works"; a changelog line beginning `Merge
-pull request`; a heading whose first sentence repeats it; a number in an article
+step whose result is "you should be all set"; a changelog line copied from a
+merge commit; a heading whose first sentence repeats it; a number in an article
 with no method beside it; an ADR that edits an accepted decision; four empty
 directories named after document types; a `style=` or `class=` attribute in a
 README; an `<a name>` anchor or a "back to top" link; a table-of-contents entry
@@ -371,8 +372,8 @@ every section before producing any rewritten file.
 
 | Section | Type | Destination | Exists? |
 |---|---|---|---|
-| <heading> | reference | docs/reference.md | yes — already lists these; drop this copy |
-| <heading> | explanation | docs/<new>.md | no — created in this change |
+| <heading> | <type> | docs/<existing>.md | yes — already covers this; drop this copy |
+| <heading> | <type> | docs/<new>.md | no — created in this change |
 
 Staying on the page: <sections, and the page's own type>
 Deleted outright: <section, and why nothing needs it>

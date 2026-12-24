@@ -79,8 +79,8 @@ that a reader needs.
   They belong in reference, where they can be complete and uniform. A partial
   copy in the README is the copy that goes stale, and the one people find
   first.
-- **Tutorials.** "Let's build a scraper" is a lesson; it needs its own page and
-  its own prerequisites.
+- **Tutorials.** "Record your first outing" is a lesson; it needs its own page
+  and its own prerequisites.
 - **Design discussion.** Why the architecture is the way it is belongs in
   explanation or an ADR.
 - **The full contributing process and the licence text.** Those have their own
@@ -112,7 +112,7 @@ edited, the first is not, and readers hit whichever they scrolled to. This is
 the single most common README defect after the mixed page. When you find a fact
 twice, delete one copy — do not reconcile both.
 
-The same applies across files. If `docs/reference.md` lists the options, the
+The same applies across files. If the reference page lists the options, the
 README does not list a subset of them "for convenience". If it must show one,
 say in one line that reference is authoritative, and keep the README's copy to
 the two or three options a first run needs.

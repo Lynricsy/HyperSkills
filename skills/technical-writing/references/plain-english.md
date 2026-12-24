@@ -104,8 +104,8 @@ stops applying.
 
 ## One word per concept
 
-One name per thing, everywhere, with the same capitalisation. Not *bucket* here,
-*limiter* there and *throttle* in the third paragraph. Readers — and translators
+One name per thing, everywhere, with the same capitalisation. Not *outing* here,
+*trip* there and *session* in the third paragraph. Readers — and translators
 — treat different words as different things, so synonyms invent concepts that do
 not exist. This is the single highest-value rule on the page and the one most
 often broken by multiple authors on one site.
@@ -150,7 +150,7 @@ the project has a glossary, it wins over your preference.
   southern hemisphere. Give the quarter or the month.
 - **"Simply", "just", "obviously", "of course".** They assert the step is easy.
   A reader whose step failed now also believes it was their fault.
-- **Ambiguous dates and times.** `03/02/2026` is two different days. Use
+- **Ambiguous dates and times.** `04/05/2026` is two different days. Use
   `YYYY-MM-DD`, name the month, and state the time zone.
 
 ## Things that do not translate at all

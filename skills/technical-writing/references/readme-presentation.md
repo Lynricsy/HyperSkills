@@ -91,10 +91,11 @@ and end where it began so the loop is not jarring. Script it rather than
 screen-record it where you can, and commit the script: a recording nobody can
 regenerate is stale from the first release that changes the output.
 
-GitHub's 10 MB image attachment limit does not apply to a GIF committed
-through Git. Aim far below it anyway. A reader on a slow connection sees
-the skeleton of the page while a multi-megabyte GIF loads, which is the
-opposite of a fast first impression. Prefer a short recording at modest width
+GitHub's image attachment limit (`readme-portability.md`) does not apply to files
+committed through Git. Aim far below it anyway: a reader on a slow connection
+sees the skeleton of the page while a multi-megabyte recording loads, which is
+the opposite of a fast first impression. Changing the host does not help; a
+smaller file does. Prefer a short recording at modest width
 over a long one at display resolution.
 
 Screenshots use real data. A screenshot of `Lorem ipsum` rows tells the reader
@@ -123,8 +124,8 @@ fallback. [official]
 
 ```html
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-  <img alt="Tilekit" src="docs/logo-light.svg" width="120">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/range-map-night.svg">
+  <img alt="Map of where the heron was seen in 2025" src="docs/range-map.svg" width="480">
 </picture>
 ```
 
@@ -227,8 +228,8 @@ context, leave them out entirely.
 
 Ranked by how much they cost the reader:
 
-1. The first sentence sits below a banner, a badge wall, an animation and a
-   video, so a visitor scrolls before learning what the project is.
+1. The first sentence sits below decoration, so a visitor scrolls before
+   learning what the project is.
 2. A visual that shows nothing: a generic hero image, a screenshot of an empty
    state, a logo at four different sizes.
 3. A broken image or a badge for a service that no longer exists — read as

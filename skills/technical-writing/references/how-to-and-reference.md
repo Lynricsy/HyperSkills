@@ -32,9 +32,9 @@ reference (the product's shape). If it collapses, it is a how-to guide.
 
 ### Address a problem, not a control
 
-A how-to guide answers a human project. "How to configure reconnection back-off",
-"how to serve the same rate limit from two processes", "how to migrate from
-2.4 to 3.0". Each is something someone actually needs done. [official]
+A how-to guide answers a human project. "How to merge the logs of two observers",
+"how to restore a log from a backup", "how to publish an outing without the
+nest locations". Each is something someone actually needs done. [official]
 
 The common failure is a guide defined by an operation the machinery can
 perform. Two examples of this, both real shapes:
@@ -94,8 +94,8 @@ of it to find out which half applies.
 
 ### Titles
 
-Start with the task, not with the machinery. "How to share a rate limit across
-processes" beats "Using RedisLimiter" — the reader searching does not yet know
+Start with the task, not with the machinery. "How to merge the logs of two
+observers" beats "Using LogMerger" — the reader searching does not yet know
 the class name. Where the mechanism has a name readers do search for, put it in
 the body, not in place of the task.
 

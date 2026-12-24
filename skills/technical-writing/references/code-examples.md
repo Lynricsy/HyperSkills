@@ -41,7 +41,7 @@ Work through each block and name what it needs that the page has not supplied:
 The failure this prevents looks like a product bug and is a documentation bug:
 an install line that omits the extra, followed twenty lines later by the import
 that needs it. The reader gets `ImportError` with no reason to connect it to
-step 1.
+the install line.
 
 Blocks that need something unobtainable — a private endpoint, a paid tier, a
 cluster — say so in one line above the block. That line is not a failure of the
@@ -53,8 +53,8 @@ Mark omissions with a comment in the language of the sample, never `...` or `…
 [official]
 
 ```python
-r = client.request("GET", "/ping")
-# handle the response
+sightings = read_log("sample.gpx")
+# plot the sightings
 ```
 
 ```yaml
@@ -79,17 +79,18 @@ the renderer offers a copy button, the block should be complete.
 
 ## Placeholders and sample credentials
 
-- Use the provider's documented test prefix where one exists (`sk_test_…`), or
-  an obvious placeholder the page explains (`YOUR_API_KEY`,
-  `<project-id>`). Keep one convention per page.
-- Never write a sample that pattern-matches a live credential. It gets pasted
-  into real code, and it trips secret scanners — including forge push
-  protection, which blocks the push of the file containing it. [community]
+- Use an obvious placeholder the page explains (`YOUR_API_KEY`,
+  `<project-id>`), or a provider's test prefix with a tail that is plainly not
+  a key (`<test prefix><your key>`). Keep one convention per page.
+- Never write a sample that pattern-matches a real credential, test keys
+  included. It gets pasted into real code, and it trips secret scanners:
+  GitHub push protection covers some providers' test keys as well as their live
+  ones, and blocks the push of the file containing one. [official]
 - Use the reserved example domains and names for hosts, emails and people:
   `example.com`, `example.org`. A real-looking third-party host in a sample
   eventually receives traffic.
 - When a placeholder must be substituted, say so next to it, once. A page that
-  tells the reader to expect output from `https://api.example.com` has turned a
+  tells the reader to expect output from `https://maps.example.org` has turned a
   placeholder into a broken promise.
 
 ## Minimal means minimal
@@ -102,8 +103,8 @@ noise the reader has to decide whether to keep:
 - No logging setup, no argument parsing, no framework scaffolding, unless they
   are the subject.
 - No unused imports, no unused parameters, no configuration set to its default.
-- No abbreviations invented for the example (`c = Client(...)`); the reader will
-  copy the name.
+- No abbreviations invented for the example (`l = read_log(path)`); the reader
+  will copy the name.
 
 The exception is the prerequisite kind of noise: an example that omits the
 authentication it in fact needs is not minimal, it is broken.
@@ -115,9 +116,8 @@ succeeded. Keep it in a separate block from the input, so the copy button does
 not hand them the output as code:
 
 ```
-$ python limits.py
-waited 0.00s  status 200
-waited 0.19s  status 200
+$ birdlog import sample.gpx
+read 12 sightings from sample.gpx
 ```
 
 Quote what the command actually printed. Reconstructed output is the most
@@ -133,15 +133,15 @@ note, never a bare ellipsis.
 Precede each block with a sentence saying what it shows. Use a colon when the
 block follows immediately, a full stop when anything intervenes: [official]
 
-- Recommended: "The following sample shows how to use `request`:" then the
+- Recommended: "The following sample shows how to use `read_log`:" then the
   block.
-- Recommended: "The following sample shows how to use `request`. For other
-  methods, see the reference." then the block.
+- Recommended: "The following sample shows how to use `read_log`. For other
+  formats, see the reference." then the block.
 - Not recommended: "…see the reference:" then the block — the colon now points
   at the wrong thing.
 
 Refer to code elements with a qualifying noun: *the `example.yaml` file*, *the
-`timeout` parameter*, not `example.yaml` standing alone. It reads better and
+`radius` parameter*, not `example.yaml` standing alone. It reads better and
 survives translation. [official]
 
 ## Formatting

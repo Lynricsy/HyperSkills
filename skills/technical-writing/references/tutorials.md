@@ -30,8 +30,8 @@ Three properties the exercise must have:
 ## Pick one outcome and one path
 
 State the outcome in the first two sentences, in terms the reader can check:
-"by the end you will have two processes sharing one rate limit, and you will see
-the second one wait." Then commit to exactly one route there.
+"by the end you will have a week of sightings in a log, and you will see them on
+a map." Then commit to exactly one route there.
 
 No alternatives. Not "you can also use X", not a table of backends, not "if you
 prefer Y". A first-time reader has no basis for choosing, so a choice is a place
@@ -50,25 +50,25 @@ item is a command they can run to check it, or a value they must obtain:
 
 ```
 Before you start:
-- Python 3.11 or newer: `python --version`
-- The redis extra: `pip install 'corral[redis]'`
-- A Redis server on localhost:6379: `redis-server --port 6379`
-- An API token, exported as CORRAL_TOKEN
+- Python 3.12 or newer: `python --version`
+- birdlog with map support: `pip install 'birdlog[maps]'`
+- The sample log, downloaded as sample.gpx: `ls sample.gpx`
+- A free map key, exported as BIRDLOG_MAP_KEY
 ```
 
 Two failure modes this prevents, both of which read as "the library is broken":
 
-- **The install is not the install.** Step 1 installs the base package; step 3
-  imports an optional backend. The reader gets `ImportError` and no reason to
-  connect it with step 1. Install what the whole tutorial needs, in step 1,
-  with the extras.
-- **The constructor needs a secret.** Code that reads a token from the
-  environment raises on the first line of the first example. A tutorial that
-  never names the variable fails before the step anyone reports failing at —
-  which is why reports of "it breaks at step 3" often locate the wrong step.
+- **The install is not the install.** The page installs the base package, and a
+  later step uses a feature that ships separately. The reader gets an import
+  error and no reason to connect it with the install line. Install what the
+  whole tutorial needs, once, at the start, with the extras.
+- **A secret is needed earlier than the page admits.** Code that reads a key
+  from the environment can fail as soon as it loads. A tutorial that never names
+  the variable breaks before the step readers mention, so do not trust the step
+  number in a report.
 
-Name variables exactly as the code reads them. `CORRAL_API_KEY` in the docs
-against `CORRAL_TOKEN` in the source is not a typo to the reader; it is an hour.
+Name variables exactly as the code reads them. A near-miss in the docs is not a
+typo to the reader; it is an hour.
 
 ## Every step has an observable result
 
@@ -77,9 +77,8 @@ exists, a status code, a row in a table, an error that proves the guard works.
 Quote it.
 
 ```
-$ python limits.py
-waited 0.00s  status 200
-waited 0.19s  status 200
+$ birdlog import sample.gpx
+read 12 sightings from sample.gpx
 ```
 
 A step with no observable result cannot be checked, so a reader who has already
@@ -92,16 +91,16 @@ Delete or rewrite these, with the reason each fails:
 
 | Step | Why it is not one |
 |---|---|
-| "Watch the limiter work. Notice how the processes share the budget." | Names nothing to look at. If the output is the point, print and quote it. |
-| "Once it works locally, deploy it and set the appropriate environment variables." | Names no variable, no target, no command. It is a wish with a number on it. |
-| "Configure the limiter for production." | Deployment is a how-to guide for readers who already finished this. Link it. |
+| "Open the map and explore." | Names nothing to look at. If the result is the point, say what is on screen. |
+| "Adjust the settings to suit your region." | Names no setting, no value, no command. It is a wish with a number on it. |
+| "Schedule a nightly import." | Operating the tool is a how-to guide for readers who already finished this. Link it. |
 | "Install the dependencies." | Which ones, with which command, for which extras. |
 | "Restart the server." | Which command, and how does the reader know it came back. |
 
 ## Credentials, endpoints and services
 
 - Endpoints in examples must be either real and stable, or obviously fake with
-  a stated substitute: `https://api.example.com` is fine when the page says to
+  a stated substitute: `https://maps.example.org` is fine when the page says to
   replace it, and a trap when the page tells the reader to expect output from
   it.
 - Never show a credential that pattern-matches a live one. Use the provider's

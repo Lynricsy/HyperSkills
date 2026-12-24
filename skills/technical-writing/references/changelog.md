@@ -26,9 +26,9 @@ test for every line: can a reader on the previous version act on it without
 opening the diff. [official]
 
 That single test decides most of the questions below. A merge commit fails it. A
-line that says "switch default backoff" fails it, because the reader cannot tell
-whether their code still runs. "Default `backoff` is now `full_jitter`; the old
-`exponential` and `linear` values are rejected with `ValueError`" passes.
+line that says "tidy up export" fails it, because the reader cannot tell whether
+their scripts still work. "`birdlog export` writes GeoJSON by default; pass
+`--format kml` to get the old file" passes.
 
 ## File frame
 
@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.0] - 2026-08-27
+## [1.8.0] - 2026-04-09
 
 ### Added
 ...
@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Latest version first.
 - Every version has an entry, and a date in `YYYY-MM-DD`. Not a regional
-  format: `03/02/2026` is two different days depending on the reader.
+  format: `04/05/2026` is two different days depending on the reader.
 - Keep an `Unreleased` section at the top permanently. At release time rename it
   and open a fresh empty one.
 - Pin the Keep a Changelog link to the version you follow, so it stays true as
@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   version numbers.
 - A version may open with one or two sentences introducing the release. Optional;
   use it when there is a theme, skip it otherwise.
-- A pulled release stays in the file, marked: `## [3.0.1] - 2026-06-02 [YANKED]`.
+- A pulled release stays in the file, marked: `## [1.7.2] - 2026-01-15 [YANKED]`.
 
 ## The six types
 
@@ -99,7 +99,7 @@ Lead a `Security` entry with its identifier when it has one, so readers and
 scanners can match it to the advisory:
 
 ```markdown
-- CVE-2026-12345: out-of-bounds read when parsing a malformed Retry-After header.
+- CVE-2026-12345: out-of-bounds read when parsing a malformed GPX track.
 ```
 
 ## Breaking changes
@@ -121,19 +121,18 @@ easy to miss and a reader scanning `Changed` will not go looking. [official]
 ```markdown
 ### Changed
 
-- **Breaking** (Python API): `Client.fetch(path)` is now
-  `Client.request(method, path)`; the HTTP method is no longer implicit.
-- **Breaking** (Python API): `max_retries` is now `max_attempts` and counts the
-  first attempt. `max_retries=3` sent four requests; `max_attempts=3` sends three.
-- **Breaking** (environment): the token is read from `CORRAL_TOKEN`, not
-  `CORRAL_API_KEY`.
+- **Breaking** (command line): `birdlog export` writes to standard output, not to
+  `export.json`. Redirect it, or pass `--out <file>`.
+- **Breaking** (configuration): `map_radius` is in kilometres, not miles.
+  `map_radius = 10` covered 16 km; it now covers 10 km.
+- **Breaking** (file format): log files are UTF-8. Files written by 1.x are
+  converted on first open, and 1.x cannot read them afterwards.
 
 ### Removed
 
-- **Breaking** (Python API): `retry_on`. Retries now key off the status class
-  and the `Retry-After` header.
-- **Breaking** (install): the Redis limiter moved to an extra. Install
-  `corral[redis]`.
+- **Breaking** (command line): `birdlog serve`. Export the log and open it in any
+  map viewer.
+- **Breaking** (install): packages for 32-bit ARM. Build from source there.
 ```
 
 A short upgrade action belongs in the entry itself — "rename the `color` option
@@ -159,7 +158,7 @@ breaking changes are the entries that must never be omitted.
 - Both names when something is renamed, in the entry, so the reader can search
   their own code for the old one.
 - The observable effect where the name alone does not convey it (see the
-  `max_attempts` example above).
+  `map_radius` example above).
 - The reason, when it is short and not obvious.
 - No issue-number soup. Prose with an occasional reference beats a list of bare
   `(#1234)`; pull-request numbers belong to one forge, tags and commits travel
@@ -172,12 +171,12 @@ Delete these on sight — each one costs a reader a line and tells them nothing:
 
 | Line | Why |
 |---|---|
-| `Merge pull request #214 from acme/limiter-tidy` | A branch operation, not a change. |
-| `wip`, `typo`, `lint`, `fix CI`, `update tests`, `bump version` | Not user-visible. |
-| `address review comments` | Records the process, not the product. |
-| `remove dead code in limiter.py` | Internal; nothing a user can observe changed. |
-| `refactor Client.__init__` | Internal unless behaviour changed — and if it did, the entry should say what. |
-| `README tweaks` | Documentation-only changes are notable when they correct a documented behaviour; otherwise they are noise. |
+| `Merge branch 'develop'` | A branch operation, not a change. |
+| `checkpoint`, `reformat`, `repair the build`, `more tests`, `release 1.8.0` | Not user-visible. |
+| `apply suggestions from Kim` | Records the process, not the product. |
+| `delete unused map helpers` | Internal; nothing a user can observe changed. |
+| `split importer.py in two` | Internal unless behaviour changed — and if it did, the entry should say what. |
+| `reword the intro page` | Documentation-only changes are notable when they correct a documented behaviour; otherwise they are noise. |
 
 Curation is the work. A changelog records *notable* changes, which means
 deciding what is not notable, and that judgement is the part no tool does.
@@ -189,10 +188,10 @@ Make every version a Markdown reference link resolving to a comparison with the
 one before it, collected at the bottom of the file:
 
 ```markdown
-[Unreleased]: https://github.com/acme/corral/compare/v3.1.0...HEAD
-[3.1.0]: https://github.com/acme/corral/compare/v3.0.0...v3.1.0
-[3.0.0]: https://github.com/acme/corral/compare/v2.4.1...v3.0.0
-[2.4.0]: https://github.com/acme/corral/releases/tag/v2.4.0
+[Unreleased]: https://github.com/OWNER/birdlog/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/OWNER/birdlog/compare/v1.7.3...v1.8.0
+[1.7.3]: https://github.com/OWNER/birdlog/compare/v1.7.2...v1.7.3
+[1.7.2]: https://github.com/OWNER/birdlog/releases/tag/v1.7.2
 ```
 
 `Unreleased` compares the last tag to `HEAD`; the oldest version points at its
@@ -236,8 +235,8 @@ When handed a file that is a commit dump, work in this order:
 5. **Mark the breaks** and name the interface each one breaks.
 6. **Check for undeclared breaks**: read the source for renames and removed
    parameters and confirm each one appears. A commit log's own wording routinely
-   hides a break as a tidy-up — "remove dead code", "switch default", "rename
-   for consistency".
+   hides a break as a tidy-up — "clean up options", "align naming", "simplify
+   config loading".
 7. **Add the frame**: heading, preamble, `Unreleased`, comparison links.
 8. **State what you could not determine** rather than inventing it: an exact
    date, whether something was ever deprecated, whether a change was

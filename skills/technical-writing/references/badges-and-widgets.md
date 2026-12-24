@@ -46,7 +46,7 @@ number is the longest a reader can see the previous value.
 | GitHub Actions workflow status | 60 s |
 | npm version | 5 min |
 | GitHub stars | 30 min |
-| PyPI version | 3 h |
+| PyPI version | 6 h |
 | GitHub licence | 4 h |
 | shields static badge | 5 days |
 | `contrib.rocks` contributor image | 3 days |
@@ -78,7 +78,7 @@ A badge for something the project does not do is worse than a missing badge: a
 coverage badge on a project with no coverage job renders as an error and tells
 the reader the maintainers do not read their own page.
 
-Language and framework badges ("Built with Python", "Built with Redis") are
+Language and framework badges ("Built with Go", "Built with SQLite") are
 static images that repeat what the install command and the code already say.
 They belong in a "Built with" list if anywhere, never in the first row.
 
@@ -109,9 +109,8 @@ silently ignored and you get the default — so a typo produces a badge in the
 wrong style with no error anywhere. [verified]
 
 Pick one value and use it in every badge URL in the file, including the ones
-you copied from another project's README. A row mixing `flat`, `plastic` and
-`for-the-badge` is the most visible sign in a README that its parts were
-pasted rather than chosen.
+you copied from another project's README. A row of mixed styles is the most
+visible sign in a README that its parts were pasted rather than chosen.
 
 ## Failure modes
 
@@ -125,7 +124,8 @@ returns HTTP 200 and a perfectly rendered badge containing the error text:
 So a link checker that follows every URL and reports non-200 responses passes
 a README full of broken badges, and the reader sees the failure text sitting
 in the badge row. The same applies to the spelling of the path itself:
-`github/licence/...` is not a shields endpoint, and it fails this way.
+`docker/pull/...` is not a shields endpoint (`docker/pulls/...` is), and it
+fails this way. [verified]
 
 The other failure modes:
 
@@ -133,7 +133,7 @@ The other failure modes:
   broken image, and a broken image at the top of a README reads as an
   abandoned project. Services do disappear; the badge outlives them.
 - The badge is dynamic but the fact is not. A hand-written
-  `version-2.1.0-blue` badge is a version number in a second place, which
+  `version-1.8.0-blue` badge is a version number in a second place, which
   drifts from the manifest exactly the way any duplicated fact does.
 - The link behind the badge points somewhere unhelpful, or nowhere. Every
   badge should be a link to the thing it reports on: the workflow run list,
@@ -153,8 +153,8 @@ done
 Anything whose title contains `not found`, `invalid`, `inaccessible` or `error`
 is broken. Run this whenever the README changes and before a release.
 
-Also check what the badge asserts. A licence badge that reads `MIT` against an
-`Apache-2.0` file is a legal claim that is wrong, and it usually means the
+Also check what the badge asserts. A licence badge that reads `ISC` against a
+`GPL-3.0` file is a legal claim that is wrong, and it usually means the
 badge was copied from the project the README was copied from.
 
 ## Static badges
@@ -212,7 +212,7 @@ Put the definitions at the end of the file, not the beginning: a reader who
 opens the raw Markdown should see the title first, not twenty URLs.
 
 Give each badge `alt` text that reads as a fact — `Build status`, `Licence:
-Apache-2.0` — because that is the string a screen reader announces and the
+GPL-3.0` — because that is the string a screen reader announces and the
 string that remains when the image fails.
 
 ## Review checklist
