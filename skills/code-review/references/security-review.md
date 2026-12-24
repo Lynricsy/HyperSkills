@@ -101,9 +101,9 @@ grep -rn "from '.*<module>'" src | wc -l  # importers, for a whole-module change
 | Over 50 | Systemic |
 
 A HIGH-risk change with a wide or systemic radius is the first thing you review, and it is the
-finding that decides the verdict. Note second entry points explicitly: a replay tool, a cron
-job, an admin path or a queue consumer that reaches the same function bypasses whatever guard
-sits on the HTTP route.
+finding that decides the verdict. Note second entry points explicitly: a cron job, an admin path
+or a queue consumer that reaches the same function bypasses whatever guard sits on the HTTP
+route.
 
 Counting is not optional because transitive callers are exactly what intuition misses.
 
@@ -113,9 +113,13 @@ Split the diff into production changes and test changes, then ask which changed 
 executes:
 
 ```bash
-git diff <base>...HEAD --name-only | grep -v -E '(^|/)(test|tests|spec)/'
-git diff <base>...HEAD --name-only | grep -E '(^|/)(test|tests|spec)/'
+tests='(^|/)(tests?|spec|__tests__)/|(^|/)test_[^/]+$|[._](test|spec)\.[^/]+$|Tests?\.(java|kt|cs|swift|php)$'
+git diff <base>...HEAD --name-only | grep -v -E "$tests"
+git diff <base>...HEAD --name-only | grep -E "$tests"
 ```
+
+The pattern covers test directories and the common colocated names (`a.test.ts`, `x_test.go`,
+`test_y.py`, `FooTest.java`). Rust unit tests live inside the source file, so look for them there.
 
 Raise the severity, do not just note it:
 

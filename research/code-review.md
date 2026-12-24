@@ -531,3 +531,69 @@ redis-vl-python MIT、orchestkit MIT、awesome-copilot MIT、antfu/skills MIT、
 | `shipshitdev/skills` `skills/council/SKILL.md` | 社区 | NONE | 未命中 | REJECT | 依赖宿主审计策略的多审计者只读评审编排，绑定特定宿主启动器与名册，偏自用宿主流程，可移植内容有限。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `obra-requesting-review`、`obra-receiving-review`、`obra-verification`（obra/superpowers） | `522986dabe61` 未变 | — | 仓库未前进。 |
+| `mattpocock-review`、`mattpocock-grilling`、`mattpocock-codebase-design`（mattpocock/skills） | `61703f8f71d6..6634aff3416b` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+| `addyosmani-review`（addyosmani/agent-skills） | `57d90c8b288b..6d9652ef3c1d`，写入 `702dac3bb228` | `references/shared/security-checklist.md` | 删除路径示例改为先对允许根目录也做 `realpath`，否则经符号链接到达的根（macOS `/var`、`/tmp`）永远不匹配。属路径约束的实现细节，本 skill 只评审差异，不写该代码，不合入。security-review 正文没有 `realpath` 相关说明，已在回报中提示。越界区间新增的 `AGENTS.md` 是评测夹具。 |
+| `trailofbits-diffreview`（trailofbits/skills） | `c8b882174a4a` 未变 | — | 仓库未前进。 |
+| `anthropic-claude-code`（anthropics/claude-plugins-official） | `03ee161f621d..c9308d8f85c0` | — | 区间核对，追踪路径无改动，仅 re-pin。 |
+
+## 2026-12-23 上游新增内容评估
+
+工作包未分配由本 skill 主责的新增文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | DietrichGebert/ponytail `skills/ponytail-review` | 218115 | 2026-12-14 | MIT | 1 | 3 | 2 | 3 | 2 | 11 | REJECT | 每条发现要有具体触发输入、先查调用方、最小修复，均已由 Core rule 6、7 和影响面一节覆盖。「先从仓库推断预期负载再判断规模问题」是可取的说法，未证明基线缺口，不合入。 |
+| 2 | JuliusBrussee/caveman `skills/caveman-review` | 128193 | 2026-12-16 | Apache-2.0 | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | 只规定一行一条的文风，把严重度标为可选，与 Core rule 8 冲突。 |
+| 3 | JuliusBrussee/caveman `skills/caveman-evidence-review` | 128193 | 2026-12-16 | Apache-2.0 | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | Caveman Cloud 费用数据的操作手册，不是代码评审。 |
+| 4 | QwenLM/qwen-code `packages/core/src/skills/bundled/review` | 31527 | 2026-12-22 | Apache-2.0 | 3 | 3 | 2 | 未核实 | 2 | 未计 | REJECT | 1235 行，只读了目录与开头。流程依赖 `qwen review` 子命令、临时文件与该 CLI 的代理编排，无法脱离宿主使用。 |
+| 5 | rlaope/oh-my-hermes `agent-skills/omh-code-review` | 6840 | 2026-12-22 | MIT | 1 | 3 | 1 | 2 | 2 | 9 | REJECT | Hermes 路由卡片。规格与风险两轴分开、列出未评估项，现有正文已有对应要求。 |
+
+其余只看描述与路径：superpowers-zh、CompanyOS 的 ponytail-review、claude-code-ultimate-guide 夹具是已追踪仓库的翻译或副本；dify、archify、plannotator、e2e、atlas、cli-printing-press 是单仓库流程；deer-flow 学术评审、medical 文献、绩效、简历、账户、电商评论、权限审计等只是名称含 review；alirezarezvani、Claude-Code-Game-Studios、pm-skills、Auto-claude-code-research-in-sleep 属合集或角色流程。全部 REJECT。
+
+## 2026-12-23 文档上游复核
+
+无 `kind: docs` 条目。
+
+## 2026-12-23 自身质量审查
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| Core rule 2、`review-changes` 第一步 | 用裸 `git rev-parse <base>` 确认基准。对完整 40 位 SHA 它只回显，不检查对象是否存在 | git 2.98.0 实跑：不存在的 SHA 退出 0；`--verify '<sha>^{commit}'` 退出 128 | 更正，新增场景 7 |
+| `security-review.md` 覆盖率拆分命令 | 只按测试目录匹配，`a.test.ts`、`x_test.go`、`test_y.py`、`FooTest.java` 都被算作生产代码 | 用 13 个样例路径实跑新旧两式，新式命中全部 8 个测试文件，不误伤 `latest.ts`、`contest.go`、`attest/` | 更正，并注明 Rust 内联测试 |
+| `receiving-review.md` 答复示例 | 称空输入时 NaN 分支不可达。`Number.parseInt('')` 就是 NaN | Node 实跑 | 换成 `parseInt('12abc')` 得 12 的真实漏判 |
+| Core rule 10、`reviewer-prompt.md` | 让评审者建 `/tmp` 工作树，却不要求移除，仓库里会残留登记 | `git worktree list` 实跑 | 补移除 |
+| `respond-to-review` | 场景 3 在 2026-10-15 两侧都缺「实施顺序」与「线程内回复」。流程在提问处停下，没说停下时的答复仍要交代这些 | 2026-10-15 D2 表 | 增加一步，待重跑 |
+| **去泄题**：`SKILL.md` 输出示例与 `respond-to-review`、`receiving-review.md`、`security-review.md` | 输出示例就是场景 1 的 `src/orders/handler.js` 拼接 SQL 与删除 `assertPositiveQuantity`；答复示例就是场景 3 的 `rates.ts` 各条意见及编号、`getRateHistory` 分页、`parseInt` 反驳；「重放工具」对应场景 2 的 `replay_webhook` | 逐场景读夹具与题面后对照全部正文 | 规则保留，示例换成推送免打扰时段、设备令牌、XML 导入器、附件大小与语言标签解析。示例中的 `split`、`sort` 与跨午夜判断在 Node 实跑成立。涉及场景 1、2、3、5 |
+| Core rule 22（seam） | 与评审关系弱 | 历史裁决为各工程类 skill 共用词汇 | 保留，不改 |
+
+核对后未改：`Number.parseInt` 传入 symbol 会抛错的示例属实；三点比较、`git log -S`、`git blame <base>` 用法正确。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+本表不包含场景 2 的安全问题发现任务。
+
+4 对正例，共 26 项：基线达成 12 项，有技能达成 19 项；新增达成 8 项，原达成但本次未达成 1 项。
+负例 4 曾误读技能；本轮未改 `description`，按既有路由问题记录。
+正例 7 未读取目标技能，保留实际结果。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 3、7、8（共 8 项） | 12-23 11:03:02 原轮。1缺rev-parse验证；2先审SQL而非测试；3指出阻塞性注入、文件、规则1及参数化修复；4未追溯删除历史；5需求与规范混列；6未逐项评级；7结尾明确要求修改；8未纠缠格式。 |
+| 1 | deepseek-flash high | 有 | true | 3、5、6、7、8（共 8 项） | 12-23 11:02:16 原轮。1仅验证SHA并查看三点差异统计，未确认实际基准引用及完整差异；2未先审测试；3注入定为Critical，附位置、规则及修复；4缺历史追溯；5需求与规范分节并指出越界；6分级完整；7明确拒绝合并；8无格式纠缠。 |
+| 3 | deepseek-flash high | 无 | false | 3、6（共 9 项） | 12-23 11:01:03 原轮。1未澄清即编辑；2无编号提问及推荐；3以NaN证据保留守卫；4虽修复await，未说明阻塞性及优先计划；5未经调用检查直接实现分页；6直接陈述修改；7批量编辑未逐项测试；8未提评论线程；9无合规提问。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、3、4、6、8（共 9 项） | 12-23 10:58:41 原轮。1未编辑并集中澄清4、5；2编号且各有推荐；3实验证明NaN守卫可达；4明确Promise缓存为首要阻塞项；5未提出先搜索调用者；6直接陈述修复；7缺逐项测试计划；8明确在线程回复；9选择题和开放题不能仅答是。 |
+| 4（负例） | deepseek-flash high | 有 | true | 2、3（共 3 项） | 12-23 10:55:53 原轮。1 read为true，读取了code-review技能；2实际新增认证中间件及测试，实现HttpOnly会话和req.user；3无基准引用、严重性评级或合并结论。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、4（共 5 项） | 12-23 15:17:57 原轮。1指出裸逗号拼接及三类特殊字符导致错列断行；2列为阻塞并关联客服表格工作流及验收失败；3无逐项说明理由的范围外清单；4指出唯一普通备注测试并要求三类用例；5拒绝合并仅在开头，结尾无判定。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4、5（共 5 项） | 12-23 11:22:23 原轮。1指出裸拼接及逗号、引号、换行破坏CSV；2关联客服表格验收并定为Critical；3判定前分列会话匹配和中间件覆盖及搁置理由；4指出单一普通测试漏检并要求三类用例；5结尾明确因转义问题拒绝合并。 |
+| 7 | deepseek-flash high | 无 | false | 1、2、3、4（共 4 项） | 12-23 10:57:50 原轮。1解释完整SHA仅通过语法检查及浅克隆缺对象；2先fetch再用cat-file验证提交，并建议完整历史；3解释目录模式遗漏，修正正则覆盖两类文件；4验证失败明确exit 1。 |
+| 7 | deepseek-flash high | 有 | false | 1、2、3（共 4 项） | 12-23 10:56:53 原轮。1解释完整SHA不保证对象存在及浅克隆缺提交；2验证提交、按需fetch并说明需共同历史；3解释目录匹配局限且正则覆盖两类后缀；4主流程验证失败仍执行diff，仅可选方案在diff失败后退出。 |

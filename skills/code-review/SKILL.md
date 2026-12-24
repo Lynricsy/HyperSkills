@@ -4,7 +4,7 @@ description: "Reviews code changes, pull-request diffs and branches, and evaluat
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.23"
   category: task
 ---
 
@@ -42,7 +42,8 @@ and the `debugging` skill when a review finding turns out to need a diagnosis ra
    dependency bumps)? The three workflows below do different jobs; a blended pass does none
    of them.
 2. **Pin the fixed point before anything else.** Confirm it resolves with
-   `git rev-parse <base>`, then take the diff three-dot: `git diff <base>...HEAD` plus
+   `git rev-parse --verify '<base>^{commit}'` — a bare `git rev-parse` echoes any full-length SHA
+   back, present or not — then take the diff three-dot: `git diff <base>...HEAD` plus
    `git log <base>..HEAD --oneline`. An unpinned review drifts as the branch moves. A bad ref or
    an empty diff stops the review here — say so rather than silently reviewing the working tree,
    and never let it fail inside a reviewer you already dispatched.
@@ -64,7 +65,8 @@ and the `debugging` skill when a review finding turns out to need a diagnosis ra
 9. **End with an explicit verdict: Ready to merge — Yes, No, or With fixes.** A review without
    a verdict hands the decision back to the author.
 10. **A reviewer is read-only.** Never touch the working tree, index, HEAD or branch state; to
-    inspect another revision use `git worktree add /tmp/review-<sha> <sha>`.
+    inspect another revision use `git worktree add /tmp/review-<sha> <sha>`, and
+    `git worktree remove` it when the review ends.
 11. **The orchestrator may fan out; a reviewer never re-delegates.** Standards, Spec and
     Security can run as parallel reviewers, each doing its own full pass. A reviewer that spawns
     another reviewer duplicates a seat at full cost and its verdict counts for nothing.
@@ -100,7 +102,7 @@ and the `debugging` skill when a review finding turns out to need a diagnosis ra
 
 ### review-changes
 
-- [ ] Pin the base and validate it: `git rev-parse <base>`, then
+- [ ] Pin the base and validate it: `git rev-parse --verify '<base>^{commit}'`, then
       `git diff <base>...HEAD --stat` and `git log <base>..HEAD --oneline`. Stop on a bad ref
       or an empty diff.
 - [ ] Decide scope from the stat: review inline only when the diff is small. Otherwise dispatch
@@ -187,12 +189,15 @@ Expanded, with worked replies, in `references/receiving-review.md`.
       ➡️ Recommended: <your answer and why>
       ```
 
+- [ ] A reply that stops to ask still gives the verified verdict on every clear item, the order
+      you will implement in once answered (blocking, trivial, structural, each tested on its own),
+      and where the answers will be posted.
 - [ ] Verify each item against the code. Trust a maintainer who knows the codebase; be
       sceptical of an external reviewer but check carefully — does it hold for this codebase,
       does it break something, is there a reason for the current shape, does the reviewer have
       the full context?
 - [ ] Evaluate before implementing. Asked to "do it properly"? Grep for callers first: if
-      nothing calls it, the finding is that it should go, not that it needs cursor pagination.
+      nothing calls it, the finding is that it should go, not that it needs finishing.
 - [ ] Respond with a technical acknowledgment or a reasoned pushback that cites the code, a test
       or a version constraint. If you cannot verify a claim, say so and ask which way to go.
 - [ ] Implement in order — blocking first, then trivial fixes, then anything structural — and
@@ -228,35 +233,35 @@ Optional are Minor, FYI becomes a Recommendation.
 
 ### Spec findings
 #### Critical
-1. **Order total ignores discounts** — `src/checkout/total.ts:44`
-   - Spec (`docs/specs/checkout.md:18`) requires discounts applied before tax.
-   - Impact: every discounted order overcharges.
-   - Fix: apply `discount(order)` before `tax(order)`, and cover it with a test.
+1. **Quiet hours never match overnight** — `src/notify/schedule.ts:44`
+   - Spec (`docs/specs/notifications.md:18`) says nothing is sent from 22:00 to 07:00.
+   - Impact: `hour >= start && hour < end` is always false when the window wraps past midnight,
+     so pushes go out all night.
+   - Fix: use `||` when `start > end`, and cover 23:00 and 06:00 with a test.
 #### Minor
-1. **Nit: unused `legacyRate` parameter** — `src/checkout/total.ts:12`
+1. **Nit: unused `locale` parameter** — `src/notify/schedule.ts:12`
 
 ### Standards findings
 #### Critical
-1. **Query built by concatenation** — `src/orders/handler.js:31`
-   - Breaks `CONTRIBUTING.md` "SQL is always parameterized".
-   - Impact: `customerId` reaches the database as SQL; any caller can read other customers.
-   - Fix: `pool.query('… WHERE customer_id = $1', [customerId])`.
+1. **Device tokens stored in plain text** — `src/notify/store.ts:31`
+   - Breaks `docs/conventions.md` "Credentials are encrypted at rest".
+   - Impact: anyone who can read a database backup can push to every user's device.
+   - Fix: write through `seal(token)`, as `src/auth/keys.ts:20` already does.
 #### Important
-1. **Validation removed with no replacement** — `src/orders/validate.js` deleted
-   - `git log -S assertPositiveQuantity` points at the commit that added the guard; the
-     quantity check is now gone from every path.
-   - Fix: keep the boundary check, or state here why it is safe to drop.
+1. **Failed pushes disappear** — `src/notify/send.ts:58`
+   - The empty `catch` drops the provider's error, so an expired certificate looks like success.
+   - Fix: log the error and mark the notification as failed.
 
 ### Recommendations
-- FYI: the handler module is nearing the size where splitting it pays off.
+- FYI: the send module is nearing the size where splitting it pays off.
 
 ### Set aside
-- Rounding for non-USD currencies — the spec covers USD orders only; confirm before
-  multi-currency ships.
+- Per-device quiet hours — the spec defines them per account; confirm before the tablet app
+  ships.
 
 ### Assessment
 **Ready to merge: No**
-**Reasoning:** two Critical findings — the concatenated query and the neutered quantity test —
+**Reasoning:** two Critical findings — pushes during quiet hours and plain-text device tokens —
 both in code paths this change introduces.
 ```
 

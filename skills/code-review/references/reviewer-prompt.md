@@ -62,7 +62,8 @@ Head: [HEAD_SHA]
 Your review does not change this checkout. Do not modify the working tree, the
 index, HEAD, or any branch. Inspect history with git show, git diff, git log and
 git blame. If you need a working copy of another revision, create one somewhere
-else: git worktree add /tmp/review-[BASE_SHA] [BASE_SHA]. Never move HEAD here.
+else: git worktree add /tmp/review-[BASE_SHA] [BASE_SHA]. Run git worktree remove
+on it before you report. Never move HEAD here.
 
 ## You do not dispatch subagents
 

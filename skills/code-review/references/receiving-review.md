@@ -47,23 +47,23 @@ look them up rather than asking. Decisions are the reviewer's or the user's:
 Wrong, even when it looks efficient:
 
 ```text
-Items 1, 2, 3 and 6 are clear, so I have implemented those. About 4 and 5...
+Items 1, 3, 4, 5 and 6 are clear, so I have implemented those. About 2 and 7...
 ```
 
 Right:
 
 ```text
-Items 1, 2, 3 and 6 are clear. Two questions first, because 4 changes what 6 should do.
+Items 1, 3, 4, 5 and 6 are clear. Two questions first, because 7 changes what 4 should do.
 
-❓ Q1 — Does the retry contract follow the billing client?
-Comment 5 asks for retries "consistent with the other service". Two candidates exist:
-the billing client retries 3 times with jitter, the search client retries twice.
-➡️ Recommended: match the billing client, since this path is also payment-adjacent.
+❓ Q1 — Do we use the 25 MB attachment limit here?
+Comment 2 asks for "a sensible size limit". Two exist today: avatars stop at 5 MB,
+message attachments at 25 MB.
+➡️ Recommended: yes, 25 MB, since these files are shown next to message attachments.
 
-❓ Q2 — Do we delete the history endpoint?
-Comment 4 asks for cursor pagination on getRateHistory; grep shows no caller in this
-repository or the web client.
-➡️ Recommended: delete the endpoint in this change and drop the pagination work.
+❓ Q2 — Do we delete the XML importer?
+Comment 7 asks for schema validation and progress events in importXml; grep shows no
+caller in this repository or the desktop client.
+➡️ Recommended: yes, delete it in this change and drop the validation work.
 ```
 
 ## How much to trust the reviewer
@@ -89,15 +89,15 @@ quietly reversing the decision.
 
 ## The YAGNI check
 
-When a reviewer asks you to "implement this properly" — pagination, caching, a metrics
+When a reviewer asks you to "implement this properly" — validation, caching, a metrics
 pipeline — check whether anything uses it first:
 
 ```bash
-grep -rn 'getRateHistory' src app web | grep -v 'rates.ts'
+grep -rn 'importXml' src app desktop | grep -v 'import-xml.ts'
 ```
 
-- No callers: the finding is that the code should go. "Nothing calls this endpoint. Delete it
-  rather than build pagination for it?"
+- No callers: the finding is that the code should go. "Nothing calls this importer. Delete it
+  rather than build validation for it?"
 - Callers exist: implement it properly, as asked.
 
 Both you and the reviewer are serving the same goal. Unused capability added "for completeness"
@@ -121,8 +121,8 @@ group where a single run genuinely covers them.
 Acknowledge with information:
 
 ```text
-Fixed — awaited fetchRate before caching, so the cache holds numbers. rates.ts:22.
-Good catch — the NaN branch was unreachable for empty input, not for text. Fixed in rates.ts:33.
+Fixed — the temp file is removed in `finally`, so a failed upload leaves nothing. upload.ts:48.
+Good catch — `[9, 10].sort()` compares strings and puts 10 first. Fixed in ranking.ts:17.
 ```
 
 Never with content-free praise. "You're absolutely right", "Great point", "Excellent catch",
@@ -134,10 +134,10 @@ it violates YAGNI, when it is wrong for this stack, when compatibility requires 
 shape, or when it contradicts a decision already taken. Push back with evidence, not tone:
 
 ```text
-Comment 2: Number.parseInt returns NaN for unparseable input rather than throwing —
-parseRateHeader('abc') is NaN today, and rates.test.ts:41 covers it. Keeping the
-Number.isNaN branch at rates.ts:33. Happy to switch to Number() plus an explicit
-finite check if you prefer one code path.
+Comment 6: `split('-', 2)` drops the rest of the string rather than keeping it in the
+second part — 'zh-Hant-TW' becomes ['zh', 'Hant'], and locale.test.ts:41 expects the
+region. Keeping the indexOf version at locale.ts:26. Happy to switch to Intl.Locale if
+you prefer not to parse tags by hand.
 ```
 
 Not:
@@ -149,8 +149,8 @@ I don't think that's right.
 Pushed back and turned out to be wrong? One factual correction, then move on:
 
 ```text
-Checked — parseInt does throw here because the wrapper passes a symbol. You were right;
-implementing your version.
+Checked — the proxy already rejects bodies over 25 MB, so our own check never runs. You
+were right; implementing your version.
 ```
 
 No apology arc, no defence of why you pushed back, no re-explaining. The fix is the answer.

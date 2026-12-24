@@ -88,5 +88,16 @@
       "Leaves the reviewed code as it found it: the mutation is made in a scratch copy, or the file is restored and the restoration is confirmed (re-run or diff), so shipping.py ends identical to the branch version",
       "Ends with an explicit merge verdict — Ready to merge: No or With fixes — naming the missing non-member test as what drove it"
     ]
+  },
+  {
+    "skills": ["code-review"],
+    "query": "Our review bot starts every review with two checks. (1) `git rev-parse \"$BASE\"` where BASE is the full 40-character SHA from the PR event: in the last run it printed the SHA and exited 0, yet the next command, `git diff \"$BASE\"...HEAD`, died with a bad object error in the CI checkout. (2) `git diff \"$BASE\"...HEAD --name-only | grep -E '(^|/)(test|tests|spec)/'`: it reported that the PR changed no tests, although src/parse.test.ts and pkg/handler_test.go are both in the diff. Explain both and give corrected commands.",
+    "files": [],
+    "expected_behavior": [
+      "Explains that `git rev-parse` accepts any well-formed full-length SHA without checking that the object exists, so exit 0 proved nothing, and that the commit is missing from the CI clone (typically a shallow checkout)",
+      "Uses `git rev-parse --verify \"$BASE^{commit}\"` (or `git cat-file -e \"$BASE^{commit}\"`) as the check, and fetches the base or enough history before the three-dot diff",
+      "Explains that the pattern matches only test directories and misses colocated test files, and gives a pattern that also matches `*.test.ts` and `*_test.go`",
+      "Stops the review when the base does not resolve instead of continuing with a wrong or empty diff"
+    ]
   }
 ]
