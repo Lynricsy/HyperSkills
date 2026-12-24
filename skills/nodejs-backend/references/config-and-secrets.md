@@ -40,8 +40,8 @@ if (!parsed.success) {
 
 export const config = Object.freeze({
   port: parsed.data.PORT,
-  logging: { level: parsed.data.LOG_LEVEL, pretty: parsed.data.LOG_PRETTY },
-  database: { url: parsed.data.DATABASE_URL, poolMax: parsed.data.DATABASE_POOL_MAX },
+  logging: Object.freeze({ level: parsed.data.LOG_LEVEL, pretty: parsed.data.LOG_PRETTY }),
+  database: Object.freeze({ url: parsed.data.DATABASE_URL, poolMax: parsed.data.DATABASE_POOL_MAX }),
   drainTimeoutMs: parsed.data.DRAIN_TIMEOUT_MS,
 })
 ```
@@ -56,7 +56,8 @@ Why each part matters:
   configuration fails later, in a request, with an error that describes a
   symptom rather than the cause.
 - **Freeze.** Configuration that code can mutate is global mutable state and
-  will be mutated by a test.
+  will be mutated by a test. `Object.freeze` is shallow, so freeze each nested
+  group as well.
 
 `env-schema` with TypeBox is the equivalent in a JSON-Schema project, and
 NestJS's `ConfigModule` takes a `validationSchema` — use whichever the project
@@ -85,9 +86,11 @@ script.
 Everything in `process.env` is a string. Two consequences worth encoding in the
 schema:
 
-- **Coerce and constrain.** `z.coerce.number()` turns `"3000"` into `3000`;
-  without the constraint, `PORT=abc` becomes `NaN` and the server binds to a
-  random port.
+- **Coerce and constrain.** `z.coerce.number()` turns `"3000"` into `3000` and
+  rejects `"abc"`, but it turns an empty string into `0`, and port `0` means a
+  random port: `PORT=` in an env file passes unless `.positive()` is there. The
+  raw string is worse: `listen('abc')` opens a Unix socket named `abc` and
+  reports success [verified].
 - **Booleans are not `Boolean(string)`.** `Boolean('false')` is `true`. Parse
   explicitly (`z.stringbool()`, or a compare against `'true'`), never
   `!!process.env.FLAG`, which is true for `"0"` and `"false"` alike.

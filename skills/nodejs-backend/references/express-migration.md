@@ -1,6 +1,6 @@
 # Migrating an Express service
 
-Verified against: Express 5.2, Fastify 5.12, NestJS 12, Hono 4.13
+Verified against: Express 5.3, Fastify 5.12, NestJS 12, Hono 5.0
 
 This is the only file in this skill that covers Express, because Express is not
 where a new Node service starts. It ships no validation, no serialization, no
@@ -207,7 +207,7 @@ Two workable arrangements:
   once, so the request context store must be entered on the outer one and read
   by both. This arrangement is **not available for Hono**: its Mount Middleware
   (`app.all('/legacy/*', mount(handler))` from `hono/mount`, which replaces the
-  deprecated `app.mount()`) takes a fetch-style `(Request) => Response`
+  `app.mount()` method removed in Hono 5) takes a fetch-style `(Request) => Response`
   handler, and an Express app is not one, so a Hono migration uses the proxy
   split.
 

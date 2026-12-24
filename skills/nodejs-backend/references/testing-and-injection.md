@@ -1,6 +1,6 @@
 # Injection and in-process testing
 
-Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 4.13
+Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 5.0
 
 ## Contents
 
@@ -25,8 +25,8 @@ instead of receiving them:
 ```ts
 // Untestable: importing this module opens a pool and reads the environment.
 import { pool } from '../db.ts'
-export async function getOrder(id: string) {
-  return pool.query('select * from orders where id = $1', [id])
+export async function getTrail(id: string) {
+  return pool.query('select * from trails where id = $1', [id])
 }
 ```
 
@@ -36,16 +36,16 @@ close the pool the import opened — which is also why the suite then hangs.
 The fix is one function that takes what it needs and returns the wired app:
 
 ```ts
-export type Deps = { db: Db; clock: () => Date; billing: BillingClient }
+export type Deps = { db: Db; clock: () => Date; forecast: ForecastClient }
 
 export function buildApp(config: Config, deps: Deps) {
   const app = createServer(config)
-  app.register(orderRoutes, { deps })
+  app.register(trailRoutes, { deps })
   return app
 }
 
 // src/main.ts — the only place that constructs real dependencies
-const app = buildApp(config, { db: createDb(config.database), clock: () => new Date(), billing: createBilling(config) })
+const app = buildApp(config, { db: createDb(config.database), clock: () => new Date(), forecast: createForecast(config) })
 ```
 
 `main.ts` stays the only module with side effects at import time. Everything
@@ -64,13 +64,13 @@ stub is code — it type-checks against the real interface, so it breaks when th
 interface changes, which is exactly when you want to know:
 
 ```ts
-const billing: BillingClient = {
-  charge: async () => ({ status: 'declined', code: 'INSUFFICIENT_FUNDS' }),
+const forecast: ForecastClient = {
+  daily: async () => ({ status: 'unavailable', code: 'STATION_OFFLINE' }),
 }
 ```
 
 Reach for `mock.fn()` from `node:test` when the assertion is about the call
-itself — that a retry happened three times, that the outbox row was written once
+itself — that a retry happened three times, that the reminder was sent once
 — and assert on `mock.calls`, not on the return value.
 
 Module mocking (`mock.module()`, `vi.mock()`) is the last resort. It works
@@ -84,8 +84,8 @@ Every framework here can take a request without a socket. Use it:
 
 | Framework | Entry point |
 |---|---|
-| Fastify | `await app.inject({ method: 'POST', url: '/orders', payload })` |
-| Hono | `await app.request('/orders', { method: 'POST', body, headers })` |
+| Fastify | `await app.inject({ method: 'POST', url: '/trails', payload })` |
+| Hono | `await app.request('/trails', { method: 'POST', body, headers })` |
 | NestJS | `supertest(app.getHttpServer())` after `app.init()` |
 
 This removes the port race that makes parallel suites flaky, keeps the
@@ -95,10 +95,10 @@ serialised body — a unit test of the handler function returns objects and
 therefore proves nothing about the response schema.
 
 One trap that costs an hour every time: a JSON body needs the matching
-content-type header, or the framework does not parse it and the handler sees an
-empty object. Hono documents this explicitly for its `app.request()`; Fastify's
-`inject` sets it for you when you pass `payload` as an object but not when you
-pass a string.
+content-type header, or the framework does not parse it. In Hono the validator
+then sees an empty object, which its docs state for `app.request()`. Fastify's
+`inject` sets the header when `payload` is an object; with a string and no header
+the answer is a 415.
 
 ## The built-in runner
 
@@ -112,15 +112,15 @@ import { buildApp } from '../src/app.ts'
 let app: Awaited<ReturnType<typeof buildApp>>
 
 before(async () => {
-  app = buildApp(testConfig, { db: fakeDb(), clock: () => new Date('2026-01-01'), billing: stubBilling })
+  app = buildApp(testConfig, { db: fakeDb(), clock: () => new Date('2026-01-01'), forecast: stubForecast })
   await app.ready()
 })
 after(async () => { await app.close() })
 
-test('rejects an order with no items', async () => {
-  const res = await app.inject({ method: 'POST', url: '/orders', payload: { items: [] } })
+test('rejects a trail with no waypoints', async () => {
+  const res = await app.inject({ method: 'POST', url: '/trails', payload: { waypoints: [] } })
   assert.equal(res.statusCode, 400)
-  assert.equal(res.json().code, 'ORDER_EMPTY')
+  assert.equal(res.json().code, 'TRAIL_EMPTY')
 })
 ```
 
@@ -136,7 +136,7 @@ Vitest is the reasonable alternative when the project already uses it for
 front-end code and wants one runner and one config. Do not add a second runner
 to a project that has one.
 
-`.ts` test files run directly on Node 22.6+ through type stripping, provided
+`.ts` test files run directly on Node 22.18+ through type stripping, provided
 they avoid enums, namespaces and parameter properties — the last one matters
 because NestJS constructor injection is normally written with parameter
 properties, so a NestJS project usually still compiles or uses a loader.
@@ -168,10 +168,18 @@ import { mock } from 'node:test'
 
 mock.timers.enable({ apis: ['setTimeout'] })
 const promise = retryingCall()
-mock.timers.tick(1_000)
+for (const delay of [1_000, 2_000]) {
+  await new Promise((resolve) => setImmediate(resolve)) // let the code reach its next setTimeout
+  mock.timers.tick(delay)
+}
 await promise
 mock.timers.reset()
 ```
+
+Flush before every `tick()`. A tick only fires timers that already exist, and a
+retry schedules its timer after the previous attempt has rejected, so ticking
+right after the call, or once for several attempts, leaves `await promise`
+hanging [verified].
 
 Always `reset()`. Leaked fake timers make every later test in the process wait
 for a clock that no longer advances, and the failure appears in an unrelated

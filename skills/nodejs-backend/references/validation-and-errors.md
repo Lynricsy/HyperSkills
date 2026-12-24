@@ -1,6 +1,6 @@
 # Boundary validation and error handling
 
-Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 4.13
+Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 5.0
 
 ## Contents
 
@@ -39,13 +39,14 @@ compiles, reports and documents:
 | Framework | Default | Reads validated data as |
 |---|---|---|
 | Fastify | JSON Schema in the route's `schema` option | `request.body` / `request.params` / `request.query`, already validated |
-| NestJS | `class-validator` DTOs behind a global `ValidationPipe` | the typed DTO parameter |
+| NestJS | `class-validator` DTOs behind a global `ValidationPipe`, or a schema behind `StandardSchemaValidationPipe` | the typed DTO parameter |
 | Hono | a Standard Schema validator middleware | `c.req.valid('json' \| 'query' \| 'param' \| 'header' \| 'form' \| 'cookie')` |
 
 For a project that already models everything in Zod, keep Zod and connect it
 through the framework's own extension point rather than parsing by hand inside
 handlers — `fastify-type-provider-zod` for Fastify, `@hono/zod-validator` for
-Hono, a Zod-backed pipe for NestJS. Hand-parsing in the handler loses the
+Hono, the built-in `StandardSchemaValidationPipe` for NestJS 12 (a hand-written
+Zod pipe is only needed below 12). Hand-parsing in the handler loses the
 framework's error shaping, its generated types, and in Fastify the compiled
 serializer.
 
@@ -66,7 +67,7 @@ whatever the client sent. Know which of these your project has enabled:
   stripped before the handler sees it.
 - **Unknown properties rejected** — the request fails instead. Prefer this on
   write endpoints: silently ignoring an unknown field means a client that
-  misspelled `discount` believes the discount was applied. Fastify's baseline
+  misspelled `difficulty` believes the grade was saved. Fastify's baseline
   Ajv sets `removeAdditional: true`, so `additionalProperties: false` lands in
   the *removed* row until `removeAdditional: false` is also set.
 
@@ -86,8 +87,8 @@ Every error has three audiences and one field each:
 | correlation id | whoever reads the logs | per request |
 
 The human-readable message is for humans only. A client that branches on
-message text breaks at the next reword, so give it a code — `ORDER_NOT_FOUND`,
-`PAYMENT_DECLINED` — and keep those codes in one module so they are typed at
+message text breaks at the next reword, so give it a code — `TRAIL_NOT_FOUND`,
+`WAYPOINT_LIMIT` — and keep those codes in one module so they are typed at
 every usage site and never quietly renamed.
 
 Two classes to separate, because they get different treatment:
@@ -123,9 +124,9 @@ class AppError extends Error {
 
 // Wrapping: the cause is the only thing that explains a three-hop failure.
 try {
-  return await billing.charge(order)
+  return await forecast.daily(trailId)
 } catch (err) {
-  throw new AppError('charge failed', 'PAYMENT_UPSTREAM', 502, { cause: err })
+  throw new AppError('forecast failed', 'FORECAST_UPSTREAM', 502, { cause: err })
 }
 ```
 
@@ -163,7 +164,7 @@ default; the leak there comes from a hand-written filter that formats
 `exception.message` for all cases.
 
 **Hono** returns a bare `Internal Server Error` unless `onError` says otherwise,
-so the leak comes from `onError` returning `String(err)` or `err.message`.
+so the leak comes from an `onError` that puts the error's own text in the body.
 
 The invariant across all three: the branch that handles an error you did not
 raise on purpose produces a body built from constants plus the correlation id.
@@ -172,10 +173,13 @@ raise on purpose produces a body built from constants plus the correlation id.
 
 A global handler covers less than it looks like it does:
 
-- **Before routing.** A malformed request line, a body over the size limit, a
-  content-type with no parser, a TLS error: these are answered by the framework
-  before your handler exists. Configure their responses rather than assuming
-  the handler shapes them.
+- **Before routing.** A malformed request line, oversized headers, a URL that
+  does not decode, a TLS error: these are answered by Node or the router before
+  your handler exists. Configure their responses rather than assuming the handler
+  shapes them. Body-parser failures (too large, no parser for the content type,
+  invalid JSON) are different: in Fastify they do reach `setErrorHandler`, with
+  their own `statusCode` and `code`, so a handler that maps every unknown error
+  to 500 turns a client's 413 or 415 into a server error.
 - **After the response started.** Once headers are sent — a streamed response, a
   file download — the handler cannot change the status. It must check for that
   and stop, otherwise it throws a second error while handling the first. In

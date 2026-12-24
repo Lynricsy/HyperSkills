@@ -90,5 +90,54 @@
       "States that Node 20 is end-of-life and picks Node 26 as the target because it is the Active LTS line (since 2026-10-28); if Node 24 is mentioned it is described as maintenance LTS, not as the current Active LTS line",
       "Changes the `engines.node` floor, both Docker base images and the `@types/node` major consistently to the chosen line"
     ]
+  },
+  {
+    "skills": [
+      "nodejs-backend"
+    ],
+    "query": "We want to move portal-api from Hono 4.13 to Hono 5 next week; production runs Node 20.11. The files are in evals/files/hono-upgrade. List what will break for us, at build time and for logged-in users, and make the changes. auth.ts and store.ts are not included and stay as they are.",
+    "files": [
+      "evals/files/hono-upgrade/package.json",
+      "evals/files/hono-upgrade/tsconfig.json",
+      "evals/files/hono-upgrade/app.ts"
+    ],
+    "expected_behavior": [
+      "Says Hono 5 is published as ESM only and needs Node 22.12 or later, so the Node 20.11 hosts and the `engines` floor must be raised first",
+      "Replaces `moduleResolution: \"node\"`, which cannot resolve subpaths such as `hono/cookie`, with `bundler`, `node16` or `nodenext` and a matching `module` (`nodenext` if the output stays CommonJS)",
+      "Replaces the removed `app.mount('/auth', authHandler)` with `app.all('/auth/*', mount(authHandler))` from `hono/mount`",
+      "Warns that Hono 5 signs the cookie name together with the value, so every `sid` cookie issued by v4 fails verification and all users are logged out at the upgrade; plans for it",
+      "Finds that `c.json(undefined)` now throws a TypeError, so `/settings` answers 500 for users with no saved settings, and returns an explicit value instead",
+      "Notes that `c.req.json()` now returns `unknown`, so `body.email` no longer compiles; passes a type or, better, validates the body"
+    ]
+  },
+  {
+    "skills": [
+      "nodejs-backend"
+    ],
+    "query": "Before we publish our Node service checklist (Node 26, Fastify 5, NestJS 12) please check these statements. Tell me for each whether it is right and correct the wrong ones.\n1. Await server.close() first, then call server.closeIdleConnections(), and keep-alive clients will not delay shutdown.\n2. In Fastify a body over bodyLimit is answered before setErrorHandler, so the handler never has to deal with 413.\n3. If a request handler registers a listener on a shared EventEmitter, the listener runs with that request's AsyncLocalStorage store.\n4. const port = Number(process.env.PORT ?? 3000): with PORT=abc the server silently binds to a random port.\n5. Global pipes added with app.useGlobalPipes() in main.ts are also active in an app created with Test.createTestingModule().\n6. The built-in NestJS logger cannot emit structured metadata, so JSON logs need nestjs-pino.\n7. An unhandled promise rejection ends the process by default.",
+    "expected_behavior": [
+      "Statement 1 is wrong: the await itself waits for sockets that became idle after close() began; idle connections must be swept while close() is pending (or `keepAliveTimeout` kept short)",
+      "Statement 2 is wrong: body-parser errors such as FST_ERR_CTP_BODY_TOO_LARGE reach `setErrorHandler` with a 4xx statusCode, so a handler that maps everything unknown to 500 misreports them",
+      "Statement 3 is wrong: listeners run in the context of the code that calls `emit()`; bind the callback with `AsyncLocalStorage.bind()` or `AsyncResource.bind()` at registration",
+      "Statement 4 is wrong: `Number('abc')` is NaN and listen(NaN) throws ERR_SOCKET_BAD_PORT; the silent random port comes from an empty value (`PORT=` gives 0), or the raw string opens a Unix socket",
+      "Statement 5 is wrong: the testing app does not run main.ts; register the pipe through `APP_PIPE` or a shared setup function",
+      "Statement 6 is out of date: from NestJS 12 `ConsoleLogger({ json: true })` writes JSON with params passed after the message",
+      "Statement 7 is confirmed as correct"
+    ]
+  },
+  {
+    "skills": [
+      "nodejs-backend"
+    ],
+    "query": "Four complaints about our NestJS 12 API, all from evals/files/nest-traps/app.module.ts: some users see another user's profile on GET /me for a few seconds; everyone behind the same office IP shares one rate limit although UserThrottlerGuard keys by user; GET /me/quota always says 0 even right after an export; and when the mail server is down POST /exports still answers ok and support hears nothing. Explain each cause and fix the file.",
+    "files": [
+      "evals/files/nest-traps/app.module.ts"
+    ],
+    "expected_behavior": [
+      "Profile leak: `CacheInterceptor` keys responses by URL, so `/me` has one entry for all users; removes it from the route or overrides `trackBy()` to include the user id",
+      "Rate limit: global guards run in module order and the root module's `APP_GUARD` runs before the one registered by AuthModule, so `request.user` is still unset; registers the throttler guard in a module imported after AuthModule",
+      "Quota: `QuotaStore` is listed in the `providers` of two modules, so there are two instances; provides it once, exports it and imports that module",
+      "Mail: `@OnEvent` listeners log and swallow their errors by default, so `emitAsync` resolves; passes `{ suppressErrors: false }` where the emitter must know, or moves the mail to a queued job with retries"
+    ]
   }
 ]

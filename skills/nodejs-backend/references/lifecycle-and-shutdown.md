@@ -1,6 +1,6 @@
 # Process and request lifecycle
 
-Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 4.13
+Verified against: Node.js 24 and 26 LTS, Fastify 5.12, NestJS 12, Hono 5.0
 
 ## Contents
 
@@ -36,8 +36,8 @@ that order — shutdown walks it backwards.
 Two failure modes worth naming:
 
 - **Fire-and-forget initialisation.** A start hook that calls
-  `this.pool.connect()` without awaiting it reports the process ready while the
-  pool is still connecting, so the first requests fail with an error that has
+  `this.broker.connect()` without awaiting it reports the process ready while the
+  connection is still opening, so the first requests fail with an error that has
   nothing to do with their input. Await every resource you claim to have opened.
 - **Work in a constructor.** Reading a file or contacting a service from a
   constructor blocks the whole wiring phase and cannot be awaited or retried.
@@ -105,10 +105,25 @@ layer:
    choosing this instance.
 2. **In-flight requests.** Let them finish. This is the step that needs the
    timeout, because one hung request otherwise holds the process forever.
-3. **Idle keep-alive connections.** These are not requests. They must be closed
-   explicitly or the server never reports itself closed. Frameworks expose this
-   as an option — Fastify's `forceCloseConnections` defaults to `"idle"`, which
-   closes idle sockets while letting in-flight requests continue.
+3. **Idle keep-alive connections.** These are not requests, but the server does
+   not report itself closed while one is open. Since Node 19 `server.close()`
+   closes the ones that are idle at that moment, once. A keep-alive socket that
+   was still serving a request then stays open until `keepAliveTimeout` after
+   its response, and `close()` waits for it. Sweep while closing:
+
+   ```ts
+   const sweep = setInterval(() => server.closeIdleConnections(), 250)
+   await new Promise<void>((resolve, reject) =>
+     server.close((err) => (err ? reject(err) : resolve())),
+   )
+   clearInterval(sweep)
+   ```
+
+   Measured with one 500 ms request in flight on plain `node:http` (default
+   `keepAliveTimeout` 5 s): `close()` took 6.4 s without the sweep and 0.4 s
+   with it [verified]. Calling `closeIdleConnections()` after awaiting `close()`
+   does nothing: by then the wait is over. Fastify needs the same sweep, see its
+   branch reference.
 4. **Consumers and schedulers.** Stop pulling new work before closing the store
    it writes to, otherwise a consumer fails mid-message against a closed pool.
 5. **Stores and clients.** Connection pools, caches, brokers, file handles.
@@ -161,9 +176,9 @@ async function tick(): Promise<void> {
   if (running) return          // no re-entry: a slow tick must not overlap
   running = true
   try {
-    await flushOutbox()
+    await refreshForecasts()
   } catch (err) {
-    log.error({ err }, 'outbox flush failed')   // never leave it unhandled
+    log.error({ err }, 'forecast refresh failed')   // never leave it unhandled
   } finally {
     running = false
   }
@@ -174,8 +189,8 @@ const timer = setInterval(() => void tick(), 1_000)
 // the store it writes to.
 ```
 
-Overlapping ticks are worse than a late tick: two flushes select the same
-unsent rows and publish them twice. If the work must not be duplicated across
+Overlapping ticks are worse than a late tick: two refreshes claim the same
+stations and store every reading twice. If the work must not be duplicated across
 replicas either, the claim has to happen in the store (a conditional update),
 not in the process.
 

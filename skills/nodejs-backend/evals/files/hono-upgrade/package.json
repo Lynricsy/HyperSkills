@@ -1,0 +1,17 @@
+{
+  "name": "@acme/portal-api",
+  "private": true,
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "node dist/app.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "hono": "^4.13.13"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.9.2"
+  }
+}

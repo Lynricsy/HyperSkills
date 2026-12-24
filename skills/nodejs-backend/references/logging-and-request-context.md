@@ -1,6 +1,6 @@
 # Structured logging and request context
 
-Verified against: Node.js 24 and 26 LTS, pino 10, Fastify 5.12, NestJS 12, Hono 4.13
+Verified against: Node.js 24 and 26 LTS, pino 10, Fastify 5.12, NestJS 12, Hono 5.0
 
 ## Contents
 
@@ -42,7 +42,7 @@ serialisers and redaction.
 ## Log the error object, not its message
 
 ```ts
-log.error({ err }, 'charge failed')      // serialiser records err.stack, err.code, err.cause
+log.error({ err }, 'forecast failed')    // serialiser records err.stack, err.code, err.cause
 log.error(err.message)                   // stack thrown away, no code, no cause
 ```
 
@@ -50,10 +50,12 @@ The second form is the most common logging defect in a Node service, and it is
 invisible until an incident: the log has a sentence and no stack, so nobody can
 tell which of four call sites produced it.
 
-In NestJS, the built-in `Logger` from `@nestjs/common` does not accept a
-structured-metadata argument the way pino does — it stringifies the object into
-the message. A project that wants structured logs replaces it (`nestjs-pino` is
-the usual choice) rather than passing objects to the default logger and hoping.
+In NestJS 12 the built-in logger does this too: `new ConsoleLogger({ json: true })`
+writes JSON, and objects passed after the message are attached as `params`, an
+`Error` as `error` with its stack and cause. Below 12 an extra object became a
+separate log record. Its `redact` option takes key names or dotted paths and
+masks params, objects and errors, but never a message string. `nestjs-pino` is
+still the choice when you need custom serialisers or transports.
 
 ## Redaction belongs in the logger
 
@@ -73,7 +75,7 @@ Bind the request id once and let every line inherit it:
 
 ```ts
 // Fastify does this for you: request.log is a child logger with reqId bound.
-request.log.info({ orderId }, 'order accepted')
+request.log.info({ trailId }, 'trail published')
 ```
 
 Elsewhere, create the child in the first middleware and put it in the request
@@ -93,18 +95,19 @@ service class. A field on that instance is shared by every request in flight:
 
 ```ts
 @Injectable()
-class AuditService {
-  private currentUserId: string | null = null      // shared by all requests
+class DistanceFormatter {
+  private unit = 'km'                       // shared by all requests
 
-  bindRequest(userId: string) { this.currentUserId = userId }
-  record(action: string) { log.info({ user: this.currentUserId, action }) }
+  useUnit(unit: string) { this.unit = unit }
+  format(km: number) { return this.unit === 'mi' ? `${km * 0.621} mi` : `${km} km` }
 }
 ```
 
 Request A sets the field and awaits a query. Request B arrives during that await
-and overwrites it. Request A resumes and logs B's user. The bug scales with
+and overwrites it. Request A resumes and answers in B's unit. The bug scales with
 traffic, which is why it passes every test and appears only in production — and
-why the symptom is "the audit log is occasionally wrong" rather than an error.
+why the symptom is "distances are occasionally in the wrong unit" rather than an
+error.
 
 `AsyncLocalStorage` fixes it at the right level: the store is attached to the
 asynchronous execution context, so each request's continuation reads its own
@@ -148,8 +151,8 @@ paths create their own store explicitly.
 Frameworks that provide this: NestJS via `nestjs-cls`, Hono via
 `contextStorage()` from `hono/context-storage` (which is `AsyncLocalStorage`
 underneath, and needs the `nodejs_als` compatibility flag on Cloudflare
-Workers). Fastify has no built-in equivalent; a `fastify-plugin` wrapping the
-`onRequest` hook is the idiomatic place.
+Workers). For Fastify it is the official `@fastify/request-context` plugin, or
+your own `fastify-plugin` entering the store in an `onRequest` hook.
 
 ## run versus enterWith versus withScope
 
@@ -176,9 +179,10 @@ before `undefined` is the culprit.
   context.
 - A custom thenable or a hand-rolled promise implementation. Wrap the operation
   with `AsyncResource` so the callback runs in the right context.
-- A listener registered on a long-lived emitter *outside* the request, then
-  invoked during one. It runs in the context where it was registered, not where
-  it fired. Bind it with `AsyncResource.bind` or
+- A listener added *during* a request to a long-lived emitter (a shared socket,
+  a broker client, a pool). Listeners run synchronously in the context of the
+  code that calls `emit()`, not the one that registered them [verified], so the
+  callback sees no store, or another request's. Bind it with
   `AsyncLocalStorage.bind(fn)` at registration time.
 - A queue or worker boundary. Context does not cross a process or a thread;
   serialise the ids into the message and re-enter a store on the other side.

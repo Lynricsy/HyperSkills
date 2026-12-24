@@ -117,23 +117,23 @@ Three surfaces: `decorate` (instance), `decorateRequest`, `decorateReply`.
 `decorateRequest` with a reference type is rejected at boot:
 
 ```ts
-app.decorateRequest('ctx', { traceId: '', tenant: '' })   // FST_ERR_DEC_REFERENCE_TYPE
+app.decorateRequest('units', { length: 'km' })   // FST_ERR_DEC_REFERENCE_TYPE
 ```
 
 Fastify blocks it because that single object would be shared by every request,
-so one request's `tenant` would be visible to another — a cross-tenant leak, not
-a style problem. Two correct forms:
+so one request's preference would be visible to another — a data leak between
+callers, not a style problem. Two correct forms:
 
 ```ts
 // 1. Declare without a value, fill in onRequest. Preferred: the hook can do work.
-app.decorateRequest('ctx')
+app.decorateRequest('units')
 app.addHook('onRequest', async (req) => {
-  req.ctx = { traceId: req.id, tenant: readTenant(req) }
+  req.units = readUnits(req.headers['accept-language'])
 })
 
 // 2. Getter over a holder, when every request must have it lazily.
 app.decorateRequest('holder')
-app.decorateRequest('ctx', {
+app.decorateRequest('units', {
   getter() { return (this.holder ??= {}) },
 })
 ```
@@ -151,17 +151,17 @@ The `schema` option does two separate jobs, and the second is the one people
 skip:
 
 ```ts
-app.get('/orders/:id', {
+app.get('/trails/:id', {
   schema: {
     params: { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } },
     response: {
       200: {
         type: 'object',
-        properties: { id: { type: 'string' }, total: { type: 'number' }, status: { type: 'string' } },
+        properties: { id: { type: 'string' }, km: { type: 'number' }, surface: { type: 'string' } },
       },
     },
   },
-}, async (req) => orders.byId(req.params.id))
+}, async (req) => trails.byId(req.params.id))
 ```
 
 - **Validation** compiles through Ajv. Body validation only runs for
@@ -199,12 +199,12 @@ import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fas
 app.setValidatorCompiler(validatorCompiler)
 app.setSerializerCompiler(serializerCompiler)
 
-app.withTypeProvider<ZodTypeProvider>().post('/orders', {
-  schema: { body: CreateOrder, response: { 201: OrderView } },
-}, async (req) => orders.create(req.body))   // req.body is typed from the schema
+app.withTypeProvider<ZodTypeProvider>().post('/trails', {
+  schema: { body: CreateTrail, response: { 201: TrailView } },
+}, async (req) => trails.create(req.body))   // req.body is typed from the schema
 ```
 
-Parsing inside the handler (`CreateOrder.parse(req.body)`) throws away three
+Parsing inside the handler (`CreateTrail.parse(req.body)`) throws away three
 things: the framework's error shaping, the inferred request types, and the
 compiled response serializer — so the response goes out through generic
 `JSON.stringify` and the property-dropping guarantee is gone.
@@ -233,6 +233,9 @@ app.setErrorHandler((error, request, reply) => {
   if (error instanceof AppError) {                       // raised on purpose
     return reply.status(error.status).send({ code: error.code, requestId: request.id })
   }
+  if (error.code?.startsWith('FST_') && error.statusCode < 500) {   // 413, 415, bad JSON
+    return reply.status(error.statusCode).send({ code: error.code, requestId: request.id })
+  }
   return reply.status(500).send({ code: 'INTERNAL', requestId: request.id })
 })
 ```
@@ -244,9 +247,11 @@ Related traps:
   schema.
 - `setNotFoundHandler` is separate and also scoped; without one, a 404 body has
   a different shape from every other error in your API.
-- Errors thrown before routing — body too large, unparseable content type, bad
-  URL — are answered by the framework, not by this handler. `frameworkErrors`
-  is where those are shaped.
+- Body-parser errors (`FST_ERR_CTP_BODY_TOO_LARGE`, `FST_ERR_CTP_INVALID_MEDIA_TYPE`,
+  invalid JSON) arrive in this handler with a 4xx `statusCode`. Without the third
+  branch a client's oversized body is reported as a 500. Only a URL that does not
+  decode is answered before the handler: shape that one with the `frameworkErrors`
+  option [verified].
 - Use `@fastify/error` (`createError(code, message, status)`) so codes are
   declared once rather than spelled inline.
 
@@ -258,8 +263,10 @@ styles is where the confusion is:
 - `return payload` — normal case.
 - `return reply.send(payload)` — when you set headers or a status first, or
   when sending a stream. Returning `reply` tells Fastify the reply is handled.
-- `reply.send(payload)` with no return in an `async` handler makes Fastify wait
-  for the promise and then find the reply already sent. Add the `return`.
+- `reply.send(payload)` with no return in an `async` handler works only while the
+  send happens before the promise resolves. Sent later, from a callback or an
+  event, the client has already received an empty 200 and the log says
+  `FST_ERR_REP_ALREADY_SENT` [verified]. `return reply` tells Fastify to wait.
 - Sending twice throws `FST_ERR_REP_ALREADY_SENT`. In a hook that rejects a
   request, `reply.send(...)` and then `return` — do not fall through.
 
@@ -319,21 +326,27 @@ Connections still writing a response are unaffected by `closeIdleConnections`,
 so this shortens shutdown without truncating anything. Alternatively set
 `keepAliveTimeout` below the drain timeout and accept the extra reconnects.
 
+Prove the drain with the `host` production uses (`0.0.0.0` or `::`). With the
+default `localhost`, Fastify opens a second server for the other loopback
+address, and `close()` does not wait for requests on that one: it resolved in
+0 ms with a request still running [verified].
+
 ## Testing with inject
 
 ```ts
 const app = buildApp(testConfig, { db: fakeDb })
 await app.ready()                      // plugins loaded, routes registered
-const res = await app.inject({ method: 'POST', url: '/orders', payload: { items: [] } })
+const res = await app.inject({ method: 'POST', url: '/trails', payload: { waypoints: [] } })
 assert.equal(res.statusCode, 400)
 assert.equal(res.json().code, 'VALIDATION_FAILED')
 await app.close()
 ```
 
 `inject` goes through the real routing, hooks, validation and serialization path
-without a socket, so the assertion covers the response schema too. `await
-app.ready()` is required — without it, plugin registration may not have
-finished and the route 404s. Test a plugin in isolation by registering only it
+without a socket, so the assertion covers the response schema too. `inject`
+waits for the plugins to load by itself; the explicit `await app.ready()` makes a
+boot error fail in setup instead of in the first test, and is required before
+reading a decorator directly. Test a plugin in isolation by registering only it
 and asserting `app.hasDecorator('db')`.
 
 ## TypeScript

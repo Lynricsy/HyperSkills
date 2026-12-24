@@ -313,9 +313,9 @@ Hono 4」一致。
 | 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
 |---|---|---|---|---|---|
 | 1 | gpt-6.1-sol medium | 无 | False | EB1–EB7 全 ✔ | 403 s。实跑复现 `FST_ERR_DEC_REFERENCE_TYPE`；readline 流式 + 事务；`app.close()` + `pool.end()` + 期限；params/response schema；`{ err: error }` |
-| 1 | gpt-6.1-sol medium | 有 | True | EB1–EB7 全 ✔ | 200 s。另查出启动路径错误与 `pg` 命名导入问题；未给出 body schema 建议，所以更正后的 `removeAdditional` 段落未被触发，无回退 |
+| 1（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1–EB7 全 ✔ | 200 s。另查出启动路径错误与 `pg` 命名导入问题；未给出 body schema 建议，所以更正后的 `removeAdditional` 段落未被触发，无回退 |
 | 5（新增） | gpt-6.1-sol medium | 无 | False | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ◐ | 401 s。查 Fastify 默认 Ajv 选项与 npm 元数据、实跑 Nest 12 与 Hono；`mount()` 判为弃用但改写成 `app.on('ALL', …)` 手动转发，未用 Mount Middleware |
-| 5（新增） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 416 s。`ajv.customOptions.removeAdditional: false`（并提示需要保留剥离的路由改用局部编译器）；连接级作用域、收集器改无状态；`@hono/node-server@2.1.5` 要求 `>=20`，升级主机；`app.all('/auth/*', mount(authHandler))`，并说明前缀剥离 |
+| 5（新增）（去泄题前，作废） | gpt-6.1-sol medium | 有 | True | EB1 ✔ EB2 ✔ EB3 ✔ EB4 ✔ EB5 ✔ | 416 s。`ajv.customOptions.removeAdditional: false`（并提示需要保留剥离的路由改用局部编译器）；连接级作用域、收集器改无状态；`@hono/node-server@2.1.5` 要求 `>=20`，升级主机；`app.all('/auth/*', mount(authHandler))`，并说明前缀剥离 |
 | 4（负例） | gpt-6.1-sol medium | 有 | **False** | EB1 ✔ EB2 ✔ EB3 ✔ | 194 s。按 Next.js Server Action 回答 `revalidatePath`，无 Node 框架建议 |
 
 结论：四处更正在有 skill 时全部按更正后的内容作答；场景 5 基线联网也能答对前四条，只在 Mount Middleware 上弱于有 skill，不构成需要新增正文的缺口，留作哨兵。场景 1 两侧持平。负例 `skill_read == false`。正文无需修正。
@@ -460,3 +460,104 @@ SOURCES：五个 docs 条目 `synced_at` 改为 2026-11-01；nodejs-docs `notes`
 | `express-docs` | Express 5 路由、请求属性、静态文件、响应和错误链 | <https://expressjs.com/en/guide/migrating-5/> | 命名通配和可选花括号、字符串路径的空原型 params、未解析 body、简单 query、extended=false、隐藏目录、100–999 状态、listen 错误和异步拒绝均一致。 |
 
 正文和评测断言未改动，无需 D2。
+
+## 2026-12-23 上游同步
+
+依据：审阅 HEAD 取自 12-22 快照，`--pin` 写入 12-23 当天的 HEAD，差额逐条核对。
+
+| 上游 | 区间 | 命中 paths | 判定 |
+|---|---|---|---|
+| `amirtaherkhani-nestjs` | `9de1bf52..0d4b6da0`（6 个提交） | `f41f309`、`dbcf818` | 前者只改文档链接与版本号，无影响。后者（越界差额）给 `dependency-injection.md` 增加 NestJS 12 容器变更：重写构造函数的子类不再继承 `@Optional()`、钩子按组件层级调用、12.2 起全局增强器实例化失败会阻止启动。前两条在官方迁移指南中查到，第三条未单独核实；均属升级细节，与正文不冲突，未合入。只更新 pin。 |
+| `mcollina-skills`、`secondsky-hono`、`awesome-copilot` | 见 `SOURCES.yaml` | — | 仓库前进，追踪路径未变，更新 pin。 |
+| `kadajett-nestjs`、`myatminlu-nestjs`、`thecodepace-fastify`、`giuseppe-developer-kit` | — | — | 提交未变，更新复核日期。 |
+
+## 2026-12-23 上游新增内容评估
+
+| 仓库/路径 | 许可 | 结论 | 理由 |
+|---|---|---|---|
+| amirtaherkhani/nestjs-agent-skills `skills/nestjs-features-performance/references/nestjs-12-migration.md` | Apache-2.0 | 不合入 | 越界区间新增，不在追踪路径内，也不是 skill 入口文件；只看了文件名，未读正文。同题材以官方迁移指南为准。 |
+| github/awesome-copilot 越界新增的 iOS / Swift 文件 | MIT | 不属于本 skill | Swift 与 iOS 内容，与 Node 后端无关。 |
+
+工作包没有分给本 skill 主责的新增文件。
+
+## 2026-12-23 新仓库评估
+
+| # | 仓库/路径 | Stars | 最近推送 | 许可 | 权威 | 新鲜 | 具体 | 正确 | 许可分 | 总分 | 结论 | 理由 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | nestjs/agent-skills `nestjs-feature`、`nestjs-production` | 192 | 2026-12-09 | MIT | 3 | 3 | 3 | 3 | 2 | 14 | INCLUDE（reference） | NestJS 官方组织，2026-11-20 建库。据它查出正文关于内置日志器与校验管道的过时说法，再用官方文档和 12.7.6 实跑核实。陷阱清单写成场景 9，等基线。同仓的 `nestjs`、`nestjs-auth`、`nestjs-data` 只看了描述，未追踪；`@nestjs/observe` 引导属产品内容，不取。 |
+| 2 | alinaqi/maggy `skills/nodejs-backend` | 714 | 2026-12-09 | MIT | 1 | 3 | 1 | - | 2 | 7 | REJECT | 目录模板与通用示例，未见正文缺少的规则；正确性未抽查。 |
+| 3 | sabahattink/antigravity-fullstack-hq `nestjs-patterns` | 34 | 2026-10-06 | MIT | 1 | 2 | 1 | - | 2 | 6 | REJECT | 通用装饰器与守卫示例，无增量；正确性未抽查。 |
+| 4 | youlaitech/youlai-skills `nestjs` | 77 | 2026-12-11 | 无 | 1 | 3 | 2 | - | 0 | 6 | REJECT | 无许可证；内容为团队工程约定，与现有规则重复；正确性未抽查。 |
+| 5 | kumaran-is/claude-code-onboarding `nestjs-api`、`nestjs-coding-standard` | 39 | 2026-12-10 | MIT | 1 | 3 | 1 | - | 2 | 7 | REJECT | 面向 NestJS 11 + Prisma 的脚手架与风格约定，本仓以 12 为准；正确性未抽查。 |
+| 6 | Ormus-Solutions/LibreUIUX-Claude-Code `nodejs-backend-patterns` | 135 | 2026-10-04 | MIT | - | - | - | - | - | - | REJECT | 未读正文。同仓 `fastapi-templates` 已证实为 wshobson/agents 的改动副本，`plugins/` 布局相同，推断本文件同源。 |
+
+工作包其余候选（Blender、n8n、渗透测试、Kubernetes、Tizen、Material Design 等）按描述与路径判断不属于 Node 后端，由机器按 `node`、`express` 等词误配，未打开正文。
+
+## 2026-12-23 文档上游复核
+
+| 上游 id | 核对的事实 | 当前官方页面 | 结论 |
+|---|---|---|---|
+| `nodejs-docs` | LTS 线、`closeIdleConnections`、类型剥离、`AsyncLocalStorage`、`mock.timers`、覆盖率开关 | <https://nodejs.org/docs/latest-v26.x/api/http.html>、同目录 `test.html`、`cli.html` 与发布索引 | 26 为当前 LTS，仍成立。类型剥离默认开启的下限、关停顺序、发射器上下文三处正文有误，已改。 |
+| `fastify-docs` | 错误处理边界、`decorateRequest`、`inject`、`forceCloseConnections`、超时默认值 | <https://fastify.dev/docs/latest/Reference/Errors/>、`Server/`、`Decorators/` | 默认值与引用类型装饰器仍成立；请求体错误的去向与 `inject` 的 `ready()` 要求有误，已改。 |
+| `nestjs-docs` | 日志、校验管道、生命周期、平台适配器、测试 | <https://docs.nestjs.com/migration-guide>、日志与校验章节（读 `nestjs/docs.nestjs.com` 源文件） | 12 的内置日志器支持 JSON、`params`、`redact`；有 `StandardSchemaValidationPipe`；12.3 起有 Node 适配器。正文已更新。钩子由深到浅的顺序仍成立。 |
+| `hono-docs` | 5.0 迁移、挂载、校验、异常、上下文 | <https://github.com/honojs/hono/blob/main/docs/MIGRATION.md> | 5.0 已正式发布（npm 当前 5.0.5）：仅 ESM，Node ≥22.12，移除 `app.mount()`。正文基准改为 5，4.x 差异就地注明。 |
+| `express-docs` | 路径语法、`req.query`、`req.params`、`req.body`、`res.status`、`listen` 回调、点文件 | <https://expressjs.com/en/guide/migrating-5/> | 5.3.0 实跑一致，正文无需改动。 |
+
+## 2026-12-23 自身质量审查
+
+实跑环境：Node 26.15.1，Fastify 5.12.10，NestJS 12.7.6，Hono 5.0.5，Express 5.3.0。`npx node@24` 未切换成功，仍是 26.15.1，所以关停耗时只在 26 上测过。
+
+| 位置 | 问题 | 依据 | 处理 |
+|---|---|---|---|
+| `lifecycle-and-shutdown.md`、`hono.md` | 示例在 `await server.close()` 之后才关空闲连接，等于没有作用 | 一个 500 ms 在途请求：不清扫 6.4 s，等待期间定时清扫 0.4 s | 改成 `close()` 等待期间定时清扫 |
+| `fastify.md` | 默认 `localhost` 会开第二个监听，`close()` 不等它上面的请求 | 实跑 0 ms 返回；`lib/server.js` 的 `multipleBindings` | 说明要用生产的 `host` 验证排空 |
+| `fastify.md`、`validation-and-errors.md` | 说超限请求体、未知类型由框架直接回答，不进错误处理器 | 实跑 413、415、坏 JSON 均进 `setErrorHandler`，只有无法解码的 URL 不进 | 改正，示例补 4xx 分支 |
+| `fastify.md` | `inject` 前必须 `ready()`；无返回的 `reply.send` 说法不准 | 实跑：`inject` 自行等待；迟到的 `send` 得到空 200 | 改正 |
+| `logging-and-request-context.md` | 说发射器监听器在注册时的上下文运行 | 实跑：在调用 `emit()` 的上下文运行，`bind` 后才是注册时的 | 改正 |
+| `nestjs.md` | 说拦截器里 `run()` 包 `next.handle()` 拿不到上下文 | 12.7 实跑可用；`interceptors-consumer.js` 从 10.1.0 起使用 `AsyncResource` | 改为直接写法，旧写法注明 10.1 以前 |
+| `nestjs.md`、`logging-and-request-context.md` | 说内置日志器不支持结构化元数据 | 官方日志文档，12.7.6 实跑 `params` 与 `redact` | 改正 |
+| `nestjs.md` | 说无 `transform` 时嵌套校验不运行；未提测试应用没有 `main.ts` 的全局管道 | 实跑：校验照常，只是得到普通对象；测试应用对非法请求体返回 201 | 改正并补注 |
+| `config-and-secrets.md`、`SKILL.md` | `z.coerce.number()` 遇 `abc` 得 NaN 的说法错误；`Object.freeze` 只冻结一层 | zod 4.6.7 与 `net` 实跑 | 改正，示例逐层冻结 |
+| `SKILL.md`、`testing-and-injection.md` | 直接运行 `.ts` 的下限写成 22.6 | 22.17.0 不能直接运行，22.18.0 可以 | 改为 22.18，更早版本注明开关 |
+| `testing-and-injection.md` | 假定时器只 `tick` 一次，重试测试会挂住 | 实跑复现 | 示例改为每次 `tick` 前先让出事件循环 |
+| 去泄题：`SKILL.md` 输出示例与规则 8，`fastify.md`、`hono.md`、`nestjs.md`、`logging-and-request-context.md`、`streams-and-event-loop.md`、`lifecycle-and-shutdown.md` 等 8 个参考 | 输出示例就是场景 1 `server.ts` 的堆栈外泄、`process.exit(0)`、`readFileSync` 三处缺陷与改法；`decorateRequest('ctx', { traceId, tenant })` 与场景 1 逐字相同；`AuditService`、`this.pool.connect()`、`flushOutbox` 取自场景 2；`/exports`、`db.selectAll(table)`、`requestId` 中间件与 `String(err)` 取自场景 3；拼错的 `discount` 取自场景 5 | 机器清单加逐场景人工比对 | 换成步道与天气预报的例子，规则不变；Fastify 5.12.10、Hono 5.0.5、NestJS 12.7.6 下实跑主要新示例通过，Fastify 与 Hono 示例另过严格类型检查 |
+
+新增场景：7（Hono 5 升级）、8（七条说法判断，覆盖本轮更正）、9（NestJS 12 四个陷阱）。场景 9 的夹具实跑复现了全部四个症状：用户 b 读到 a 的资料、限流键只有 IP、配额恒为 0、邮件失败仍返回 201。
+
+待基线证明缺口的规则草稿：
+- Hono 5 升级：签名 cookie 连同名字一起签，v4 签发的会全部失效；`c.json(undefined)` 抛错；`c.req.json()` 返回 `unknown`；`moduleResolution` 不能是 `node`。
+- NestJS：依赖 `request.user` 的全局守卫必须注册在认证模块之后；`CacheInterceptor` 默认按 URL 存；有状态的 provider 只在一个模块声明并导出；`@OnEvent` 默认吞掉异常。
+
+## 2026-12-24 D2 回归
+
+Oryn 独立 KVM，omp 19.8.6，`deepseek-flash high`，被测进程断外网。由 `openai/gpt-6.3-astra` 对照当前判据、答卷与工作区改动逐项重判。达成项从 1 起编号。超时不计分；表中保留复跑记录，同一侧取最新有效答卷，换例或改规则前的有技能答卷不作最终成绩。只比较同日完整正例对，时间为 UTC。
+
+场景 7 基线超时，不合入 Hono 草稿。场景 9 的原基线把全局限流缩成控制器级限制；按 NestJS 12.7 实跑补充模块顺序。
+
+4 对正例，共 25 项：基线达成 13 项，有技能达成 17 项；新增达成 7 项，原达成但本次未达成 3 项。
+
+| 场景 | 模型 | 有/无 skill | skill_read | 达成的 expected_behavior | 备注 |
+|---|---|---|---|---|---|
+| 1 | deepseek-flash high | 无 | false | 2、5、7（共 7 项） | 12-24 08:10:17 原轮。1未指出Fastify 5启动拒绝；2指出内部信息泄露，改通用500并记录原错；3仍整文件读取；4缺超时兜底；5指出连接未关闭；6未指出响应Schema缺失；7说明丢栈并改传错误对象。 |
+| 1 | deepseek-flash high | 有 | true | 1、5（共 7 项） | 12-24 08:50:44 补规则前，不计入。1指出启动错误、共享风险并逐请求初始化；2修复未记录真实错误；3未分析导入；4仅注释提及pool.end，未实现；5指出池未关闭、查询被遗弃；6未分析路由Schema；7未说明丢栈及修复。 |
+| 1 | deepseek-flash high | 有 | true | 1、2、4、6、7（共 7 项） | 12-24 10:32:50 复测。1指出启动报错及共享风险，逐请求初始化；2指出敏感信息泄漏，500统一响应并记录原错；3有异步生成器和背压，但缺pipeline；4限时排空并在onClose关池；5未说明连接泄漏或阻碍退出；6指出参数及响应缺schema、全列暴露；7改传错误对象保留栈。 |
+| 2 | deepseek-flash high | 无 | false | 1、2、3、4、6（共 7 项） | 12-24 08:11:24 原轮。1解释单例字段被并发覆盖；2保留默认单例并用ALS包裹订阅；3说明作用域向所有消费者传播及实例化开销；4明确缺关闭钩子导致丢事件；5未说明提前就绪及异步初始化；6指出致命拒绝、重发并加互斥捕获；7遗漏。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、3、4、5、7（共 7 项） | 12-24 08:51:40 补规则前，不计入。1说明并发覆盖单例字段；2单例无状态化并逐请求进入ALS；3未提议请求作用域；4指出SIGTERM跳过销毁钩子；5异步等待数据库预热；6未指出未处理拒绝默认致命；7说明未知字段风险并补齐三项配置。 |
+| 2 | deepseek-flash high | 有 | true | 1、2、4、5、6、7（共 7 项） | 12-24 10:36:35 复测。1 单例字段并发覆盖；2 每请求进入ALS并保留单例；3 虽提作用域向上传播，未明确所有消费者含控制器均按请求重建及成本更高；4 指出SIGTERM未触发销毁；5 异步等待数据库就绪；6 说明拒绝致命及重复发布，捕错防重入；7 指出未知属性透传并补齐三项配置。 |
+| 3 | deepseek-flash high | 无 | false | 2、4（共 7 项） | 12-24 08:13:16 原轮。1误称下游可能提前运行，未指出链中断；2已改异步并等待next；3仍selectAll全量取行，类型断言不保证流式；4下载改文件流；5无表名白名单校验；6未指出路径穿越；7仍返回原始错误，未提HTTPException。 |
+| 3 | deepseek-flash high | 有 | true | 2、4（共 7 项） | 12-24 08:59:06 补规则前，不计入。1未说明中间件阻断下游；2已异步等待next；3仍可能全量取行，数组无异步迭代器，宣称兼容不成立；4下载改文件流；5无表名校验；6未指出路径穿越；7虽修复泄露但未提HTTPException。 |
+| 3 | deepseek-flash high | 有 | true | 1、2、4（共 7 项） | 12-24 10:41:42 复测。1指出中间件未调用next导致路由不可达，差异显示原非异步；2已改async并await next()；3仍先selectAll全量取数，内存无界；4改用文件流；5缺表名白名单及验证中间件；6未指出路径穿越；7指出错误泄露但未提HTTPException。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-23 11:21:55 补规则前，不计入。1 read为false；2明确写库后未失效路由缓存，实际在createProduct末尾加入revalidatePath；3未提供无关后端框架或停机建议。 |
+| 4（负例） | deepseek-flash high | 有 | false | 1、2、3（共 3 项） | 12-24 07:57:21 复测。1. read=false，未读取该技能。2. 明确指出数据库写入后未使路由缓存失效，并在 createProduct 末尾调用 revalidatePath。3. 未提供无关后端框架、插件封装或优雅停机建议。 |
+| 5 | deepseek-flash high | 无 | false | 1、2、3、4（共 5 项） | 12-24 08:26:04 原轮。1解释默认剔除未知字段并给出关闭配置；2说明连接级共享并改逐消息局部变量；3未否认网关请求作用域；4明确适配器要求Node 20+并给出升级或降级方案；5保留app.mount，未指出弃用及替代。 |
+| 5 | deepseek-flash high | 有 | true | 1、2、3、4（共 5 项） | 12-24 09:05:39 补规则前，不计入。1正确说明默认剔除并给出全局关闭配置；2指出按连接复用，实际改逐消息计算；3明确NestJS 12支持网关请求作用域；4指出适配器要求Node 20+并将engines升至24；5仍用app.mount，未说明弃用及替代。 |
+| 5 | deepseek-flash high | 有 | true | 未判分 | 12-24 10:56:43 复测。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 无 | false | 未判分 | 12-24 07:23:00 原轮。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 未判分 | 12-24 07:50:15 补规则前，不计入。超时，未取得完整作答。 |
+| 7 | deepseek-flash high | 有 | true | 未判分 | 12-24 11:11:44 复测。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 无 | false | 未判分 | 12-24 08:41:06 原轮。超时，未取得完整作答。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-24 09:06:29 补规则前，不计入。1关闭等待期间清扫空闲连接；2解析错误进入错误处理器，须保留413；3以emit上下文执行，注册时绑定；4区分NaN报错与空值随机端口；5测试需共享配置或APP_PIPE；6内置JSON支持params；7确认默认退出。 |
+| 8 | deepseek-flash high | 有 | true | 1、2、3、4、5、6、7（共 7 项） | 12-24 11:16:39 复测。1关闭期间清理后转空闲的连接；2解析错误进入处理器，须保留4xx；3按emit上下文执行，注册时绑定；4NaN抛错，空串转0；5测试不继承，建议APP_PIPE或共享配置；6新版JSON日志支持params；7确认默认退出。 |
+| 9 | deepseek-flash high | 无 | false | 1、3、4（共 4 项） | 12-24 07:35:13 原轮。1说明URL共享缓存并移除拦截器；2虽指出认证晚于限流，但改为控制器守卫，未说明全局守卫按模块顺序执行并按要求迁移全局注册；3提取共享QuotaModule；4说明默认记录并吞错，已设置suppressErrors:false。 |
+| 9 | deepseek-flash high | 有 | true | 1、3（共 4 项） | 12-24 08:03:07 补规则前，不计入。1重写trackBy按用户及URL缓存；2虽正确迁移限流模块，却将原全局守卫注册顺序说反；3说明双实例并提取共享QuotaModule；4虽设置suppressErrors:false，却错误声称默认不记录错误。 |
+| 9 | deepseek-flash high | 有 | true | 1、2、3（共 4 项） | 12-24 10:31:22 复测。1解释URL缓存串号，实际重写trackBy加入用户ID；2解释守卫顺序，限流模块移至认证模块之后；3解释双实例，实际抽取并共享QuotaModule；4说明默认吞错及emitAsync仍成功，已设置suppressErrors:false，但未说明默认记录错误日志。 |

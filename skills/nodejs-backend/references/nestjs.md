@@ -31,7 +31,7 @@ differs from a preferred layout.
 
 ## Modules by capability
 
-Group by business capability, not by technical layer. `orders/` containing its
+Group by business capability, not by technical layer. `trails/` containing its
 controller, service, repository and DTOs is navigable; `controllers/`,
 `services/`, `repositories/` with the same feature spread across three
 directories means every change touches three places and no boundary is
@@ -62,17 +62,17 @@ For anything you want to substitute — an outbound client, a clock, a gateway �
 inject against an interface through a token:
 
 ```ts
-export const PAYMENT_GATEWAY = Symbol('PAYMENT_GATEWAY')
+export const FORECAST_CLIENT = Symbol('FORECAST_CLIENT')
 
 @Module({
-  providers: [{ provide: PAYMENT_GATEWAY, useClass: StripeGateway }],
-  exports: [PAYMENT_GATEWAY],
+  providers: [{ provide: FORECAST_CLIENT, useClass: HttpForecastClient }],
+  exports: [FORECAST_CLIENT],
 })
-export class PaymentModule {}
+export class ForecastModule {}
 
 @Injectable()
-export class Checkout {
-  constructor(@Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway) {}
+export class TripPlanner {
+  constructor(@Inject(FORECAST_CLIENT) private readonly forecast: ForecastClient) {}
 }
 ```
 
@@ -92,8 +92,8 @@ right answer for nearly everything, because Node does not use a
 thread-per-request model — sharing an instance across requests is safe as long
 as the instance holds no per-request state.
 
-`REQUEST` scope **bubbles up the injection chain**. If `OrdersService` is
-request-scoped, `OrdersController` becomes request-scoped too, and so does
+`REQUEST` scope **bubbles up the injection chain**. If `TrailsService` is
+request-scoped, `TrailsController` becomes request-scoped too, and so does
 anything else that injects it. A common dependency — a database wrapper, a
 logger — turned request-scoped therefore converts most of the application, and
 30 000 concurrent requests mean 30 000 ephemeral instances plus garbage
@@ -121,32 +121,33 @@ The mistake this replaces is a mutable field on a singleton:
 
 ```ts
 @Injectable()
-export class AuditService {
-  private currentUserId: string | null = null    // shared by every request
-  bindRequest(id: string) { this.currentUserId = id }
+export class DistanceFormatter {
+  private unit = 'km'                              // shared by every request
+  useUnit(unit: string) { this.unit = unit }
 }
 ```
 
 Request A sets the field, awaits a query, and request B overwrites it during
-that await. A then logs B's user. It passes every test and fails under load.
+that await. A then answers in B's unit. It passes every test and fails under load.
 
 Where to enter the store matters:
 
 - **Middleware** wraps the most (`als.run(store, next)`) but runs *before*
   guards, so `request.user` is not populated yet.
-- **An interceptor** runs after guards, so the principal is available — but
-  `next.handle()` only *builds* the observable; Nest subscribes after
-  `intercept()` returns, by which time `run()` has exited. Enter the store
-  around the subscription, not around the call:
+- **An interceptor** runs after guards, so the principal is available. From
+  NestJS 10.1 Nest captures the async context when `next.handle()` is called, so
+  the direct form reaches the handler [verified on 12.7]:
 
 ```ts
 intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
   const store = buildStore(ctx.switchToHttp().getRequest())
-  return new Observable((subscriber) =>
-    als.run(store, () => next.handle().subscribe(subscriber)),
-  )
+  return als.run(store, () => next.handle())
 }
 ```
+
+  Before 10.1 the observable was subscribed after `run()` had exited and the
+  handler saw no store. There, enter it around the subscription:
+  `new Observable((s) => als.run(store, () => next.handle().subscribe(s)))`.
 
 The practical combination is: enter in middleware with the ids, and have the
 guard write the principal into the existing store rather than starting a second
@@ -173,6 +174,13 @@ Guards run before interceptors and pipes, which is why a guard cannot rely on a
 validated DTO. Authorization that depends on the request body belongs in the
 service, not in a guard.
 
+Global guards registered through `APP_GUARD` run in module registration order:
+the root module's own first, then its `imports` in order, depth first [verified
+on 12.7]. A global guard that reads `request.user` therefore belongs in a module
+imported after the one that authenticates, not in the root module's `providers`.
+Moving it to `@UseGuards()` on selected controllers also fixes the order, but
+every other route silently loses the guard.
+
 Keep controllers thin: bind, delegate, map. A controller that queries the
 database has no seam for a test and duplicates itself at the next entry point
 (a queue consumer, a CLI).
@@ -193,12 +201,18 @@ app.useGlobalPipes(new ValidationPipe({
 Why each matters: without `whitelist`, a client can send `isAdmin: true` into a
 DTO that never declared it and a downstream `Object.assign` writes it.
 `forbidNonWhitelisted` turns silent stripping into a 400, which is the better
-default on write endpoints — a client that misspelled `discount` should hear
-about it. Without `transform`, the parameter is a plain object, so
-`class-transformer` decorators and nested validation do not run.
+default on write endpoints — a client that misspelled `difficulty` should hear
+about it. Without `transform`, the handler receives a plain object:
+validation still runs, but DTO defaults, `@Type` conversions and methods of the
+class are missing.
 
-Write a separate DTO per operation (`CreateOrderDto`, `UpdateOrderDto`,
-`ListOrdersQueryDto`); reusing one with everything optional means the create
+A project that models in Zod, Valibot or ArkType uses the built-in
+`StandardSchemaValidationPipe` (NestJS 12+) instead. The schema, not the pipe,
+decides what happens to undeclared properties there; in Zod, `z.strictObject`
+rejects them.
+
+Write a separate DTO per operation (`CreateTrailDto`, `UpdateTrailDto`,
+`ListTrailsQueryDto`); reusing one with everything optional means the create
 path validates nothing. Nested objects need `@ValidateNested({ each: true })`
 plus `@Type(() => Child)`, or the children are never validated.
 
@@ -236,8 +250,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     this.logger.error('request failed', exception as Error)
     res.status(status).json(
       exception instanceof HttpException
-        ? { code: codeOf(exception), requestId: currentRequestId() }
-        : { code: 'INTERNAL', requestId: currentRequestId() },
+        ? { code: codeOf(exception), requestId: requestIdFromStore() }
+        : { code: 'INTERNAL', requestId: requestIdFromStore() },
     )
   }
 }
@@ -265,10 +279,11 @@ Order on the way up: `onModuleInit` (per module, bottom-up) →
 
 Two rules:
 
-- Connect in `onModuleInit`, and **await it**. `onModuleInit() { this.pool.connect() }`
-  without `async`/`await` reports the module ready while the pool is still
-  connecting, so early requests fail with an unrelated error. Cross-module
-  warm-up goes in `onApplicationBootstrap`, where every module is initialised.
+- Connect in `onModuleInit`, and **await it**. A hook that starts
+  `this.broker.connect()` without `async`/`await` reports the module ready while
+  the connection is still opening, so early requests fail with an unrelated
+  error. Cross-module warm-up goes in `onApplicationBootstrap`, where every
+  module is initialised.
 - Do work in hooks, not in constructors. A constructor cannot be awaited or
   retried, and blocking there blocks the whole wiring phase.
 
@@ -291,22 +306,25 @@ store it writes to. `SIGTERM` does not exist on Windows; `SIGINT` does.
 
 ## Logging
 
-The `Logger` from `@nestjs/common` takes a message and an optional context
-string — it does not accept a structured-metadata object the way pino does, so
-`logger.log({ orderId })` stringifies the object into the message. A project
-that wants queryable logs replaces the logger (`nestjs-pino` is the usual
-choice) and injects `LoggerService`, rather than passing objects to the default
-logger.
+From NestJS 12 the built-in logger is structured: create the app with
+`logger: new ConsoleLogger({ json: true })` and pass metadata after the message,
+`logger.log('trail published', { trailId })`, which lands under `params`. Put the
+message first: `logger.log({ trailId })` makes the object the message itself.
+Set `redact: ['password', 'authorization']` on it as well. Below 12 an extra
+object is written as a separate record, so such a project replaces the logger;
+`nestjs-pino` remains the choice for custom serialisers and transports.
 
 Pass the error, not `error.message`, so the stack is recorded. Bind the request
 id from the context store (above) so every line correlates.
 
 ## Express or Fastify underneath
 
-`@nestjs/platform-express` is the default; `@nestjs/platform-fastify` is
-supported. Which one is installed changes: the request and response object types
-in filters, interceptors and middleware; what `getRequest()` returns; and which
-third-party middleware works at all.
+`@nestjs/platform-express` is the default; `@nestjs/platform-fastify` and, from
+12.3, `@nestjs/platform-node` (`NodeAdapter`, plain `node:http` with
+Express-style helpers) are the alternatives. Pass the same adapter to
+`createNestApplication()` in tests. Which one is installed changes: the request
+and response object types in filters, interceptors and middleware; what
+`getRequest()` returns; and which third-party middleware works at all.
 
 If the project uses the Fastify adapter, its request lifecycle, hook semantics
 and error-handler behaviour are Fastify's — read `fastify.md` for those and stay
@@ -320,15 +338,21 @@ a genuine streaming or raw-response case, and know what you gave up.
 ## Testing
 
 ```ts
-const moduleRef = await Test.createTestingModule({ imports: [OrdersModule] })
-  .overrideProvider(PAYMENT_GATEWAY).useValue(stubGateway)
+const moduleRef = await Test.createTestingModule({ imports: [TrailsModule] })
+  .overrideProvider(FORECAST_CLIENT).useValue(stubForecast)
   .compile()
 
 const app = moduleRef.createNestApplication()
 await app.init()                                  // no listen: no port
-await request(app.getHttpServer()).post('/orders').send({ items: [] }).expect(400)
+await request(app.getHttpServer()).post('/trails').send({ waypoints: [] }).expect(400)
 await app.close()
 ```
+
+This app has no global pipes, filters or interceptors from `main.ts`: whatever
+`main.ts` adds with `app.useGlobalPipes(...)` is absent here, so the invalid body
+above would return 201 [verified]. Register them as providers (`APP_PIPE`,
+`APP_FILTER`, `APP_INTERCEPTOR`) in a module, or call one shared
+`configureApp(app)` from both places.
 
 `overrideProvider` is the reason tokens matter: it is how a real module is
 compiled with one collaborator replaced, without a module-mocking library.

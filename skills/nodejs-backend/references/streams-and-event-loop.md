@@ -64,7 +64,7 @@ async function* parseLines(source: AsyncIterable<Buffer>): AsyncGenerator<string
   if (tail.length > 0) yield tail
 }
 
-await pipeline(createReadStream('orders.csv'), parseLines, insertBatch)
+await pipeline(createReadStream('elevation.ndjson'), parseLines, savePoints)
 ```
 
 The partial-line carry is the detail that gets skipped. A chunk boundary lands
@@ -88,8 +88,8 @@ most often, because it starts as a table with 200 rows.
 
 ```ts
 // Buffers everything twice: all rows, then the whole serialised body.
-const rows = await db.selectAll(table)
-return c.text(rows.map((r) => Object.values(r).join(',')).join('\n'))
+const points = await db.query('select * from track_points where trail_id = $1', [id])
+return c.body(points.map((p) => JSON.stringify(p)).join('\n'))
 ```
 
 The fix has three parts, all required:

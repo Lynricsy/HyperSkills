@@ -4,7 +4,7 @@ description: "Guides Node.js backend services built on Fastify, NestJS, Hono or 
 license: MIT (upstream attributions in NOTICE.md)
 metadata:
   author: HyperSkills
-  version: "2026.12.18"
+  version: "2026.12.24"
   category: framework
 ---
 
@@ -22,7 +22,8 @@ framework, selected from `package.json` (rule 1).
 
 Written against **Node.js 24 and 26 LTS** (26 has been the Active LTS line
 since 2026-10-28; 24 is in maintenance until 2028-04-30), Fastify 5, NestJS 12
-and Hono 4. Rules that need a newer runtime carry a version floor inline.
+and Hono 5 (4.x differences are noted inline). Rules that need a newer runtime
+carry a version floor inline.
 
 Not covered — do not answer from this skill:
 
@@ -76,7 +77,7 @@ regression.
    keeps the process running. Since Node 15 an unhandled rejection is fatal by
    design; a process that survives an unknown error keeps serving from
    corrupted state. Log it, then hand over to the shutdown path in rule 6.
-8. Every background loop — `setInterval`, queue consumer, outbox flusher —
+8. Every background loop — `setInterval`, queue consumer, cache refresher —
    awaits its own work, catches its own errors and refuses to re-enter. A
    promise rejected inside a timer callback has no caller to catch it, and
    overlapping ticks double-process the same rows.
@@ -97,8 +98,9 @@ regression.
     the rest of the current synchronous execution, so it bleeds into every other
     listener on the same event.
 14. Configuration is read once at startup, validated against a schema, and
-    exposed as one typed frozen object. A missing variable must fail the boot,
-    not the first request that happens to need it.
+    exposed as one typed object, frozen at every level (`Object.freeze` is
+    shallow). A missing variable must fail the boot, not the first request that
+    happens to need it.
 15. Give each concern its own environment variable instead of branching on
     `NODE_ENV`. One variable cannot mean log verbosity, rate-limit bypass and
     database choice at once. Keep `NODE_ENV` for the tools that genuinely read
@@ -295,23 +297,20 @@ End with one line: ship, ship after blocking fixes, or rework.
 Worked example:
 
 ```
-src/server.ts
-  L18 blocking - the error handler sends error.message and error.stack, so a
-       driver failure returns the query text and file paths to the caller.
-       before: reply.status(500).send({ message: error.message, stack: error.stack })
-       after:  request.log.error({ err: error }, 'unhandled')
-               reply.status(500).send({ code: 'INTERNAL', requestId: request.id })
-  L44 blocking - SIGTERM calls process.exit(0), so every in-flight response is
-       truncated on each rolling deploy.
-       before: process.on('SIGTERM', () => process.exit(0))
-       after:  process.on('SIGTERM', () => app.close().then(() => pool.end()))
-  L31 important - readFileSync blocks the event loop for the whole file and
-       buffers it; every other request on this instance waits.
-       after:  await pipeline(createReadStream(path), parseLines, insertBatch)
+src/clients/weather.ts
+  L22 blocking - the POST that books a station slot is retried on timeout with
+       no idempotency key, so a slow upstream books the same slot twice.
+       before: await retry(() => post('/slots', slot), { attempts: 3 })
+       after:  const key = randomUUID()
+               await retry(() => post('/slots', slot, { 'idempotency-key': key }), { attempts: 3 })
+  L41 important - the forecast fetch has no deadline, so one stalled upstream
+       holds every caller's socket open.
+       before: await fetch(url)
+       after:  await fetch(url, { signal: AbortSignal.timeout(2_000) })
 
-src/config.ts
-  L7 important - PORT and DATABASE_URL are read with `?? default` at first use,
-       so a missing DATABASE_URL fails on the first request instead of at boot.
+src/plugins/rate-limit.ts
+  L9 important - NODE_ENV === 'staging' turns the limiter off along with verbose
+       logging; give the limiter its own RATE_LIMIT_ENABLED variable.
 ```
 
 ## Environment
@@ -328,6 +327,7 @@ node --heap-prof src/main.ts     # sampling heap profile
 node --watch src/main.ts         # restart on change, no nodemon
 ```
 
-Running `.ts` files directly needs Node 22.6+ with type stripping, and the file
-must avoid enums, namespaces and parameter properties; `references/fastify.md`
+Running `.ts` files directly needs Node 22.18+ (type stripping on by default;
+22.6–22.17 need `--experimental-strip-types`), and the file must avoid enums,
+namespaces and parameter properties; `references/fastify.md`
 and `references/testing-and-injection.md` note where that matters.
